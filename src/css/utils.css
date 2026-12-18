@@ -1,0 +1,69 @@
+/* バボカ!!BREAK 対戦シミュレーター — utils.css
+ * 小さな共通クラス（余白・幅などの微調整）。各画面のスタイルより優先させるため最後に読み込み、!important を付けています */
+.vtitle {
+  font-size: 32px !important;
+}
+.m0 {
+  margin: 0 !important;
+}
+.mb4 {
+  margin: 0 0 4px !important;
+}
+.mb6 {
+  margin: 0 0 6px !important;
+}
+.mb8 {
+  margin: 0 0 8px !important;
+}
+.mb10 {
+  margin: 0 0 10px !important;
+}
+.mb12 {
+  margin-bottom: 12px !important;
+}
+.my6 {
+  margin: 6px 0 !important;
+}
+.mt4 {
+  margin-top: 4px !important;
+}
+.mt6 {
+  margin-top: 6px !important;
+}
+.f1 {
+  flex: 1 !important;
+}
+.grow {
+  flex: 1 1 auto !important;
+}
+.fs13 {
+  font-size: 13px !important;
+}
+.fs14 {
+  font-size: 14px !important;
+}
+.mute-c {
+  color: var(--mute) !important;
+}
+.w100 {
+  width: 100% !important;
+}
+.wauto {
+  width: auto !important;
+  flex: 1 1 160px !important;
+}
+.span-all {
+  grid-column: 1 / -1 !important;
+}
+.jc {
+  justify-content: center !important;
+}
+.between {
+  justify-content: space-between !important;
+}
+.cols2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+.cols4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}

@@ -1,0 +1,186 @@
+/* バボカ!!BREAK 対戦シミュレーター — admin.css */
+
+/* ========== 管理者用（カード一覧） ========== */
+.tool {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  align-items: center;
+}
+.tool input,
+.tool select {
+  width: auto;
+  flex: 1 1 160px;
+}
+.clist {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 10px;
+}
+.ci {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 4px;
+}
+.ci .t {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.ci .t b {
+  font-size: 16px;
+}
+.tag {
+  display: inline-block;
+  font-size: 13px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: light-dark(#efe9df, #2a2e35);
+  margin-right: 4px;
+}
+.tag.ev {
+  background: #111;
+  color: #fff;
+}
+.tag.kw {
+  background: var(--court);
+  color: #fff;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+  text-align: center;
+  font-size: 13px;
+}
+.stats span {
+  background: light-dark(#f6f1ea, #262a30);
+  border-radius: 6px;
+  padding: 2px 0;
+}
+.stats i {
+  font-style: normal;
+  color: var(--mute);
+  display: block;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.stats b {
+  font-size: 16px;
+}
+.ctext {
+  font-size: 14px;
+  color: var(--mute);
+  white-space: pre-wrap;
+}
+.ci.hasimg {
+  grid-template-columns: 96px minmax(0, 1fr);
+  column-gap: 10px;
+}
+.ci.hasimg > *:not(.cimg) {
+  grid-column: 2;
+}
+.cimg {
+  grid-row: 1 / span 9;
+  width: 96px;
+  aspect-ratio: 63/88;
+  border-radius: 6px;
+  background: #222 center/cover no-repeat;
+}
+dialog .ci.hasimg {
+  grid-template-columns: minmax(0, 1fr);
+}
+dialog .ci.hasimg > * {
+  grid-column: 1 !important;
+}
+dialog .cimg {
+  grid-row: auto;
+  width: min(240px, 70vw);
+  justify-self: center;
+}
+.prl {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.pth {
+  flex: none;
+  width: 36px;
+  height: 50px;
+  border-radius: 4px;
+  background: #222 center/cover no-repeat;
+}
+
+/* カード詳細の「スキルが使える場所」 */
+.swhere {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--court);
+}
+
+/* ========== 自己テスト ========== */
+.stopt {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.stopt label:not(.row) {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--mute);
+}
+
+/* ========== 管理者のプレイを学習 ========== */
+.ltab {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.ltab th,
+.ltab td {
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--line, #e4e4e7);
+  text-align: left;
+}
+.ltab td:not(:first-child),
+.ltab th:not(:first-child) {
+  text-align: right;
+  white-space: nowrap;
+}
+.llist {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+.lrow {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line, #e4e4e7);
+}
+.lrow .f1 {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.learnp {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+}
+/* 学習の表：見出しをタップで並べ替え */
+.ltab th.ks {
+  cursor: pointer;
+  user-select: none;
+}
+.ltab th.ks.on {
+  color: var(--court, #e0242b);
+}

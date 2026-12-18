@@ -1,1 +1,31 @@
-# babo
+# ばぼるーむ — バボカ!!BREAK 対戦シミュレーター（招待制）
+
+ファンメイドの非公式ツールです。株式会社タカラトミーおよび公式とは関係ありません。
+
+## 4つのアプリ
+
+| | ユーザー用 | 管理者用 |
+| --- | --- | --- |
+| 本番 | `https://m3-royrun.github.io/babo/app/` | `https://m3-royrun.github.io/babo/admin/` |
+| 開発 | `https://m3-royrun.github.io/babo/dev/app/` | `https://m3-royrun.github.io/babo/dev/admin/` |
+
+- どれも PWA です。スマホのブラウザで開いて「ホーム画面に追加」すると、アプリのように使えます
+- ログインには、管理者が発行した ID とパスワードが必要です（招待制）
+- カード情報（マスタ）はサーバーから取ってきて端末にキャッシュします。版が上がったときだけ取り直します
+- デッキと対戦記録はその端末だけに保存します（別の端末とは共有しません）
+
+## しくみ
+
+- Supabase：ログイン（Auth）、マスタの版（`master_meta`）、マスタ置き場（Storage の `master`、非公開）、アカウント発行（Edge Function `admin-users`）
+- 権限：`profiles` に行があり止められていない人だけがマスタを読める。書けるのは `role = admin` の人だけ
+- GitHub Pages：`main` → 本番、`develop` → 開発 を自動で置く（`.github/workflows/deploy.yml`）
+
+## 開発
+
+```sh
+node build.mjs        # dist/ に4つとも作る
+node build.mjs dev    # 開発用だけ
+```
+
+データベースの変更は `supabase/migrations/` に SQL を足し、開発用 → 本番用の順に当てます。
+作業ルールは `CLAUDE.md`、安全対策は `SECURITY.md` を見てください。

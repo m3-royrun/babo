@@ -1,0 +1,106 @@
+/* バボカ!!BREAK 対戦シミュレーター — 07-setup.js
+ * 対戦準備：対戦モードの表（MODES）と試合開始
+ * ほかのファイルとは、トップレベルの変数・関数で共有しています（index.html に書いた順で読み込みます） */
+
+/* ========== 対戦準備 ========== */
+/* 対戦モード：名前・CPUかどうか・画面の見せ方をここにまとめる
+   view: 0 → いつもP1を下に表示 / named → 操作する人の名前を表示 / duo → 2人対面 */
+const MODES = {
+  cpu: { label: ['あなた（下側）', 'CPU（上側）'], names: ['あなた', 'CPU'], cpu: [false, true], view: 0 },
+  hot: { label: ['P1', 'P2'], names: ['P1', 'P2'], cpu: [false, false], named: true },
+  duo: {
+    label: ['P1（下側）', 'P2（上側・向かい側）'],
+    names: ['P1', 'P2'],
+    cpu: [false, false],
+    named: true,
+  },
+  cvc: { label: ['CPU 1（下側）', 'CPU 2（上側）'], names: ['CPU 1', 'CPU 2'], cpu: [true, true], view: 0 },
+};
+const modeOf = m => MODES[m] || MODES.cpu;
+const isDuo = () => !!G && G.mode === 'duo';
+/* 2人対面で上側（P2）に見せるダイアログは180度回す */
+const flipFor = who => isDuo() && who === 1;
+const RANDOM = '__random';
+/* 「この対戦を学習に使う」を選べる対戦モード */
+const LEARN_MODES = ['cpu', 'hot', 'duo'];
+function renderSetup() {
+  /* デッキ一覧と同じ並び順（デッキ画面で選んだ並べ方）にする */
+  const L = sortedDecks();
+  const opts =
+    (DECKS.length > 1 ? `<option value="${RANDOM}">🎲 ランダム（登録してあるデッキから）</option>` : '') +
+    L.map(
+      d =>
+        `<option value="${esc(d.id)}">${esc(d.name)}${deckCheck(d).errs.length ? '（未完成）' : ''}</option>`,
+    ).join('');
+  const a = $('#sd0').value,
+    b = $('#sd1').value;
+  $('#sd0').innerHTML = opts;
+  $('#sd1').innerHTML = opts;
+  /* はじめはどちらも「ランダム」（デッキが1つだけならそのデッキ） */
+  const def = DECKS.length > 1 ? RANDOM : L[0]?.id || '';
+  $('#sd0').value = a || def;
+  $('#sd1').value = b || def;
+  const LB = modeOf(document.querySelector('[name=mode]:checked').value).label;
+  $('#sd0l').textContent = LB[0] + 'のデッキ';
+  $('#sd1l').textContent = LB[1] + 'のデッキ';
+  /* プレイヤー名：空欄なら「P1」「CPU」など、対戦モードのいつもの名前 */
+  const M = modeOf(document.querySelector('[name=mode]:checked')?.value);
+  const nm = store.get('vbsim.pnames', ['', '']);
+  [0, 1].forEach(k => {
+    const el = $('#sn' + k);
+    el.placeholder = M.names[k];
+    if (document.activeElement !== el) el.value = nm[k] || '';
+  });
+  /* 「学習に使う」は自分 vs CPU・自分 vs 自分・2人で対戦（人が操作する手を記録する） */
+  /* 「学習に使う」は管理者用アプリだけにある */
+  if ($('#slearnw')) {
+    $('#slearnw').hidden = !LEARN_MODES.includes(document.querySelector('[name=mode]:checked')?.value);
+    $('#slearn').checked = !!store.get('vbsim.learnOn', false);
+  }
+  $('#resume').innerHTML = G && !G.over ? '<button data-view="game">対戦中の試合に戻る</button>' : '';
+}
+document.querySelectorAll('[name=mode]').forEach(r => r.addEventListener('change', renderSetup));
+/* 選んだ値からデッキを決める。「ランダム」なら登録デッキから1つ
+   （練習用のチェックがなければ、構築条件を満たすデッキだけから選ぶ） */
+function pickDeck(v, free) {
+  if (v !== RANDOM) return DECKS.find(d => d.id === v) || null;
+  const pool = free ? DECKS : DECKS.filter(d => !deckCheck(d).errs.length);
+  return pool.length ? pool[(Math.random() * pool.length) | 0] : null;
+}
+/* 試合開始（「もう一度」でも使う。ランダムを選んでいたら、もう一度選び直す） */
+function startFrom(sel, mode, free, names = []) {
+  const d0 = pickDeck(sel[0], free),
+    d1 = pickDeck(sel[1], free);
+  if (!d0 || !d1)
+    return sel.includes(RANDOM) && !free
+      ? 'ランダムで選べる、構築条件を満たしたデッキがありません'
+      : 'デッキを選んでください';
+  const bad = [d0, d1].map(d => deckCheck(d)).find(k => k.errs.length);
+  if (bad && !free) return '構築条件を満たしていません：' + bad.errs.join('、');
+  startGame(d0, d1, mode, names);
+  G.from = { sel, free, names };
+  /* 自分 vs CPU では、ランダムで選ばれた自分のデッキだけ知らせる（CPUのデッキは秘密） */
+  if (mode === 'cpu' && sel[0] === RANDOM) toast(`あなたのデッキ：${d0.name}`);
+  return '';
+}
+$('#sgo').addEventListener('click', () => {
+  const names = [0, 1].map(k => $('#sn' + k).value.trim());
+  store.set('vbsim.pnames', names);
+  const err = startFrom(
+    [$('#sd0').value, $('#sd1').value],
+    document.querySelector('[name=mode]:checked').value,
+    $('#sfree').checked,
+    names,
+  );
+  $('#serr').textContent = err;
+  if (err) return;
+  /* 学習に使う：あなたの手を記録する（管理者用の「プレイ学習」で見られる） */
+  const md = document.querySelector('[name=mode]:checked').value;
+  const learn = LEARN_MODES.includes(md) && !!$('#slearn') && $('#slearn').checked;
+  if ($('#slearn')) store.set('vbsim.learnOn', $('#slearn').checked);
+  if (learn) {
+    learnBegin();
+    toast(md === 'cpu' ? '学習用に、あなたの手を記録します' : '学習用に、両プレイヤーの手を記録します');
+  }
+  show('game');
+});

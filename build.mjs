@@ -1,0 +1,152 @@
+// ばぼるーむ — ビルド（追加のパッケージは使わない。node build.mjs で dist/ に4つのアプリを作る）
+//   dist/app/          本番・ユーザー用
+//   dist/admin/        本番・管理者用
+//   dist/dev/app/      開発・ユーザー用
+//   dist/dev/admin/    開発・管理者用
+//   dist/index.html    入口（ユーザー用へ案内するだけ）
+// Supabase の URL と公開キー（publishable）は config/envs.json に書く。service role の鍵は絶対に入れない
+import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = dirname(fileURLToPath(import.meta.url));
+const SRC = join(ROOT, 'src');
+const OUT = join(ROOT, 'dist');
+const ENVS = JSON.parse(readFileSync(join(ROOT, 'config/envs.json'), 'utf8'));
+
+// 共通と、管理者だけ・ユーザーだけのスクリプト（読み込む順）
+const JS = {
+  head: ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'shared/02-data.js', 'shared/03-ui-common.js', 'shared/03b-dialog.js'],
+  adminA: ['admin/04-admin.js'],
+  mid: [
+    'shared/05-deck.js',
+    'shared/19-cardlist.js',
+    'shared/06-records.js',
+    'shared/07-setup.js',
+    'shared/08-engine.js',
+    'shared/09-skill-base.js',
+    'shared/10-skill-run.js',
+    'shared/11-skill-effects.js',
+    'shared/12-skill-trigger.js',
+    'shared/13-cpu.js',
+    'shared/14-render.js',
+    'shared/15-input.js',
+  ],
+  adminB: ['admin/16-selftest.js', 'admin/18-learn.js', 'admin/20-publish.js', 'admin/21-users.js'],
+  user: ['user/90-stubs.js'],
+  tail: ['boot/00-auth.js', 'shared/17-main.js'],
+};
+const CSS = ['base', 'admin', 'deck', 'records', 'game', 'dialog', 'utils', 'auth'];
+
+// 秘密の鍵が混ざっていないか確かめる（入っていたらビルドを止める）
+function noSecrets(env, conf) {
+  const bad = /service_role|sb_secret_/i;
+  if (bad.test(conf.key)) throw new Error(`${env}: key に秘密の鍵が入っています`);
+  if (conf.key.startsWith('eyJ')) {
+    const p = JSON.parse(Buffer.from(conf.key.split('.')[1], 'base64url').toString());
+    if (p.role !== 'anon') throw new Error(`${env}: key が anon ではありません`);
+  }
+  if (!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(conf.url)) throw new Error(`${env}: url の形がちがいます`);
+}
+
+function csp(conf) {
+  return [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    'font-src https://fonts.gstatic.com',
+    "img-src 'self' data: blob:",
+    `connect-src ${conf.url}`,
+    "manifest-src 'self'",
+    "worker-src 'self'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+  ].join('; ');
+}
+
+function build(env, app) {
+  const conf = ENVS[env];
+  noSecrets(env, conf);
+  const dir = join(OUT, env === 'prod' ? '' : 'dev', app);
+  mkdirSync(join(dir, 'js'), { recursive: true });
+  mkdirSync(join(dir, 'css'), { recursive: true });
+  mkdirSync(join(dir, 'icons'), { recursive: true });
+  const isAdmin = app === 'admin';
+  const ns = `babo:${env}:${app}:`;
+  const files = [];
+
+  // 設定（00-config.js）はビルドで作る
+  const cfg = `/* ビルドで作られるファイル（手で直さない） */\nconst CFG = Object.freeze(${JSON.stringify({ env, app, url: conf.url, key: conf.key, ns })});\n`;
+  const list = [...JS.head, ...(isAdmin ? JS.adminA : []), ...JS.mid, ...(isAdmin ? JS.adminB : JS.user), ...JS.tail];
+  for (const f of list) {
+    const name = f.split('/').pop();
+    const body = f === 'boot/00-config.js' ? cfg : readFileSync(join(SRC, 'js', f), 'utf8');
+    writeFileSync(join(dir, 'js', name), body);
+    files.push('js/' + name);
+  }
+  for (const c of CSS) {
+    cpSync(join(SRC, 'css', c + '.css'), join(dir, 'css', c + '.css'));
+    files.push(`css/${c}.css`);
+  }
+  for (const sz of [180, 192, 512]) {
+    cpSync(join(SRC, 'icons', `${env}-${sz}.png`), join(dir, 'icons', `icon-${sz}.png`));
+    files.push(`icons/icon-${sz}.png`);
+  }
+
+  // index.html：管理者だけの部分（<!--ADMIN-->〜<!--/ADMIN-->）はユーザー用から取り除く
+  let html = readFileSync(join(SRC, 'index.html'), 'utf8');
+  html = isAdmin
+    ? html.replace(/<!--\/?ADMIN-->/g, '')
+    : html.replace(/<!--ADMIN-->[\s\S]*?<!--\/ADMIN-->/g, '');
+  if (!isAdmin) html = html.replace('<link rel="stylesheet" href="css/admin.css" />', '<link rel="stylesheet" href="css/admin.css" />');
+  html = html.replace('<link rel="stylesheet" href="css/utils.css" />', '<link rel="stylesheet" href="css/utils.css" />\n    <link rel="stylesheet" href="css/auth.css" />');
+  const title = `バボカ!!BREAK ${isAdmin ? '管理者用' : '対戦シミュレーター'}${env === 'prod' ? '' : '（開発）'}`;
+  const short = `${isAdmin ? 'バボ管理' : 'バボ'}${env === 'prod' ? '' : 'dev'}`;
+  html = html
+    .replace('%CSP%', csp(conf))
+    .replace('%TITLE%', title)
+    .replace('%SHORT%', short)
+    .replace('%SCRIPTS%', list.map(f => `<script src="js/${f.split('/').pop()}"></script>`).join('\n    '));
+  if (/%[A-Z]+%/.test(html)) throw new Error('index.html に置きかえ忘れがあります');
+  writeFileSync(join(dir, 'index.html'), html);
+  files.push('./', 'index.html');
+
+  const manifest = {
+    name: title,
+    short_name: short,
+    start_url: './',
+    scope: './',
+    display: 'standalone',
+    background_color: '#0e0e10',
+    theme_color: '#1b1b1f',
+    lang: 'ja',
+    icons: [
+      { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+    ],
+  };
+  writeFileSync(join(dir, 'manifest.webmanifest'), JSON.stringify(manifest, null, 1));
+  files.push('manifest.webmanifest');
+
+  // service worker：中身が変わるとキャッシュ名（版）も変わる
+  const h = createHash('sha256');
+  for (const f of files.filter(f => f !== './')) h.update(f).update(readFileSync(join(dir, f)));
+  const ver = h.digest('hex').slice(0, 12);
+  const sw = readFileSync(join(SRC, 'sw.js'), 'utf8')
+    .replace('%VERSION%', `${ns}${ver}`)
+    .replace('%FILES%', JSON.stringify(files));
+  writeFileSync(join(dir, 'sw.js'), sw);
+  console.log(`${env}/${app}: ${files.length} files, v${ver}`);
+}
+
+rmSync(OUT, { recursive: true, force: true });
+const only = process.argv[2]; // node build.mjs dev ／ prod （なしなら両方）
+for (const env of only ? [only] : ['prod', 'dev']) for (const app of ['app', 'admin']) build(env, app);
+writeFileSync(
+  join(OUT, 'index.html'),
+  `<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0; url=app/"><title>バボカ!!BREAK</title><a href="app/">対戦シミュレーターを開く</a></html>`,
+);
+writeFileSync(join(OUT, '.nojekyll'), '');
+writeFileSync(join(OUT, 'robots.txt'), 'User-agent: *\nDisallow: /\n');

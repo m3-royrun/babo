@@ -1,0 +1,337 @@
+/* バボカ!!BREAK 対戦シミュレーター — records.css（対戦準備の画面も） */
+
+/* ========== 対戦記録 ========== */
+.rgrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 800px) {
+  .rgrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.rform {
+  display: grid;
+  gap: 10px;
+}
+.rform > label,
+.rform .lb {
+  display: block;
+  font-size: 14px;
+  color: var(--mute);
+}
+.rform label input,
+.rform label select {
+  color: var(--ink);
+  margin-top: 2px;
+}
+.seg {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+}
+.seg label {
+  flex: 1;
+  position: relative;
+  text-align: center;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  padding: 9px 4px;
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--ink);
+  font-size: 15px;
+}
+.seg input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.seg label:has(input:checked) {
+  border-color: var(--court);
+  background: var(--court);
+  color: #fff;
+}
+.seg label:has(input:focus-visible) {
+  outline: 3px solid var(--sel);
+  outline-offset: 2px;
+}
+.rflt {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 6px;
+  align-items: end;
+  margin-bottom: 10px;
+}
+.rflt label {
+  font-size: 13px;
+  color: var(--mute);
+}
+.rflt input {
+  margin-top: 2px;
+  color: var(--ink);
+}
+.chk {
+  display: grid;
+  gap: 8px;
+}
+.chk details {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+.chk summary {
+  cursor: pointer;
+  font-weight: 700;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 36px;
+}
+.chk .n {
+  margin-left: auto;
+  font-size: 13px;
+  border-radius: 999px;
+  padding: 0 10px;
+  color: #fff;
+  background: var(--ok);
+}
+.chk .n.w {
+  background: #d99a00;
+}
+.chk .n.e {
+  background: var(--ng);
+}
+.chk ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 14px;
+  max-height: 50vh;
+  overflow: auto;
+}
+.chk li {
+  margin: 2px 0;
+}
+.tile .rdots {
+  position: absolute;
+  left: 2px;
+  bottom: 2px;
+  display: flex;
+  gap: 2px;
+}
+.tile .rdots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--rc);
+  box-shadow: 0 0 0 1px #fff;
+}
+#achk[hidden],
+#acards[hidden],
+#rrec[hidden],
+#ragg[hidden] {
+  display: none;
+}
+.rtabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 3px;
+  margin-bottom: 8px;
+}
+.rtabs button {
+  box-shadow: none;
+  background: transparent;
+  font-weight: 700;
+  padding: 6px 4px;
+  font-size: 14px;
+}
+.rtabs button.on {
+  background: var(--court);
+  color: #fff;
+}
+.rbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.rbar select {
+  width: auto;
+  flex: 1 1 150px;
+}
+.rseg {
+  display: inline-flex;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.rseg button {
+  min-height: 38px;
+  font-weight: 700;
+}
+.rseg button.on {
+  background: var(--ink);
+  color: var(--bg);
+}
+.rt th button {
+  all: unset;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.rt th button:focus-visible {
+  outline: 3px solid var(--sel);
+}
+.rt th.on {
+  color: var(--court);
+  font-weight: 700;
+}
+.rbarw {
+  display: inline-block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--court);
+  vertical-align: middle;
+  margin-left: 4px;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 8px 0 12px;
+}
+.tiles div {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 6px;
+  text-align: center;
+}
+.tiles i {
+  display: block;
+  font-style: normal;
+  font-size: 13px;
+  color: var(--mute);
+}
+.tiles b {
+  font-family: 'M PLUS Rounded 1c';
+  font-size: 22px;
+}
+.tw {
+  overflow-x: auto;
+  margin-bottom: 14px;
+}
+.rt {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.rt th,
+.rt td {
+  padding: 6px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+.rt th:first-child,
+.rt td:first-child {
+  text-align: left;
+  white-space: normal;
+  min-width: 7em;
+}
+.rt th {
+  color: var(--mute);
+  font-weight: 400;
+  font-size: 13px;
+}
+.rh {
+  display: grid;
+  gap: 6px;
+}
+.ri {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+.ri .wl {
+  font-family: 'M PLUS Rounded 1c';
+  font-weight: 800;
+  font-size: 20px;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: var(--court);
+  color: #fff;
+}
+.ri .wl.l {
+  background: light-dark(#d4d4d8, #3f3f46);
+  color: var(--ink);
+}
+.ri .row button {
+  min-height: 40px;
+  padding: 4px 10px;
+  font-size: 14px;
+}
+.ri .m {
+  font-size: 14px;
+  color: var(--mute);
+}
+.box h3 {
+  font-size: 20px;
+  margin-bottom: 6px;
+}
+
+/* ========== 対戦準備 ========== */
+.setup {
+  display: grid;
+  gap: 12px;
+  max-width: 640px;
+}
+.mode {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.mode label {
+  background: var(--panel);
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  cursor: pointer;
+}
+.mode input {
+  margin-right: 6px;
+}
+.mode label:has(input:checked) {
+  border-color: var(--court);
+  box-shadow: inset 0 0 0 1px var(--court);
+}
+/* 対戦準備：デッキとプレイヤー名を横に並べる */
+.pside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.55fr);
+  gap: 8px;
+  align-items: end;
+}
+/* 「学習に使う」は自分 vs CPU の時だけ表示 */
+#slearnw[hidden] {
+  display: none;
+}
+
+/* 集計表の合計行 */
+.rt tfoot td {
+  border-top: 2px solid var(--court);
+  font-weight: 800;
+}

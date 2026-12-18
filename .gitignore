@@ -1,12 +1,11 @@
-
-# 秘密の環境変数・設定ファイル
+dist/
+node_modules/
 .env
 .env.*
-
-# 個人用バックアップ・エクスポートデータ
-*.backup.json
+*.local
+supabase/.temp/
+babo-migrate*.json
 learn.txt
-
-# OSが自動で作る不要ファイル
+*.backup.json
 .DS_Store
 Thumbs.db

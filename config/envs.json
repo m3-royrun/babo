@@ -1,0 +1,10 @@
+{
+  "prod": {
+    "url": "https://jysbvhzcdzpijawcmtrk.supabase.co",
+    "key": "sb_publishable_WZaVH_cy7_ULsxHj9b-5bg_VURcnJ3U"
+  },
+  "dev": {
+    "url": "https://upqvgyytcakmxhxgtths.supabase.co",
+    "key": "sb_publishable_snNSWPOt1KRFOt-RvaaYvQ_Rr4zhkP4"
+  }
+}

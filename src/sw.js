@@ -1,0 +1,49 @@
+/* ばぼるーむ — sw.js（PWA：アプリ本体をキャッシュして、オフラインでも開けるようにする）
+ * キャッシュするのは、このアプリ自身のファイルだけ。Supabase との通信（ログイン・マスタ）はキャッシュしない
+ * （マスタは 02-data.js が端末に保存している） */
+const VERSION = '%VERSION%';
+const FILES = %FILES%;
+const FONT_CACHE = 'babo-fonts';
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  const mine = VERSION.split(':').slice(0, 3).join(':') + ':';
+  e.waitUntil(
+    caches
+      .keys()
+      .then(ks => Promise.all(ks.filter(k => k.startsWith(mine) && k !== VERSION).map(k => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+self.addEventListener('fetch', e => {
+  const r = e.request;
+  if (r.method !== 'GET') return;
+  const u = new URL(r.url);
+  /* 文字（Google Fonts）：一度取ったものを使う */
+  if (u.origin === 'https://fonts.googleapis.com' || u.origin === 'https://fonts.gstatic.com') {
+    e.respondWith(
+      caches.open(FONT_CACHE).then(c =>
+        c.match(r).then(
+          hit =>
+            hit ||
+            fetch(r).then(res => {
+              if (res.ok || res.type === 'opaque') c.put(r, res.clone());
+              return res;
+            }),
+        ),
+      ),
+    );
+    return;
+  }
+  if (u.origin !== location.origin) return;
+  const scope = new URL(self.registration.scope);
+  if (!u.pathname.startsWith(scope.pathname)) return;
+  /* 画面（HTML）はまずネットから、だめならキャッシュ。そのほかはキャッシュから */
+  if (r.mode === 'navigate') {
+    e.respondWith(fetch(r).catch(() => caches.match('index.html', { ignoreSearch: true }).then(x => x || caches.match('./'))));
+    return;
+  }
+  e.respondWith(caches.match(r, { ignoreSearch: true }).then(hit => hit || fetch(r)));
+});
