@@ -260,3 +260,27 @@ nav button.on {
 .view.on {
   display: block;
 }
+
+/* ========== 画面の大きさ・向きに合わせる ========== */
+/* スマホ横向き：見出しを1行に詰めて、中身の場所を空ける */
+@media (orientation: landscape) and (max-height: 520px) {
+  header .wrap {
+    padding-block: 4px;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .logo .l1 {
+    font-size: 11px;
+  }
+  .logo .l2 {
+    font-size: 18px;
+    text-shadow: 2px 2px 0 var(--court);
+  }
+  nav button {
+    min-height: 34px;
+    padding: 4px 10px;
+  }
+  .view {
+    padding-block: 10px 30px;
+  }
+}

@@ -1248,3 +1248,69 @@ body.ingame {
   box-shadow: 0 0 0 1.5px #fff;
   pointer-events: none;
 }
+
+/* ========== 画面の大きさ・向きに合わせる ==========
+ * 縦長（スマホ縦・iPad縦）：いつもの1列（上から 相手の手札・相手のコート・ネット・自分のコート・手札・操作欄）
+ * 横長（スマホ横・iPad横・パソコン）：左にコート2面、右に手札と操作欄の2列にして、コートを大きく見せる
+ * 2人対面（上下で向かい合う）はいつも1列 */
+@media (orientation: landscape) and (min-width: 640px) {
+  #game:not(:has(.duoTop)) {
+    display: grid;
+    max-width: min(1500px, 100%);
+    /* コートは画面の高さに合わせた幅にして、横に伸びすぎないようにする */
+    grid-template-columns: min(60vw, calc(100dvh * 0.85)) minmax(300px, 520px);
+    justify-content: center;
+    grid-template-rows: auto auto minmax(0, 1fr) auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'mt sb'
+      'mt op'
+      'mt me'
+      'net me'
+      'mb me'
+      'mb act';
+    column-gap: 10px;
+    row-gap: 4px;
+  }
+  #game:not(:has(.duoTop)) > .sb {
+    grid-area: sb;
+  }
+  #game:not(:has(.duoTop)) > .hrow.op {
+    grid-area: op;
+  }
+  #game:not(:has(.duoTop)) > .mat.top {
+    grid-area: mt;
+  }
+  #game:not(:has(.duoTop)) > .net {
+    grid-area: net;
+  }
+  #game:not(:has(.duoTop)) > .mat:not(.top) {
+    grid-area: mb;
+  }
+  #game:not(:has(.duoTop)) > .hrow.me {
+    grid-area: me;
+    align-self: end;
+  }
+  #game:not(:has(.duoTop)) > .actbar {
+    grid-area: act;
+    max-height: 100%;
+    overflow-y: auto;
+  }
+}
+/* 背の低い横向き（スマホ横）：手札と操作欄を少し詰める */
+@media (orientation: landscape) and (max-height: 520px) {
+  #game {
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+  }
+  .hrow.me {
+    height: 92px;
+  }
+  .hrow.op {
+    height: 38px;
+  }
+}
+/* 大きい画面（iPad・パソコン）：手札のカードを大きく */
+@media (min-width: 900px) and (min-height: 700px) {
+  .hrow.me {
+    height: 140px;
+  }
+}
