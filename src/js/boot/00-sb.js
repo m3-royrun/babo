@@ -6,10 +6,11 @@
  *   ・管理者用 Edge Function を呼ぶ
  * 使うのは CFG（00-config.js）の URL と公開キーだけ。service role の鍵はアプリに入れない */
 
-const SB = (() => {
-  const base = CFG.url.replace(/\/+$/, '');
-  const KEY = CFG.key;
-  const SK = CFG.ns + 'session';
+/* C は { url, key, ns }。ふだんは CFG（この環境）。本番の管理者用だけ、開発用へのマスタ反映に CFG.mirror でもう1つ作る */
+function makeSB(C) {
+  const base = C.url.replace(/\/+$/, '');
+  const KEY = C.key;
+  const SK = C.ns + 'session';
   const LOGIN_DOMAIN = 'babo.invalid';
   let ses = null;
   try {
@@ -78,6 +79,14 @@ const SB = (() => {
   }
   let refreshing = null;
   async function refresh() {
+    /* 同じブラウザのほかのタブ（同じ環境のアプリ）が先に更新していたら、そちらの新しいトークンを使う */
+    try {
+      const st = JSON.parse(localStorage.getItem(SK) || 'null');
+      if (st && st.refresh_token && (!ses || st.refresh_token !== ses.refresh_token)) {
+        ses = st;
+        if (ses.expires_at - 60 >= Date.now() / 1000) return;
+      }
+    } catch (e) {}
     if (!ses || !ses.refresh_token) throw new SbError('not signed in', 401);
     if (!refreshing)
       refreshing = (async () => {
@@ -177,6 +186,22 @@ const SB = (() => {
     });
   }
 
+  /* 置き場のファイル名の一覧（prefix の中だけ。1000件ずつ全部） */
+  async function list(prefix) {
+    if (!okPath(prefix)) throw new SbError('bad path', 400);
+    const out = [];
+    for (let offset = 0; ; offset += 1000) {
+      const r = await req('/storage/v1/object/list/master', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prefix, limit: 1000, offset, sortBy: { column: 'name', order: 'asc' } }),
+      });
+      const rows = await r.json();
+      for (const o of rows || []) if (o && typeof o.name === 'string') out.push(o.name);
+      if (!rows || rows.length < 1000) return out;
+    }
+  }
+
   /* ---- 管理者用の関数 ---- */
   async function fn(name, body) {
     const r = await req('/functions/v1/' + encodeURIComponent(name), {
@@ -207,10 +232,12 @@ const SB = (() => {
     rpc,
     download,
     upload,
+    list,
     fn,
     SbError,
     get session() {
       return ses;
     },
   };
-})();
+}
+const SB = makeSB(CFG);

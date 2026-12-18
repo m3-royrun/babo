@@ -11,7 +11,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // アプリの版（直したら上げる。画面の左上に「Ver.」で出る）
-const APP_VERSION = '1.2.9';
+const APP_VERSION = '1.2.10';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ROOT, 'src');
@@ -57,7 +57,7 @@ function noSecrets(env, conf) {
   if (!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(conf.url)) throw new Error(`${env}: url の形がちがいます`);
 }
 
-function csp(conf) {
+function csp(conf, mirror) {
   return [
     "default-src 'self'",
     "script-src 'self'",
@@ -65,7 +65,8 @@ function csp(conf) {
     'font-src https://fonts.gstatic.com',
     "img-src 'self' data: blob:",
     /* Supabase だけ（オンライン対戦の Realtime は同じ Supabase の wss://） */
-    `connect-src ${conf.url} ${conf.url.replace(/^https:/, 'wss:')}`,
+    /* 本番の管理者用だけ、マスタを開発用にも反映するため開発用の Supabase（https）も足す */
+    `connect-src ${conf.url} ${conf.url.replace(/^https:/, 'wss:')}${mirror ? ' ' + mirror.url : ''}`,
     "manifest-src 'self'",
     "worker-src 'self'",
     "object-src 'none'",
@@ -82,9 +83,15 @@ function build(env, app) {
   const isAdmin = app === 'admin';
   const ns = `babo:${env}:${app}:`;
   const files = [];
+  /* 本番の管理者用：マスタを公開したら開発用にも同じものを置く（開発用の管理者用と同じログインを使う） */
+  let mirror = null;
+  if (env === 'prod' && isAdmin && ENVS.dev) {
+    noSecrets('dev', ENVS.dev);
+    mirror = { url: ENVS.dev.url, key: ENVS.dev.key, ns: 'babo:dev:admin:' };
+  }
 
   // 設定（00-config.js）はビルドで作る
-  const cfg = `/* ビルドで作られるファイル（手で直さない） */\nconst CFG = Object.freeze(${JSON.stringify({ env, app, url: conf.url, key: conf.key, ns })});\n`;
+  const cfg = `/* ビルドで作られるファイル（手で直さない） */\nconst CFG = Object.freeze(${JSON.stringify({ env, app, url: conf.url, key: conf.key, ns, ...(mirror ? { mirror } : {}) })});\n`;
   const list = [...JS.head, ...(isAdmin ? JS.adminA : []), ...JS.mid, ...(isAdmin ? JS.adminB : JS.user), ...JS.tail];
   // スクリプトと見た目のファイルは、中身から作った名前のフォルダ（r + 8文字）に置く。
   // 版が変わるとフォルダ名も変わるので、古い service worker のキャッシュから古いファイルが混ざらない
@@ -128,7 +135,7 @@ function build(env, app) {
       .replace('<span class="l2">対戦シミュレーター</span>', '<span class="l2">管理者用</span>');
   html = html
     .replace('<meta name="theme-color" content="#1b1b1f" />', `<meta name="theme-color" content="${themeColor}" />`)
-    .replace('%CSP%', csp(conf))
+    .replace('%CSP%', csp(conf, mirror))
     .replace('%TITLE%', title)
     .replace('%SHORT%', short)
     .replace('%APPVER%', APP_VERSION)
