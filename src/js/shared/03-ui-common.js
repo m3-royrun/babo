@@ -1,0 +1,137 @@
+/* バボカ!!BREAK 対戦シミュレーター — 03-ui-common.js
+ * カード表示の部品、上のタブの画面切替
+ * ほかのファイルとは、トップレベルの変数・関数で共有しています（index.html に書いた順で読み込みます） */
+
+/* ========== テキスト解析（タイミング） ========== */
+function parsePh(str) {
+  return Object.entries(PH)
+    .filter(([k, n]) => String(str || '').includes(n) || String(str || '').includes(k))
+    .map(([k]) => k);
+}
+
+/* ========== カード表示部品 ========== */
+const statsHTML = c =>
+  `<div class="stats">${P.map(k => `<span><i>${PS[k]}</i><b>${c[k] == null ? '－' : c[k]}</b></span>`).join('')}</div>`;
+function cardInfo(c) {
+  return `<div class="ci${IMG[c.id] ? ' hasimg' : ''}">${IMG[c.id] ? `<div class="cimg" style="${imgCss(c.id)}"></div>` : ''}<div class="t"><b>${esc(c.name)}</b><span class="mute">${esc(c.no)}${c.rar ? ' <span class="tag">' + esc(c.rar) + '</span>' : ''}${parallelOf(c) ? ' <span class="tag kw">パラレル</span>' : ''}</span></div>
+<div>${
+    c.type === 'event'
+      ? '<span class="tag ev">イベント</span>' +
+        evPh(c)
+          .map(p => `<span class="tag">${PH[p]}</span>`)
+          .join('')
+      : `<span class="tag">${esc(c.pos)}</span><span class="tag">${esc(c.grade)}</span>`
+  }<span class="tag">${esc(c.aff)}</span></div>
+${c.type === 'char' ? statsHTML(c) : ''}${c.text ? `<div class="ctext">${esc(c.text)}</div>` : ''}${
+    hasSkill(c) ? `<div class="swhere">▶ スキル：${esc(skillWhere(c).text)}</div>` : ''
+  }</div>`;
+}
+/* ---------- カードの並べ方・探し方（デッキ画面・カードリスト・エリアの一覧などで共通） ---------- */
+const byNo = (a, b) => String(a.no).localeCompare(String(b.no)) || String(a.id).localeCompare(String(b.id));
+const byKind = (a, b) => (a.type === b.type ? 0 : a.type === 'char' ? -1 : 1);
+/* キャラ→イベント、名前順（同じ名前なら番号順） */
+const byKindName = (a, b) => byKind(a, b) || a.name.localeCompare(b.name, 'ja') || byNo(a, b);
+/* so：''（番号順）| 'name'（名前順）| パラメータのキー（高い順） */
+function sortCards(list, so) {
+  if (so === 'name') return list.sort((a, b) => a.name.localeCompare(b.name, 'ja') || byNo(a, b));
+  if (so) return list.sort((a, b) => (b[so] ?? -1) - (a[so] ?? -1) || byNo(a, b));
+  return list.sort(byNo);
+}
+/* フリーワード（空白区切り・すべて含む）で、名前・番号・所属・テキストなどを探す */
+const wordsOf = q =>
+  String(q || '')
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean);
+const textHit = (c, w) =>
+  !w.length ||
+  w.every(t => [c.name, c.no, c.rar, c.aff, c.pos, c.grade, c.text].join(' ').toLowerCase().includes(t));
+
+/* カード1枚の情報を「閉じる」だけのダイアログで見せる */
+const cardDlg = c => openDlg(`${cardInfo(c)}<button value="x">閉じる</button>`);
+/* スキルをいつ・どこで使えるかを、読み取った結果から文章にする（ng：読み取れていない） */
+function skillWhere(c) {
+  let sk;
+  try {
+    sk = skillsOf(c)[0];
+  } catch (e) {
+    return { text: '読み取れません（' + e.message + '）', ng: true };
+  }
+  if (!sk) return { text: 'なし', ng: false };
+  const A = { serve: 'サーブ', block: 'ブロック', receive: 'レシーブ', toss: 'トス', attack: 'アタック' };
+  const turn1 = sk.turn1 ? '（ターン1）' : '';
+  if (sk.kind === 'appear')
+    return sk.areas.length
+      ? {
+          text:
+            (sk.areas.includes('any') ? 'コートのどこか' : sk.areas.map(a => A[a] + 'エリア').join('・')) +
+            'に登場した時' +
+            turn1,
+        }
+      : { text: '登場時スキルだが、登場するエリアが読めません', ng: true };
+  if (sk.kind === 'hand')
+    return sk.phases.length
+      ? { text: '手札から：' + sk.phases.map(p => PH[p] + 'フェイズ').join('・') + turn1 }
+      : { text: '手札から使うスキルだが、フェイズが読めません', ng: true };
+  if (sk.kind === 'event') {
+    const ph = evPh(c);
+    return ph.length
+      ? { text: 'イベント：' + ph.map(p => PH[p]).join('・') + turn1 }
+      : { text: 'イベントだが、使うタイミングが読めません', ng: true };
+  }
+  if (sk.kind === 'alias') return { text: 'カード名の扱い（常に有効）' };
+  if (sk.kind === 'trig') {
+    if (!sk.trigger) return { text: '発動の条件が読めません（⚡手動）', ng: true };
+    const m = selfRoleCond(sk);
+    return {
+      text:
+        sk.trigger +
+        (m ? `（${m[1]}の時だけ）` : '') +
+        (trigParse(sk) ? '' : '（自動で判定できないので⚡で手動）'),
+    };
+  }
+  return { text: '種類が読めません', ng: true };
+}
+
+/* ========== 画面切替 ========== */
+let view = 'play';
+function show(v) {
+  /* 自己テスト中は試合画面を開かない（テスト用の試合が動いているため） */
+  if (v === 'game' && window.selfTestBusy) return toast('自己テスト中です。終わるまで待ってください');
+  view = v;
+  document.body.classList.toggle('ingame', v === 'game');
+  document.querySelectorAll('.view').forEach(e => e.classList.toggle('on', e.id === 'v-' + v));
+  document
+    .querySelectorAll('#nav button')
+    .forEach(b =>
+      b.classList.toggle('on', b.dataset.view === v || (v === 'game' && b.dataset.view === 'play')),
+    );
+  if (v === 'cards') renderCards();
+  if (v === 'clist') renderCardList();
+  if (v === 'decks') {
+    deckMode = 'list';
+    renderDecks();
+  }
+  if (v === 'recs') renderRecs();
+  if (v === 'play') renderSetup();
+  if (v === 'game') renderGame();
+  window.scrollTo(0, 0);
+}
+/* 管理者用の画面は、管理者用アプリ（Supabase で role = admin を確かめた人だけが開ける）にだけある。
+   以前のアプリ内パスワードは使わない */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-view]');
+  if (b) {
+    const go = () => {
+      if (b.dataset.view === 'play' && G && !G.over) {
+        show('game');
+        return;
+      }
+      show(b.dataset.view);
+    };
+    /* デッキを編集中で保存していない時は、ほかのタブへ移る前に聞く */
+    if (view === 'decks' && typeof guardLeave === 'function') return guardLeave(go);
+    go();
+  }
+});

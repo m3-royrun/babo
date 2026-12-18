@@ -1,0 +1,655 @@
+/* バボカ!!BREAK 対戦シミュレーター — 13-cpu.js
+ * CPUの判断：どう受けるか・どのキャラを出すか・イベントを使うか
+ * ほかのファイルとは、トップレベルの変数・関数で共有しています（index.html に書いた順で読み込みます） */
+
+/* CPUがテキストからイベントの価値をざっくり判断する */
+function cpuLikes(c, ph) {
+  const b = normT(c.text);
+  /* トスポイントを N に「する」（今のトスが N より低い時）・イベントエリアから回収する（おりこうさんよな） */
+  if (ph === 'toss' && cpuW(cp()).tossSet) {
+    const m = b.match(/トスポイントを(\d+)にする/),
+      t = topOf(cp().court.toss);
+    /* 回収するもの（アタックだけで使えるイベント）がイベントエリアにある時だけ */
+    const back =
+      /イベントエリアから.*手札に加える/.test(b) &&
+      cp().ev.some(i => i.c.type === 'event' && evPh(i.c).length === 1 && evPh(i.c)[0] === 'attack');
+    if (back) return true;
+    if (m && t && (pv(t, 'ts') || 0) < +m[1] && !/イベントエリアから/.test(b)) return true;
+  }
+  /* 管理者のプレイから（atkDebuff）：アタック・サーブで、次の相手のターンに相手を弱くするイベント（かつての"小さな巨人"に など）も使う。
+     「自分のキャラすべてが〇〇の場合」は、満たしている時だけ */
+  if ((ph === 'attack' || ph === 'serve') && cpuW(cp()).atkDebuff && /次の相手のターン中、/.test(b)) {
+    const all = b.match(/自分のキャラすべてが(.+?)の場合/);
+    const okAll = !all || courtTops(cp()).every(x => fMatch(x.i.c, all[1]));
+    if (okAll && /ポイントに-\d|を0にする|無効|登場させられ|失敗/.test(b.slice(b.indexOf('次の相手のターン中、')))) return true;
+  }
+  if (ph === 'draw') return /引|手札に加え/.test(b);
+  if (ph === 'block' || ph === 'receive')
+    return /(ブロック|レシーブ)ポイントに\+|パラメータ1つに\+|オフェンスポイントに-|引/.test(b);
+  return /(サーブ|トス|アタック)ポイントに\+|パラメータ1つに\+|引|同時多発位置差攻撃/.test(b);
+}
+/* 守り（ブロック・レシーブ）の数値をどれだけ助けるか：ポイントの＋と、相手のオフェンスの－。all なら書いてある分をすべて足す */
+const DEF_GAIN = /(?:レシーブ|ブロック)ポイントに\+(\d+)|パラメータ1つに\+(\d+)|オフェンスポイントに-(\d+)/g;
+function defGain(c, all) {
+  let n = 0;
+  for (const m of normT(c.text).matchAll(DEF_GAIN)) {
+    n += +(m[1] || m[2] || m[3]);
+    if (!all) break;
+  }
+  return n;
+}
+/* 手札のイベントで、そのフェイズに見込める守りの上乗せ（それぞれ最初の1つだけ数える） */
+function evBonus(p, ph) {
+  return p.hand.filter(i => i.c.type === 'event' && evPh(i.c).includes(ph)).reduce((s, i) => s + defGain(i.c), 0);
+}
+/* 守りで、いま使えるイベント・手札のスキルを全部使っても止められないか（noWasteEv） */
+function doomed(p, ph, off) {
+  const ok = i => evPlayable(p, i) && evSkillOk(i);
+  const cards = [...p.hand.filter(ok), ...handSkills(p)];
+  /* ワンタッチ・ブロックを終わらせてドローへ、は読み切れないので、あれば諦めない */
+  if (cards.some(i => /ワンタッチ|ドローフェイズになる|ブロックフェイズを終了/.test(normT(i.c.text)))) return false;
+  const gain = cards.reduce((s, i) => s + defGain(i.c, true), 0);
+  const bf = ph === 'block' && G.cur.opp && G.cur.opp.blockFail != null ? G.cur.opp.blockFail + 1 : 0;
+  return curDef() + gain < Math.max(off, bf);
+}
+/* ========== CPU ==========
+ * 判断の重み（CPU_W）。CPU同士の対戦（数千試合）と、管理者のプレイの記録から決めた値。プレイヤーごとに p.cpuW で上書きできる（調整用）。
+ * それぞれの効果（前の設定との勝率・試合数）は各行のコメントに書いています。主な経緯：
+ *   ・数手先を読む（look）：約65.6%（160試合）／イベント・手札スキルも先読み（lookFree）：約54.6%（480試合）
+ *   ・管理者のプレイ（1回目 41試合・1664手）：引き直し・受け方・リベロでレシーブ など → 同じ手 約74.8%→約78%
+ *   ・管理者のプレイ（2回目 141試合・5355手）：アタックで相手を弱くするイベント（atkDebuff）・引き直しでアタックも残す（mullAtk）・
+ *     受け方の目安（recvSc 20） → 同じ手 約75.8%→約78%
+ *   ・種類を貯めるデッキの「ラリーに使わない新しい名前を捨てる」（dropSafe）：約32%→約41%
+ * 試して効果がなかった（または弱くなった）ので外した案：攻めのイベントをフェイズで絞る・わざとロストする・
+ *   相手の手札が少ないと攻め返す・強いカードの温存・ガッツを貯める計画・1人で止められるならブロック・
+ *   アタックキャラが弱い時はトスのスキルを使わない（44〜48%）・相手のレシーブエリアに夜久がいる間はブロック（約51.5%）・
+ *   木兎のガッツの奇数偶数を見込む（約48%）・種類を貯めるデッキで目標まで手札を捨てる（ラリーを守らない版 約48.5%）・
+ *   1ラリー分のキャラをそろえる引き直し（管理者の引き直しのほうが強い） */
+const CPU_W = {
+  recvSc: 20, // 受け方：レシーブの計画の点がこれ以上ならブロックよりレシーブ（管理者のプレイから30→20：同じ手 91.2%→92.2%、強さは約50%で変わらず）
+  offW: 10, // レシーブの計画：トス＋アタックの合計1点あたりの重み
+  short: 5, // レシーブの計画：イベント頼みで足りる時の減点
+  blockN: 100, // ブロックの計画：1人あたりの重み（大きいほど少人数で）
+  svRc: 0.3, // サーブ：レシーブの高いキャラを温存する重み
+  evMax: 3, // 1フェイズで使うイベント・手札スキルの上限
+  hskHand: 3, // アタックフェイズの手札スキルは手札がこれより多い時だけ
+  skHand: 3, // 手札を払うスキルは、手札がこれ以上ある時に使う（管理者のプレイから4→3）
+  skHand1: 2, // 手札1枚を払うスキルは、手札がこれ以上ある時に使う（管理者のプレイから3→2）
+  serveFirst: 0, // 先攻を選べる時にサーブを選ぶ（0ならレシーブ。管理者のプレイから学習：0のほうが強い）
+  skillFac: 1, // キャラを選ぶ時、登場時スキルで上がるポイントをどれだけ見込むか（0〜1）
+  recvVers: 5, // （管理者のプレイと約5%多く一致・強さは約50.2%） レシーブの計画：レシーブに使うキャラのトス＋アタックの重み（大きいほど、ほかに使い道のないリベロでレシーブ）
+  recvAny: 1, // 1なら、トス・アタックがそろわなくても、止められるならレシーブする
+  defNeed: 1, // （約51.8%・220試合） 1なら、ブロック・レシーブが足りている時は、引く効果のないコストつきスキルを使わない（管理者のプレイ）
+  mullLite: 5, // 引き直しで残すレシーブキャラ：レシーブがこの値以上（約50.9%・440試合。管理者の引き直しに近づける）
+  mullAtk: 3, // 0以外なら、引き直しでアタックがこの値以上のキャラも1枚残す（管理者の引き直しと同じ割合 約12%→約16%、強さは約50%で変わらず・2312試合）
+  nextRally: 50, // 出したあとの手札で、次のラリー（レシーブ・トス・アタック）ができるならこの点を足す
+  noWaste: 1, // 1なら、止められないとわかっている時はキャラを出さずにロスト（受け方はレシーブで1枚引く）
+  lockAtk: 40, // レシーブの計画：「相手はブロックに失敗する」スキルが使えるアタックキャラ（二口など）にこの点を足す
+  roleFit: 1, // レシーブの計画：トス向きのキャラをトスに置く小さな加点（同点の時の決め手）
+  combo: 15, // レシーブの計画：トスキャラとアタックキャラの両方のスキルで＋が見込めるとき、この点を足す（一緒に使って高打点）
+  tossSet: 1, // 1なら、「トスポイントを2にする」「イベントエリアから手札に加える」イベントも使う（おりこうさん）
+  look: 60, // 数手先を読む：受け方とキャラの計画を決める時、候補ごとにこの回数まで裏で今のセットの終わりまで試す（0で読まない）
+  lookPlans: 3, // 先読みで比べる計画：レシーブ・ブロックそれぞれ点の高い順にこの数まで
+  lookMargin: 0, // 先読み：ふだんの手よりこの割合（0〜1）以上セットを取れる時だけ手を変える
+  lookFree: 1, // 1なら、イベント・手札スキルを使うか温存するかも先読みで決める
+  lookMs: 1800, // 先読みにかける時間の上限（ミリ秒。1手2秒まで）
+  evVal: 2, // 0以外なら、回収のイベント以外のイベントの価値をこの値にする（手札を捨てる時に先に捨てる）
+  drawEv: 1, // 1なら、ブロック・レシーブのフェイズで、ポイントが足りていても「引く」イベントを使う
+  atkDebuff: 1, // 1なら、アタック・サーブで「次の相手のターン中、相手の〜に－」などのイベントも使う（管理者のプレイ141試合から。和久南の勝率 約20%→約37%・476試合、全体 約51%・1734試合。管理者と同じ手 約76%→約78%）
+  noWasteEv: 1, // 1なら、ブロック・レシーブで、使えるイベント・スキルを全部使っても止められない時は使わずに温存する（管理者の考え方。強さは約50%で変わらず・1156試合）
+  dropSafe: 1, // 種類を貯めるデッキ（烏野_8種・稲荷崎など）：このラリーで使わない「ドロップエリアにまだない名前」のキャラを捨てる候補にしやすくし、手札を捨てるコストも進んで払う（管理者の考え方。烏野_8種・稲荷崎_6種の勝率 約32%→約41%・1632試合）
+  dropSafeW: 30, // dropSafe の「捨てやすさ」（60だと約38%に下がる）
+};
+const cpuW = p => p.cpuW || CPU_W;
+/* 登場時スキルでそのポイントがどれだけ上がりそうかの見込み（コストを払えそうにない時は0）。
+   area：出すエリア（serve / block / receive / toss / attack）、k：見たいポイント */
+const GAIN_CACHE = new Map();
+function skillGain(p, i, area, k) {
+  const sk = skillsOf(i.c)[0];
+  if (!sk || sk.kind !== 'appear' || !(sk.areas.includes(area) || sk.areas.includes('any'))) return 0;
+  const key = i.c.id + '|' + area + '|' + k;
+  let g = GAIN_CACHE.get(key);
+  if (g === undefined) {
+    const b = normT(sk.body);
+    g = { n: 0, guts: 0, hand: 0 };
+    for (const m of b.matchAll(rxg`このキャラの(?:(${RX_P})ポイント|パラメータ1つ)に\+(\d+)`))
+      if (!m[1] || PK[m[1]] === k) g.n += +m[2];
+    const gm = b.match(/(\d+)ガッツ/);
+    if (gm) g.guts = +gm[1];
+    /* どのエリアのガッツを払うか（書いていなければ、このキャラを出すエリア） */
+    const ga = gm ? areasIn(b.slice(0, gm.index)) : [];
+    g.gutsAreas = /コート/.test(b) ? ALLA : ga.length ? ga : null;
+    if (/手札から.*?(?:ドロップ|置)/.test(b)) g.hand = 1;
+    GAIN_CACHE.set(key, g);
+  }
+  if (!g.n) return 0;
+  if (g.guts) {
+    /* 出すと今の一番上がガッツになるので、そのエリアにあるカードすべてが払える分 */
+    const own = area === 'block' ? 'center' : area;
+    const have = (g.gutsAreas || [own]).reduce(
+      (s, a) => s + (a === own ? p.court[a].length : gutsOf(p, [a]).length),
+      0,
+    );
+    if (have < g.guts) return 0;
+  }
+  if (g.hand && p.hand.length < 4) return 0;
+  return g.n;
+}
+/* CPUの見込みのポイント（印刷の値＋スキルの見込み） */
+const pvE = (p, i, k, area) => {
+  const v = pv(i, k);
+  return v == null ? v : v + cpuW(p).skillFac * skillGain(p, i, area, k);
+};
+const chars = h => h.filter(isChar);
+const atkVal = (a, p) => (p ? pvE(p, a, 'at', 'attack') : pv(a, 'at')) ?? -99;
+/* 手札（used を除く）で、次のラリーのレシーブ・トス・アタックがそろうか（管理者の考え方） */
+function hasTrio(p, used) {
+  const H = chars(p.hand).filter(i => !used.includes(i));
+  return H.some(
+    r =>
+      pv(r, 'rc') != null &&
+      H.some(
+        t =>
+          t !== r &&
+          pv(t, 'ts') != null &&
+          !sameName(t.c.name, r.c.name) &&
+          H.some(a => a !== r && a !== t && pv(a, 'at') != null && !sameName(a.c.name, t.c.name)),
+      ),
+  );
+}
+/* アタックキャラ a の登場時スキルで「相手はブロックに失敗する」が使えるか（トスキャラ t の条件つき。二口 堅治など） */
+function lockSkill(a, t) {
+  const b = normT(a.c.text);
+  if (!/相手はブロックに失敗する/.test(b)) return false;
+  const m = b.match(/自分のトスキャラが(.+?)の場合/);
+  return !m || fMatch(t.c, m[1]);
+}
+/* トス向きの度合い：トス−アタック（セッターなら＋1） */
+const fitTs = i => (pv(i, 'ts') || 0) - (pv(i, 'at') || 0) + (/セッター|^S$/.test(i.c.pos || '') ? 1 : 0);
+function planReceive(p, off, exclude) {
+  return planReceiveAll(p, off, exclude)[0] || null;
+}
+/* レシーブの計画（受け・トス・アタックの組み合わせ）を、点の高い順にすべて */
+function planReceiveAll(p, off, exclude) {
+  const W = cpuW(p);
+  const H = chars(p.hand).filter(i => i !== exclude),
+    bonus = evBonus(p, 'receive');
+  const all = [];
+  for (const r of H) {
+    const rc = pvE(p, r, 'rc', 'receive');
+    if (rc == null || rc + bonus < off) continue;
+    for (const t of H) {
+      if (t === r || pv(t, 'ts') == null || t.c.name === r.c.name) continue;
+      const tv = pvE(p, t, 'ts', 'toss');
+      for (const a of H) {
+        if (a === r || a === t || a.c.name === t.c.name) continue;
+        const av = atkVal(a, p);
+        if (av < 0) continue;
+        const sc =
+          (tv + av) * W.offW -
+          (W.recvVers ? W.recvVers * ((pv(r, 'at') || 0) + (pv(r, 'ts') || 0)) : 0) -
+          (rc < off ? W.short : 0) +
+          (W.nextRally && hasTrio(p, [r, t, a]) ? W.nextRally : 0) +
+          (W.lockAtk && lockSkill(a, t) ? W.lockAtk : 0) +
+          /* 同じ点なら、トス向きのキャラ（S・トス＞アタック）をトスに、アタック向きをアタックに（侑をアタックに回さない） */
+          (W.roleFit ? W.roleFit * (fitTs(t) - fitTs(a)) : 0) +
+          (W.combo && skillGain(p, t, 'toss', 'ts') > 0 && skillGain(p, a, 'attack', 'at') > 0 ? W.combo : 0);
+        all.push({ r, t, a, sc });
+      }
+    }
+  }
+  return all.sort((x, y) => y.sc - x.sc);
+}
+function planBlock(p, off) {
+  return planBlockAll(p, off)[0] || null;
+}
+/* ブロックの計画（1〜3人の組み合わせ）を、少ない人数・低い合計の順にすべて */
+function planBlockAll(p, off) {
+  if (G.inc && G.inc.noBlock) return [];
+  const W = cpuW(p);
+  const bo = G.inc && G.inc.blockout;
+  const bonus = evBonus(p, 'block');
+  /* 相手の「ディフェンスがN以下ならブロック失敗」（二口 堅治）があれば、N+1 以上が必要 */
+  const bf = G.cur && G.cur.opp && G.cur.opp.blockFail,
+    need = bf != null ? Math.max(off, bf + 1) : off;
+  const H = chars(p.hand).filter(i => pv(i, 'bl') != null && !(bo != null && i.c.bl != null && i.c.bl <= bo));
+  const all = [];
+  const consider = s => {
+    if (new Set(s.map(i => i.c.name)).size < s.length) return;
+    const sum = s.reduce((a, i) => a + pvE(p, i, 'bl', 'block'), 0);
+    if (sum + bonus < need) return;
+    /* ブロックしたあとも次のラリーができるなら、そのブロックを選びやすく（点が小さいほど選ばれる） */
+    const sc = s.length * W.blockN + sum - (W.nextRally && hasTrio(p, s) ? W.nextRally : 0);
+    all.push({ list: s.slice().sort((a, b) => pv(b, 'bl') - pv(a, 'bl')), sc });
+  };
+  for (let a = 0; a < H.length; a++) {
+    consider([H[a]]);
+    for (let b = a + 1; b < H.length; b++) {
+      consider([H[a], H[b]]);
+      for (let c = b + 1; c < H.length; c++) consider([H[a], H[b], H[c]]);
+    }
+  }
+  return all.sort((x, y) => x.sc - y.sc);
+}
+/* 引き直しで残すカード（管理者のプレイから）：
+   レシーブが mullLite 以上の1枚・トス2以上の1枚・アタックが mullAtk 以上の1枚（名前が重ならないもの）・
+   ドローで使えるイベント1枚だけ残し、あとは全部引き直す */
+function mullKeep(p, W) {
+  const H = chars(p.hand),
+    v = (i, k) => pv(i, k) || 0,
+    keep = [];
+  const best = (f, ok) =>
+    H.filter(i => !keep.includes(i) && ok(i) && !keep.some(k => sameName(k.c.name, i.c.name))).sort(
+      (a, b) => f(b) - f(a),
+    )[0];
+  const add = i => i && keep.push(i);
+  add(best(i => v(i, 'rc'), i => v(i, 'rc') >= W.mullLite));
+  add(best(i => v(i, 'ts') * 10 + v(i, 'at'), i => v(i, 'ts') >= 2));
+  if (W.mullAtk) add(best(i => v(i, 'at') * 10 + v(i, 'rc'), i => v(i, 'at') >= W.mullAtk));
+  add(p.hand.find(i => i.c.type === 'event' && (i.c.ph || []).includes('draw')));
+  return keep;
+}
+function cpuStep() {
+  if (!G || G.over || !G.wait || G.pause) return;
+  if (G.busy || G.picking) return schedCpu(400);
+  const w = G.wait,
+    p = G.p[w.who];
+  if (!p.cpu) return;
+  const W = cpuW(p);
+  if (w.kind === 'servechoice') return act('servechoice', W.serveFirst !== 0);
+  if (w.kind === 'mulligan') {
+    const keep = mullKeep(p, W);
+    return act(
+      'mull',
+      p.hand.filter(i => !keep.includes(i)).map(i => i.u),
+    );
+  }
+  const off = G.inc ? G.inc.off : 0;
+  if (w.kind === 'choose' && W.look > 0 && !SIM && !CPU_DRY && !w.noLook) return cpuLookPlans(w);
+  if (w.kind === 'choose') {
+    const r = planReceive(p, off),
+      b = planBlock(p, off);
+    if (r && (off <= 0 || !b || r.sc >= W.recvSc)) {
+      G.cur.plan = { type: 'r', ...r };
+      return act('choose', 'receive');
+    }
+    if (b) {
+      G.cur.plan = { type: 'b', list: b.list };
+      return act('choose', 'block');
+    }
+    if (r) {
+      G.cur.plan = { type: 'r', ...r };
+      return act('choose', 'receive');
+    }
+    return act(
+      'choose',
+      W.noWaste || (G.inc && G.inc.noBlock)
+        ? 'receive'
+        : chars(p.hand).some(i => pv(i, 'bl') != null)
+          ? 'block'
+          : 'receive',
+    );
+  }
+  if (w.kind === 'appear') {
+    const pl = G.cur.plan || {},
+      has = i => i && p.hand.includes(i);
+    let pick = null;
+    if (w.area === 'serve') {
+      const c = chars(p.hand)
+        .filter(i => pv(i, 'sv') != null)
+        .sort(
+          (a, b) =>
+            pvE(p, b, 'sv', 'serve') -
+            (pv(b, 'rc') || 0) * W.svRc -
+            (pvE(p, a, 'sv', 'serve') - (pv(a, 'rc') || 0) * W.svRc),
+        );
+      pick = c[0] ? [c[0]] : null;
+    }
+    if (w.area === 'block') {
+      if (pl.list && pl.list.every(has) && !validAppear('block', pl.list)) pick = pl.list;
+      else {
+        const b = planBlock(p, off);
+        pick = b ? b.list : null;
+        if (!pick && !W.noWaste) {
+          const bo = G.inc && G.inc.blockout,
+            c = chars(p.hand)
+              .filter(i => !validAppear('block', [i]) && !(bo != null && i.c.bl <= bo))
+              .sort((a, b) => pv(b, 'bl') - pv(a, 'bl'));
+          const s = [];
+          for (const i of c) if (s.length < 3 && !s.some(x => x.c.name === i.c.name)) s.push(i);
+          pick = s.length ? s : null;
+        }
+      }
+    }
+    if (w.area === 'receive') {
+      if (has(pl.r)) pick = [pl.r];
+      else {
+        const r = planReceive(p, off);
+        const bonus = evBonus(p, 'receive');
+        if (r) {
+          G.cur.plan = { type: 'r', ...r };
+          pick = [r.r];
+        } else if (W.recvAny && chars(p.hand).some(i => pvE(p, i, 'rc', 'receive') + bonus >= off)) {
+          /* トス・アタックがそろっていなくても、止められるならレシーブする（このあとのイベントで引けるかもしれない） */
+          pick = [
+            chars(p.hand)
+              .filter(i => pvE(p, i, 'rc', 'receive') + bonus >= off)
+              .sort(
+                (a, b) =>
+                  (pv(a, 'at') || 0) + (pv(a, 'ts') || 0) - (pv(b, 'at') || 0) - (pv(b, 'ts') || 0) ||
+                  pvE(p, b, 'rc', 'receive') - pvE(p, a, 'rc', 'receive'),
+              )[0],
+          ];
+        } else if (!W.noWaste) {
+          const c = chars(p.hand)
+            .filter(i => pv(i, 'rc') != null)
+            .sort((a, b) => pvE(p, b, 'rc', 'receive') - pvE(p, a, 'rc', 'receive'));
+          pick = c[0] ? [c[0]] : null;
+        }
+      }
+    }
+    if (w.area === 'toss') {
+      if (has(pl.t) && !validAppear('toss', [pl.t])) pick = [pl.t];
+      else {
+        const c = chars(p.hand)
+          .filter(i => !validAppear('toss', [i]))
+          .sort((a, b) => pvE(p, b, 'ts', 'toss') - pvE(p, a, 'ts', 'toss'));
+        pick = c[0] ? [c[0]] : null;
+      }
+    }
+    if (w.area === 'attack') {
+      if (has(pl.a) && !validAppear('attack', [pl.a])) pick = [pl.a];
+      else {
+        const c = chars(p.hand)
+          .filter(i => !validAppear('attack', [i]))
+          .sort((a, b) => atkVal(b, p) - atkVal(a, p));
+        pick = c[0] ? [c[0]] : null;
+      }
+    }
+    return pick && !validAppear(w.area, pick)
+      ? act(
+          'appear',
+          pick.map(i => i.u),
+        )
+      : act('noappear');
+  }
+  if (w.kind === 'free') {
+    const ph = G.phase;
+    G.cur.cpuN = G.cur.cpuN || {};
+    const n = G.cur.cpuN[ph] || 0;
+    const def = ph === 'block' || ph === 'receive';
+    const need = def ? !defOk(curDef(), off) : true;
+    /* どうやってもこのラリーはロストする時は、イベントや手札のスキルを使わずに温存する（次のターン以降のため） */
+    if (def && need && W.noWasteEv && doomed(p, ph, off)) return act('pass');
+    /* 足りていても「引く」イベントは使う（drawEv） */
+    const drawE =
+      def && !need && W.drawEv && n < W.evMax
+        ? p.hand.find(i => evPlayable(p, i) && evSkillOk(i) && /引/.test(normT(i.c.text)))
+        : null;
+    /* カードを使う手は、先読みで「使う」と「温存（パス）」を比べる（lookFree） */
+    const use = (a, i) => {
+      G.cur.cpuN[ph] = n + 1;
+      if (W.lookFree && W.look > 0 && !SIM && !CPU_DRY && !w.noLook) return cpuLookFree(w, [a, i.u]);
+      return act(a, i.u);
+    };
+    if (drawE) return use('event', drawE);
+    if (n < W.evMax && need) {
+      const e = p.hand.find(i => evPlayable(p, i) && evSkillOk(i) && cpuLikes(i.c, ph));
+      if (e) return use('event', e);
+      const h = handSkills(p).find(i => cpuLikes(i.c, ph) && (ph !== 'attack' || p.hand.length > W.hskHand));
+      if (h) return use('hskill', h);
+    }
+    return act('pass');
+  }
+}
+/* ========== 先読み（シミュレーション） ==========
+ * 今の試合をコピーして、画面に出さずに裏で進める。本物の試合（G）・画面・保存データは変えない。
+ *   simClone(G, me, rnd)：コピーを作る。me から見えない情報（相手の手札・両者のデッキ・セットカード）は
+ *     混ぜ直す（ずるをしない）。両者ともCPUが操作する
+ *   simRun(g, { stop, maxSteps })：コピーを stop(g) が true になるまで進め、本物の状態に戻してから結果を返す
+ * 裏で進めている間（SIM が null でない間）は、画面の操作を受け付けない（15-input.js） */
+let SIM = null;
+/* setTimeout の最低待ち時間（数ミリ秒）を避けて、すぐ次に進めるための仕組み */
+const simQueue = [],
+  simChan = new MessageChannel();
+simChan.port1.onmessage = () => {
+  const f = simQueue.shift();
+  if (f) f();
+};
+const simTick = f => {
+  simQueue.push(f);
+  simChan.port2.postMessage(0);
+};
+/* 決まった乱数の並び（同じ seed なら同じ結果） */
+function simRand(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function simClone(src, me, rnd) {
+  const g = structuredClone({ ...src, wait: src.wait && { ...src.wait } });
+  for (const p of g.p) p.cpu = true;
+  Object.assign(g, { mode: 'cvc', fast: true, pause: false, picking: false, showLog: false });
+  g.switchTo = null;
+  const sh = a => {
+    for (let k = a.length - 1; k > 0; k--) {
+      const j = Math.floor(rnd() * (k + 1));
+      [a[k], a[j]] = [a[j], a[k]];
+    }
+    return a;
+  };
+  /* 相手の手札・デッキ・セットカードは見えないので、まとめて混ぜて配り直す */
+  const op = g.p[me ^ 1],
+    my = g.p[me];
+  const pool = sh([...op.hand, ...op.deck, ...op.set]),
+    nh = op.hand.length,
+    ns = op.set.length;
+  op.hand = pool.splice(0, nh);
+  op.set = pool.splice(0, ns);
+  op.deck = pool;
+  /* 自分のデッキの順番とセットカードも見えない */
+  const mp = sh([...my.deck, ...my.set]);
+  my.set = mp.splice(0, my.set.length);
+  my.deck = mp;
+  return g;
+}
+function simRun(g, opt = {}) {
+  if (SIM) return Promise.reject(new Error('simRun: すでに先読み中です'));
+  const stop = opt.stop || (x => !!x.over),
+    maxSteps = opt.maxSteps || 2000;
+  const save = {
+    G,
+    HIST,
+    cpuT,
+    uidc,
+    actDepth,
+    random: Math.random,
+    setTimeout: window.setTimeout,
+    clearTimeout: window.clearTimeout,
+    renderGame,
+    toast,
+    openDlg,
+    showCards,
+  };
+  /* 本物の試合のCPUのタイマーは止めておき、終わったらかけ直す（コピーに本物の手が入らないように） */
+  const hadTimer = !!save.cpuT;
+  save.clearTimeout.call(window, save.cpuT);
+  const me = (SIM = { steps: 0, dead: false });
+  let finish;
+  const result = new Promise(r => (finish = r));
+  const end = reason => {
+    if (me.dead) return;
+    me.dead = true;
+    const out = { g: G, steps: me.steps, reason };
+    G = save.G;
+    HIST = save.HIST;
+    cpuT = save.cpuT;
+    uidc = save.uidc;
+    actDepth = save.actDepth;
+    Math.random = save.random;
+    window.setTimeout = save.setTimeout;
+    window.clearTimeout = save.clearTimeout;
+    renderGame = save.renderGame;
+    toast = save.toast;
+    openDlg = save.openDlg;
+    showCards = save.showCards;
+    SIM = null;
+    if (hadTimer && G && !G.over && !G.pause && G.wait && G.p[G.wait.who].cpu) schedCpu();
+    finish(out);
+  };
+  /* コピーに差し替え。画面・お知らせ・ダイアログは何もしない */
+  G = g;
+  HIST = [];
+  actDepth = 0;
+  if (opt.rnd) Math.random = opt.rnd;
+  renderGame = () => {};
+  toast = () => {};
+  openDlg = () => {};
+  showCards = async () => {};
+  /* CPUの手番だけ、速い仕組みで進める（ほかのタイマーは本物のまま） */
+  window.setTimeout = (f, t, ...a) => {
+    if (f !== cpuStep) return save.setTimeout.call(window, f, t, ...a);
+    const tok = { sim: true, off: false };
+    simTick(() => {
+      if (tok.off || me.dead) return;
+      me.steps++;
+      try {
+        cpuStep();
+      } catch (e) {
+        ERRLOG.push('先読み中のエラー：' + (e && e.message));
+        end('error');
+      }
+    });
+    return tok;
+  };
+  window.clearTimeout = t => {
+    if (t && t.sim) t.off = true;
+    else save.clearTimeout.call(window, t);
+  };
+  /* 見張り：止める条件・手数の上限・何も進まない状態を毎回確かめる */
+  let lastLog = -1,
+    idle = 0;
+  const watch = () => {
+    if (me.dead) return;
+    if (stop(G)) return end('stop');
+    if (G.over) return end('over');
+    if (me.steps > maxSteps) return end('maxSteps');
+    if (G.log.length === lastLog) {
+      if (++idle > 3000) return end('stall');
+    } else {
+      idle = 0;
+      lastLog = G.log.length;
+    }
+    simTick(watch);
+  };
+  /* 最初の一手を決めて打つ（opt.first）か、いまCPUの判断待ちならそこから動かし始める */
+  try {
+    if (opt.first) {
+      const r = opt.first();
+      if (r && r.catch)
+        r.catch(e => {
+          ERRLOG.push('先読み中のエラー：' + (e && e.message));
+          end('error');
+        });
+    } else if (G.wait && G.p[G.wait.who].cpu && !G.busy) schedCpu(0);
+  } catch (e) {
+    ERRLOG.push('先読み中のエラー：' + (e && e.message));
+    end('error');
+  }
+  simTick(watch);
+  return result;
+}
+
+/* ---------- 先読みで選ぶ ----------
+ * 選択肢ごとに、今のセットが終わるまで裏で試合を進め、自分がセットを取れた割合で比べる。
+ * どの選択肢にも同じ乱数の並び（同じ配り直し）を使うので、選択肢の差だけを比べられる */
+async function cpuLook(w, options, first) {
+  const real = G,
+    who = w.who,
+    W = cpuW(G.p[who]),
+    setNo = G.setNo,
+    before = G.p[who].taken,
+    base = Math.floor(Math.random() * 1e9),
+    t0 = performance.now();
+  const score = options.map(() => 0);
+  let n = 0;
+  for (let k = 0; k < W.look; k++) {
+    if (k >= 4 && performance.now() - t0 > W.lookMs) break;
+    for (let j = 0; j < options.length; j++) {
+      const g = simClone(real, who, simRand(base + k));
+      const r = await simRun(g, {
+        rnd: simRand(base + k + 7777),
+        first: () => first(options[j]),
+        stop: x => x.setNo !== setNo || !!x.over,
+      });
+      /* 先読みの途中で本物の試合が変わっていたら（中断・終了など）やめる */
+      if (G !== real || G.wait !== w) return null;
+      if (r.reason === 'error') continue;
+      if (r.g.p[who].taken > before) score[j]++;
+    }
+    n++;
+  }
+  let best = 0;
+  for (let j = 1; j < options.length; j++) if (score[j] > score[best]) best = j;
+  /* 1つ目（ふだんの考え方の手）より、はっきり良い（lookMargin 以上の差）時だけ変える。読みの誤差で悪い手を選ばないように */
+  if (score[best] - score[0] < (W.lookMargin || 0) * n) best = 0;
+  G.cur.lookNote = `${options.map((o, j) => `${o}:${score[j]}/${n}`).join(' ')}`;
+  return options[best];
+}
+
+/* 受け方とキャラの組み合わせ（計画）をまとめて先読みで比べる。
+ * 候補：レシーブの計画を点の高い順に lookPlans 個、ブロックの計画を lookPlans 個（ブロックできる時）。
+ * 計画はカードの番号（u）で持ち、コピーの中では同じ番号のカードを使う */
+function planIds(pl) {
+  return pl.type === 'r'
+    ? { type: 'r', r: pl.r.u, t: pl.t.u, a: pl.a.u }
+    : { type: 'b', list: pl.list.map(i => i.u) };
+}
+function planFromIds(p, ids) {
+  const f = u => p.hand.find(i => i.u === u);
+  return ids.type === 'r'
+    ? { type: 'r', r: f(ids.r), t: f(ids.t), a: f(ids.a) }
+    : { type: 'b', list: ids.list.map(f).filter(Boolean) };
+}
+async function cpuLookPlans(w) {
+  const p = G.p[w.who],
+    W = cpuW(p),
+    off = G.inc ? G.inc.off : 0;
+  const R = planReceiveAll(p, off),
+    B = G.inc && G.inc.noBlock ? [] : planBlockAll(p, off);
+  const cands = [
+    ...R.slice(0, W.lookPlans).map(r => planIds({ type: 'r', ...r })),
+    ...B.slice(0, W.lookPlans).map(b => planIds({ type: 'b', list: b.list })),
+  ];
+  /* ふだんの考え方で選ぶ手（cpuStep の受け方と同じ）を先頭にする */
+  const r0 = R[0],
+    b0 = B[0];
+  const d = r0 && (off <= 0 || !b0 || r0.sc >= W.recvSc) ? 0 : b0 ? Math.min(W.lookPlans, R.length) : 0;
+  if (d) cands.unshift(cands.splice(d, 1)[0]);
+  /* 候補が1つ以下なら、今までの考え方で決める */
+  if (cands.length <= 1) {
+    w.noLook = true;
+    return cpuStep();
+  }
+  if (!p.cpuW && view === 'game') toast('CPUが考え中…');
+  const best = await cpuLook(w, cands, ids => {
+    G.cur.plan = planFromIds(G.p[w.who], ids);
+    return act('choose', ids.type === 'r' ? 'receive' : 'block');
+  });
+  if (!best || G.wait !== w) return;
+  G.cur.plan = planFromIds(p, best);
+  act('choose', best.type === 'r' ? 'receive' : 'block');
+}
+
+/* イベント・手札スキルを「今使う」か「温存してパス」かを先読みで比べる */
+async function cpuLookFree(w, mv) {
+  const best = await cpuLook(w, [mv, ['pass', null]], o => act(o[0], o[1]));
+  if (!best || G.wait !== w) return;
+  w.noLook = true; // 同じ場面で読み直さない
+  act(best[0], best[1]);
+}

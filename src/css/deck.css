@@ -1,0 +1,582 @@
+/* バボカ!!BREAK 対戦シミュレーター — deck.css（役割ラベルの色も） */
+
+/* ========== デッキ ========== */
+.dgrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 800px) {
+  .dgrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.box {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+}
+.dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 10px;
+  padding-bottom: 90px;
+}
+.dkw {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: stretch;
+}
+/* 役割ラベルの色 */
+:root {
+  --r-sv: #f08a00;
+  --r-bl: #52525b;
+  --r-rc: #1e7fe0;
+  --r-ts: #2e9e48;
+  --r-at: #e0242b;
+  --r-free: #9ca3af;
+}
+.rchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+.rchip {
+  border-radius: 999px;
+  padding: 2px 12px;
+  font-weight: 700;
+  font-size: 14px;
+  color: #fff;
+  background: var(--rc, var(--r-free));
+}
+.rchip.out {
+  background: transparent;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+.rchip.bad {
+  color: var(--ng);
+}
+.dtool {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.dtool select {
+  width: auto;
+  flex: 1 1 140px;
+}
+.seg2 {
+  display: inline-flex;
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 2px;
+}
+.seg2 button {
+  min-height: 38px;
+  box-shadow: none;
+  background: transparent;
+  font-weight: 700;
+}
+.seg2 button.on {
+  background: var(--ink);
+  color: var(--bg);
+}
+.tgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
+  gap: 5px 4px;
+}
+.tile {
+  position: relative;
+  aspect-ratio: 63/88;
+  min-height: 0;
+  padding: 0;
+  border-radius: 6px;
+  background: #222 center/cover no-repeat;
+  box-shadow: 0 0 0 2px var(--rc, transparent);
+  color: #fff;
+  font-size: 9px;
+  line-height: 1.15;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+.tile.ev {
+  box-shadow: 0 0 0 1px var(--line);
+}
+.tile .tk {
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  color: #ffc400;
+  font-size: 16px;
+  text-shadow: 0 0 2px #000;
+}
+.rlab {
+  display: inline-block;
+  border-radius: 6px;
+  padding: 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--rc, var(--r-free));
+  min-height: 30px;
+  box-shadow: none;
+}
+.rlab.on {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.rpick {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.rpick button {
+  color: #fff;
+  background: var(--rc);
+  font-weight: 700;
+  box-shadow: none;
+}
+.rpick button.on {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.dk {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+  text-align: left;
+  padding: 8px;
+  min-height: 116px;
+  border-radius: 14px;
+  background: linear-gradient(100deg, #1b1b1f 0%, #2a1416 60%, #5a1418 100%);
+  color: #fff;
+  box-shadow: none;
+  position: relative;
+  overflow: hidden;
+}
+.dk .kc {
+  width: 72px;
+  aspect-ratio: 63/88;
+  border-radius: 6px;
+  background: #333 center/cover no-repeat;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  color: #bbb;
+  text-align: center;
+  padding: 2px;
+}
+.dk .dn {
+  font-weight: 800;
+  font-size: 17px;
+  line-height: 1.3;
+  align-self: center;
+  padding-right: 40px;
+  word-break: break-all;
+}
+.dk .dm {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  font-size: 13px;
+  color: #d4d4d8;
+  text-align: right;
+  line-height: 1.3;
+}
+.dk .dm .bad {
+  color: #ff8a8f;
+}
+.dk .dm .ok {
+  color: #7ee2a8;
+}
+.dk .kn {
+  display: block;
+  font-weight: 400;
+  font-size: 13px;
+  color: #d4d4d8;
+  margin-top: 2px;
+}
+.fab {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  width: 60px;
+  height: 60px;
+  border-radius: 18px;
+  font-size: 30px;
+  z-index: 20;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+#dlv[hidden],
+#dev[hidden] {
+  display: none;
+}
+.kbtn {
+  min-height: 36px;
+  min-width: 36px;
+  padding: 0;
+  font-size: 18px;
+  box-shadow: none;
+  background: transparent;
+  color: var(--mute);
+}
+.kbtn.on {
+  color: #e8a600;
+}
+.pool {
+  display: grid;
+  gap: 6px;
+}
+.dtabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-top: 8px;
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 3px;
+}
+.dtabs button {
+  box-shadow: none;
+  background: transparent;
+  min-height: 40px;
+  font-weight: 700;
+}
+.dtabs button.on {
+  background: var(--ink);
+  color: var(--bg);
+}
+#dfw {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+#dfw[hidden] {
+  display: none;
+}
+#dfx {
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 8px 10px;
+}
+#dfx summary {
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fn {
+  background: var(--court);
+  color: #fff;
+  border-radius: 999px;
+  padding: 0 8px;
+  font-size: 13px;
+}
+.fn:empty {
+  display: none;
+}
+.fgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+.fgrid label,
+.fpts label {
+  font-size: 13px;
+  color: var(--mute);
+}
+.fgrid select,
+.fpts select {
+  color: var(--ink);
+  margin-top: 2px;
+  padding: 6px;
+  min-height: 40px;
+}
+.fpts {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+  margin-top: 6px;
+}
+.dbar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+  margin: 6px 0 2px;
+}
+.dbar i {
+  display: block;
+  height: 100%;
+  background: var(--court);
+}
+.dbar.full i {
+  background: var(--ok);
+}
+.dst {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  font-weight: 700;
+  margin-top: 6px;
+}
+.pr.in {
+  box-shadow: inset 3px 0 0 var(--court);
+}
+.pr:has(.kbtn) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.pr .pi {
+  cursor: pointer;
+}
+.pth.big {
+  width: 44px;
+  height: 62px;
+}
+.pst2 {
+  display: flex;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--mute);
+  flex-wrap: wrap;
+}
+.pst2 b {
+  color: var(--ink);
+}
+
+.pr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 6px 8px;
+}
+.pr .nm {
+  font-weight: 700;
+}
+.cnt {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.cnt button {
+  min-width: 44px;
+  padding: 0;
+}
+.cnt b {
+  min-width: 24px;
+  text-align: center;
+  font-size: 18px;
+}
+/* デッキ編集：デッキ名は太く大きく */
+#dname {
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: 0.02em;
+}
+.dsum {
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+  padding: 4px 0 8px;
+  z-index: 2;
+}
+.ok {
+  color: var(--ok);
+}
+.bad {
+  color: var(--ng);
+}
+/* デッキ画像：まとめて表示／通常表示の切り替え */
+.dimgmode {
+  margin-bottom: 8px;
+}
+/* デッキ名と「デッキを保存」ボタン */
+.dnrow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.dnrow #dname {
+  flex: 1;
+  min-width: 0;
+}
+#dsave {
+  flex: none;
+  white-space: nowrap;
+}
+#dsave:disabled {
+  background: transparent;
+  color: var(--ok, #16a34a);
+  border-color: currentColor;
+  opacity: 1;
+}
+
+/* デッキ編集：左の「デッキコード」欄をなくしたので1列 */
+.dgrid.one {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* ========== カード画像の並び（カードリスト・「カードを探す」の画像表示） ========== */
+.cgrid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+  gap: 8px;
+  padding-bottom: 64px;
+}
+.cgrid .span-all {
+  grid-column: 1 / -1;
+}
+.ct {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.cti {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  width: 100%;
+  aspect-ratio: 63 / 88;
+  padding: 6px;
+  border-radius: 8px;
+  background: #2a2a30 center / cover no-repeat;
+  color: #fff;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.25;
+  overflow: hidden;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+.cti.pic {
+  padding: 0;
+}
+.cti b {
+  font-size: 13px;
+  word-break: break-all;
+}
+.cti span {
+  font-size: 11px;
+  opacity: 0.8;
+}
+.ct.in .cti {
+  outline: 3px solid var(--court);
+  outline-offset: -1px;
+}
+.ctn {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 12px;
+  background: var(--court);
+  color: #fff !important;
+  opacity: 1 !important;
+  font: 800 14px/24px 'M PLUS Rounded 1c', sans-serif !important;
+  text-align: center;
+  box-shadow: 0 0 0 2px #fff;
+}
+.ctl {
+  display: grid;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.ctl .mute {
+  font-size: 11px;
+  font-weight: 400;
+}
+.cnt.sm {
+  justify-content: center;
+  gap: 4px;
+}
+.cnt.sm button {
+  min-width: 0;
+  min-height: 30px;
+  padding: 0 8px;
+  flex: 1;
+}
+.cnt.sm b {
+  min-width: 18px;
+  text-align: center;
+}
+/* 1行に並べる枚数のボタン（右下に固定） */
+.colsel {
+  position: fixed;
+  right: 12px;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  z-index: 20;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: rgba(17, 17, 20, 0.86);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+.colsel[hidden] {
+  display: none;
+}
+.colsel button {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #fff;
+  box-shadow: none;
+  font-weight: 800;
+}
+.colsel button.on {
+  background: var(--court);
+}
+.cltool {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.cltool input {
+  grid-column: 1 / -1;
+}
+/* デッキ一覧：並べ替えのつまみ */
+.dh {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  align-self: stretch;
+  flex: none;
+  font-size: 22px;
+  color: var(--mute, #888);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.dkw.drag {
+  opacity: 0.85;
+  transform: scale(1.02);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+  border-radius: 12px;
+  position: relative;
+  z-index: 5;
+}

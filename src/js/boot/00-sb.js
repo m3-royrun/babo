@@ -1,0 +1,173 @@
+/* ばぼるーむ — 00-sb.js
+ * Supabase との通信（ライブラリを使わず fetch だけで書いた小さな版）
+ *   ・ログイン／ログアウト／トークン更新
+ *   ・テーブルを読む（REST）・関数を呼ぶ（RPC）
+ *   ・マスタ置き場（Storage）を読む・書く
+ *   ・管理者用 Edge Function を呼ぶ
+ * 使うのは CFG（00-config.js）の URL と公開キーだけ。service role の鍵はアプリに入れない */
+
+const SB = (() => {
+  const base = CFG.url.replace(/\/+$/, '');
+  const KEY = CFG.key;
+  const SK = CFG.ns + 'session';
+  const LOGIN_DOMAIN = 'babo.invalid';
+  let ses = null;
+  try {
+    ses = JSON.parse(localStorage.getItem(SK) || 'null');
+  } catch (e) {
+    ses = null;
+  }
+  const saveSes = s => {
+    ses = s;
+    try {
+      if (s) localStorage.setItem(SK, JSON.stringify(s));
+      else localStorage.removeItem(SK);
+    } catch (e) {}
+  };
+
+  class SbError extends Error {
+    constructor(msg, status, code) {
+      super(msg);
+      this.status = status;
+      this.code = code;
+    }
+  }
+  async function req(path, opt = {}, auth = true) {
+    const h = { apikey: KEY, ...(opt.headers || {}) };
+    if (auth) {
+      await ensureFresh();
+      if (ses) h.Authorization = 'Bearer ' + ses.access_token;
+    }
+    let r;
+    try {
+      r = await fetch(base + path, { ...opt, headers: h, credentials: 'omit', cache: 'no-store' });
+    } catch (e) {
+      throw new SbError('offline', 0, 'offline');
+    }
+    if (!r.ok) {
+      let j = null;
+      try {
+        j = await r.json();
+      } catch (e) {}
+      throw new SbError((j && (j.error_description || j.msg || j.message || j.error)) || 'HTTP ' + r.status, r.status, j && (j.error_code || j.code));
+    }
+    return r;
+  }
+
+  /* ---- ログイン ---- */
+  /* ID（英小文字・数字・_）なら ID@babo.invalid、@ を含むならメールアドレスとしてそのまま使う */
+  const toEmail = id => {
+    id = String(id || '').trim();
+    return id.includes('@') ? id.toLowerCase() : id.toLowerCase() + '@' + LOGIN_DOMAIN;
+  };
+  function keep(j) {
+    saveSes({
+      access_token: j.access_token,
+      refresh_token: j.refresh_token,
+      expires_at: j.expires_at || Math.floor(Date.now() / 1000) + (j.expires_in || 3600),
+      uid: j.user && j.user.id,
+    });
+  }
+  async function signIn(id, pw) {
+    const r = await req(
+      '/auth/v1/token?grant_type=password',
+      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: toEmail(id), password: pw }) },
+      false,
+    );
+    keep(await r.json());
+  }
+  let refreshing = null;
+  async function refresh() {
+    if (!ses || !ses.refresh_token) throw new SbError('not signed in', 401);
+    if (!refreshing)
+      refreshing = (async () => {
+        try {
+          const r = await req(
+            '/auth/v1/token?grant_type=refresh_token',
+            { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: ses.refresh_token }) },
+            false,
+          );
+          keep(await r.json());
+        } catch (e) {
+          /* 通信できないだけならセッションは残す（オフラインで遊べるように） */
+          if (e.code !== 'offline') saveSes(null);
+          throw e;
+        } finally {
+          refreshing = null;
+        }
+      })();
+    return refreshing;
+  }
+  async function ensureFresh() {
+    if (ses && ses.expires_at - 60 < Date.now() / 1000) await refresh();
+  }
+  async function signOut() {
+    try {
+      if (ses) await req('/auth/v1/logout', { method: 'POST' });
+    } catch (e) {}
+    saveSes(null);
+  }
+
+  /* ---- テーブル・RPC ---- */
+  async function select(table, query) {
+    const r = await req(`/rest/v1/${encodeURIComponent(table)}?${query}`, { headers: { Accept: 'application/json' } });
+    return r.json();
+  }
+  async function update(table, query, row) {
+    await req(`/rest/v1/${encodeURIComponent(table)}?${query}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify(row),
+    });
+  }
+  async function rpc(fn, args) {
+    const r = await req(`/rest/v1/rpc/${encodeURIComponent(fn)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(args || {}),
+    });
+    return r.json();
+  }
+
+  /* ---- マスタ置き場 ---- */
+  const okPath = p => /^[A-Za-z0-9_\-./]{1,200}$/.test(p) && !p.includes('..');
+  async function download(path) {
+    if (!okPath(path)) throw new SbError('bad path', 400);
+    const r = await req('/storage/v1/object/authenticated/master/' + path);
+    return r.blob();
+  }
+  async function upload(path, blob, upsert) {
+    if (!okPath(path)) throw new SbError('bad path', 400);
+    await req('/storage/v1/object/master/' + path, {
+      method: 'POST',
+      headers: { 'Content-Type': blob.type || 'application/octet-stream', 'x-upsert': upsert ? 'true' : 'false', 'Cache-Control': 'max-age=31536000' },
+      body: blob,
+    });
+  }
+
+  /* ---- 管理者用の関数 ---- */
+  async function fn(name, body) {
+    const r = await req('/functions/v1/' + encodeURIComponent(name), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    return r.json();
+  }
+
+  return {
+    signIn,
+    signOut,
+    refresh,
+    select,
+    update,
+    rpc,
+    download,
+    upload,
+    fn,
+    SbError,
+    get session() {
+      return ses;
+    },
+  };
+})();

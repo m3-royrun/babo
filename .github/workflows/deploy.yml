@@ -1,0 +1,44 @@
+# GitHub Pages に4つのアプリを置く
+#   main ブランチ    → 本番（/app/ と /admin/）
+#   develop ブランチ → 開発（/dev/app/ と /dev/admin/）（develop が無ければ main を使う）
+name: deploy
+on:
+  push:
+    branches: [main, develop]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, path: main, persist-credentials: false }
+      - id: dev
+        run: |
+          if git ls-remote --exit-code --heads "https://github.com/${{ github.repository }}" develop >/dev/null; then echo "ref=develop" >> "$GITHUB_OUTPUT"; else echo "ref=main" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        with: { ref: '${{ steps.dev.outputs.ref }}', path: develop, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: build
+        run: |
+          (cd main && node build.mjs prod)
+          (cd develop && node build.mjs dev)
+          mkdir site
+          cp -r main/dist/. site/
+          cp -r develop/dist/dev site/dev
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4

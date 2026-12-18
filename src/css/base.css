@@ -1,0 +1,196 @@
+/* バボカ!!BREAK 対戦シミュレーター — base.css（ヘッダー・画面切替を含む） */
+
+/* ========== 共通・ベース ========== */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #0e0e10);
+  --panel: light-dark(#ffffff, #1b1b1f);
+  --ink: light-dark(#111111, #f4f4f5);
+  --mute: light-dark(#5f5f66, #a8a8b0);
+  --line: light-dark(#e4e4e7, #33333a);
+  --court: #e0242b;
+  --ok: light-dark(#1d8a4c, #4fd08a);
+  --ng: #e0242b;
+  --sel: #e0242b;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    16px/1.55 'Noto Sans JP',
+    system-ui,
+    -apple-system,
+    sans-serif;
+  overflow-x: clip;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  -webkit-text-size-adjust: 100%;
+}
+h1,
+h2,
+h3 {
+  font-family: 'M PLUS Rounded 1c', sans-serif;
+  font-weight: 800;
+  line-height: 1.1;
+  margin: 0;
+}
+button,
+select,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  border: 0;
+  border-radius: 10px;
+  min-height: 44px;
+  padding: 8px 14px;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+button.pri {
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: none;
+  font-weight: 700;
+}
+button.hot {
+  background: var(--court);
+  color: #fff;
+  box-shadow: none;
+  font-weight: 700;
+}
+button.ng {
+  color: var(--ng);
+}
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--sel);
+  outline-offset: 2px;
+}
+input,
+select,
+textarea {
+  font-size: 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  min-height: 44px;
+  width: 100%;
+}
+.mute {
+  color: var(--mute);
+  font-size: 14px;
+}
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--court);
+  width: auto;
+  min-height: 0;
+  flex: none;
+}
+label.row {
+  flex-wrap: nowrap;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.wrap {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ========== ヘッダー ========== */
+header {
+  background: #111;
+  color: #fff;
+  border-bottom: 5px solid var(--court);
+}
+header .wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block: 10px;
+  flex-wrap: wrap;
+}
+header h1 {
+  flex: 1 1 auto;
+  display: grid;
+  line-height: 1;
+  transform: skewX(-8deg);
+  margin-left: 4px;
+}
+.logo .l1 {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--court);
+  letter-spacing: 0.5px;
+}
+.logo .l2 {
+  font-size: 26px;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 3px 3px 0 var(--court);
+}
+.fanmade {
+  margin-top: 28px;
+  font-size: 13px;
+  color: var(--mute);
+}
+nav {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+}
+nav button {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  box-shadow: none;
+  white-space: nowrap;
+}
+nav button.on {
+  background: var(--court);
+  color: #fff;
+  font-weight: 700;
+}
+
+/* ========== 画面切替 ========== */
+.view {
+  display: none;
+  padding-block: 16px 40px;
+}
+.view.on {
+  display: block;
+}

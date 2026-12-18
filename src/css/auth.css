@@ -1,0 +1,103 @@
+/* ばぼるーむ — auth.css（ログイン画面・ログイン中の人・マスタ状態・アカウント一覧） */
+body.locked > header,
+body.locked > main,
+body.locked > #mbar {
+  display: none;
+}
+#auth {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+}
+.authbox {
+  width: min(380px, 100%);
+  display: grid;
+  gap: 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 24px 20px;
+}
+.authbox .logo {
+  display: grid;
+  text-align: center;
+  margin: 0 0 4px;
+}
+.authbox label {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--mute);
+}
+.authbox input {
+  font-size: 16px;
+}
+.envtag {
+  display: inline-block;
+  background: #f5a524;
+  color: #111;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 6px;
+  padding: 1px 8px;
+  margin: 0 6px 0 0;
+  justify-self: center;
+}
+#who {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  margin-left: auto;
+}
+#who button {
+  font-size: 12px;
+  padding: 2px 8px;
+}
+#mbar {
+  text-align: center;
+  font-size: 13px;
+}
+#mbar:empty {
+  display: none;
+}
+.ulist {
+  display: grid;
+  gap: 8px;
+}
+.urow {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 6px;
+}
+.urow.off {
+  opacity: 0.55;
+}
+.cols3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+#who {
+  color: #fff;
+}
+#who .mute {
+  color: #c8c8cf;
+}
+#who button {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  box-shadow: none;
+  min-height: 0;
+}
+.authbox .logo {
+  background: #111;
+  border-radius: 12px;
+  padding: 12px 8px 14px;
+  transform: none;
+}
+.authbox .logo .l2 {
+  font-size: 22px;
+}
