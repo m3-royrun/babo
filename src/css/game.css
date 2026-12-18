@@ -163,7 +163,7 @@ body.ingame {
   font:
     800 clamp(18px, 5.5vw, 28px) / 1 'M PLUS Rounded 1c',
     sans-serif;
-  color: #fff;
+  color: var(--on-accent);
   background: var(--court);
   padding: 5px 12px 6px;
   border-radius: 8px;
@@ -211,7 +211,7 @@ body.ingame {
 }
 .slot .tab.on {
   background: var(--court);
-  color: #fff;
+  color: var(--on-accent);
 }
 .slot > .mc,
 .slot > .bk {
@@ -274,7 +274,7 @@ body.ingame {
 }
 .mc.pic .big {
   background: var(--court);
-  color: #fff;
+  color: var(--on-accent);
   border-radius: 999px;
   min-width: 28px;
   padding: 2px 5px;
@@ -295,7 +295,7 @@ body.ingame {
   top: -4px;
   right: -4px;
   background: var(--court);
-  color: #fff;
+  color: var(--on-accent);
   border-radius: 999px;
   font-size: 13px;
   font-weight: 700;
@@ -449,7 +449,7 @@ body.ingame {
 .pill.hot {
   background: var(--court);
   border-color: var(--court);
-  color: #fff;
+  color: var(--on-accent);
 }
 .hrow {
   flex: none;
@@ -936,7 +936,7 @@ body.ingame {
 }
 .zt.k {
   background: var(--court);
-  color: #fff;
+  color: var(--on-accent);
 }
 .zt.g {
   background: light-dark(#e4e4e7, #3f3f46);
@@ -1080,7 +1080,7 @@ body.ingame {
   font:
     800 clamp(10px, 3vw, 14px) / 1 'M PLUS Rounded 1c',
     sans-serif;
-  color: #fff;
+  color: var(--on-accent);
   background: var(--court);
   padding: 1px 6px 2px;
   border-radius: 7px;
@@ -1118,7 +1118,7 @@ body.ingame {
   gap: 4px;
   padding: 18px 34px 14px;
   background: var(--court);
-  color: #fff;
+  color: var(--on-accent);
   transform: skewX(-10deg);
   box-shadow: 8px 8px 0 #111;
   border-radius: 6px;

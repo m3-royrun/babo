@@ -52,7 +52,7 @@
 .seg label:has(input:checked) {
   border-color: var(--court);
   background: var(--court);
-  color: #fff;
+  color: var(--on-accent);
 }
 .seg label:has(input:focus-visible) {
   outline: 3px solid var(--sel);
@@ -154,7 +154,7 @@
 }
 .rtabs button.on {
   background: var(--court);
-  color: #fff;
+  color: var(--on-accent);
 }
 .rbar {
   display: flex;
@@ -273,7 +273,7 @@
   display: grid;
   place-items: center;
   background: var(--court);
-  color: #fff;
+  color: var(--on-accent);
 }
 .ri .wl.l {
   background: light-dark(#d4d4d8, #3f3f46);

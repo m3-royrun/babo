@@ -61,6 +61,8 @@ async function renderUsers() {
 }
 /* 同じ環境（本番／開発）のユーザー用アプリの場所 */
 const appUrl = () => new URL('../app/', location.href).href;
+/* 一覧で読んだアカウント（タップしたときの詳細に使う） */
+const USERS = new Map();
 async function loadUsers() {
   const el = $('#ulist');
   let list;
@@ -68,6 +70,8 @@ async function loadUsers() {
     const r = await usersCall({ action: 'list' });
     if (r.error) throw new Error(r.error);
     list = r.users || [];
+    USERS.clear();
+    for (const u of list) USERS.set(u.user_id, u);
   } catch (e) {
     el.innerHTML = `<p class="bad">読み込めませんでした：${esc(e.message)}</p>`;
     return;
@@ -75,7 +79,7 @@ async function loadUsers() {
   el.innerHTML = list.length
     ? `<div class="ulist">${list
         .map(
-          u => `<div class="urow${u.disabled ? ' off' : ''}"><div><b>${esc(u.display_name || u.login_id)}</b> <span class="mute">${esc(u.login_id)}</span>${u.role === 'admin' ? ' <span class="tag">管理者</span>' : ''}${u.disabled ? ' <span class="tag">停止中</span>' : ''}</div>
+          u => `<div class="urow${u.disabled ? ' off' : ''}"><button type="button" class="uhead" data-ur="info" data-u="${esc(u.user_id)}"><b>${esc(u.display_name || u.login_id)}</b> <span class="mute">${esc(u.login_id)}</span>${u.role === 'admin' ? ' <span class="tag">管理者</span>' : ''}${u.disabled ? ' <span class="tag">停止中</span>' : ''}<span class="mute fs13">　詳しく ›</span></button>
 ${
             u.user_id === (SB.session && SB.session.uid)
               ? '<p class="mute fs13 m0">あなたのアカウントです（ここでは変更できません）</p></div>'
@@ -101,15 +105,12 @@ document.addEventListener('click', async e => {
       toast('できませんでした：' + er.message);
     }
   };
+  if (act === 'info') return userInfoDlg(USERS.get(user_id));
   if (act === 'pw') {
-    const pw = genPw();
+    const pw = genPw(),
+      u = USERS.get(user_id);
     confirmDlg('新しいパスワードを作って、いまのパスワードを使えなくします。よろしいですか？', () =>
-      run({ action: 'reset_password', password: pw }, () =>
-        openDlg(
-          `<h3>新しいパスワード</h3><p>本人に伝えてください：</p><p><b>${esc(pw)}</b></p><div class="row"><button value="ok" class="pri">閉じる</button></div>`,
-          () => {},
-        ),
-      ),
+      run({ action: 'reset_password', password: pw }, () => loginInfoDlg(u ? u.login_id : '', pw)),
     );
   }
   if (act === 'dis') {
@@ -121,3 +122,49 @@ document.addEventListener('click', async e => {
   if (act === 'del')
     confirmDlg(`アカウント「${b.dataset.n}」を削除します。元に戻せません。よろしいですか？`, () => run({ action: 'delete' }));
 });
+
+/* ログイン情報（IDとパスワード）を見せて、まとめてコピーできるようにする */
+function loginInfoDlg(login_id, pw) {
+  openDlg(
+    `<h3>ログイン情報</h3><p>本人に伝えてください：</p>
+<p>アプリ：<b>${esc(appUrl())}</b><br>ID：<b>${esc(login_id)}</b><br>パスワード：<b>${esc(pw)}</b></p>
+<div class="row"><button type="button" id="licopy">まとめてコピー</button><button value="ok" class="pri">閉じる</button></div>`,
+    () => {},
+  );
+  const txt = `バボカ!!BREAK 対戦シミュレーター\n${appUrl()}\nID：${login_id}\nパスワード：${pw}`;
+  $('#licopy').onclick = () => navigator.clipboard.writeText(txt).then(() => toast('コピーしました'), () => toast('コピーできませんでした'));
+}
+/* アカウントをタップしたときの詳細。
+   パスワードはサーバーにも元の文字のままでは残していない（暗号化した形だけ）ので、あとから表示はできない。
+   わからなくなったら「再発行」で新しいものを作り、その場で見せる */
+function userInfoDlg(u) {
+  if (!u) return;
+  const me = u.user_id === (SB.session && SB.session.uid);
+  const made = u.created_at ? new Date(u.created_at) : null;
+  openDlg(
+    `<h3>${esc(u.display_name || u.login_id)}</h3>
+<dl class="uinfo">
+<dt>ID</dt><dd><b>${esc(u.login_id)}</b> <button type="button" id="uicopy">コピー</button></dd>
+<dt>パスワード</dt><dd>安全のため、パスワードは保存していないので表示できません。${me ? '' : '<br>わからなくなったときは「再発行」で新しいパスワードを作ると、ここに表示します。'}</dd>
+<dt>役割</dt><dd>${u.role === 'admin' ? '管理者（ユーザー用アプリも使えます）' : 'ユーザー'}</dd>
+<dt>状態</dt><dd>${u.disabled ? '停止中' : '使えます'}</dd>
+${made && !isNaN(made) ? `<dt>作成日</dt><dd>${made.getFullYear()}/${made.getMonth() + 1}/${made.getDate()}</dd>` : ''}
+</dl>
+<div class="row">${me ? '' : `<button type="button" id="uipw" class="pri">パスワード再発行</button>`}<button value="ok">閉じる</button></div>`,
+    () => {},
+  );
+  $('#uicopy').onclick = () => navigator.clipboard.writeText(u.login_id).then(() => toast('コピーしました'), () => toast('コピーできませんでした'));
+  if (!me)
+    $('#uipw').onclick = () => {
+      const pw = genPw();
+      confirmDlg('新しいパスワードを作って、いまのパスワードを使えなくします。よろしいですか？', async () => {
+        try {
+          const r = await usersCall({ action: 'reset_password', user_id: u.user_id, password: pw });
+          if (r.error) throw new Error(r.error);
+          loginInfoDlg(u.login_id, pw);
+        } catch (er) {
+          toast('できませんでした：' + er.message);
+        }
+      });
+    };
+}

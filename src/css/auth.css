@@ -35,8 +35,8 @@ body.locked > #mbar {
 }
 .envtag {
   display: inline-block;
-  background: #f5a524;
-  color: #111;
+  background: var(--envtag-bg);
+  color: var(--envtag-ink);
   font-size: 12px;
   font-weight: 700;
   border-radius: 6px;
@@ -81,14 +81,14 @@ body.locked > #mbar {
   grid-template-columns: repeat(3, 1fr);
 }
 #who {
-  color: #fff;
+  color: var(--head-ink);
 }
 #who .mute {
-  color: rgba(255, 255, 255, 0.78);
+  color: var(--head-mute);
 }
 #who button {
-  background: rgba(255, 255, 255, 0.16);
-  color: #fff;
+  background: var(--head-chip);
+  color: var(--head-ink);
   box-shadow: none;
   min-height: 0;
 }
@@ -100,4 +100,13 @@ body.locked > #mbar {
 }
 .authbox .logo .l2 {
   font-size: 22px;
+}
+
+/* ヘッダーの名前：タップで表示名を変える */
+#who button.who-name {
+  background: none;
+  color: var(--head-mute);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  padding: 2px 4px;
 }

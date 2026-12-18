@@ -95,12 +95,13 @@ async function authCheck(fresh) {
   if (!appStarted) {
     appStarted = true;
     startApp();
+    backupOffer();
   }
 }
 function renderWho() {
   const el = document.getElementById('who');
   if (!el || !ME) return;
-  el.innerHTML = `${CFG.env !== 'prod' ? '<span class="envtag">開発用</span>' : ''}<span class="mute">${esc(ME.display_name || ME.login_id)}</span>${CFG.app === 'admin' ? '<button type="button" id="ldopen">データ</button>' : ''}<button type="button" id="logout">ログアウト</button>`;
+  el.innerHTML = `${CFG.env !== 'prod' ? '<span class="envtag">開発用</span>' : ''}<button type="button" id="rnopen" class="who-name" title="表示名を変える">${esc(ME.display_name || ME.login_id)}</button>${CFG.app === 'admin' ? '<button type="button" id="ldopen">データ</button>' : '<button type="button" id="bkopen">バックアップ</button>'}<button type="button" id="logout">ログアウト</button>`;
   document.getElementById('logout').onclick = () =>
     confirmDlg('ログアウトしますか？（この端末のデッキや対戦記録は消えません）', async () => {
       await SB.signOut();

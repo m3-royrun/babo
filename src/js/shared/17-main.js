@@ -4,6 +4,8 @@
 
 function startApp() {
   renderSetup();
+  /* 管理者用アプリは「管理者用」の画面から始める */
+  if (CFG.app === 'admin') show('cards');
   idbOpen()
     .then(loadImgs)
     .then(() => {

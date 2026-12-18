@@ -32,6 +32,7 @@ const JS = {
     'shared/13-cpu.js',
     'shared/14-render.js',
     'shared/15-input.js',
+    'shared/16a-backup.js',
   ],
   adminB: ['shared/16b-localdata.js', 'admin/16-selftest.js', 'admin/18-learn.js', 'admin/20-publish.js', 'admin/21-users.js'],
   user: ['user/90-stubs.js'],
@@ -97,18 +98,24 @@ function build(env, app) {
 
   // index.html：管理者だけの部分（<!--ADMIN-->〜<!--/ADMIN-->）はユーザー用から取り除く
   let html = readFileSync(join(SRC, 'index.html'), 'utf8');
+  // 管理者用アプリは「管理者用」タブだけ（対戦などのタブ <!--USER-->〜<!--/USER--> は取り除き、最初から管理者用の画面を出す）
   html = isAdmin
-    ? html.replace(/<!--\/?ADMIN-->/g, '')
-    : html.replace(/<!--ADMIN-->[\s\S]*?<!--\/ADMIN-->/g, '');
+    ? html
+        .replace(/<!--USER-->[\s\S]*?<!--\/USER-->/g, '')
+        .replace(/<!--\/?ADMIN-->/g, '')
+        .replace('<button data-view="cards">', '<button data-view="cards" class="on">')
+        .replace('<section class="view on" id="v-play">', '<section class="view" id="v-play">')
+        .replace('<section class="view" id="v-cards">', '<section class="view on" id="v-cards">')
+    : html.replace(/<!--ADMIN-->[\s\S]*?<!--\/ADMIN-->/g, '').replace(/<!--\/?USER-->/g, '');
   if (!isAdmin) html = html.replace('<link rel="stylesheet" href="css/admin.css" />', '<link rel="stylesheet" href="css/admin.css" />');
   html = html.replace('<link rel="stylesheet" href="css/utils.css" />', '<link rel="stylesheet" href="css/utils.css" />\n    <link rel="stylesheet" href="css/auth.css" />');
   const title = `バボカ!!BREAK ${isAdmin ? '管理者用' : '対戦シミュレーター'}${env === 'prod' ? '' : '（開発）'}`;
   const short = `${isAdmin ? 'バボ管理' : 'バボ'}${env === 'prod' ? '' : 'dev'}`;
   /* 管理者用は青と白、ユーザー用は赤と黒 */
-  const themeColor = isAdmin ? '#1f5fd6' : '#1b1b1f';
+  const themeColor = env === 'prod' ? (isAdmin ? '#1f5fd6' : '#1b1b1f') : isAdmin ? '#f5c400' : '#1b1b1f';
+  html = html.replace('<html lang="ja">', `<html lang="ja"${isAdmin ? ' data-app="admin"' : ''}${env === 'prod' ? '' : ' data-env="dev"'}>`);
   if (isAdmin)
     html = html
-      .replace('<html lang="ja">', '<html lang="ja" data-app="admin">')
       .replace('<span class="l2">対戦シミュレーター</span>', '<span class="l2">管理者用</span>');
   html = html
     .replace('<meta name="theme-color" content="#1b1b1f" />', `<meta name="theme-color" content="${themeColor}" />`)
@@ -126,7 +133,7 @@ function build(env, app) {
     start_url: './',
     scope: './',
     display: 'standalone',
-    background_color: isAdmin ? '#f4f7fd' : '#0e0e10',
+    background_color: isAdmin ? (env === 'prod' ? '#f4f7fd' : '#fffdf3') : '#0e0e10',
     theme_color: themeColor,
     lang: 'ja',
     icons: [

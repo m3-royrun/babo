@@ -282,7 +282,7 @@
 }
 .fn {
   background: var(--court);
-  color: #fff;
+  color: var(--on-accent);
   border-radius: 999px;
   padding: 0 8px;
   font-size: 13px;
@@ -491,7 +491,7 @@
   padding: 0 6px;
   border-radius: 12px;
   background: var(--court);
-  color: #fff !important;
+  color: var(--on-accent) !important;
   opacity: 1 !important;
   font: 800 14px/24px 'M PLUS Rounded 1c', sans-serif !important;
   text-align: center;
