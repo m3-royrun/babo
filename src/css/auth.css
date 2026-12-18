@@ -84,7 +84,7 @@ body.locked > #mbar {
   color: #fff;
 }
 #who .mute {
-  color: #c8c8cf;
+  color: rgba(255, 255, 255, 0.78);
 }
 #who button {
   background: rgba(255, 255, 255, 0.16);
@@ -93,7 +93,7 @@ body.locked > #mbar {
   min-height: 0;
 }
 .authbox .logo {
-  background: #111;
+  background: var(--head-bg);
   border-radius: 12px;
   padding: 12px 8px 14px;
   transform: none;

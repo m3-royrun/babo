@@ -12,6 +12,30 @@
   --ok: light-dark(#1d8a4c, #4fd08a);
   --ng: #e0242b;
   --sel: #e0242b;
+  --accent-rgb: 224, 36, 43;
+  --head-bg: #111;
+  --head-line: var(--court);
+  --logo: var(--court);
+}
+/* 管理者用アプリは青と白（ユーザー用の赤と黒と見分けるため）。build.mjs が <html data-app="admin"> を付ける */
+:root[data-app='admin'] {
+  color-scheme: light;
+  --bg: #f4f7fd;
+  --panel: #ffffff;
+  --ink: #0f1b2d;
+  --mute: #56627a;
+  --line: #d6e0ef;
+  --court: #1f5fd6;
+  --sel: #1f5fd6;
+  --ok: #1d8a4c;
+  --accent-rgb: 31, 95, 214;
+  --head-bg: #1f5fd6;
+  --head-line: #0d3b8f;
+  --logo: #ffffff;
+}
+:root[data-app='admin'] nav button.on {
+  background: #ffffff;
+  color: var(--court);
 }
 :root[data-theme='light'] {
   color-scheme: light;
@@ -134,9 +158,9 @@ label.row {
 
 /* ========== ヘッダー ========== */
 header {
-  background: #111;
+  background: var(--head-bg);
   color: #fff;
-  border-bottom: 5px solid var(--court);
+  border-bottom: 5px solid var(--head-line);
 }
 header .wrap {
   display: flex;
@@ -155,7 +179,7 @@ header h1 {
 .logo .l1 {
   font-size: 15px;
   font-weight: 800;
-  color: var(--court);
+  color: var(--logo);
   letter-spacing: 0.5px;
 }
 .logo .l2 {
