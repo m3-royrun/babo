@@ -218,6 +218,12 @@ header h1 {
   color: var(--logo);
   letter-spacing: 0.5px;
 }
+.logo .ver {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0;
+  opacity: 0.7;
+}
 .logo .l2 {
   font-size: 26px;
   font-weight: 800;

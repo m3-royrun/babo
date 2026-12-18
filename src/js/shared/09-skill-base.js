@@ -407,7 +407,8 @@ const curArea = () => {
   const a = G && G.phase === 'block' ? 'center' : G && G.phase;
   return AN[a] ? a : null;
 };
-/* ガッツを選ぶときの選択肢：エリアごとに見出しを付け、いまのフェイズのエリアを先頭に（gutsOf の結果を渡す） */
+/* ガッツを選ぶときの選択肢：エリアごとに見出しを付け、いまのフェイズのエリアを先頭に（gutsOf の結果を渡す）。
+   「いまのフェイズ」の表示と色付けは、エリアそのものを選ぶ画面だけ（ガッツのカードを選ぶ画面では付けない） */
 const gutsItems = gl => {
   const ca = curArea();
   return gl
@@ -417,7 +418,6 @@ const gutsItems = gl => {
       val: g.i,
       name: g.i.c.name,
       group: AN[g.a] + 'エリアのガッツ',
-      cur: g.a === ca,
       html: pkHTML(g.i),
       score: cval(g.i.c),
     }));

@@ -10,6 +10,9 @@ import { createHash } from 'node:crypto';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// アプリの版（直したら上げる。画面の左上に「Ver.」で出る）
+const APP_VERSION = '1.0.1';
+
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ROOT, 'src');
 const OUT = join(ROOT, 'dist');
@@ -122,6 +125,7 @@ function build(env, app) {
     .replace('%CSP%', csp(conf))
     .replace('%TITLE%', title)
     .replace('%SHORT%', short)
+    .replace('%APPVER%', APP_VERSION)
     .replace('%SCRIPTS%', list.map(f => `<script src="js/${f.split('/').pop()}"></script>`).join('\n    '));
   if (/%[A-Z]+%/.test(html)) throw new Error('index.html に置きかえ忘れがあります');
   writeFileSync(join(dir, 'index.html'), html);
