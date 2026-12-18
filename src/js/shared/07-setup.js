@@ -23,7 +23,7 @@ const isDuo = () => !!G && G.mode === 'duo';
 /* 2人対面で上側（P2）に見せるダイアログは180度回す */
 const flipFor = who => isDuo() && who === 1;
 const RANDOM = '__random';
-/* 「この対戦を学習に使う」を選べる対戦モード */
+/* 手を集める（学習に使う）対戦モード */
 const LEARN_MODES = ['cpu', 'hot', 'duo'];
 function renderSetup() {
   /* デッキ一覧と同じ並び順（デッキ画面で選んだ並べ方）にする */
@@ -53,12 +53,9 @@ function renderSetup() {
     el.placeholder = M.names[k];
     if (document.activeElement !== el) el.value = nm[k] || '';
   });
-  /* 「学習に使う」は自分 vs CPU・自分 vs 自分・2人で対戦（人が操作する手を記録する） */
-  /* 「学習に使う」は管理者用アプリだけにある */
-  if ($('#slearnw')) {
-    $('#slearnw').hidden = !LEARN_MODES.includes(document.querySelector('[name=mode]:checked')?.value);
-    $('#slearn').checked = !!store.get('vbsim.learnOn', false);
-  }
+  /* 自分 vs CPU・自分 vs 自分・2人で対戦は、人が操作する手を集める（そのことを画面に出す） */
+  /* CPU戦・一人二役・2人対面の手はいつも集める（オンライン対戦は除く）。集めていることは画面に出しておく */
+  if ($('#slearnw')) $('#slearnw').hidden = !LEARN_MODES.includes(document.querySelector('[name=mode]:checked')?.value);
   $('#resume').innerHTML = G && !G.over && !(G.online && G.online.ended) ? '<button data-view="game">対戦中の試合に戻る</button>' : '';
   /* オンライン対戦を選んでいる時は、相手側の欄と「試合開始」を隠して、ルームの欄を出す（16c-online.js） */
   onlineSetup();
@@ -100,10 +97,9 @@ $('#sgo').addEventListener('click', () => {
   );
   $('#serr').textContent = err;
   if (err) return;
-  /* 学習に使う：あなたの手を記録する（管理者用の「プレイ学習」で見られる） */
+  /* 学習に使う：人が操作した手を記録する（管理者用の「プレイ学習」で見られる） */
   const md = document.querySelector('[name=mode]:checked').value;
-  const learn = LEARN_MODES.includes(md) && !!$('#slearn') && $('#slearn').checked;
-  if ($('#slearn')) store.set('vbsim.learnOn', $('#slearn').checked);
+  const learn = LEARN_MODES.includes(md);
   if (learn) {
     learnBegin();
     toast(md === 'cpu' ? '学習用に、あなたの手を記録します' : '学習用に、両プレイヤーの手を記録します');

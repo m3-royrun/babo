@@ -325,7 +325,7 @@
   gap: 8px;
   align-items: end;
 }
-/* 「学習に使う」は自分 vs CPU の時だけ表示 */
+/* 「手を集めています」の一言は、手を集める対戦モードの時だけ表示 */
 #slearnw[hidden] {
   display: none;
 }
