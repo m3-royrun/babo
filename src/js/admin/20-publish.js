@@ -101,6 +101,8 @@ async function publishMaster() {
         }
         c.imgKey = key;
         setImg(c.id, IMG[c.id], key);
+        /* 途中で止まっても、やり直しのときに上げ終わった画像を飛ばせるよう、ときどき保存する */
+        if (i % 10 === 0) saveDB();
       } catch (e) {
         bad.push(`${c.no || c.id}（画像）`);
       }
