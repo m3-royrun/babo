@@ -325,11 +325,6 @@
   gap: 8px;
   align-items: end;
 }
-/* 「手を集めています」の一言は、手を集める対戦モードの時だけ表示 */
-#slearnw[hidden] {
-  display: none;
-}
-
 /* 集計表の合計行 */
 .rt tfoot td {
   border-top: 2px solid var(--court);
