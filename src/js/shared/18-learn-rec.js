@@ -267,12 +267,12 @@ function learnSave() {
     store.set('vbsim.learnQ', learnQ.slice(-400));
   } catch (e) {}
 }
+/* 送るのは本人確認つきの関数だけ（learn_put / learn_del）。表は直接書き換えない */
 async function learnSend(x) {
   const [col, id] = x.path.split('/');
-  const table = col === 'learnGames' ? 'learn_games' : 'learn_moves';
-  if (!x.data) return SB.del(table, `id=eq.${encodeURIComponent(id)}&user_id=eq.${SB.session.uid}`);
-  const row = table === 'learn_moves' ? { id, game_id: String(x.data.g || '').slice(0, 60), data: x.data } : { id, data: x.data };
-  return SB.upsert(table, [row], 'user_id,id');
+  if (!x.data) return SB.rpc('learn_del', { p_ids: [id] });
+  if (col === 'learnGames') return SB.rpc('learn_put', { p_moves: [], p_games: [{ id, data: x.data }] });
+  return SB.rpc('learn_put', { p_moves: [{ id, game_id: String(x.data.g || '').slice(0, 60), data: x.data }], p_games: [] });
 }
 async function learnFlush() {
   if (learnBusy || !SB.session || !navigator.onLine) return;
