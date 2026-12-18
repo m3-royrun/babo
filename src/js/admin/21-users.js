@@ -76,7 +76,11 @@ async function loadUsers() {
     ? `<div class="ulist">${list
         .map(
           u => `<div class="urow${u.disabled ? ' off' : ''}"><div><b>${esc(u.display_name || u.login_id)}</b> <span class="mute">${esc(u.login_id)}</span>${u.role === 'admin' ? ' <span class="tag">管理者</span>' : ''}${u.disabled ? ' <span class="tag">停止中</span>' : ''}</div>
-<div class="row"><button type="button" data-ur="pw" data-u="${esc(u.user_id)}">パスワード再発行</button><button type="button" data-ur="dis" data-u="${esc(u.user_id)}" data-d="${u.disabled ? '0' : '1'}">${u.disabled ? '再開' : '停止'}</button><button type="button" class="ng" data-ur="del" data-u="${esc(u.user_id)}" data-n="${esc(u.login_id)}">削除</button></div></div>`,
+${
+            u.user_id === (SB.session && SB.session.uid)
+              ? '<p class="mute fs13 m0">あなたのアカウントです（ここでは変更できません）</p></div>'
+              : `<div class="row"><button type="button" data-ur="pw" data-u="${esc(u.user_id)}">パスワード再発行</button><button type="button" data-ur="dis" data-u="${esc(u.user_id)}" data-d="${u.disabled ? '0' : '1'}">${u.disabled ? '再開' : '停止'}</button><button type="button" class="ng" data-ur="del" data-u="${esc(u.user_id)}" data-n="${esc(u.login_id)}">削除</button></div></div>`
+          }`,
         )
         .join('')}</div>`
     : '<p class="mute">まだアカウントがありません。</p>';
