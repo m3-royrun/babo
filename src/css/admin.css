@@ -172,10 +172,6 @@ dialog .cimg {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.learnp {
-  background: #fef3c7 !important;
-  color: #92400e !important;
-}
 /* 学習の表：見出しをタップで並べ替え */
 .ltab th.ks {
   cursor: pointer;
