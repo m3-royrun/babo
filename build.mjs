@@ -117,7 +117,6 @@ function build(env, app) {
         .replace('<section class="view on" id="v-play">', '<section class="view" id="v-play">')
         .replace('<section class="view" id="v-cards">', '<section class="view on" id="v-cards">')
     : html.replace(/<!--ADMIN-->[\s\S]*?<!--\/ADMIN-->/g, '').replace(/<!--\/?USER-->/g, '');
-  if (!isAdmin) html = html.replace('<link rel="stylesheet" href="css/admin.css" />', '<link rel="stylesheet" href="css/admin.css" />');
   html = html.replace('<link rel="stylesheet" href="css/utils.css" />', '<link rel="stylesheet" href="css/utils.css" />\n    <link rel="stylesheet" href="css/auth.css" />');
   const title = `バボカ!!BREAK ${isAdmin ? '管理者用' : '対戦シミュレーター'}${env === 'prod' ? '' : '（開発）'}`;
   const short = `${isAdmin ? 'バボ管理' : 'バボ'}${env === 'prod' ? '' : 'dev'}`;
