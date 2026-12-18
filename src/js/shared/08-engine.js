@@ -434,11 +434,12 @@ async function lostToGuts(wi, lg) {
     areas = ALLA.filter(a => topOf(W.court[a]));
   if (!list.length || !areas.length) return;
   const got = await pickCards(null, wi, 'ガッツにするカード（しないなら選ばない）', list, 0, lg.n, 'worst');
+  const ca = curArea();
   for (const i of got) {
     const r = await pick(
       wi,
       `${i.c.name}をどのエリアのガッツにする？`,
-      areas.map(a => ({ val: a, label: AN[a] + 'エリア', score: W.court[a].length })),
+      areas.map(a => ({ val: a, label: AN[a] + 'エリア', cur: a === ca, score: W.court[a].length })),
       1,
       1,
     );
