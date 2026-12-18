@@ -36,7 +36,7 @@
           <button data-view="clist">カード</button>
           <button data-view="decks">デッキ</button>
           <button data-view="recs">対戦記録</button><!--/USER-->
-          <!--ADMIN--><button data-view="cards">管理者用</button><!--/ADMIN-->
+          <!--ADMIN--><button data-view="decks">デッキ</button><button data-view="cards">管理者用</button><!--/ADMIN-->
         </nav>
       </div>
     </header>
@@ -50,12 +50,14 @@
             <button data-at="cards" class="on">カード一覧</button>
             <button data-at="pub">公開</button>
             <button data-at="users">アカウント</button>
+            <button data-at="dist">デッキ配布</button>
             <button data-at="check">点検</button>
             <button data-at="test">自己テスト</button>
             <button data-at="learn">プレイ学習</button>
           </div>
           <div id="apub" hidden></div>
           <div id="ausers" hidden></div>
+          <div id="adist" hidden></div>
           <div id="alearn" hidden></div>
           <div id="achk" hidden></div>
           <div id="atest" hidden></div>
@@ -131,7 +133,7 @@
             <div class="row mb10">
               <button id="dback">← デッキ一覧</button><span class="f1"></span
               ><button id="dimg">画像で保存</button><button id="dcopy">複製</button
-              ><button class="ng" id="ddel">削除</button>
+              ><!--ADMIN--><button id="ddist" class="pri">デッキを配布</button><!--/ADMIN--><button class="ng" id="ddel">削除</button>
             </div>
             <div class="dgrid one">
               <div class="box">
@@ -357,12 +359,12 @@
             <label class="row"
               ><input type="checkbox" id="sfree" />構築条件を満たさないデッキでも開始する（練習用）</label
             >
-            <!--ADMIN--><label class="row" id="slearnw"
+            <label class="row" id="slearnw"
               ><input
                 type="checkbox"
                 id="slearn"
-              />この対戦を学習に使う（人が操作した手を記録して、CPUを強くするのに使います）</label
-            ><!--/ADMIN-->
+              />この対戦を学習に使う（あなたが選んだ手と盤面を管理者に送って、CPUを強くするのに使います）</label
+            >
             <!--USER--><div id="onl" class="onl" hidden></div><!--/USER-->
             <p id="serr" class="bad"></p>
             <button class="hot" id="sgo">試合開始</button>

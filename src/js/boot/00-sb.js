@@ -120,6 +120,38 @@ const SB = (() => {
       body: JSON.stringify(row),
     });
   }
+  async function insert(table, row) {
+    const r = await req(`/rest/v1/${encodeURIComponent(table)}?select=*`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' },
+      body: JSON.stringify(row),
+    });
+    return r.json();
+  }
+  /* 同じ主キーなら上書き（onConflict は主キーの列名） */
+  async function upsert(table, rows, onConflict) {
+    await req(`/rest/v1/${encodeURIComponent(table)}?on_conflict=${encodeURIComponent(onConflict)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify(rows),
+    });
+  }
+  async function del(table, query) {
+    await req(`/rest/v1/${encodeURIComponent(table)}?${query}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+  }
+  /* たくさんある表を、1000行ずつ全部読む */
+  async function selectAll(table, query, onPage) {
+    const out = [];
+    for (let from = 0; ; from += 1000) {
+      const r = await req(`/rest/v1/${encodeURIComponent(table)}?${query}`, {
+        headers: { Accept: 'application/json', 'Range-Unit': 'items', Range: `${from}-${from + 999}` },
+      });
+      const rows = await r.json();
+      out.push(...rows);
+      if (onPage) onPage(out.length);
+      if (rows.length < 1000) return out;
+    }
+  }
   async function rpc(fn, args) {
     const r = await req(`/rest/v1/rpc/${encodeURIComponent(fn)}`, {
       method: 'POST',
@@ -167,6 +199,10 @@ const SB = (() => {
     signOut,
     refresh,
     select,
+    selectAll,
+    insert,
+    upsert,
+    del,
     update,
     rpc,
     download,

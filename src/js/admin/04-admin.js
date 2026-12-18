@@ -40,6 +40,8 @@ $('#atabs').addEventListener('click', e => {
   $('#alearn').hidden = adminTab !== 'learn';
   $('#apub').hidden = adminTab !== 'pub';
   $('#ausers').hidden = adminTab !== 'users';
+  $('#adist').hidden = adminTab !== 'dist';
+  if (adminTab === 'dist') renderDist();
   if (adminTab === 'pub') renderPublish();
   if (adminTab === 'users') renderUsers();
   if (adminTab === 'learn') renderLearn();
