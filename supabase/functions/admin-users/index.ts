@@ -82,14 +82,20 @@ Deno.serve(async req => {
       const pe = checkPw(body.password);
       if (pe) return json({ error: pe }, 400, h);
       const role = body.role === 'admin' ? 'admin' : 'user';
+      const email = `${login_id}@${LOGIN_DOMAIN}`;
+      // 発行チケット：これが無いアカウント作成は、データベース側（トリガー）で断られる
+      const { error: tErr } = await admin
+        .from('signup_tickets')
+        .upsert({ email, expires_at: new Date(Date.now() + 120000).toISOString() });
+      if (tErr) return json({ error: '作成できませんでした' }, 500, h);
       const { data: made, error } = await admin.auth.admin.createUser({
-        email: `${login_id}@${LOGIN_DOMAIN}`,
+        email,
         password: body.password as string,
         email_confirm: true,
-        // 招待で作ったしるし。これが無いアカウントはデータベース側で作成を断る
         app_metadata: { invited: true },
       });
       if (error) {
+        await admin.from('signup_tickets').delete().eq('email', email);
         const dup = /already|exists|registered/i.test(error.message);
         return json({ error: dup ? 'このIDはもう使われています' : '作成できませんでした' }, 400, h);
       }
