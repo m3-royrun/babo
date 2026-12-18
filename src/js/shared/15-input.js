@@ -20,7 +20,7 @@ function shortCheck(go) {
 /* 自分のデッキレシピ（キャラ・イベントごと、枚数つき） */
 async function recipeDlg() {
   const w = humanWait();
-  const p = G.p[w ? w.who : G.p.findIndex(q => !q.cpu)];
+  const p = G.p[G.online ? G.online.me : w ? w.who : G.p.findIndex(q => !q.cpu)];
   if (!p) return;
   const d = {
     name: p.deckName || '',
@@ -90,6 +90,11 @@ function dropTo(zone, u) {
     if (G.inc && G.inc.noBlock) return toast('このボールはブロックできません');
     const err = validAppear('block', [i]);
     if (err) return toast(err);
+    /* オンライン対戦の子：ブロックを選んだ結果が届いたら、このカードをセンターに置いた状態にする */
+    if (onlineChild()) {
+      Online.pendSel = { kind: 'appear', area: 'block', sel: [u] };
+      return act('choose', 'block');
+    }
     act('choose', 'block');
     return dropTo('center', u);
   }
@@ -125,6 +130,9 @@ function dropTo(zone, u) {
     if (nx && zone === nx) {
       const err = validAppear(nx, [i]);
       if (err) return toast(err);
+      /* オンライン対戦の子：「次へ」と「登場」をまとめて親に送る */
+      if (onlineChild())
+        return shortCheck(() => Online.sendAct([['pass'], ['appear', [u], { kind: 'appear', area: nx }]]));
       return shortCheck(() => {
         snap();
         actDepth++;
@@ -356,7 +364,11 @@ $('#game').addEventListener('click', e => {
       if (i) cardDlg(i.c);
       return;
     }
-    if (k === 'exit') return show('play');
+    if (k === 'exit') {
+      /* オンライン対戦が終わっていたら、ルームを閉じる */
+      if (G.online && (G.over || G.online.ended)) Online.leave();
+      return show('play');
+    }
     if (k === 'again') {
       /* 同じ選び方でもう一度（ランダムならデッキを選び直す） */
       const from = G.from || {

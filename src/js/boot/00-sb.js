@@ -155,7 +155,14 @@ const SB = (() => {
     return r.json();
   }
 
+  /* いまのアクセストークン（期限が近ければ先に更新する）。オンライン対戦の Realtime で使う */
+  async function token() {
+    await ensureFresh();
+    return ses ? ses.access_token : null;
+  }
+
   return {
+    token,
     signIn,
     signOut,
     refresh,

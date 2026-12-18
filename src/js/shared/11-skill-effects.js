@@ -1169,6 +1169,7 @@ async function restToDeck(ctx, canTop) {
 }
 /* カードの一覧をプレイヤー who に見せて、ボタンで閉じるまで待つ */
 async function viewCards(who, title, list, btn = 'OK') {
+  if (onlineRemote(who)) return Online.remoteView(title, list, btn);
   FLIPNEXT = flipFor(who);
   openDlg(
     `<h3>${esc(title)}</h3><div class="pick">${list.map(i => `<div class="pkrow">${pkHTML(i)}</div>`).join('')}</div><button value="x" class="pri">${btn}</button>`,
@@ -1178,6 +1179,8 @@ async function viewCards(who, title, list, btn = 'OK') {
 /* 公開されたカードを、人が操作するプレイヤーに見せる（CPUが公開した時も見せる） */
 async function showCards(ctx, title, list) {
   if (!list.length || window.selfTestBusy || !G.p.some(q => !q.cpu)) return;
+  /* オンライン対戦：公開されたカードは2人とも見る */
+  if (G.online) return void (await Promise.all([viewCards(0, title, list), viewCards(1, title, list)]));
   await viewCards(ctx.p.cpu ? G.p.findIndex(q => !q.cpu) : ctx.pi, title, list);
 }
 async function lookTop(ctx, n, f, k, upto) {

@@ -560,6 +560,7 @@ async function resolveEvPlay(ev) {
 }
 
 function manual(k) {
+  if (onlineChild()) return Online.send({ t: 'manual', k });
   snap();
   const p = G.p[G.wait.who];
   if (k === 'off+') G.cur.offAdd++;
@@ -600,6 +601,7 @@ function mzCards(p, z) {
   return [];
 }
 async function manualMove(src, dst) {
+  if (onlineChild()) return Online.send({ t: 'mmove', src, dst });
   const w = G.wait;
   if (!w || G.busy || G.picking) return;
   const who = w.who,
@@ -663,13 +665,15 @@ async function manualMove(src, dst) {
 let HIST = [],
   actDepth = 0;
 function snap() {
-  if (!G || G.over || G.busy || G.picking) return;
+  /* オンライン対戦では一手戻しを使わない */
+  if (!G || G.over || G.busy || G.picking || G.online) return;
   try {
     HIST.push(structuredClone({ ...G, wait: G.wait && { ...G.wait } }));
     if (HIST.length > 40) HIST.shift();
   } catch (e) {}
 }
 function canUndo() {
+  if (G && G.online) return false;
   return HIST.length > 0 && G && !G.busy && !G.picking;
 }
 function undo() {
@@ -691,6 +695,8 @@ function act(a, arg) {
     CPU_DRY.got = [a, Array.isArray(arg) ? arg.slice() : arg];
     return;
   }
+  /* オンライン対戦の子：手は親に送り、親が進めた結果を待つ */
+  if (onlineChild()) return Online.sendAct([[a, arg]]);
   const w = G && G.wait;
   if (!w || G.busy) return;
   if (!G.p[w.who].cpu && !actDepth) {
