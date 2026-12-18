@@ -230,7 +230,10 @@ function onDecode(s) {
 }
 
 /* ========== オンライン対戦 ========== */
-const ON_VER = 1; /* やりとりの形の版（親と子でちがえばつながない） */
+const ON_VER = 2; /* やりとりの形の版（親と子でちがえばつながない） */
+/* 持ち時間：試合全体25分・1手30秒（親の端末の時計で数える。時間切れの手はCPUと同じ考え方で自動で選ぶ） */
+const ON_GAME_MS = 25 * 60 * 1000,
+  ON_TURN_MS = 30 * 1000;
 const ON_ACTS = new Set(['servechoice', 'mull', 'choose', 'appear', 'noappear', 'event', 'hskill', 'tskill', 'pass', 'lost']);
 const ON_MANUAL = new Set(['off+', 'off-', 'def+', 'def-', 'inc+', 'inc-', 'draw', 'salv']);
 const Online = (() => {
@@ -271,22 +274,98 @@ const Online = (() => {
     });
     return rt;
   }
+  /* ---- 持ち時間 ----
+   * 親：gameEnd（試合の終わる時刻）と turnAt（いまの手が始まった時刻）を持ち、時間切れを判定する
+   * 子：親から届いた「残り」を自分の時計に置きかえて表示する */
+  let gameEnd = 0,
+    turnEnd = 0,
+    turnSig = '',
+    tick = 0;
+  function clockReset() {
+    gameEnd = Date.now() + ON_GAME_MS;
+    turnEnd = Date.now() + ON_TURN_MS;
+    turnSig = '';
+  }
+  function hostClock() {
+    if (!G || !G.online || G.online.role !== 'host' || G.over || G.online.ended) return;
+    const now = Date.now();
+    if (now >= gameEnd) return timeUp();
+    const w = G.wait;
+    /* スキルの処理中・選ぶ画面の間は、手の時計を止める（選ぶ画面にはそれぞれ30秒の時計がある） */
+    if (!w || G.busy || G.picking) {
+      turnSig = '';
+      turnEnd = now + ON_TURN_MS;
+      return;
+    }
+    const sig = `${w.who}|${w.kind}|${w.area || ''}|${G.log.length}`;
+    if (sig !== turnSig) {
+      turnSig = sig;
+      turnEnd = now + ON_TURN_MS;
+      sendState();
+      return;
+    }
+    if (now < turnEnd) return;
+    /* 時間切れ：CPUならこうする、という手で進める */
+    const m = cpuWould();
+    log(`時間切れ：${G.p[w.who].name} の手を自動で選びました`, 1);
+    if (m) act(m[0], m[1]);
+    turnSig = '';
+    turnEnd = Date.now() + ON_TURN_MS;
+    if (view === 'game') renderGame();
+    sendState();
+  }
+  /* 25分たった：取った点が多い方の勝ち。同じなら、セットに残っているカードが多い方。それも同じなら引き分け */
+  function timeUp() {
+    const [a, b] = G.p,
+      sc = p => p.taken * 1000 + (p.set ? p.set.length : 0);
+    const d = sc(a) - sc(b);
+    G.wait = null;
+    if (d === 0) {
+      log('25分たちました。引き分けです', 1);
+      G.online.ended = '時間切れ（25分）：引き分け';
+      G.over = null;
+    } else {
+      const win = d > 0 ? 0 : 1;
+      G.over = { winner: win };
+      log(`25分たちました。${G.p[win].name} の勝ち（取った点 ${a.taken}−${b.taken}）`, 1);
+    }
+    if (view === 'game') renderGame();
+    sendState();
+    if (G.online.ended) send({ t: 'draw' });
+  }
+  /* 画面の時計（0.5秒ごとに文字だけ書きかえる） */
+  setInterval(() => {
+    const g = document.getElementById('gclk'),
+      t = document.getElementById('tclk');
+    if (!g || !G || !G.online || G.over || G.online.ended) return;
+    const now = Date.now(),
+      gl = Math.max(0, gameEnd - now),
+      tl = Math.max(0, Math.ceil((turnEnd - now) / 1000));
+    g.textContent = `${Math.floor(gl / 60000)}:${String(Math.floor(gl / 1000) % 60).padStart(2, '0')}`;
+    if (t) {
+      t.textContent = G.busy || G.picking ? '－' : String(Math.min(30, tl));
+      t.parentElement.classList.toggle('hurry', !G.busy && !G.picking && tl <= 10);
+    }
+  }, 500);
+
   function startTimer() {
     clearInterval(timer);
     timer = setInterval(() => {
       if (!S || S.phase === 'end') return;
-      if (S.phase === 'play') {
+      if (S.phase === 'play' && S.role === 'host') hostClock();
+      if (S.phase === 'play' && ++tick % 2 === 0) {
         send({ t: 'ping' });
         /* 相手から 25 秒なにも届かなければ、切断とみなす */
         if (Date.now() - S.last > 25000) end('相手との接続が切れました');
       }
+      if (tick % 2) return;
       if (S.phase === 'join' && Date.now() - S.since > 20000) {
         leave();
         setErr('ルームの相手が見つかりませんでした。ルームIDを確かめてください');
       }
       /* 子：はじめの挨拶は、親から返事が来るまで送りなおす */
       if (S.phase === 'join') sendHello();
-    }, 2000);
+    }, 1000);
   }
   function cleanup() {
     clearInterval(timer);
@@ -430,6 +509,7 @@ const Online = (() => {
       S.phase = 'play';
       startGame(S.deck, d, 'online', [S.name, S.peer]);
       G.online = { role: 'host', me: 0 };
+      clockReset();
       send({ t: 'start' });
       show('game');
       sendState();
@@ -511,7 +591,8 @@ const Online = (() => {
     sendT = null;
     if (!S || S.role !== 'host' || S.phase !== 'play' || !G || !G.online) return;
     try {
-      send({ t: 'state', n: ++seq, s: onEncode() });
+      const now = Date.now();
+      send({ t: 'state', n: ++seq, s: onEncode(), ck: { g: Math.max(0, gameEnd - now), t: Math.max(0, turnEnd - now) } });
     } catch (e) {
       console.error(e);
     }
@@ -530,6 +611,15 @@ const Online = (() => {
       waits.set(id, { items, min, max, mode, back: lite.back, res: v => res(v == null ? cpuPickVals(items, min, max, mode) : v) });
       sendState();
       send({ t: 'pick', id, title: String(title).slice(0, 300), min, max, mode: lite, items: items.map(serItem) });
+      /* 相手が選ばないまま時間が過ぎたら、CPUと同じ考え方で選ぶ（相手の端末も30秒で自動で選ぶので、少し長めに待つ） */
+      setTimeout(() => {
+        const w = waits.get(id);
+        if (w && !w.view) {
+          waits.delete(id);
+          log(`時間切れ：${G.p[who].name} の選択を自動で決めました`, 1);
+          w.res(null);
+        }
+      }, ON_TURN_MS + 3000);
     });
   }
   function htmlText(h) {
@@ -582,11 +672,23 @@ const Online = (() => {
         S.phase = 'play';
         toast('対戦を始めます');
       }
-      if (m.t === 'state') gotState(m);
+      if (m.t === 'state') {
+        gotState(m);
+        /* 親から届いた残り時間を、この端末の時計に置きかえる */
+        if (m.ck && Number.isFinite(m.ck.g) && Number.isFinite(m.ck.t)) {
+          gameEnd = Date.now() + Math.min(ON_GAME_MS, Math.max(0, m.ck.g));
+          turnEnd = Date.now() + Math.min(ON_TURN_MS, Math.max(0, m.ck.t));
+        }
+      }
       return;
     }
     if (S.phase !== 'play') return;
     if (m.t === 'toast' && typeof m.m === 'string') return toast(m.m.slice(0, 200));
+    if (m.t === 'draw' && G && G.online) {
+      G.online.ended = '時間切れ（25分）：引き分け';
+      if (view === 'game') renderGame();
+      return;
+    }
     if (m.t === 'fx' && m.k === 'lost' && (m.ix === 0 || m.ix === 1)) return void lostFlash(m.ix);
     if (m.t === 'pick' && Number.isInteger(m.id) && Array.isArray(m.items)) return void (childQ = childQ.then(() => childPick(m)));
     if (m.t === 'view' && Number.isInteger(m.id) && Array.isArray(m.cards)) return void (childQ = childQ.then(() => childView(m)));

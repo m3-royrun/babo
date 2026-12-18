@@ -63,7 +63,8 @@ const normW = s =>
     .replace(/｣/g, '」')
     .replace(/[\uff61-\uff9f]+/g, m => m.normalize('NFKC'))
     .replace(/[\uff01-\uff5e]/g, ch => (ch === '（' || ch === '）' ? ch : String.fromCharCode(ch.charCodeAt(0) - 0xfee0)))
-    .replace(/[−‐‑–]/g, '-');
+    .replace(/[−‐‑–]/g, '-')
+    .replace(/擬似/g, '疑似'); /* 「擬似ユース」と「疑似ユース」は同じ所属 */
 const normT = s =>
   normW(String(s || '').replace(/\r/g, ''))
     .replace(/\[=[^\]\n]*\]/g, m => m.replace(/（/g, '(').replace(/）/g, ')'))
@@ -149,7 +150,7 @@ function affList() {
   return AFFS;
 }
 const affsOf = c =>
-  String(c.aff || '')
+  normW(c.aff)
     .split(/[/／・·･,、]/)
     .map(s => s.trim())
     .filter(Boolean);
@@ -475,8 +476,11 @@ function pick(who, title, items, min, max, mode) {
   /* order：タップした順に 1,2,3… と番号をつけ、その順番で返す */
   const ordered = typeof mode === 'object' && mode.order;
   const sorted = typeof mode === 'object' && mode.sort;
+  const mode0 = mode;
   if (typeof mode === 'object') mode = mode.uniq ? 'uniq' : mode.mode || 'best';
   return new Promise(res => {
+    /* オンライン対戦：30秒で選ばなければ、CPUと同じ考え方で自動で選ぶ */
+    let tmo = null;
     const sel = new Set();
     /* 同じカードは1つにまとめ（×枚数）、グループ分けがなければキャラ→イベント・名前順に並べる（ドロップエリアの確認と同じ） */
     let ents = items.map((x, n) => ({ idx: [n] }));
@@ -502,6 +506,7 @@ function pick(who, title, items, min, max, mode) {
       if (view === 'game') renderGame();
     }
     const done = v => {
+      clearTimeout(tmo);
       if (lrn && v !== BACK) learnPickEnd(lrn, v);
       G.picking = false;
       window.peeking = false;
@@ -579,6 +584,12 @@ function pick(who, title, items, min, max, mode) {
     dlg.classList.toggle('flip', flipFor(who));
     draw();
     showDlg(dlg);
+    if (G.online && !G.over)
+      tmo = setTimeout(() => {
+        if (!G.picking) return;
+        toast('時間切れ：自動で選びました');
+        done(cpuPickVals(items, min, max, mode0));
+      }, ON_TURN_MS);
   });
 }
 function ask2(who, q, yes = 'はい', no = 'いいえ', cpuDef = true) {

@@ -1395,3 +1395,20 @@ body.ingame {
     font-size: 12px;
   }
 }
+
+/* オンライン対戦の持ち時間（試合25分・1手30秒） */
+.onclk {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--mute);
+}
+.onclk b {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.onclk .tc.hurry,
+.onclk .tc.hurry b {
+  color: var(--court);
+}

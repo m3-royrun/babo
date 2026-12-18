@@ -446,7 +446,12 @@ function recentHTML() {
 }
 /* 操作バーの中身（戻れる時は「戻る」ボタンを先頭に） */
 function actBarInner() {
-  const h = recentHTML() + actHTML();
+  /* オンライン対戦：残りの持ち時間（数字は 16c-online.js が0.5秒ごとに書きかえる） */
+  const clk =
+    G.online && !G.over && !G.online.ended
+      ? `<div class="onclk"><span>残り <b id="gclk">--:--</b></span><span class="tc">この手 <b id="tclk">30</b>秒</span></div>`
+      : '';
+  const h = clk + recentHTML() + actHTML();
   return canUndo() && (humanWait() || G.over)
     ? h.replace('<div class="btns">', '<div class="btns"><button data-g="undo" class="undo">↶ 戻る</button>')
     : h;

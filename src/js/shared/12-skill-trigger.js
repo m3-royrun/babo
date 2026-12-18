@@ -236,10 +236,12 @@ function appearQueue(evs, seen) {
     const sk = skillsOf(x.i.c)[0],
       tp = trigParse(sk);
     if (!tp || G.cur.used['tr' + x.i.u] || seen.has('tr' + x.i.u)) continue;
-    if (!evs.some(ev => trigHits(tp, x.i, ev))) continue;
+    const hit = evs.find(ev => trigHits(tp, x.i, ev));
+    if (!hit) continue;
     if (!selfRoleOk(x.i, sk)) continue;
     seen.add('tr' + x.i.u);
-    q.push({ kind: 'trig', i: x.i, sk });
+    /* 「そのキャラ」＝登場したキャラ（月島 蛍 HV-PR-098：「五色 工」が登場した時、そのキャラのアタックポイントに+2） */
+    q.push({ kind: 'trig', i: x.i, sk, tgt: hit.i });
   }
   return q;
 }
