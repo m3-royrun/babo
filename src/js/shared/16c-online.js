@@ -356,7 +356,7 @@ const Online = (() => {
   /* ---- 子：ルームに参加する ---- */
   async function join() {
     if (active()) return;
-    const code = ($('#oncode').value || '').trim().toUpperCase();
+    const code = onCodeNorm($('#oncode').value || '');
     if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) return setErr('ルームIDは6文字です（英大文字と数字）');
     const d = pickDeck($('#sd0').value, $('#sfree').checked);
     if (!d) return setErr('デッキを選んでください');
@@ -687,6 +687,14 @@ const Online = (() => {
   };
 })();
 
+/* ルームIDの入力をととのえる：全角→半角、小文字→大文字、空白や記号は取る（6文字まで） */
+const onCodeNorm = v =>
+  String(v || '')
+    .normalize('NFKC')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .slice(0, 6);
+
 /* ========== 対戦準備の画面（オンライン対戦を選んだ時） ========== */
 function onlineSetup() {
   const box = $('#onl');
@@ -703,7 +711,7 @@ function onlineSetup() {
   let h;
   if (!S || S.phase === 'end') {
     h = `<div class="onrow"><button type="button" class="hot" id="oncreate">ルームを作成</button><span class="mute fs13">ルームIDが出るので、相手に伝えてください</span></div>
-<div class="onrow"><input id="oncode" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ルームID（6文字）" inputmode="latin" /><button type="button" class="pri" id="onjoin">ルームに参加</button></div>`;
+<div class="onrow"><input id="oncode" type="text" maxlength="12" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="ルームID（6文字）" inputmode="text" /><button type="button" class="pri" id="onjoin">ルームに参加</button></div>`;
   } else if (S.phase === 'creating') {
     h = `<p class="m0">${S.role === 'host' ? 'ルームを作っています…' : 'ルームに参加しています…'}</p><div class="onrow"><button type="button" id="oncancel">やめる</button></div>`;
   } else if (S.phase === 'wait') {
@@ -714,19 +722,31 @@ function onlineSetup() {
     $('#resume').innerHTML = '';
     h = `<p class="m0">オンライン対戦中：${esc(S.peer || 'ルーム ' + (S.code || ''))}</p><div class="onrow"><button type="button" class="hot" data-view="game">対戦に戻る</button><button type="button" id="oncancel">退出する</button></div>`;
   }
+  /* 中身が前と同じなら作り直さない（入力中のルームIDが消えたり、キーボードが閉じたりしないように）
+     画面の再描画（画像の読み込み・アプリに戻った時など）のたびにここが呼ばれるため */
+  if (box.dataset.h === h + err && box.firstChild) return;
+  const keep = $('#oncode') ? $('#oncode').value : '';
   box.innerHTML = h + err;
+  box.dataset.h = h + err;
+  if ($('#oncode') && keep) $('#oncode').value = keep;
   const b = id => $('#' + id);
   if (b('oncreate')) b('oncreate').onclick = () => Online.create();
   if (b('onjoin')) b('onjoin').onclick = () => Online.join();
   if (b('oncode')) {
-    b('oncode').oninput = e => (e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6));
+    /* 日本語キーボードで打っている途中（変換中）は書きかえない。全角の英数字は半角にする */
+    const tidy = el => (el.value = onCodeNorm(el.value));
+    b('oncode').oninput = e => {
+      if (!e.isComposing) tidy(e.target);
+    };
+    b('oncode').addEventListener('compositionend', e => tidy(e.target));
     b('oncode').onkeydown = e => {
-      if (e.key === 'Enter') Online.join();
+      if (e.key === 'Enter' && !e.isComposing) Online.join();
     };
   }
   if (b('oncancel'))
     b('oncancel').onclick = () => {
       Online.clearErr();
+      const S = Online.state; /* 押した時点の状態で判断する（画面は作り直さないことがあるため） */
       if (S && S.phase === 'play' && G && G.online && !G.over && !G.online.ended)
         return confirmDlg('退出すると、この対戦は終わります。よろしいですか？', () => {
           Online.leave();

@@ -328,6 +328,16 @@ function netHTML() {
   } else L.push(`<span class="pill">第${G.setNo}セット</span>`);
   return `<div class="net">${L.join('')}${otHTML()}${limHTML()}${lp}</div>`;
 }
+/* オンライン対戦：相手がいま何を選んでいるか */
+function remoteWhat(w) {
+  if (G.busy) return 'スキルを処理しています';
+  if (w.kind === 'servechoice') return 'サーブ権を取るか選んでいます';
+  if (w.kind === 'mulligan') return '手札を引き直すか選んでいます';
+  if (w.kind === 'choose') return `オフェンス ${G.inc ? G.inc.off : ''} をレシーブするかブロックするか選んでいます`;
+  if (w.kind === 'appear') return `${AN[w.area] || ''}エリアに出すキャラを選んでいます`;
+  if (w.kind === 'free') return 'イベントやスキルを使うか考えています';
+  return '考えています';
+}
 function actHTML() {
   if (G.online && G.online.ended)
     return `<div class="banner"><h3>${esc(G.online.ended)}</h3><div class="btns jc"><button class="hot" data-g="exit">ホームへ戻る</button></div></div>`;
@@ -341,7 +351,7 @@ function actHTML() {
   if (G.busy)
     return `<div class="q">${p.cpu ? esc(p.name) + ' が' : ''}スキルを処理中…</div><div class="btns"><button disabled>処理中</button><button data-g="menu">ログ</button></div>`;
   if (onlineRemote(w.who))
-    return `<div class="q">${esc(p.name)} が考えています…<span>相手の番</span></div><div class="btns"><button disabled>待機中</button><button data-g="menu">ログ</button></div>`;
+    return `<div class="q opq"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>${esc(p.name)} が${remoteWhat(w)}<span>相手の番</span></div><div class="btns"><button disabled>待機中</button><button data-g="menu">ログ</button></div>`;
   if (p.cpu && G.mode === 'cvc')
     return `<div class="q">${esc(p.name)} が考えています…<span>${G.pause ? '一時停止中' : G.fast ? '速い' : 'ふつう'}</span></div><div class="btns"><button class="hot" data-g="pause">${G.pause ? '▶ 再開' : '⏸ 一時停止'}</button><button data-g="speed">${G.fast ? 'ふつうの速さ' : '速くする'}</button><button data-g="menu">ログ</button></div>`;
   if (p.cpu)
@@ -424,7 +434,8 @@ function recentHTML() {
   if (!G || !G.log.length) return '';
   if (recentSeen > G.log.length) recentSeen = 0;
   const rows = [];
-  for (let k = G.log.length - 1; k >= 0 && rows.length < 2; k--)
+  const nRows = G.online ? 3 : 2; /* オンライン対戦は相手の動きを追いやすいよう3行 */
+  for (let k = G.log.length - 1; k >= 0 && rows.length < nRows; k--)
     if (!G.log[k].h) rows.unshift(`<div class="${k >= recentSeen ? 'new' : ''}">${esc(G.log[k].t)}</div>`);
   recentSeen = G.log.length;
   if (!rows.length) return '';
@@ -467,8 +478,44 @@ ${matHTML(op, false)}${netHTML()}${matHTML(me, true)}
 <div class="hrow me">${ballBadge(G.p[me].hand.length)}<div class="hand">${handHTML(me, canDrag)}</div></div>
 <div class="actbar">${actBarInner()}</div>${winHTML()}`;
   fitHands();
+  markFresh(el, op, hw);
   const lp = $('#logp');
   if (lp) lp.scrollTop = lp.scrollHeight;
+}
+/* 相手（CPU・オンラインの相手）が新しく場に出したカードを光らせる。
+   オンライン対戦では、相手の番から自分の番にかわった時に操作欄も光らせる */
+let freshG = null,
+  freshSeen = new Set(),
+  freshAt = new Map(),
+  freshMine = false;
+function markFresh(el, op, hw) {
+  const bs = [...el.querySelectorAll('.mat.top [data-u]')],
+    t = Date.now();
+  if (freshG !== G) {
+    freshG = G;
+    freshSeen = new Set(bs.map(b => b.dataset.u));
+    freshAt = new Map();
+    freshMine = !!hw;
+    return;
+  }
+  for (const b of bs) if (!freshSeen.has(b.dataset.u)) freshAt.set(b.dataset.u, t);
+  freshSeen = new Set(bs.map(b => b.dataset.u));
+  /* 描きなおしても光り続けるように、出てからの時間だけ進めた所から再生する */
+  for (const b of bs) {
+    const at = freshAt.get(b.dataset.u);
+    if (at == null) continue;
+    if (t - at > 1800) freshAt.delete(b.dataset.u);
+    else {
+      b.classList.add('fresh');
+      b.style.animationDelay = -(t - at) + 'ms';
+    }
+  }
+  const mine = !!hw;
+  if (G.online && mine && !freshMine) {
+    const ab = el.querySelector('.actbar');
+    if (ab) ab.classList.add('turnflash');
+  }
+  freshMine = mine;
 }
 /* 2人対面：操作する人が変わる時の「画面切り替え」（OKを押すまで両方の手札は隠す） */
 function switchHTML() {
