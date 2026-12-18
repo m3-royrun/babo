@@ -100,7 +100,7 @@ async function authCheck(fresh) {
 function renderWho() {
   const el = document.getElementById('who');
   if (!el || !ME) return;
-  el.innerHTML = `${CFG.env !== 'prod' ? '<span class="envtag">開発用</span>' : ''}<span class="mute">${esc(ME.display_name || ME.login_id)}</span><button type="button" id="ldopen">データ</button><button type="button" id="logout">ログアウト</button>`;
+  el.innerHTML = `${CFG.env !== 'prod' ? '<span class="envtag">開発用</span>' : ''}<span class="mute">${esc(ME.display_name || ME.login_id)}</span>${CFG.app === 'admin' ? '<button type="button" id="ldopen">データ</button>' : ''}<button type="button" id="logout">ログアウト</button>`;
   document.getElementById('logout').onclick = () =>
     confirmDlg('ログアウトしますか？（この端末のデッキや対戦記録は消えません）', async () => {
       await SB.signOut();
