@@ -420,7 +420,7 @@ function renderDecks() {
   $('#dres').textContent = `${list.length}件`;
   const grid = poolView === 'grid';
   $('#pool').classList.toggle('cgrid', grid);
-  $('#pool').style.setProperty('--cols', poolCols);
+  setCols($('#pool'), poolCols);
   $('#pool').innerHTML =
     list
       .slice(0, poolMax)

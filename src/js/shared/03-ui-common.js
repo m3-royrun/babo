@@ -135,3 +135,14 @@ document.addEventListener('click', e => {
     go();
   }
 });
+
+/* カードを並べる列の数：選んだ数（スマホの幅が基準）を、画面の幅に合わせて増やす
+   （iPad・スマホ横向きは2倍、パソコンの広い画面は3倍。カードが大きくなりすぎないように） */
+const gridK = () => (innerWidth >= 1100 ? 3 : innerWidth >= 700 ? 2 : 1);
+function setCols(el, n) {
+  el.dataset.cols0 = n;
+  el.style.setProperty('--cols', n * gridK());
+}
+window.addEventListener('resize', () =>
+  document.querySelectorAll('[data-cols0]').forEach(el => el.style.setProperty('--cols', +el.dataset.cols0 * gridK())),
+);

@@ -29,7 +29,7 @@ function renderCardList() {
   sortCards(list, so);
   $('#clcnt').textContent = `${list.length}枚`;
   const g = $('#clgrid');
-  g.style.setProperty('--cols', clCols);
+  setCols(g, clCols);
   g.innerHTML =
     list
       .slice(0, clMax)
