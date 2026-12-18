@@ -6,6 +6,3 @@ node_modules/
 supabase/.temp/
 babo-migrate*.json
 learn.txt
-*.backup.json
-.DS_Store
-Thumbs.db
