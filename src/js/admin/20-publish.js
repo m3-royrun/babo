@@ -135,12 +135,105 @@ async function publishMaster() {
     setMS('synced');
     toast(`マスタを公開しました（版 ${ver}・${cards.length}枚）`);
     if (adminTab === 'pub') renderPublish();
+    /* 本番の管理者用なら、続けて開発用にも同じマスタを置く */
+    if (SBDEV) mirrorToDev();
   } catch (e) {
     setMS('error', e && e.status === 403 ? '公開する権限がありません' : `公開できませんでした（${(e && e.message) || ''}）`);
   } finally {
     pubBusy = false;
   }
 }
+
+/* ---------- 開発用への反映（本番の管理者用だけ） ----------
+ * 本番に公開されているマスタ（cards.json と画像）を、そのまま開発用の置き場にも置いて、開発用の版も上げる。
+ * 開発用には、同じブラウザで開発用の管理者用（/dev/admin/）にログインしたときのログインを使う。
+ * 本番から読んだものは sha256 で確かめてから置く */
+const SBDEV = CFG.mirror ? makeSB(CFG.mirror) : null;
+let devSync = store.get('vbsim.devSync', null); /* { sha, at, ver } 最後に開発用へ反映したもの */
+let devBusy = false,
+  devMsg = '';
+const devURL = () => new URL('../dev/admin/', location.href).href;
+function devHTML() {
+  if (!SBDEV) return '';
+  let st;
+  if (devBusy) st = `<span class="mute">● ${esc(devMsg)}</span>`;
+  else if (!SBDEV.session) st = '<span class="bad">● 開発用にログインしていません</span>';
+  else if (devMsg) st = `<span class="bad">● ${esc(devMsg)}</span>`;
+  else if (MASTER && devSync && devSync.sha === MASTER.sha256) st = `<span class="ok">● 本番と同じマスタです</span>（開発用の版 ${esc(devSync.ver)}）`;
+  else st = '<span class="bad">● まだ本番のマスタを反映していません</span>';
+  return `<div class="box mt10" id="devbox">
+<h3 class="mb6">開発用への反映</h3>
+<p class="mute fs14">「マスタに公開」のあと、同じマスタを開発用にも自動で置きます。このブラウザで<a href="${esc(devURL())}" target="_blank" rel="noopener">開発用の管理者用</a>に一度ログインしておいてください。</p>
+<p id="devst">${st}</p>
+<div class="row"><button type="button" id="devgo"${devBusy || !SBDEV.session || !MASTER ? ' disabled' : ''}>いまの本番のマスタを開発用に反映</button></div>
+</div>`;
+}
+const devRedraw = () => {
+  const el = $('#devbox');
+  if (el) el.outerHTML = devHTML();
+};
+async function mirrorToDev() {
+  if (!SBDEV || devBusy) return;
+  if (!SBDEV.session) {
+    devMsg = '';
+    devRedraw();
+    return toast('開発用にはログインしていないので反映しませんでした');
+  }
+  devBusy = true;
+  const step = m => {
+    devMsg = m;
+    devRedraw();
+  };
+  try {
+    step('本番のマスタを確認中…');
+    const meta = await fetchMeta();
+    if (!meta || !meta.version) throw new Error('本番のマスタがまだありません');
+    const blob = await SB.download('cards.json');
+    const buf = await blob.arrayBuffer();
+    if ((await sha256Hex(buf)) !== meta.sha256) throw new Error('本番のマスタの中身が版と一致しません（公開の途中かもしれません）');
+    const j = JSON.parse(new TextDecoder().decode(buf));
+    if (!j || !Array.isArray(j.cards)) throw new Error('本番のマスタの形がちがいます');
+    const keys = [...new Set(j.cards.map(o => o && o.imgKey).filter(okImgKey))];
+    step('開発用の画像を確認中…');
+    const have = new Set((await SBDEV.list('img')).map(n => 'img/' + n));
+    const need = keys.filter(k => !have.has(k));
+    let i = 0;
+    for (const k of need) {
+      i++;
+      step(`開発用に画像をコピー中 ${i}/${need.length}`);
+      const b = await (await SB.download(k)).arrayBuffer();
+      if (k.slice(4, 68) !== (await sha256Hex(b))) throw new Error(`画像の中身が名前と一致しません（${k}）`);
+      const t = /\.png$/.test(k) ? 'image/png' : /\.webp$/.test(k) ? 'image/webp' : 'image/jpeg';
+      try {
+        await SBDEV.upload(k, new Blob([b], { type: t }), false);
+      } catch (e) {
+        if (!(e && (e.status === 409 || /duplicate|exists/i.test(e.message)))) throw e;
+      }
+    }
+    step('開発用にカードの一覧を置いています…');
+    const jb = new Blob([buf], { type: 'application/json' });
+    await SBDEV.upload(`history/${new Date().toISOString().replace(/[:.]/g, '-')}.json`, jb, false).catch(() => {});
+    await SBDEV.upload('cards.json', jb, true);
+    const ver = await SBDEV.rpc('bump_master', { p_count: j.cards.length, p_sha: meta.sha256 });
+    devSync = { sha: meta.sha256, at: Date.now(), ver: +ver };
+    store.set('vbsim.devSync', devSync);
+    devMsg = '';
+    toast(`開発用にも反映しました（開発用の版 ${ver}・画像 ${need.length}枚コピー）`);
+  } catch (e) {
+    devMsg =
+      e && (e.status === 401 || e.message === 'not signed in')
+        ? '開発用のログインが切れています。開発用の管理者用でログインし直してください'
+        : e && e.status === 403
+          ? '開発用に書き込む権限がありません'
+          : `開発用に反映できませんでした（${(e && e.message) || ''}）`;
+  } finally {
+    devBusy = false;
+    devRedraw();
+  }
+}
+document.addEventListener('click', e => {
+  if (e.target.id === 'devgo') mirrorToDev();
+});
 
 /* ---------- 管理者用「公開」タブ ---------- */
 function renderPublish() {
@@ -152,6 +245,7 @@ function renderPublish() {
 <div class="row"><button type="button" id="pubgo" class="hot"${isDirty() || !MASTER ? '' : ''}>マスタに公開</button><button type="button" id="pubreload">公開中のマスタを読み直す</button></div>
 <p class="mute fs13">いまの版：${MASTER ? esc(MASTER.version) : 'まだ公開していません'}・カード ${DB.length}枚・画像 ${DB.filter(c => IMG[c.id]).length}枚</p>
 </div>
+${devHTML()}
 <div class="box mt10">
 <h3 class="mb6">旧アプリからの引っ越し</h3>
 <p class="mute fs14">旧アプリ（Claudeのアーティファクト版）の管理者用「引っ越し用に書き出し」で作ったファイルを読み込むと、カードと画像をまるごとこの端末に入れます。そのあと「マスタに公開」を押してください。</p>
