@@ -82,8 +82,15 @@ async function learnExport() {
 }
 /* 全員の記録（サーバー）と、この端末に引き継いだ記録をまとめて読む */
 async function learnAll(onPage, gamesOnly) {
-  const games = (await SB.selectAll('learn_games', 'select=data&order=updated_at')).map(r => r.data);
-  const docs = gamesOnly ? [] : (await SB.selectAll('learn_moves', 'select=data&order=created_at', onPage)).map(r => r.data);
+  const games = (await SB.rpc('learn_games_all', {})) || [];
+  const docs = [];
+  if (!gamesOnly)
+    for (let off = 0; ; off += 500) {
+      const page = (await SB.rpc('learn_moves_page', { p_offset: off, p_limit: 500 })) || [];
+      docs.push(...page);
+      if (onPage) onPage(docs.length);
+      if (page.length < 500) break;
+    }
   try {
     games.push(...(await LDB.collection('learnGames').get()).docs.map(d => d.data()));
     if (!gamesOnly) docs.push(...(await LDB.collection('learn').get()).docs.map(d => d.data()));
@@ -98,7 +105,7 @@ function learnPurge() {
       toast('記録を消しています…');
       try {
         /* サーバーの全員分（管理者は消せる）と、この端末に引き継いだ分 */
-        await SB.del('learn_moves', 'id=not.is.null');
+        await SB.rpc('learn_purge', {});
         const s = await LDB.collection('learn').get();
         for (let k = 0; k < s.docs.length; k += 20)
           await Promise.all(s.docs.slice(k, k + 20).map(d => LDB.doc('learn/' + d.id).delete()));

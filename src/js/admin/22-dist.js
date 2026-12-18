@@ -26,7 +26,7 @@ async function loadDist() {
   if (!el) return;
   let rows;
   try {
-    rows = await SB.select('dist_decks', 'select=id,name,active,created_at&order=created_at.desc');
+    rows = (await SB.rpc('dist_all', {})) || [];
   } catch (e) {
     el.innerHTML = `<p class="bad">読み込めませんでした${e && e.code === 'offline' ? '（オフライン）' : ''}</p>`;
     return;
@@ -65,9 +65,9 @@ document.addEventListener('click', e => {
   };
   if (act === 'del')
     confirmDlg('この配布を削除しますか？（もう届いたデッキは、それぞれの端末に残ります）', () =>
-      run(() => SB.del('dist_decks', 'id=eq.' + id)),
+      run(() => SB.rpc('dist_del', { p_id: id })),
     );
-  else run(() => SB.update('dist_decks', 'id=eq.' + id, { active: act === 'on' }));
+  else run(() => SB.rpc('dist_set', { p_id: id, p_active: act === 'on' }));
 });
 
 /* デッキを全ユーザーに配布する（デッキ画面の「デッキを配布」と、管理者用「デッキ配布」から） */
@@ -82,11 +82,11 @@ function distDeck(d) {
       if (d.key) data.key = d.key;
       if (d.roles) data.roles = d.roles;
       try {
-        await SB.insert('dist_decks', { name: String(d.name || '無題').slice(0, 40), data });
+        await SB.rpc('dist_add', { p_name: String(d.name || '無題').slice(0, 40), p_data: data });
         toast(`「${d.name}」を配布しました`);
         if (adminTab === 'dist') loadDist();
       } catch (er) {
-        toast(er && er.status === 403 ? '配布する権限がありません' : '配布できませんでした');
+        toast(er && er.status === 403 ? '配布する権限がありません' : `配布できませんでした（${er && er.code === 'offline' ? '通信できません' : String((er && er.message) || '').slice(0, 60)}）`);
       }
     },
   );
