@@ -104,7 +104,14 @@ function build(env, app) {
   html = html.replace('<link rel="stylesheet" href="css/utils.css" />', '<link rel="stylesheet" href="css/utils.css" />\n    <link rel="stylesheet" href="css/auth.css" />');
   const title = `バボカ!!BREAK ${isAdmin ? '管理者用' : '対戦シミュレーター'}${env === 'prod' ? '' : '（開発）'}`;
   const short = `${isAdmin ? 'バボ管理' : 'バボ'}${env === 'prod' ? '' : 'dev'}`;
+  /* 管理者用は青と白、ユーザー用は赤と黒 */
+  const themeColor = isAdmin ? '#1f5fd6' : '#1b1b1f';
+  if (isAdmin)
+    html = html
+      .replace('<html lang="ja">', '<html lang="ja" data-app="admin">')
+      .replace('<span class="l2">対戦シミュレーター</span>', '<span class="l2">管理者用</span>');
   html = html
+    .replace('<meta name="theme-color" content="#1b1b1f" />', `<meta name="theme-color" content="${themeColor}" />`)
     .replace('%CSP%', csp(conf))
     .replace('%TITLE%', title)
     .replace('%SHORT%', short)
@@ -119,8 +126,8 @@ function build(env, app) {
     start_url: './',
     scope: './',
     display: 'standalone',
-    background_color: '#0e0e10',
-    theme_color: '#1b1b1f',
+    background_color: isAdmin ? '#f4f7fd' : '#0e0e10',
+    theme_color: themeColor,
     lang: 'ja',
     icons: [
       { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },

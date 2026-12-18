@@ -220,15 +220,15 @@ body.ingame {
 }
 .slot.tgt {
   border: 2px dashed var(--court);
-  background: rgba(224, 36, 43, 0.16);
+  background: rgba(var(--accent-rgb), 0.16);
   animation: pulse 1.2s ease-in-out infinite;
 }
 .slot.hover {
-  background: rgba(224, 36, 43, 0.5);
+  background: rgba(var(--accent-rgb), 0.5);
 }
 @keyframes pulse {
   50% {
-    background: rgba(224, 36, 43, 0.34);
+    background: rgba(var(--accent-rgb), 0.34);
   }
 }
 .mc {
