@@ -13,9 +13,18 @@
   --ng: #e0242b;
   --sel: #e0242b;
   --accent-rgb: 224, 36, 43;
+  --on-accent: #fff;
   --head-bg: #111;
+  --head-ink: #fff;
+  --head-chip: rgba(255, 255, 255, 0.16);
+  --head-mute: rgba(255, 255, 255, 0.78);
   --head-line: var(--court);
   --logo: var(--court);
+  --logo2: #fff;
+  --nav-on-bg: var(--court);
+  --nav-on-ink: var(--on-accent);
+  --envtag-bg: #f5a524;
+  --envtag-ink: #111;
 }
 /* 管理者用アプリは青と白（ユーザー用の赤と黒と見分けるため）。build.mjs が <html data-app="admin"> を付ける */
 :root[data-app='admin'] {
@@ -32,10 +41,37 @@
   --head-bg: #1f5fd6;
   --head-line: #0d3b8f;
   --logo: #ffffff;
+  --nav-on-bg: #ffffff;
+  --nav-on-ink: var(--court);
 }
-:root[data-app='admin'] nav button.on {
-  background: #ffffff;
-  color: var(--court);
+/* 開発用は黄色（本番と見分けるため）。build.mjs が <html data-env="dev"> を付ける
+   開発用ユーザー：黄色と黒／開発用管理者：黄色と白 */
+:root[data-env='dev'] {
+  --court: #f5c400;
+  --sel: #f5c400;
+  --accent-rgb: 245, 196, 0;
+  --on-accent: #111;
+  --envtag-bg: #f5c400;
+}
+:root[data-env='dev'][data-app='admin'] {
+  --bg: #fffdf3;
+  --line: #ece3bf;
+  --mute: #5f5a48;
+  --ink: #1a1708;
+  --court: #f2be00;
+  --sel: #f2be00;
+  --accent-rgb: 242, 190, 0;
+  --head-bg: #f5c400;
+  --head-ink: #111;
+  --head-chip: rgba(0, 0, 0, 0.08);
+  --head-mute: rgba(0, 0, 0, 0.62);
+  --head-line: #c99a00;
+  --logo: #111;
+  --logo2: #111;
+  --nav-on-bg: #111;
+  --nav-on-ink: #f5c400;
+  --envtag-bg: #111;
+  --envtag-ink: #f5c400;
 }
 :root[data-theme='light'] {
   color-scheme: light;
@@ -93,7 +129,7 @@ button.pri {
 }
 button.hot {
   background: var(--court);
-  color: #fff;
+  color: var(--on-accent);
   box-shadow: none;
   font-weight: 700;
 }
@@ -159,7 +195,7 @@ label.row {
 /* ========== ヘッダー ========== */
 header {
   background: var(--head-bg);
-  color: #fff;
+  color: var(--head-ink);
   border-bottom: 5px solid var(--head-line);
 }
 header .wrap {
@@ -185,7 +221,7 @@ header h1 {
 .logo .l2 {
   font-size: 26px;
   font-weight: 800;
-  color: #fff;
+  color: var(--logo2);
   text-shadow: 3px 3px 0 var(--court);
 }
 .fanmade {
@@ -199,14 +235,14 @@ nav {
   overflow-x: auto;
 }
 nav button {
-  background: rgba(255, 255, 255, 0.16);
-  color: #fff;
+  background: var(--head-chip);
+  color: var(--head-ink);
   box-shadow: none;
   white-space: nowrap;
 }
 nav button.on {
-  background: var(--court);
-  color: #fff;
+  background: var(--nav-on-bg);
+  color: var(--nav-on-ink);
   font-weight: 700;
 }
 

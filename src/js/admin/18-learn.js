@@ -350,6 +350,8 @@ function renderLearn() {
 <h3 class="mb6">管理者のプレイを学習</h3>
 <p class="mute fs14">対戦準備で「自分 vs CPU」「自分 vs 自分」「2人で対戦」のどれかを選び、「この対戦を学習に使う」にチェックを入れて対戦すると、人が選んだ手（自分 vs 自分・2人対戦は両方のプレイヤーの手）（受け方・出すキャラ・イベントやスキル・パス・ロスト・スキルを使うかや順番など）と、その時の盤面を記録します。記録がたまったら、Claudeに「学習して」と伝えてください。</p>
 <p class="mute fs13">・一手戻した手は記録から消えます</p>
+<p class="mute fs13">・管理者用アプリには対戦のタブがありません。学習用の対戦は下のボタンから始めてください（デッキは「データ」→「バックアップから戻す」で、ユーザー用アプリのものを持ってこられます）。終わったら上の「管理者用」で戻れます</p>
+<div class="row"><button type="button" data-view="play" class="pri">学習用の対戦をする</button></div>
 </div>
 <div class="box mt10"><h3 class="mb6">記録</h3><div id="lstat"><p class="mute">読み込み中…</p></div></div>
 <div class="box mt10"><h3 class="mb6">記録の書き出し</h3><p class="mute fs13">記録した手と盤面をすべて1つのテキストファイル（learn.txt）に保存します。Claudeに渡すと、まとめて学習できます。</p><div class="row"><button type="button" id="lexp" class="hot">記録を書き出す</button><button type="button" id="lpurge" class="ng">学習済みの記録を消す</button></div><p class="mute fs13">「学習済みの記録を消す」は、Claudeが学習し終わったあとに使ってください。試合数・手数・CPUと同じ割合などの累計は残ります。</p></div>`;
