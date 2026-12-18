@@ -1296,8 +1296,17 @@ body.ingame {
     overflow-y: auto;
   }
 }
-/* 背の低い横向き（スマホ横）：手札と操作欄を少し詰める */
+/* 背の低い横向き（スマホ横）：コートを大きく（横幅の約2/3）、手札と操作欄は右に細く */
 @media (orientation: landscape) and (max-height: 520px) {
+  #game:not(:has(.duoTop)) {
+    grid-template-columns: minmax(0, 1fr) clamp(250px, 32vw, 340px);
+    column-gap: 8px;
+    padding-left: max(4px, env(safe-area-inset-left));
+    padding-right: max(4px, env(safe-area-inset-right));
+  }
+  #game:not(:has(.duoTop)) > .net {
+    margin-block: 0;
+  }
   #game {
     padding-bottom: max(6px, env(safe-area-inset-bottom));
   }
@@ -1378,5 +1387,11 @@ body.ingame {
   .actbar.turnflash,
   .opq .dots i {
     animation: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .net {
+    min-height: 22px;
+    font-size: 12px;
   }
 }
