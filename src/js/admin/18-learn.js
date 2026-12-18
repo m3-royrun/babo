@@ -174,11 +174,13 @@ async function learnStatus() {
       ? `<h4 class="mt10 mb6">試合ごと</h4><div class="llist">${games
           .slice(0, 50)
           .map(
-            g =>
-              `<div class="lrow"><span>${ymd(g.at)}</span><span class="f1">${g.by ? `<b>${esc(g.by)}</b> ` : ''}${esc(g.me || '')} <span class="mute">vs</span> ${esc(g.cpu || '')}${g.mode && g.mode !== 'cpu' ? ` <span class="mute">（${g.mode === 'hot' ? '自分vs自分' : '2人対戦'}）</span>` : ''}</span><span>${g.n}手・${pct(g.ok, g.n)}</span><span class="${g.result === 'win' ? 'ok' : g.result === 'lose' ? 'bad' : 'mute'}">${g.result === 'win' ? '勝ち' : g.result === 'lose' ? '負け' : '途中'}${g.score ? ' ' + esc(g.score) : ''}</span></div>`,
+            (g, gi) =>
+              `<div class="lrow" role="button" tabindex="0" data-lg="${gi}"><span>${ymd(g.at)}</span><span class="f1">${g.by ? `<b>${esc(g.by)}</b> ` : ''}${esc(g.me || '')} <span class="mute">vs</span> ${esc(g.cpu || '')}${g.mode && g.mode !== 'cpu' ? ` <span class="mute">（${g.mode === 'hot' ? '自分vs自分' : '2人対戦'}）</span>` : ''}</span><span>${g.n}手・${pct(g.ok, g.n)}</span><span class="${g.result === 'win' ? 'ok' : g.result === 'lose' ? 'bad' : 'mute'}">${g.result === 'win' ? '勝ち' : g.result === 'lose' ? '負け' : '途中'}${g.score ? ' ' + esc(g.score) : ''}</span></div>`,
           )
           .join('')}</div>`
       : '<p class="mute mt6">まだ記録がありません。</p>');
+  /* 試合の行をタップ：だれが・何で・何とやったか */
+  el.querySelectorAll('[data-lg]').forEach(r => (r.onclick = () => learnGameDlg(games[+r.dataset.lg])));
   /* 表の見出しをタップで並べ替え（同じ見出しをもう一度タップで逆順） */
   el.querySelectorAll('[data-ks]').forEach(
     th =>
@@ -188,5 +190,42 @@ async function learnStatus() {
         store.set('vbsim.ksort', ksort);
         learnStatus();
       }),
+  );
+}
+
+/* 1試合のくわしい内容（記録はユーザーのアプリから来たデータ：表示はすべて esc を通す） */
+function learnGameDlg(g) {
+  if (!g) return;
+  const when = new Date(g.at);
+  const modeName = { cpu: '自分 vs CPU', hot: '自分 vs 自分（1台で両方）', duo: '2人で対戦（1台で対面）' }[g.mode] || esc(g.mode || '');
+  const res = g.result === 'win' ? '<span class="ok">P1の勝ち</span>' : g.result === 'lose' ? '<span class="bad">P1の負け</span>' : '<span class="mute">途中で終わった</span>';
+  const deckList = cards => {
+    const rows = Object.entries(cards || {})
+      .map(([id, n]) => ({ c: card(id), id, n: +n || 0 }))
+      .filter(x => x.n > 0);
+    if (!rows.length) return '<p class="mute fs13 m0">（この試合はデッキの中身を記録していません）</p>';
+    rows.sort((a, b) => (a.c && b.c ? byKindName(a.c, b.c) : a.c ? -1 : b.c ? 1 : 0));
+    const total = rows.reduce((t, x) => t + x.n, 0);
+    return `<p class="mute fs13 m0">${total}枚</p><ul class="lgdeck">${rows
+      .map(x => `<li><span>${x.c ? esc(x.c.name) : esc(x.id)}${x.c ? ` <span class="mute">${esc(x.c.no || '')}</span>` : ' <span class="mute">（マスタにない）</span>'}</span><b>×${x.n}</b></li>`)
+      .join('')}</ul>`;
+  };
+  const sides = Array.isArray(g.sides) && g.sides.length === 2 ? g.sides : [{ name: 'P1', deck: g.me }, { name: 'P2', deck: g.cpu, cpu: g.mode === 'cpu' }];
+  const sideHTML = (s, k) =>
+    `<div class="lgside"><h4 class="m0">P${k + 1}：${esc(s.name || '')} <span class="mute fs13">${s.cpu ? 'CPU' : '人'}</span></h4><p class="m0"><b>${esc(s.deck || '（デッキ名なし）')}</b></p>${s.cards ? deckList(s.cards) : '<p class="mute fs13 m0">（この試合はデッキの中身を記録していません）</p>'}</div>`;
+  const kinds = g.kinds || {};
+  const kRows = Object.keys(kinds)
+    .filter(k => kinds[k] && kinds[k][1])
+    .map(k => `<tr><td>${esc(LEARN_KINDS[k] || k)}</td><td>${kinds[k][1]}</td><td>${Math.round((kinds[k][0] / kinds[k][1]) * 100)}%</td></tr>`)
+    .join('');
+  openDlg(
+    `<h3>試合のくわしい内容</h3>
+<p class="m0"><b>${g.by ? esc(g.by) : '（不明）'}</b>${g.byName && g.byName !== g.by ? ` <span class="mute">${esc(g.byName)}</span>` : ''} がプレイ</p>
+<p class="mute fs13 m0">${when.getFullYear()}/${when.getMonth() + 1}/${when.getDate()} ${when.getHours()}:${String(when.getMinutes()).padStart(2, '0')}・${modeName}</p>
+<p class="m0">${res}${g.score ? ` ${esc(g.score)}` : ''}・${g.n || 0}手（CPUと同じ ${g.n ? Math.round(((g.ok || 0) / g.n) * 100) : 0}%）</p>
+<div class="lgsides">${sides.map(sideHTML).join('')}</div>
+${kRows ? `<details><summary>場面ごと</summary><table class="ltab"><tr><th>場面</th><th>手</th><th>CPUと同じ</th></tr>${kRows}</table></details>` : ''}
+<div class="row"><button value="close">閉じる</button></div>`,
+    () => {},
   );
 }

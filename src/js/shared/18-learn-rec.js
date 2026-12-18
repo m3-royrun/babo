@@ -233,6 +233,8 @@ function learnSum() {
     cpu: LEARN.cpu,
     mode: LEARN.mode || 'cpu',
     by: ME ? ME.login_id : '',
+    byName: ME ? ME.display_name : '',
+    sides: LEARN.sides,
     n: LEARN.recs.length,
     ok: LEARN.recs.filter(x => x.ok).length,
     kinds,
@@ -300,7 +302,9 @@ window.addEventListener('online', () => learnQ.length && learnFlush());
 function learnBegin() {
   const id = 'L' + Date.now().toString(36);
   G.learn = { id, n: 0 };
-  LEARN = { id, at: Date.now(), me: G.p[0].deckName, cpu: G.p[1].deckName, mode: G.mode, recs: [], sum: null };
+  /* 試合のようす（管理者が「だれが・何で・何と」を見られるように）：両方の名前・人かCPUか・デッキの中身 */
+  const side = p => ({ name: String(p.name || '').slice(0, 30), cpu: !!p.cpu, deck: String(p.deckName || '').slice(0, 60), cards: { ...(p.deckCards || {}) } });
+  LEARN = { id, at: Date.now(), me: G.p[0].deckName, cpu: G.p[1].deckName, mode: G.mode, sides: [side(G.p[0]), side(G.p[1])], recs: [], sum: null };
   if (G.from) G.from.learn = true;
   learnSum();
 }
