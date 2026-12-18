@@ -53,9 +53,6 @@ function renderSetup() {
     el.placeholder = M.names[k];
     if (document.activeElement !== el) el.value = nm[k] || '';
   });
-  /* 自分 vs CPU・自分 vs 自分・2人で対戦は、人が操作する手を集める（そのことを画面に出す） */
-  /* CPU戦・一人二役・2人対面の手はいつも集める（オンライン対戦は除く）。集めていることは画面に出しておく */
-  if ($('#slearnw')) $('#slearnw').hidden = !LEARN_MODES.includes(document.querySelector('[name=mode]:checked')?.value);
   $('#resume').innerHTML = G && !G.over && !(G.online && G.online.ended) ? '<button data-view="game">対戦中の試合に戻る</button>' : '';
   /* オンライン対戦を選んでいる時は、相手側の欄と「試合開始」を隠して、ルームの欄を出す（16c-online.js） */
   onlineSetup();
@@ -100,9 +97,6 @@ $('#sgo').addEventListener('click', () => {
   /* 学習に使う：人が操作した手を記録する（管理者用の「プレイ学習」で見られる） */
   const md = document.querySelector('[name=mode]:checked').value;
   const learn = LEARN_MODES.includes(md);
-  if (learn) {
-    learnBegin();
-    toast(md === 'cpu' ? '学習用に、あなたの手を記録します' : '学習用に、両プレイヤーの手を記録します');
-  }
+  if (learn) learnBegin();
   show('game');
 });
