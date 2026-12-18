@@ -11,7 +11,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // アプリの版（直したら上げる。画面の左上に「Ver.」で出る）
-const APP_VERSION = '1.2.3';
+const APP_VERSION = '1.2.4';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ROOT, 'src');
@@ -78,8 +78,6 @@ function build(env, app) {
   const conf = ENVS[env];
   noSecrets(env, conf);
   const dir = join(OUT, env === 'prod' ? '' : 'dev', app);
-  mkdirSync(join(dir, 'js'), { recursive: true });
-  mkdirSync(join(dir, 'css'), { recursive: true });
   mkdirSync(join(dir, 'icons'), { recursive: true });
   const isAdmin = app === 'admin';
   const ns = `babo:${env}:${app}:`;
@@ -88,15 +86,20 @@ function build(env, app) {
   // 設定（00-config.js）はビルドで作る
   const cfg = `/* ビルドで作られるファイル（手で直さない） */\nconst CFG = Object.freeze(${JSON.stringify({ env, app, url: conf.url, key: conf.key, ns })});\n`;
   const list = [...JS.head, ...(isAdmin ? JS.adminA : []), ...JS.mid, ...(isAdmin ? JS.adminB : JS.user), ...JS.tail];
-  for (const f of list) {
-    const name = f.split('/').pop();
-    const body = f === 'boot/00-config.js' ? cfg : readFileSync(join(SRC, 'js', f), 'utf8');
-    writeFileSync(join(dir, 'js', name), body);
-    files.push('js/' + name);
-  }
-  for (const c of CSS) {
-    cpSync(join(SRC, 'css', c + '.css'), join(dir, 'css', c + '.css'));
-    files.push(`css/${c}.css`);
+  // スクリプトと見た目のファイルは、中身から作った名前のフォルダ（r + 8文字）に置く。
+  // 版が変わるとフォルダ名も変わるので、古い service worker のキャッシュから古いファイルが混ざらない
+  // （混ざると「同じ名前の変数が2つ」などのエラーになる）
+  const assets = [];
+  for (const f of list) assets.push(['js/' + f.split('/').pop(), f === 'boot/00-config.js' ? cfg : readFileSync(join(SRC, 'js', f), 'utf8')]);
+  for (const c of CSS) assets.push([`css/${c}.css`, readFileSync(join(SRC, 'css', c + '.css'), 'utf8')]);
+  const ah = createHash('sha256');
+  for (const [p, b] of assets) ah.update(p).update(b);
+  const R = 'r' + ah.digest('hex').slice(0, 8);
+  mkdirSync(join(dir, R, 'js'), { recursive: true });
+  mkdirSync(join(dir, R, 'css'), { recursive: true });
+  for (const [p, b] of assets) {
+    writeFileSync(join(dir, R, p), b);
+    files.push(`${R}/${p}`);
   }
   for (const sz of [180, 192, 512]) {
     cpSync(join(SRC, 'icons', `${env}-${sz}.png`), join(dir, 'icons', `icon-${sz}.png`));
@@ -130,7 +133,8 @@ function build(env, app) {
     .replace('%TITLE%', title)
     .replace('%SHORT%', short)
     .replace('%APPVER%', APP_VERSION)
-    .replace('%SCRIPTS%', list.map(f => `<script src="js/${f.split('/').pop()}"></script>`).join('\n    '));
+    .replace('%SCRIPTS%', list.map(f => `<script src="${R}/js/${f.split('/').pop()}"></script>`).join('\n    '))
+    .replace(/href="css\//g, `href="${R}/css/`);
   if (/%[A-Z]+%/.test(html)) throw new Error('index.html に置きかえ忘れがあります');
   writeFileSync(join(dir, 'index.html'), html);
   files.push('./', 'index.html');
