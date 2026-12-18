@@ -19,16 +19,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { ref: main, path: main, persist-credentials: false }
-      - id: dev
-        run: |
-          if git ls-remote --exit-code --heads "https://github.com/${{ github.repository }}" develop >/dev/null; then echo "ref=develop" >> "$GITHUB_OUTPUT"; else echo "ref=main" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
-        with: { ref: '${{ steps.dev.outputs.ref }}', path: develop, persist-credentials: false }
+        id: dev
+        continue-on-error: true
+        with: { ref: develop, path: develop, persist-credentials: false }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: build
         run: |
           (cd main && node build.mjs prod)
+          if [ ! -f develop/build.mjs ]; then rm -rf develop; cp -r main develop; fi
           (cd develop && node build.mjs dev)
           mkdir site
           cp -r main/dist/. site/
