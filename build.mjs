@@ -32,9 +32,8 @@ const JS = {
     'shared/13-cpu.js',
     'shared/14-render.js',
     'shared/15-input.js',
-    'shared/16b-localdata.js',
   ],
-  adminB: ['admin/16-selftest.js', 'admin/18-learn.js', 'admin/20-publish.js', 'admin/21-users.js'],
+  adminB: ['shared/16b-localdata.js', 'admin/16-selftest.js', 'admin/18-learn.js', 'admin/20-publish.js', 'admin/21-users.js'],
   user: ['user/90-stubs.js'],
   tail: ['boot/00-auth.js', 'shared/17-main.js'],
 };
