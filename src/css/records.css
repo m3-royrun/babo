@@ -335,3 +335,37 @@
   border-top: 2px solid var(--court);
   font-weight: 800;
 }
+/* オンライン対戦：ルームの欄 */
+.onl {
+  display: grid;
+  gap: 10px;
+  background: var(--panel);
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+}
+.onl[hidden],
+.pside[hidden] {
+  display: none;
+}
+.onrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.onrow input {
+  flex: 1 1 9em;
+  min-width: 0;
+  font-size: 18px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+.oncode {
+  margin: 0;
+  font-size: 40px;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  user-select: all;
+}

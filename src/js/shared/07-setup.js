@@ -14,6 +14,8 @@ const MODES = {
     cpu: [false, false],
     named: true,
   },
+  /* オンライン対戦：自分はいつも下側。相手の手札・デッキは見えない（16c-online.js） */
+  online: { label: ['あなた', '相手'], names: ['あなた', '相手'], cpu: [false, false] },
   cvc: { label: ['CPU 1（下側）', 'CPU 2（上側）'], names: ['CPU 1', 'CPU 2'], cpu: [true, true], view: 0 },
 };
 const modeOf = m => MODES[m] || MODES.cpu;
@@ -57,7 +59,9 @@ function renderSetup() {
     $('#slearnw').hidden = !LEARN_MODES.includes(document.querySelector('[name=mode]:checked')?.value);
     $('#slearn').checked = !!store.get('vbsim.learnOn', false);
   }
-  $('#resume').innerHTML = G && !G.over ? '<button data-view="game">対戦中の試合に戻る</button>' : '';
+  $('#resume').innerHTML = G && !G.over && !(G.online && G.online.ended) ? '<button data-view="game">対戦中の試合に戻る</button>' : '';
+  /* オンライン対戦を選んでいる時は、相手側の欄と「試合開始」を隠して、ルームの欄を出す（16c-online.js） */
+  onlineSetup();
 }
 document.querySelectorAll('[name=mode]').forEach(r => r.addEventListener('change', renderSetup));
 /* 選んだ値からデッキを決める。「ランダム」なら登録デッキから1つ
@@ -84,6 +88,8 @@ function startFrom(sel, mode, free, names = []) {
   return '';
 }
 $('#sgo').addEventListener('click', () => {
+  /* オンライン対戦の途中なら、ルームを抜けてから始める */
+  if (Online.active()) Online.leave();
   const names = [0, 1].map(k => $('#sn' + k).value.trim());
   store.set('vbsim.pnames', names);
   const err = startFrom(

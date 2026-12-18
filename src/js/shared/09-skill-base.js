@@ -380,8 +380,15 @@ const stStr = c =>
         .join('/');
 const thumbs = list =>
   `<span class="tstrip">${list.map(i => (IMG[i.c.id] ? `<span class="pth" style="${imgCss(i.c.id)}" title="${esc(i.c.name)}"></span>` : `<span class="tnm">${esc(i.c.name)}</span>`)).join('')}</span>`;
+/* 選択肢のカード表示。オンライン対戦で相手の端末に同じ表示を作れるよう、どのカードかの印（pk）も付けておく
+   （文字列として使えるオブジェクト。HTML そのものは相手に送らない） */
 const pkHTML = (i, sub) =>
-  `<span class="pk">${IMG[i.c.id] ? `<span class="pth" style="${imgCss(i.c.id)}"></span>` : ''}<span><b>${esc(i.c.name)}</b><br><span class="mute">${esc(sub || stStr(i.c))}</span></span></span>`;
+  Object.assign(
+    new String(
+      `<span class="pk">${IMG[i.c.id] ? `<span class="pth" style="${imgCss(i.c.id)}"></span>` : ''}<span><b>${esc(i.c.name)}</b><br><span class="mute">${esc(sub || stStr(i.c))}</span></span></span>`,
+    ),
+    { pk: { u: i.u, cid: i.c.id, n: i.c.name, sub: sub || null } },
+  );
 /* カード名の比べ方（半角・全角スペースの違いは同じ名前とみなす） */
 const nameKey = s => String(s || '').replace(/[\s　]/g, '');
 const sameName = (a, b) => nameKey(a) === nameKey(b);
@@ -450,6 +457,8 @@ function pick(who, title, items, min, max, mode) {
   min = Math.min(min, max);
   if (!items.length || max <= 0) return Promise.resolve([]);
   if (G.p[who].cpu) return Promise.resolve(cpuPickVals(items, min, max, mode));
+  /* オンライン対戦：相手が選ぶ時は、相手の端末に選ぶ画面を出してもらう */
+  if (onlineRemote(who)) return Online.remotePick(who, title, items, min, max, mode);
   /* 学習用の対戦：選ぶ前の盤面と、CPUならどれを選ぶかを控えておく */
   const lrn = learnPickStart(title, items, min, max, mode);
   const uniq = mode === 'uniq' || (typeof mode === 'object' && mode.uniq),

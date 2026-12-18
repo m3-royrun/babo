@@ -98,11 +98,12 @@ function mini(i, k, cls = '') {
   return `<button class="mc ${cls}${im ? ' pic' : ''}" data-u="${i.u}"${cls.includes('stg') ? ' data-stg="1"' : ''}${im ? ` style="${imgCss(i.c.id)}" aria-label="${esc(i.c.name)}"` : ''}>${im ? '' : `<b>${esc(i.c.name)}</b>`}${k ? `<span class="big${up ? ' up' : ''}">${v == null ? '－' : v}</span>` : ''}</button>`;
 }
 function meIx() {
+  if (G.online) return G.online.me;
   return modeOf(G.mode).view === 0 ? 0 : G.wait ? G.wait.who : G.turn;
 }
 function humanWait() {
   const w = G.wait;
-  return w && !G.p[w.who].cpu ? w : null;
+  return w && !G.p[w.who].cpu && !onlineRemote(w.who) ? w : null;
 }
 function targets(ix = meIx()) {
   const w = humanWait();
@@ -225,6 +226,7 @@ function handCard(i, drag, ix0) {
 const BALL = `<svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" fill="#fff" stroke="#111" stroke-width="2.5"/><path d="M26 2.5c-7 9-8 19-.5 23.5 9 1 17.5-4 22-12.5M25.5 26c-4 8-13 13.5-22 13M25.5 26c4.5 8 4.5 16-2.5 23.5" fill="none" stroke="#b9b9bf" stroke-width="2"/><path d="M12 8.5c3 7 9 13.5 13.5 17.5M49 30c-7 1.5-15.5-.5-23.5-4M8 41c6-1 13 3.5 17.5 8" fill="none" stroke="#e0242b" stroke-width="3.2" stroke-linecap="round" opacity=".55"/></svg>`;
 const ballBadge = n => `<div class="vb" role="img" aria-label="手札${n}枚">${BALL}<b>${n}</b></div>`;
 function showHand(ix) {
+  if (G.online) return ix === G.online.me;
   if (G.mode === 'cpu') return ix === 0 || G.peek;
   if (G.mode === 'cvc') return true;
   if (isDuo()) {
@@ -327,14 +329,19 @@ function netHTML() {
   return `<div class="net">${L.join('')}${otHTML()}${limHTML()}${lp}</div>`;
 }
 function actHTML() {
+  if (G.online && G.online.ended)
+    return `<div class="banner"><h3>${esc(G.online.ended)}</h3><div class="btns jc"><button class="hot" data-g="exit">ホームへ戻る</button></div></div>`;
   if (G.over) {
-    return `<div class="banner"><h3>${esc(winLabel(G.over.winner))}の勝利</h3><div class="btns jc"><button class="hot" data-g="again">もう一度</button><button data-g="exit">ホームへ戻る</button></div></div>`;
+    /* オンライン対戦は「もう一度」なし（もう一度遊ぶ時は、ルームを作り直す） */
+    return `<div class="banner"><h3>${esc(winLabel(G.over.winner))}の勝利</h3><div class="btns jc">${G.online ? '' : '<button class="hot" data-g="again">もう一度</button>'}<button data-g="exit">ホームへ戻る</button></div></div>`;
   }
   const w = G.wait;
   if (!w) return '';
   const p = G.p[w.who];
   if (G.busy)
     return `<div class="q">${p.cpu ? esc(p.name) + ' が' : ''}スキルを処理中…</div><div class="btns"><button disabled>処理中</button><button data-g="menu">ログ</button></div>`;
+  if (onlineRemote(w.who))
+    return `<div class="q">${esc(p.name)} が考えています…<span>相手の番</span></div><div class="btns"><button disabled>待機中</button><button data-g="menu">ログ</button></div>`;
   if (p.cpu && G.mode === 'cvc')
     return `<div class="q">${esc(p.name)} が考えています…<span>${G.pause ? '一時停止中' : G.fast ? '速い' : 'ふつう'}</span></div><div class="btns"><button class="hot" data-g="pause">${G.pause ? '▶ 再開' : '⏸ 一時停止'}</button><button data-g="speed">${G.fast ? 'ふつうの速さ' : '速くする'}</button><button data-g="menu">ログ</button></div>`;
   if (p.cpu)
@@ -441,6 +448,8 @@ function renderGame() {
   }
   el.classList.toggle('duo', isDuo());
   learnTick();
+  /* オンライン対戦の親：描きなおすたびに、子の端末へいまの盤面を送る */
+  if (G.online && G.online.role === 'host') Online.queueState();
   if (isDuo()) return renderDuo(el);
   const me = meIx(),
     op = me ^ 1,
@@ -470,16 +479,19 @@ function switchHTML() {
 }
 /* 決着の大きな表示（「盤面を見る」で閉じられる） */
 function winHTML() {
+  if (G.online && G.online.ended && !G.hideWin)
+    return `<div class="winov" role="dialog" aria-label="対戦終了"><div class="wincard"><span class="wt">対戦終了</span><b>${esc(G.online.ended)}</b><div class="btns"><button class="hot" data-g="exit">ホームへ戻る</button><button data-g="seeboard">盤面を見る</button></div></div></div>`;
   if (!G.over || G.hideWin) return '';
   const w = G.over.winner,
     W = G.p[w],
     L = G.p[w ^ 1],
     who = winLabel(w),
     msg = `<span class="wt">試合終了</span><b>${esc(who)}の勝利！</b><span class="ws">${W.taken} − ${L.taken}</span>`;
-  return `<div class="winov" role="dialog" aria-label="${esc(who)}の勝利"><div class="wincard">${isDuo() ? `<div class="wflip">${msg}</div>` : ''}${msg}<div class="btns"><button class="hot" data-g="again">もう一度</button><button data-g="exit">ホームへ戻る</button><button data-g="seeboard">盤面を見る</button>${canUndo() ? '<button data-g="undo" class="undo">↶ 一手戻る</button>' : ''}</div></div></div>`;
+  return `<div class="winov" role="dialog" aria-label="${esc(who)}の勝利"><div class="wincard">${isDuo() ? `<div class="wflip">${msg}</div>` : ''}${msg}<div class="btns">${G.online ? '' : '<button class="hot" data-g="again">もう一度</button>'}<button data-g="exit"${G.online ? ' class="hot"' : ''}>ホームへ戻る</button><button data-g="seeboard">盤面を見る</button>${canUndo() ? '<button data-g="undo" class="undo">↶ 一手戻る</button>' : ''}</div></div></div>`;
 }
 /* ロストした時に「LOST！」を大きく出す（試合画面を見ている時だけ。先読み中は出さない） */
 function lostFlash(ix) {
+  if (G && G.online && G.online.role === 'host') Online.send({ t: 'fx', k: 'lost', ix });
   if (SIM || view !== 'game' || window.selfTestBusy) return Promise.resolve();
   document.querySelector('.lostfx')?.remove();
   const d = document.createElement('div');
@@ -586,6 +598,10 @@ ${free ? `<div><b>手動調整</b>（自動処理されないスキル用）<div
   const rs = $('#gresign');
   if (rs)
     rs.onclick = () => {
+      if (onlineChild()) {
+        dlg.close();
+        return Online.send({ t: 'resign' });
+      }
       const me = meIx();
       G.over = { winner: me ^ 1 };
       G.wait = null;
@@ -597,6 +613,7 @@ ${free ? `<div><b>手動調整</b>（自動処理されないスキル用）<div
 
 let toastT;
 function toast(m) {
+  if (G && G.online && G.online.role === 'host') Online.fwdToast(m);
   let t = $('.toast');
   if (!t) {
     t = document.createElement('div');
