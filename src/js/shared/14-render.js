@@ -293,10 +293,8 @@ function netHTML() {
     L = [];
   const big = (cls, label, n, note) =>
     `<span class="pill pts ${cls}">${label}<b>${n}</b>${note ? `<i>${note}</i>` : ''}</span>`;
-  /* 学習用の対戦は、記録中であることと手数を出す */
-  const lp = G.learn ? `<span class="pill learnp" title="学習用に記録中">📝${G.learn.n}</span>` : '';
   if (G.over || ph === 'setup')
-    return `<div class="net"><span class="pill">第${G.setNo}セット</span>${lp}</div>`;
+    return `<div class="net"><span class="pill">第${G.setNo}セット</span></div>`;
   if (G.inc && ['start', 'block', 'draw', 'receive'].includes(ph)) {
     /* 相手のボールを受けている：受けるオフェンスと、いまのディフェンス */
     L.push(big('hot', `${esc(p.name)}が受ける`, G.inc.off, G.inc.lock ? '－されない' : ''));
@@ -326,7 +324,7 @@ function netHTML() {
     else ((n = curOff()), (note = `ト${ts || 0}+ア${at || 0}${add ? (add > 0 ? '+' : '') + add : ''}`));
     L.push(big('hot', `${esc(p.name)}のオフェンス`, n, note));
   } else L.push(`<span class="pill">第${G.setNo}セット</span>`);
-  return `<div class="net">${L.join('')}${otHTML()}${limHTML()}${lp}</div>`;
+  return `<div class="net">${L.join('')}${otHTML()}${limHTML()}</div>`;
 }
 /* オンライン対戦：相手がいま何を選んでいるか */
 function remoteWhat(w) {
