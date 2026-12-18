@@ -213,3 +213,41 @@ dialog .cimg {
   padding: 2px 8px;
   min-height: 0;
 }
+
+/* プレイ学習：試合の行をタップすると、くわしい内容 */
+.lrow[data-lg] {
+  cursor: pointer;
+}
+.lrow[data-lg]:active {
+  background: var(--line);
+}
+.lgsides {
+  display: grid;
+  gap: 10px;
+  margin: 8px 0;
+}
+@media (min-width: 640px) {
+  .lgsides {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.lgside {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+.lgdeck {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  font-size: 13px;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+.lgdeck li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 0;
+  border-bottom: 1px dashed var(--line);
+}
