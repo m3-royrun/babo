@@ -406,11 +406,11 @@ const Online = (() => {
   /* ---- 親：ルームを作る ---- */
   async function create() {
     if (active()) return;
-    const d = pickDeck($('#sd0').value, $('#sfree').checked);
+    const d = pickDeck($('#sd0').value, false);
     if (!d) return setErr('デッキを選んでください');
-    if (!$('#sfree').checked && deckCheck(d).errs.length) return setErr('構築条件を満たしていません：' + deckCheck(d).errs.join('、'));
+    if (deckCheck(d).errs.length) return setErr('構築条件を満たしていません：' + deckCheck(d).errs.join('、'));
     setErr('');
-    S = { role: 'host', phase: 'creating', deck: d, free: $('#sfree').checked, name: myName(), last: Date.now() };
+    S = { role: 'host', phase: 'creating', deck: d, name: myName(), last: Date.now() };
     onlineSetup();
     try {
       const r = await SB.rpc('create_room', {});
@@ -437,9 +437,9 @@ const Online = (() => {
     if (active()) return;
     const code = onCodeNorm($('#oncode').value || '');
     if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) return setErr('ルームIDは6文字です（英大文字と数字）');
-    const d = pickDeck($('#sd0').value, $('#sfree').checked);
+    const d = pickDeck($('#sd0').value, false);
     if (!d) return setErr('デッキを選んでください');
-    if (!$('#sfree').checked && deckCheck(d).errs.length) return setErr('構築条件を満たしていません：' + deckCheck(d).errs.join('、'));
+    if (deckCheck(d).errs.length) return setErr('構築条件を満たしていません：' + deckCheck(d).errs.join('、'));
     setErr('');
     S = { role: 'child', phase: 'creating', deck: d, name: myName(), code, last: Date.now(), since: Date.now() };
     onlineSetup();
@@ -503,7 +503,7 @@ const Online = (() => {
       if (m.mv !== ((MASTER && MASTER.version) || 0)) return send({ t: 'reject', why: 'カード情報の版がちがいます。2人ともアプリを開き直してください' });
       const d = peerDeck(m.deck);
       if (!d) return send({ t: 'reject', why: 'デッキを読み取れませんでした' });
-      if (!S.free && deckCheck(d).errs.length) return send({ t: 'reject', why: '構築条件を満たしていないデッキです：' + deckCheck(d).errs.join('、') });
+      if (deckCheck(d).errs.length) return send({ t: 'reject', why: '構築条件を満たしていないデッキです：' + deckCheck(d).errs.join('、') });
       S.peer = cleanName(m.name, '相手');
       toast(`${S.peer} さんが参加しました`);
       S.phase = 'play';

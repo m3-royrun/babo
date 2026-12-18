@@ -92,7 +92,7 @@ $('#sgo').addEventListener('click', () => {
   const err = startFrom(
     [$('#sd0').value, $('#sd1').value],
     document.querySelector('[name=mode]:checked').value,
-    $('#sfree').checked,
+    false,
     names,
   );
   $('#serr').textContent = err;
