@@ -119,20 +119,24 @@ function backupDlg() {
   openDlg(`<h3>バックアップ</h3>${backupBox()}<div class="row mt6"><button value="close">閉じる</button></div>`, () => {});
   backupBind();
 }
-/* ユーザー用アプリ：管理者用アプリから送られたバックアップがあれば、取り込むか聞く（1回だけ） */
+/* もう一方のアプリ（ユーザー用⇔管理者用）から保存したバックアップがあれば、取り込むか聞く（1回だけ）
+   同じアカウントで両方のアプリを使う人（管理者）が、デッキを行き来させられるように */
 async function backupOffer() {
-  if (CFG.app === 'admin' || !navigator.onLine) return;
+  if (!navigator.onLine) return;
   try {
     const i = await backupInfo();
-    if (!i || i.source !== 'admin') return;
+    const mine = CFG.app === 'admin' ? 'admin' : 'app';
+    if (!i || i.source === mine) return;
     const j = await backupLoad();
     if (!j.at || store.get('vbsim.bkSeen', '') === j.at) return;
     store.set('vbsim.bkSeen', j.at);
     const nd = Array.isArray(j.decks) ? j.decks.length : 0,
       nr = Array.isArray(j.recs) ? j.recs.length : 0;
-    confirmDlg(`管理者用アプリから送ったデッキ${nd}個・対戦記録${nr}件があります（${fmtWhen(i.updated_at)}）。このアプリに取り込みますか？`, () => {
+    const from = i.source === 'admin' ? '管理者用アプリ' : 'ユーザー用アプリ';
+    confirmDlg(`${from}で保存したデッキ${nd}個・対戦記録${nr}件があります（${fmtWhen(i.updated_at)}）。このアプリに取り込みますか？`, () => {
       const n = mergeLocal(j);
       toast(`デッキ${n.decks}個・対戦記録${n.recs}件を取り込みました`);
+      rerender();
     });
   } catch (e) {}
 }

@@ -50,20 +50,30 @@ const AN = {
   toss: 'トス',
   attack: 'アタック',
 };
-const normT = s =>
+/* スキル文をそろえる：カードの文は手で打っているので、全角・半角や空白のゆれをここでなくす
+ *   ・全角の英数字と記号（０-９ ＋ － ： ［ ］ ！ など）→ 半角。ただし（ ）は注釈を消すのに使うのでそのまま
+ *     （[=ドシャット（2）] のように、[= ] の中の括弧だけは半角にする）
+ *   ・＜ ＞ → 〈 〉、｢ ｣ → 「 」、半角カナ → 全角カナ、いろいろな横棒 → -
+ *   ・空白：「」の中（カード名）は半角スペース1つに、外はすべて取る（改行は残す） */
+const normW = s =>
   String(s || '')
-    .replace(/\r/g, '')
-    .replace(/[０-９]/g, d => '０１２３４５６７８９'.indexOf(d))
-    .replace(/＋/g, '+')
-    .replace(/[－−]/g, '-')
-    .replace(/：/g, ':')
     .replace(/＜/g, '〈')
     .replace(/＞/g, '〉')
-    .replace(/［/g, '[')
     .replace(/｢/g, '「')
     .replace(/｣/g, '」')
-    .replace(/］/g, ']')
-    .replace(/ |​/g, '');
+    .replace(/[\uff61-\uff9f]+/g, m => m.normalize('NFKC'))
+    .replace(/[\uff01-\uff5e]/g, ch => (ch === '（' || ch === '）' ? ch : String.fromCharCode(ch.charCodeAt(0) - 0xfee0)))
+    .replace(/[−‐‑–]/g, '-');
+const normT = s =>
+  normW(String(s || '').replace(/\r/g, ''))
+    .replace(/\[=[^\]\n]*\]/g, m => m.replace(/（/g, '(').replace(/）/g, ')'))
+    .replace(/「[^」\n]*」|[^「]+|「/g, seg =>
+      seg.length > 1 && seg[0] === '「' && seg.endsWith('」')
+        ? seg.replace(/[\s\u00a0\u200b]+/g, ' ').replace(/「 | 」/g, x => x.trim())
+        : seg.replace(/[^\S\n]|\u200b/g, ''),
+    );
+/* カード名を比べるときの形（空白を取り、全角・半角をそろえる）。「五色　工」「五色工」も「五色 工」と同じに */
+const nameKey = s => normW(s).replace(/[\s\u00a0\u200b]+/g, '');
 const SKC = new Map();
 function skillsOf(c) {
   const key = c.id + '|' + c.text;
@@ -160,8 +170,8 @@ function fMatch(c, f) {
   if (/キャラカード/.test(f) && c.type !== 'char') return false;
   const inc = [],
     exc = [];
-  for (const m of f.matchAll(/「(.+?)」(以外)?/g)) (m[2] ? exc : inc).push(m[1].replace(/\s+/g, ' '));
-  const nm = c.name.replace(/\s+/g, ' ').replace(/　/g, ' ');
+  for (const m of f.matchAll(/「(.+?)」(以外)?/g)) (m[2] ? exc : inc).push(nameKey(m[1]));
+  const nm = nameKey(c.name);
   if (inc.length && !inc.includes(nm)) return false;
   if (exc.includes(nm)) return false;
   let g = f.replace(/「.+?」(以外)?/g, ' ');
@@ -221,7 +231,7 @@ const areasIn = s => [...String(s).matchAll(rxg`(${RX_P})エリア`)].map(m => A
 function aliasNames(c) {
   const sk = skillsOf(c)[0];
   if (!sk || sk.kind !== 'alias') return null;
-  const m = String(c.text).match(/の代わりに((?:「[^」]+」か?)+)にする/);
+  const m = normT(c.text).match(/の代わりに((?:「[^」]+」か?)+)にする/);
   const names = m ? [...m[1].matchAll(/「([^」]+)」/g)].map(x => x[1]) : [];
   return names.length >= 2 ? names : null;
 }
@@ -389,8 +399,7 @@ const pkHTML = (i, sub) =>
     ),
     { pk: { u: i.u, cid: i.c.id, n: i.c.name, sub: sub || null } },
   );
-/* カード名の比べ方（半角・全角スペースの違いは同じ名前とみなす） */
-const nameKey = s => String(s || '').replace(/[\s　]/g, '');
+/* カード名の比べ方は nameKey（ファイルの上の方。空白・全角半角の違いは同じ名前とみなす） */
 const sameName = (a, b) => nameKey(a) === nameKey(b);
 /* カードがいまどこにあるか（「レシーブエリア」「トスエリアのガッツ」など） */
 function whereIs(i) {
