@@ -251,3 +251,16 @@ dialog .cimg {
   padding: 2px 0;
   border-bottom: 1px dashed var(--line);
 }
+
+/* カード一覧（画像）：まだ公開していないカードのしるし */
+.cti .acnew {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: var(--court);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 6px;
+  padding: 1px 5px;
+}

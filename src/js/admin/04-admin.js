@@ -11,7 +11,28 @@ function renderCards() {
   );
   $('#ccount').textContent = `${list.length} / ${DB.length} 枚`;
   $('#mstat').innerHTML = msHTML();
-  $('#clist').innerHTML =
+  const el = $('#clist'),
+    grid = acView === 'grid';
+  el.className = grid ? 'cgrid' : 'clist';
+  document.querySelectorAll('#acv [data-av]').forEach(b => b.classList.toggle('on', b.dataset.av === acView));
+  $('#accols').hidden = !grid;
+  if (grid) {
+    /* 画像で並べる（「カード」タブと同じ。タップで編集） */
+    setCols(el, acCols);
+    el.innerHTML =
+      list
+        .slice(0, cardMax)
+        .map(
+          c =>
+            `<div class="ct"><button class="cti${IMG[c.id] ? ' pic' : ''}" data-edit="${esc(c.id)}" style="${imgCss(c.id)}" aria-label="${esc(c.name)}を編集">${IMG[c.id] ? '' : `<b>${esc(c.name)}</b><span>${esc(c.type === 'event' ? 'イベント' : stStr(c))}</span>`}${unsynced.has(c.id) ? '<span class="acnew">未公開</span>' : ''}</button>${acCols >= 4 ? '' : `<div class="ctl">${esc(c.name)}<span class="mute">${esc(c.no)}${c.rar ? ' ' + esc(c.rar) : ''}</span></div>`}</div>`,
+        )
+        .join('') +
+        (list.length > cardMax ? `<button class="w100 span-all" id="cmore">もっと見る（残り${list.length - cardMax}枚）</button>` : '') ||
+      '<p class="mute span-all">該当するカードがありません。</p>';
+    $('#accols').innerHTML = colSelHTML(acCols);
+    return;
+  }
+  el.innerHTML =
     list
       .slice(0, cardMax)
       .map(
@@ -23,6 +44,23 @@ function renderCards() {
         ? `<button class="span-all" id="cmore">もっと見る（残り${list.length - cardMax}枚）</button>`
         : '') || '<p class="mute">該当するカードがありません。</p>';
 }
+/* カード一覧の見せ方：画像（1行に5〜1枚）／リスト（文字・編集と削除のボタンつき） */
+let acView = store.get('vbsim.acView', 'grid'),
+  acCols = store.get('vbsim.acCols', 4);
+$('#acv').addEventListener('click', e => {
+  const b = e.target.closest('[data-av]');
+  if (!b) return;
+  acView = b.dataset.av;
+  store.set('vbsim.acView', acView);
+  renderCards();
+});
+$('#accols').addEventListener('click', e => {
+  const b = e.target.closest('[data-cols]');
+  if (!b) return;
+  acCols = +b.dataset.cols;
+  store.set('vbsim.acCols', acCols);
+  renderCards();
+});
 let cardMax = 60,
   adminTab = 'cards';
 $('#cf').addEventListener('input', () => {
