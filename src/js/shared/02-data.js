@@ -208,6 +208,7 @@ async function initMaster(force) {
     }
     setMS('synced');
     syncImgs();
+    receiveDist();
   } catch (e) {
     setMS('error', (e && e.message) || 'カード情報を読み込めませんでした');
   } finally {
