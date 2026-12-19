@@ -109,7 +109,7 @@ function gradeLine(s){const gr=gradeOf(s.id);
   if(gr.u)return '<p class="grl rbt">🌈 能力解放ずみ！ 効果×1.3・回数+1</p>';
   const now=gr.g?`緑の星${gr.g}つ：効果×${Math.pow(GRN,gr.g).toFixed(2)}`:'';
   if(gr.max)return `<p class="grl">${now} ・ 最大まで強化ずみ</p>`;
-  return `<p class="grl">${now?now+' ・ ':''}${s.r>=4?'あと1匹で 🌈能力解放':`あと${gr.next-gr.n}匹で 緑の星`}（${gr.n}/${gr.next}匹）</p>`}
+  return `<p class="grl">${now?now+' ・ ':''}${s.r>=4?'あと1匹で能力解放！':`あと${gr.next-gr.n}匹で強化！`}（${gr.n}/${gr.next}匹）</p>`}
 // [id, 絵文字, 解放レベル(0=ショップ), エフェクト, 値段]
 const ICONS=[['paw','🐾',1],['moon','🌙',2],['fish','🐟',4],['star','⭐',6],['dango','🍡',9],['ninja','🥷',11],['fire','🔥',14,'fire'],['gem','💎',18,'glow'],['crown','👑',22,'gold'],['ufo','🛸',26,'neon'],['galaxy','🌌',30,'galaxy'],
  ['fox','🦊',33],['dragon','🐉',36,'fire'],['rainbow','🌈',39,'rainbow'],['bolt','⚡',42,'neon'],['planet','🪐',45,'galaxy'],['unicorn','🦄',48,'rainbow'],['orb','🔮',51,'glow'],['firework','🎆',54,'neon'],['dragon2','🐲',57,'fire'],['invader','👾',60,'neon'],['bigstar','🌟',70,'gold'],['comet','💫',80,'galaxy'],['trophy','🏆',90,'gold'],['inf','♾️',100,'rainbow'],
@@ -622,7 +622,8 @@ function xpPanel(res){
 
 // ---------- 画面 ----------
 const ov=$('ov'),card=$('card');
-function hideOv(){ov.classList.add('off');J.id=null;J.vx=J.vy=0}
+const hm=$('hm');hm.onclick=()=>{ICP=null;home()};
+function hideOv(){hm.hidden=true;ov.classList.add('off');J.id=null;J.vx=J.vy=0}
 const SCROLL_OK=new Set(['cats','road','icon','stages','items','how']);
 function fitOv(){
   ov.classList.remove('tight');card.style.zoom='';
@@ -633,7 +634,7 @@ function fitOv(){
   const h=card.offsetHeight,r=room();
   if(h>r+1)card.style.zoom=Math.max(.75,r/h*.985).toFixed(3);
 }
-function showOv(){ov.classList.remove('off');ov.scrollTop=0;const rw=$('rw');if(rw)rw.onclick=roadScreen;fitOv();if(document.fonts&&document.fonts.status!=='loaded')document.fonts.ready.then(fitOv)}
+function showOv(){hm.hidden=scr==='home';ov.classList.remove('off');ov.scrollTop=0;const rw=$('rw');if(rw)rw.onclick=roadScreen;fitOv();if(document.fonts&&document.fonts.status!=='loaded')document.fonts.ready.then(fitOv)}
 addEventListener('resize',()=>fitOv());
 function countUp(){const e=$('cnt');if(!e)return;const n=+e.dataset.n,t0=performance.now(),D=Math.min(1200,300+n*1.2);let lt=0;
   (function f(now){const k=Math.min(1,(now-t0)/D),v=Math.round(n*(1-Math.pow(1-k,3)));e.textContent='+'+v.toLocaleString();if(now-lt>60&&k<1){lt=now;snd(1400+k*800,.03,'square',.02)}if(k<1)requestAnimationFrame(f);else{e.style.transform='scale(1.25)';e.style.transition='transform .2s';setTimeout(()=>e.style.transform='',200);snd(1568,.2,'sine',.05)}})(t0)}
@@ -643,23 +644,23 @@ function clearStage(){
   const res=calcPts(true,first),perfect=res.mul.length===2;
   card.innerHTML=`${perfect?'<span class="badge">PERFECT ・ ポイント4倍！</span>':''}<h2>${fin?'🏆 全ステージ制覇！':`STAGE ${stage} クリア`}</h2><p class="sub">${TH.name} ・ ${stT.toFixed(1)}秒 ・ データ ${gotChips}/${CHIPS.length}${gotRare?` ・ ★レア ${gotRare}`:''}</p>
   ${xpPanel(res)}
-  <button class="go" id="b1">${fin?'ホームへ':`STAGE ${stage+1} へ`}</button><div class="btn2"><button class="go2 glass" id="b2">もう一度</button><button class="go2 glass" id="b3">ホームへ</button></div>`;
-  showOv();confetti(fin?200:perfect?140:60);$('b1').onclick=fin?home:()=>{stage++;hideOv();startStage(true)};$('b2').onclick=()=>{hideOv();startStage(false)};$('b3').onclick=home;
+  <button class="go" id="b1">${fin?'ホームへ':`STAGE ${stage+1} へ`}</button><button class="go2 glass" id="b2">もう一度</button>`;
+  showOv();confetti(fin?200:perfect?140:60);$('b1').onclick=fin?home:()=>{stage++;hideOv();startStage(true)};$('b2').onclick=()=>{hideOv();startStage(false)};
 }
 function showCaught(why){
   state='over';
   const res=calcPts(false),t={time:'時間切れ…',laser:'レーザーに触れた…',cam:'カメラに映った…',guard:'見つかった…'}[why]||'見つかった…';
   card.innerHTML=`<h2 style="color:var(--coral)">${t}</h2><p class="sub">STAGE ${stage} ・ ${TH.name} ・ 進んだ分だけポイントゲット（半分）</p>
   ${xpPanel(res)}
-  <button class="go" id="b1">リトライ</button><div class="btn2"><button class="go2 glass" id="b2">別のマップ</button><button class="go2 glass" id="b3">ホームへ</button></div>`;
+  <button class="go" id="b1">リトライ</button><button class="go2 glass" id="b2">別のマップ</button>`;
   showOv();
-  $('b1').onclick=()=>{hideOv();startStage(false)};$('b2').onclick=()=>{hideOv();startStage('alt')};$('b3').onclick=home;
+  $('b1').onclick=()=>{hideOv();startStage(false)};$('b2').onclick=()=>{hideOv();startStage('alt')};
 }
 let last=performance.now();
 function togglePause(){
   if(state==='play'){state='pause';aimMode(false);setMode('home');
-    card.innerHTML=`<h2>一時停止</h2><p class="sub">STAGE ${stage} ・ ${TH.name}</p><button class="go" id="b1">再開</button><div class="btn2"><button class="go2 glass" id="b2">やり直す</button><button class="go2 glass" id="b3">ホームへ</button></div>${volHTML()}`;showOv();bindVol();
-    $('b1').onclick=()=>{hideOv();state='play';setMode('play');last=performance.now()};$('b2').onclick=()=>{hideOv();startStage(false)};$('b3').onclick=home;}
+    card.innerHTML=`<h2>一時停止</h2><p class="sub">STAGE ${stage} ・ ${TH.name}</p><button class="go" id="b1">再開</button><button class="go2 glass" id="b2">やり直す</button>${volHTML()}`;showOv();bindVol();
+    $('b1').onclick=()=>{hideOv();state='play';setMode('play');last=performance.now()};$('b2').onclick=()=>{hideOv();startStage(false)};}
   else if(state==='pause'){hideOv();state='play';setMode('play');last=performance.now()}
 }
 
@@ -800,7 +801,7 @@ function nameScreen(back){
   <button class="go" id="ok" style="margin-top:12px">決定</button><button class="go2 glass" id="bk">やめる</button>`;
   showOv();const e=$('nm');setTimeout(()=>{try{e.focus();e.select()}catch(_){}},150);
   const done=()=>{S.name=cleanName(e.value);saveS();snd(880,.08,'sine',.05);snd(1320,.1,'sine',.05,.07);back();toast('名前を「'+nameOf()+'」にしたよ',1400)};
-  $('ok').onclick=done;e.onkeydown=ev=>{if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();done()}};$('bk').onclick=back;
+  $('ok').onclick=done;e.onkeydown=ev=>{if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();done()}};if($('bk'))$('bk').onclick=back;
 }
 function settingsScreen(){
   scr='settings';
@@ -812,9 +813,9 @@ function settingsScreen(){
   <button class="srow glass" id="so">🚪 <span>ログアウト</span><em>${esc(NYA.who)}</em></button>
   <button class="srow glass del" id="sd">🗑️ <span>セーブデータを削除</span></button></div>
   <p class="best">${cloud==='on'?'☁️ セーブデータはサーバーに自動保存中':cloud==='wait'?'セーブデータを読み込み中…':'セーブデータはこの端末に保存'}</p>
-  <button class="go2 glass" id="bk">ホームへ</button>`;
+  `;
   showOv();bindVol();
-  $('sn').onclick=()=>nameScreen(settingsScreen);$('si').onclick=iconScreen;$('sh').onclick=howScreen;$('sd').onclick=()=>delScreen(1);$('so').onclick=()=>NYA.logout();$('bk').onclick=home;
+  $('sn').onclick=()=>nameScreen(settingsScreen);$('si').onclick=iconScreen;$('sh').onclick=howScreen;$('sd').onclick=()=>delScreen(1);$('so').onclick=()=>NYA.logout();if($('bk'))$('bk').onclick=home;
 }
 let ICP=null;
 function iconScreen(){
@@ -831,7 +832,7 @@ function iconScreen(){
   ${fancy.length?`<p class="st">✨ キラキラアイコン（コインで買える）</p><div class="igrid">${fancy.map(cell).join('')}</div>`:''}
   ${shop.length?`<p class="st">🛍️ アイコンショップ</p><div class="igrid">${shop.map(cell).join('')}</div>`:''}
   ${lvI.length?`<p class="st">🎁 レベル報酬でもらえる</p><div class="igrid">${lvI.map(cell).join('')}</div>`:''}
-  <button class="go2 glass" id="bk">ホームへ</button>`;showOv();
+  `;showOv();
   for(const b of card.querySelectorAll('[data-ic]'))b.onclick=()=>{const a=icOf(b.dataset.ic),y=ov.scrollTop;
     if(hasIcon(a)){S.icon=a[0];ICP=null;saveS();snd(880,.08,'sine',.05)}
     else if(a[4]){if(S.coins<a[4]){ICP=null;toast(`コインが足りない…（あと ${a[4]-S.coins}）`,1300);snd(140,.12,'square',.04)}
@@ -839,7 +840,7 @@ function iconScreen(){
       else{S.coins-=a[4];S.icons.push(a[0]);S.icon=a[0];ICP=null;saveS();[660,880,1320].forEach((f,i)=>snd(f,.12,'sine',.05,i*.07));if(a[3])confetti(40);toast(a[1]+' ゲット！',1200)}}
     else{toast(`Lv ${a[2]} のレベル報酬で手に入るよ`,1300)}
     iconScreen();ov.scrollTop=y};
-  $('bk').onclick=()=>{ICP=null;home()};
+  if($('bk'))$('bk').onclick=()=>{ICP=null;home()};
 }
 function delScreen(step){
   scr='del';const lv=lvInfo(S.xp).lv;
@@ -848,7 +849,7 @@ function delScreen(step){
   <button class="go danger" id="d1">削除する</button><button class="go2 glass" id="bk">やめる</button>`
   :`<p class="tsm" style="color:var(--coral)">ほんとうに消していい？</p><p class="sub">消したデータは元にもどせないよ。<br>クラウドのセーブも消えるよ</p>
   <button class="go danger" id="d2">完全に削除する</button><button class="go2 glass" id="bk">やめる</button>`;
-  showOv();$('bk').onclick=settingsScreen;
+  showOv();if($('bk'))$('bk').onclick=settingsScreen;
   if(step===1)$('d1').onclick=()=>{snd(300,.1,'square',.04);delScreen(2)};
   else $('d2').onclick=()=>{const vol=S.vol,bgm=S.bgm;S=sanitize({});S.vol=vol;S.bgm=bgm;S.reset=Date.now()+1;saveS();if(DBR)dbFlush();snd(400,.2,'sine',.05);snd(200,.4,'sine',.05,.15);home();toast('セーブデータを削除したよ',1800)};
 }
@@ -858,32 +859,33 @@ function howScreen(){
   <div class="how"><div class="glass">${IC.move}<b>移動</b>ドラッグ。大きく動かすとダッシュ（音が出る）</div><div class="glass">${IC.eye}<b>「？」に注意</b>ゲージ満タンでアウト</div><div class="glass">${IC.hide}<b>草むら</b>止まれば隠れられる</div><div class="glass">${IC.laser}<b>レーザー</b>消えたすきに通る</div><div class="glass">${IC.rare}<b>★レアデータ</b>ポイント5倍</div><div class="glass">${IC.time}<b>早くクリア</b>残り時間でボーナス</div></div>
   <div class="how"><div class="glass"><b>🔵 スキル</b>ネコごとにちがう。タップで発動</div><div class="glass"><b>🟢 アイテム</b>タップで前に投げる。長押しで狙う</div></div>
   <div class="xp glass"><div class="xr mul"><span>全データ回収</span><b>×2</b></div><div class="xr mul"><span>完全ステルス</span><b>×2</b></div></div>
-  <button class="go2 glass" id="bk">設定へもどる</button>`;showOv();$('bk').onclick=settingsScreen;
+  <button class="go2 glass" id="bk">設定へもどる</button>`;showOv();if($('bk'))$('bk').onclick=settingsScreen;
 }
 function stageScreen(){
   scr='stages';
   card.innerHTML=`<p class="tsm">ステージ選択</p><p class="sub">到達したステージまで選べるよ（全${MAXST}）</p>
   ${TIERS.map((t,ti)=>{const a=ti?TIERS[ti-1][0]+1:1;return `<p class="st" style="color:${t[2]}">${t[1]}（${a}〜${t[0]}）</p><div class="sgrid">${Array.from({length:t[0]-a+1},(_,i)=>{const s=a+i;return s<=S.best?`<button class="sc glass ${s===S.best?'cur':''}" data-st="${s}" style="--tc:${t[2]}">${s}</button>`:`<div class="sc glass lock" style="--tc:${t[2]}">🔒</div>`}).join('')}</div>`}).join('')}
-  <button class="go2 glass" id="bk" style="margin-top:16px">ホームへ</button>`;showOv();
+  `;showOv();
   for(const b of card.querySelectorAll('[data-st]'))b.onclick=()=>{stage=+b.dataset.st;hideOv();startStage(true)};
-  $('bk').onclick=home;
+  if($('bk'))$('bk').onclick=home;
 }
 let GF=1,GSEL=null;
 const skLine=sk=>{const k=skOf(sk);return `<div class="skl">${k.e} <b>${k.name}</b>${k.act?`（潜入ごとに${k.act.n}回）`:'（常時）'}<br><span>${k.c.map(c=>(CMP[c.k].a?'▶ ':'')+CMP[c.k].t(c.v)).join(' ・ ')}</span></div>`};
 function catCard(sk,mid){return `<div class="rev glass r${sk.r}">${smallCat(sk)}<div>${starsHTML(sk)}</div><b>${sk.name}</b><span class="ty">${TYPES[sk.t].n}</span>${mid||''}${skLine(sk)}${gradeLine(sk)}${S.skin!==sk.id?'<button class="go2 glass" id="wear" style="margin-top:0">このネコで潜入する</button>':'<p style="margin:0">いっしょに潜入中！</p>'}</div>`}
+function catMini(sk){return `<div class="rev cmp glass r${sk.r}"><div class="cmi">${smallCat(sk)}</div><div class="cmt"><div class="cmh"><b>${sk.name}</b>${starsHTML(sk)}</div><span class="ty">${TYPES[sk.t].n}</span>${gradeLine(sk)}</div>${skLine(sk)}${S.skin!==sk.id?'<button class="go2 glass" id="wear">このネコで潜入する</button>':'<p class="inn">いっしょに潜入中！</p>'}</div>`}
 function catScreen(){
   scr='cats';const cur=GSEL&&S.owned.includes(GSEL)?SK[GSEL]:SK[S.skin]||SKINS[0];
   const cnt=r=>SKINS.filter(s=>s.r===r&&S.owned.includes(s.id)).length+'/'+SKINS.filter(s=>s.r===r).length;
-  card.innerHTML=`<p class="tsm">ネコ一覧</p><p class="sub">${S.owned.length}/${SKINS.length} 匹 ・ タップでくわしく見る</p>
-  <div id="gbox">${catCard(cur)}</div>
-  <div class="tabs">${[1,2,3,4].map(r=>`<button class="tab ${GF===r?'on':''}" data-gf="${r}">${'★'.repeat(r)}<span>${cnt(r)}</span></button>`).join('')}</div>
+  card.innerHTML=`<div class="stk"><p class="tsm">ネコ一覧 <small>${S.owned.length}/${SKINS.length}匹</small></p>
+  <div id="gbox">${catMini(cur)}</div>
+  <div class="tabs">${[1,2,3,4].map(r=>`<button class="tab ${GF===r?'on':''}" data-gf="${r}">${'★'.repeat(r)}<span>${cnt(r)}</span></button>`).join('')}</div></div>
   <div class="grid">${SKINS.filter(s=>s.r===GF).map(s=>S.owned.includes(s.id)?`<button class="cell glass r${s.r} ${cur.id===s.id?'sel':''}" data-sk="${s.id}">${smallCat(s)}<b>${s.name}</b>${(g=>g.g||g.u?starsHTML(s,'sm'):'')(gradeOf(s.id))}<span>${s.sk.e} ${s.sk.name}</span></button>`:`<div class="cell glass lock r${s.r}">${smallCat(SIL)}<b>？？？</b><span>${TYPES[s.t].n}</span></div>`).join('')}</div>
-  <div class="btn2"><button class="go2 glass" id="tg">🎰 ネコガチャへ</button><button class="go2 glass" id="bk">ホームへ</button></div>`;
+  <button class="go2 glass" id="tg">🎰 ネコガチャへ</button>`;
   showOv();
   for(const b of card.querySelectorAll('[data-sk]'))b.onclick=()=>{GSEL=b.dataset.sk;meow();catScreen()};
   for(const b of card.querySelectorAll('[data-gf]'))b.onclick=()=>{GF=+b.dataset.gf;const y=ov.scrollTop;catScreen();ov.scrollTop=y};
   if($('wear'))$('wear').onclick=()=>{S.skin=cur.id;saveS();meow();const y=ov.scrollTop;catScreen();ov.scrollTop=y};
-  $('tg').onclick=()=>gacha();$('bk').onclick=home;
+  $('tg').onclick=()=>gacha();if($('bk'))$('bk').onclick=home;
 }
 function gacha(res){
   scr='gacha';
@@ -894,10 +896,10 @@ function gacha(res){
   <div id="gbox">${top}</div>
   <button class="go" id="gp" ${S.coins<COST?'disabled':''}>${S.coins<COST?`あと ${COST-S.coins} コイン…`:res?'もう1回まわす':'ガチャをまわす'}</button>
   <p class="sub" style="font-size:12px;margin-top:12px">出る確率：★ 50% ・ ★★ 30% ・ ★★★ 15% ・ ★★★★ 5%</p>
-  <div class="btn2"><button class="go2 glass" id="tc">🐱 ネコ一覧（${S.owned.length}/${SKINS.length}）</button><button class="go2 glass" id="bk">ホームへ</button></div>`;
+  <button class="go2 glass" id="tc">🐱 ネコ一覧（${S.owned.length}/${SKINS.length}）</button>`;
   showOv();
   if($('wear'))$('wear').onclick=()=>{S.skin=res.sk.id;saveS();meow();gacha(res)};
-  $('gp').onclick=pull;$('bk').onclick=home;$('tc').onclick=()=>{GSEL=res?res.sk.id:S.skin;GF=(SK[GSEL]||SKINS[0]).r;catScreen()};
+  $('gp').onclick=pull;if($('bk'))$('bk').onclick=home;$('tc').onclick=()=>{GSEL=res?res.sk.id:S.skin;GF=(SK[GSEL]||SKINS[0]).r;catScreen()};
 }
 function pull(){
   if(S.coins<COST)return;
@@ -920,11 +922,11 @@ function itemScreen(){
   card.innerHTML=`<p class="tsm">アイテム</p>
   <span class="coin glass">${S.coins.toLocaleString()} コイン</span>
   <div class="ilist">${ITEMS.map(it=>{const n=S.inv[it.id]||0,eq=S.eq===it.id;return `<div class="irow glass ${eq?'eq':''} ${n?'':'none'}" data-eq="${it.id}" role="button" aria-label="${it.name}を装備">${IC2[it.id]}<div class="ii"><b>${it.name}${eq?' <i class="eqt">✓ 装備中</i>':''}</b><span>${it.d}</span><em>所持 ×${n}</em></div><div class="ibt"><button data-buy="${it.id}" ${S.coins<it.p?'disabled':''}>🪙${it.p}で買う</button></div></div>`}).join('')}</div>
-  <button class="go2 glass" id="bk">ホームへ</button>`;
+  `;
   showOv();
   for(const b of card.querySelectorAll('[data-eq]'))b.onclick=()=>{const id=b.dataset.eq;if(!S.inv[id]&&S.eq!==id){snd(140,.1,'square',.04);toast('持ってないよ。まずは買ってね',1200);return}S.eq=S.eq===id?'':id;saveS();snd(880,.08,'sine',.05);const y=ov.scrollTop;itemScreen();ov.scrollTop=y};
   for(const b of card.querySelectorAll('[data-buy]'))b.onclick=e=>{e.stopPropagation();const it=ITM[b.dataset.buy];if(S.coins<it.p)return;S.coins-=it.p;S.inv[it.id]=(S.inv[it.id]||0)+1;if(!S.eq)S.eq=it.id;saveS();[660,990].forEach((f,i)=>snd(f,.1,'sine',.05,i*.07));const y=ov.scrollTop;itemScreen();ov.scrollTop=y};
-  $('bk').onclick=home;
+  if($('bk'))$('bk').onclick=home;
 }
 function roadScreen(){
   scr='road';const I=lvInfo(S.xp),lv=I.lv,top=Math.max(lv+10,20);let rows='';
@@ -939,7 +941,7 @@ function roadScreen(){
   showOv();
   for(const e of card.querySelectorAll('.rw.can'))e.onclick=()=>claim(+e.dataset.lv);
   if($('ca'))$('ca').onclick=()=>{const a=canClaim();a.forEach(grantRew);saveS();confetti(80);[523,659,784,1046,1318].forEach((f,i)=>snd(f,.18,'triangle',.05,i*.08));toast('🎁 '+a.length+'個まとめて受け取った！',1600);roadScreen()};
-  $('bk').onclick=home;
+  if($('bk'))$('bk').onclick=home;
   const c=card.querySelector('.rw.can')||card.querySelector('.rw.cur');if(c)requestAnimationFrame(()=>c.scrollIntoView({block:'center'}));
 }
 function claim(v){if(S.cl.includes(v)||v>lvInfo(S.xp).lv)return;const w=grantRew(v);saveS();

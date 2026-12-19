@@ -351,6 +351,25 @@ input,textarea{-webkit-user-select:text;user-select:text}
 #ov.tight .en{margin-top:2px;margin-bottom:6px}
 #ov.tight .srow{min-height:46px}
 #ov.tight .best{margin-top:8px}
+/* 右上のホームボタン */
+#hm{position:fixed;z-index:8;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 12px);width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:var(--ink);box-shadow:0 6px 18px #0006}
+#hm[hidden]{display:none}#hm svg{width:24px;height:24px}#hm:active{transform:scale(.92)}
+.card>.tsm,.card>h2,.stk>.tsm{padding:0 48px}
+.card h2{font-size:clamp(26px,8vw,34px)}
+.tsm small{font:500 13px var(--n);color:var(--mute)}
+/* ネコ一覧：上のカードはスクロールしても残す */
+.stk{position:sticky;top:0;z-index:3;margin:0 -18px 8px;padding:0 18px 10px;background:linear-gradient(rgb(14,29,36) 94%,rgba(14,29,36,0))}
+.stk{box-shadow:0 calc(-1 * (env(safe-area-inset-top) + 16px)) 0 0 rgb(14,29,36)}
+.stk .tsm{margin:0 0 8px;line-height:44px}
+.stk .tabs{margin:0}
+.rev.cmp{display:grid;grid-template-columns:84px minmax(0,1fr);gap:6px 10px;align-items:center;text-align:left;padding:10px 12px;margin:0 0 8px;animation:none}
+.rev.cmp .cmi svg{width:84px;height:72px}
+.cmh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.cmh b{display:inline;font-size:19px}.cmh .stars{font-size:14px}
+.rev.cmp .ty{display:inline-block;margin-top:2px}
+.rev.cmp .grl{margin:4px 0 0;font-size:12px}
+.rev.cmp .skl,.rev.cmp>.go2,.rev.cmp .inn{grid-column:1/-1;margin:0}
+.rev.cmp>.go2{min-height:44px}
+.rev.cmp .inn{text-align:center;color:var(--mint);font-weight:800;font-size:14px;padding:6px 0}
 %AUTHCSS%
 </style>
 </head>
@@ -371,6 +390,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
 <div id="items" class="glass"></div>
 <div id="hint" class="glass"></div>
 <div id="ov"><div class="card" id="card"></div></div>
+<button id="hm" class="glass" aria-label="ホームへ" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.2 12 4l8.5 7.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10v9.2a.8.8 0 0 0 .8.8H10v-5.2h4V20h3.2a.8.8 0 0 0 .8-.8V10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg></button>
 
 %SCRIPTS%
 </body>
