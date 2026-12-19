@@ -157,3 +157,17 @@
 .plscroll .ltab th {
   white-space: nowrap;
 }
+/* 「ログ」の表の見出し（押すと並べ替え） */
+.plsort {
+  all: unset;
+  cursor: pointer;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.plsort.on {
+  color: var(--court);
+}
+.plsort:focus-visible {
+  outline: 2px solid var(--court);
+  outline-offset: 2px;
+}

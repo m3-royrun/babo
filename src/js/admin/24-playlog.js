@@ -26,7 +26,55 @@ function renderPlayLog() {
   };
   loadPlayLog();
 }
-const plogWho = r => esc(r.display_name || r.login_id || '（不明）') + (r.display_name && r.login_id ? ` <span class="mute fs13">${esc(r.login_id)}</span>` : '');
+/* 表示名とIDが同じ人は1回だけ出す */
+const plogWho = r =>
+  esc(r.display_name || r.login_id || '（不明）') +
+  (r.display_name && r.login_id && r.display_name !== r.login_id ? ` <span class="mute fs13">${esc(r.login_id)}</span>` : '');
+/* 表の並び順：見出しを押すとその項目で並べ替え（もう一度押すと逆順）。この端末に覚える */
+let plogSort = store.get('vbsim.plogSort', { k: 'all', d: -1 }),
+  PLOG_USERS = [];
+const PLOG_COLS = [['who', 'だれ'], ...Object.entries(PLAY_MODES), ['all', '合計'], ['last', '最後']];
+if (!plogSort || !PLOG_COLS.some(c => c[0] === plogSort.k) || (plogSort.d !== 1 && plogSort.d !== -1)) plogSort = { k: 'all', d: -1 };
+const plogVal = (u, k) =>
+  k === 'who' ? u.r.display_name || u.r.login_id || '' : k === 'all' ? u.all : k === 'last' ? u.last : u.m[k] ? +u.m[k].games : 0;
+function drawPlayStats() {
+  const es = $('#plogs');
+  if (!es) return;
+  const { k, d } = plogSort;
+  const list = PLOG_USERS.slice().sort((a, b) => {
+    const x = plogVal(a, k),
+      y = plogVal(b, k);
+    const c = typeof x === 'string' ? x.localeCompare(y, 'ja') : x - y;
+    return c * d || b.all - a.all;
+  });
+  const cell = x => (x ? `${+x.games}<span class="mute fs13">（${+x.finished}）</span>` : '<span class="mute">－</span>');
+  const sum = mode => list.reduce((s, u) => s + (u.m[mode] ? +u.m[mode].games : 0), 0);
+  es.innerHTML = list.length
+    ? `<div class="plscroll"><table class="ltab"><tr>${PLOG_COLS.map(
+        ([key, t]) =>
+          `<th><button type="button" class="plsort${key === k ? ' on' : ''}" data-plsort="${key}" aria-label="${t}で並べ替え">${t}${key === k ? (d > 0 ? ' ▲' : ' ▼') : ''}</button></th>`,
+      ).join('')}</tr>${list
+        .map(
+          u =>
+            `<tr><td>${plogWho(u.r)}</td>${Object.keys(PLAY_MODES)
+              .map(m => `<td>${cell(u.m[m])}</td>`)
+              .join('')}<td><b>${u.all}</b></td><td class="mute fs13">${esc(fmtDate(u.last))}</td></tr>`,
+        )
+        .join('')}<tr><th>合計</th>${Object.keys(PLAY_MODES)
+        .map(m => `<th>${sum(m)}</th>`)
+        .join('')}<th>${list.reduce((s, u) => s + u.all, 0)}</th><th></th></tr></table></div>`
+    : '<p class="mute">この期間の対戦はありません。</p>';
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-plsort]');
+  if (!b || !$('#plogs') || !$('#plogs').contains(b)) return;
+  const k = b.dataset.plsort;
+  if (!PLOG_COLS.some(c => c[0] === k)) return;
+  /* 新しい項目は、名前なら五十音順・数や日時なら多い順（新しい順）から */
+  plogSort = plogSort.k === k ? { k, d: -plogSort.d } : { k, d: k === 'who' ? 1 : -1 };
+  store.set('vbsim.plogSort', plogSort);
+  drawPlayStats();
+});
 async function loadPlayLog() {
   const es = $('#plogs'),
     er = $('#plogr');
@@ -51,23 +99,8 @@ async function loadPlayLog() {
     if (String(r.last_at) > u.last) u.last = String(r.last_at);
     users.set(k, u);
   }
-  const list = [...users.values()].sort((a, b) => b.all - a.all);
-  const cell = x => (x ? `${+x.games}<span class="mute fs13">（${+x.finished}）</span>` : '<span class="mute">－</span>');
-  const sum = mode => list.reduce((s, u) => s + (u.m[mode] ? +u.m[mode].games : 0), 0);
-  es.innerHTML = list.length
-    ? `<div class="plscroll"><table class="ltab"><tr><th>だれ</th>${Object.values(PLAY_MODES)
-        .map(t => `<th>${t}</th>`)
-        .join('')}<th>合計</th><th>最後</th></tr>${list
-        .map(
-          u =>
-            `<tr><td>${plogWho(u.r)}</td>${Object.keys(PLAY_MODES)
-              .map(m => `<td>${cell(u.m[m])}</td>`)
-              .join('')}<td><b>${u.all}</b></td><td class="mute fs13">${esc(fmtDate(u.last))}</td></tr>`,
-        )
-        .join('')}<tr><th>合計</th>${Object.keys(PLAY_MODES)
-        .map(m => `<th>${sum(m)}</th>`)
-        .join('')}<th>${list.reduce((s, u) => s + u.all, 0)}</th><th></th></tr></table></div>`
-    : '<p class="mute">この期間の対戦はありません。</p>';
+  PLOG_USERS = [...users.values()];
+  drawPlayStats();
   const rows = Array.isArray(recent) ? recent : [];
   er.innerHTML = rows.length
     ? `<div class="ulist">${rows
