@@ -889,7 +889,7 @@ function catScreen(){
 }
 function gacha(res){
   scr='gacha';
-  const msg=!res?'':!res.dup?'<p class="new">NEW！ ゲットした！</p>':res.up==='u'?'<p class="new rbt">🌈 能力解放！ 性能が超強化された！</p>':res.up==='g'?'<p class="new grt">⭐ かぶった！ 緑の星がついて強化！</p>':res.refund?`<p>最大まで強化ずみ… +${res.refund}コイン</p>`:'<p class="grt">かぶった！ 強化まであと少し</p>';
+  const msg=!res?'':!res.dup?'<p class="new">NEW！ ゲットした！</p>':res.up==='u'?'<p class="new rbt">🌈 能力解放！ 性能が超強化された！</p>':res.up==='g'?'<p class="new grt">かぶった！強化！</p>':res.refund?`<p>最大まで強化ずみ… +${res.refund}コイン</p>`:(()=>{const gr=gradeOf(res.sk.id);return `<p class="grt">かぶった！強化！（${gr.n-gr.g*2}/2）</p>`})();
   const top=res?catCard(res.sk,msg):`<div class="cap" id="cap">${capSVG()}</div>`;
   card.innerHTML=`<p class="tsm">ネコガチャ</p><p class="sub">1回 ${COST} コイン ・ 全${SKINS.length}種類！ かぶったらネコが強化されるよ</p>
   <span class="coin glass">${S.coins.toLocaleString()} コイン</span>
