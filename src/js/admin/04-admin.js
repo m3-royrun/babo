@@ -79,7 +79,9 @@ $('#atabs').addEventListener('click', e => {
   $('#apub').hidden = adminTab !== 'pub';
   $('#ausers').hidden = adminTab !== 'users';
   $('#adist').hidden = adminTab !== 'dist';
+  $('#alog').hidden = adminTab !== 'log';
   if (adminTab === 'dist') renderDist();
+  if (adminTab === 'log') renderLogAdmin();
   if (adminTab === 'pub') renderPublish();
   if (adminTab === 'users') renderUsers();
   if (adminTab === 'learn') renderLearn();

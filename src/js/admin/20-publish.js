@@ -123,6 +123,9 @@ async function publishMaster() {
     /* もしもの時に戻せるよう、公開した一覧を履歴にも残す */
     await SB.upload(`history/${new Date().toISOString().replace(/[:.]/g, '-')}.json`, jb, false).catch(() => {});
     await SB.upload('cards.json', jb, true);
+    /* 更新履歴の下書き用に、公開する前のマスタのカードIDと、変えたカードを控える（23-changelog.js） */
+    const prevIds = store.get('vbsim.masterIds', null),
+      changed = new Set(unsynced);
     /* 3) 版を上げる */
     const ver = await SB.rpc('bump_master', { p_count: cards.length, p_sha: sha });
     MASTER = { version: +ver, sha256: sha, at: Date.now() };
@@ -134,6 +137,8 @@ async function publishMaster() {
     saveUnsynced();
     setMS('synced');
     toast(`マスタを公開しました（版 ${ver}・${cards.length}枚）`);
+    store.set('vbsim.masterIds', DB.map(c => c.id));
+    logMasterPublish(prevIds, changed);
     if (adminTab === 'pub') renderPublish();
     /* 本番の管理者用なら、続けて開発用にも同じマスタを置く */
     if (SBDEV) mirrorToDev();

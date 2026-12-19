@@ -12,7 +12,8 @@ async function receiveDist() {
     return;
   }
   const got = new Set(store.get('vbsim.distGot', []));
-  const added = [];
+  const added = [],
+    addedIds = [];
   for (const r of rows || []) {
     if (!r || typeof r.id !== 'string' || got.has(r.id)) continue;
     got.add(r.id);
@@ -23,10 +24,12 @@ async function receiveDist() {
     if (!d || !Object.keys(d.cards).length) continue;
     DECKS.push(d);
     added.push(d.name);
+    addedIds.push(d.id);
   }
   store.set('vbsim.distGot', [...got]);
   if (added.length) {
     saveDecks();
+    noteNewDecks(addedIds);
     rerender();
     toast(`デッキが配布されました：${added.slice(0, 3).join('、')}${added.length > 3 ? ` ほか${added.length - 3}個` : ''}`);
   }

@@ -67,3 +67,88 @@
 .cols4 {
   grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
 }
+
+/* ========== 新着バッジ（上のタブ）・更新履歴 ========== */
+#nav button {
+  position: relative;
+}
+.nbdg {
+  display: inline-block;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 5px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #ffd400;
+  color: #111;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+  vertical-align: 1px;
+}
+.lgl {
+  display: grid;
+  gap: 10px;
+}
+.lgi {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.lgh {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.lgh time {
+  margin-left: auto;
+}
+.lgk {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--line);
+  color: var(--ink);
+  white-space: nowrap;
+}
+.lgk-fix {
+  background: var(--court);
+  color: var(--on-accent);
+}
+.lgk-card {
+  background: #2f7d4f;
+  color: #fff;
+}
+.lgk-deck {
+  background: #6b4bc8;
+  color: #fff;
+}
+.lgnew {
+  font-size: 11px;
+  font-weight: 800;
+  color: #111;
+  background: #ffd400;
+  border-radius: 4px;
+  padding: 0 6px;
+}
+.lgt {
+  margin: 6px 0 0;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.lgb {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.lgrow > div:first-child {
+  min-width: 0;
+}

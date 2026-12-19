@@ -189,6 +189,9 @@ async function initMaster(force) {
       setMS(DB.length ? 'synced' : 'empty');
       return;
     }
+    /* 前の版のカードIDをまだ覚えていない端末は、いまの端末のカードを前の版とする（新着の見分けに使う） */
+    if (!store.get('vbsim.masterIds', null) && MASTER && DB.length && (typeof isDirty !== 'function' || !isDirty()))
+      store.set('vbsim.masterIds', DB.map(c => c.id));
     const same = MASTER && MASTER.version === meta.version && MASTER.sha256 === meta.sha256 && DB.length;
     /* 管理者アプリで、まだ公開していない変更があるときは上書きしない（20-publish.js が判断する） */
     if (!same && typeof masterCanReplace === 'function' && !masterCanReplace(meta)) {
@@ -198,6 +201,9 @@ async function initMaster(force) {
     if (!same || force) {
       setMS('busy', 'カード情報を更新中…');
       const list = await fetchMasterCards(meta);
+      /* 前の版になかったカードを「カード」タブの新着にする（16e-changelog.js） */
+      noteNewCards(store.get('vbsim.masterIds', null), list);
+      store.set('vbsim.masterIds', list.map(c => c.id));
       DB = list;
       saveDB();
       MASTER = { version: meta.version, sha256: meta.sha256, at: Date.now() };
@@ -209,6 +215,7 @@ async function initMaster(force) {
     setMS('synced');
     syncImgs();
     receiveDist();
+    loadLogs();
   } catch (e) {
     setMS('error', (e && e.message) || 'カード情報を読み込めませんでした');
   } finally {

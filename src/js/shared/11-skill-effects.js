@@ -525,12 +525,23 @@ const CLAUSE_RULES = [
     async (ctx, m) => {
       const P0 = ctx.p;
       const un = /カード名[のが]異なる/.test(m[3]),
+        /* 同じ所属：回収するカードどうしの所属が同じ（複数所属のカードは、どれか1つが同じならよい。学年は所属に数えない） */
+        same = /同じ所属の/.test(m[3]),
         f = m[3].replace(/カード名[のが]異なる|同じ所属の/g, ' '),
         need = m[5] ? 1 : +m[4];
+      const affK = c => affsOf(c).filter(x => x.length > 1 && !/^[1-3]年$/.test(x) && x !== '-'),
+        cnt = gl => (un ? new Set(gl.map(g => nameKey(g.i.c.name))).size : gl.length),
+        /* 同じ所属で need 枚そろう所属（多い順） */
+        okAffs = gl =>
+          [...new Set(gl.flatMap(g => affK(g.i.c)))]
+            .map(x => ({ x, n: cnt(gl.filter(g => affK(g.i.c).includes(x))) }))
+            .filter(o => o.n >= need)
+            .sort((a, b) => b.n - a.n);
       const gutsIn = a => gutsOf(P0, [a]).filter(g => fMatch(g.i.c, f)),
-        enough = a => (un ? new Set(gutsIn(a).map(g => nameKey(g.i.c.name))).size : gutsIn(a).length) >= need;
+        enough = a => (same ? okAffs(gutsIn(a)).length > 0 : cnt(gutsIn(a)) >= need);
       const one = m[1] === 'エリア1つ',
-        /* エリア1つ：ガッツがない（足りない）エリアも選べる（あえて回収しないプレイング）。CPUは足りるエリアを選ぶ */
+        /* エリア1つ：ガッツがない（足りない）エリアも選べる（あえて回収しないプレイング）。CPUは足りるエリアを選ぶ。
+           「N枚」（「まで」なし）はちょうどN枚：足りないエリアを選んだら1枚も手札に加えない（1枚だけ加えることはできない） */
         ca = curArea(),
         cands = one
           ? ALLA.filter(a => topOf(P0.court[a])).sort(
@@ -551,7 +562,7 @@ const CLAUSE_RULES = [
             cands.map(a => ({
               val: a,
               cur: a === ca,
-              html: `<b>${AN[a]}エリア</b>（ガッツ${gutsOf(P0, [a]).length}枚${gutsIn(a).length ? '' : '・手札に加えない'}）<br>${thumbs(
+              html: `<b>${AN[a]}エリア</b>（ガッツ${gutsOf(P0, [a]).length}枚${enough(a) ? '' : '・手札に加えない'}）<br>${thumbs(
                 gutsOf(P0, [a])
                   .map(g => g.i)
                   .reverse(),
@@ -562,18 +573,42 @@ const CLAUSE_RULES = [
             1,
           );
           ar = [r[0]];
-          if (!gutsIn(r[0]).length) {
-            log(`${P0.name}：${AN[r[0]]}エリアを選んだので、ガッツを手札に加えない`);
+          if (!enough(r[0])) {
+            log(
+              `${P0.name}：${AN[r[0]]}エリアを選んだ（条件に合うガッツが${m[4]}枚${un ? '（カード名の異なるもの）' : same ? '（同じ所属）' : ''}そろわない）ので、ガッツを手札に加えない`,
+            );
             got = [];
             break;
           }
         }
-        const gl = gutsOf(P0, ar).filter(g => fMatch(g.i.c, f));
+        let gl = gutsOf(P0, ar).filter(g => fMatch(g.i.c, f));
+        if (same) {
+          const oa = okAffs(gl);
+          let ax = oa.length ? oa[0].x : null;
+          if (oa.length > 1) {
+            const r = await pick(
+              ctx.pi,
+              'どの所属のガッツを手札に加える？',
+              oa.map(o => ({ val: o.x, label: `${o.x}（${o.n}枚）`, score: o.n })),
+              1,
+              1,
+            );
+            ax = r[0];
+          }
+          gl = ax ? gl.filter(g => affK(g.i.c).includes(ax)) : [];
+        }
+        const have = cnt(gl);
+        /* 「N枚」はちょうどN枚。そろわなければ1枚も加えない */
+        if (!m[5] && have < +m[4]) {
+          log(`${P0.name}：条件に合うガッツが${m[4]}枚そろわないので、手札に加えない`);
+          got = [];
+          break;
+        }
         got = await pick(
           ctx.pi,
           '手札に加えるガッツ' + (un ? '（カード名の異なるもの）' : ''),
           gutsItems(gl),
-          m[5] ? 0 : Math.min(+m[4], un ? new Set(gl.map(g => nameKey(g.i.c.name))).size : gl.length),
+          m[5] ? 0 : +m[4],
           +m[4],
           { uniq: un, back: one && cands.length > 1 },
         );

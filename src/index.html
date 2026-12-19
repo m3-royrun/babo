@@ -35,7 +35,8 @@
           <!--USER--><button data-view="play" class="on">対戦</button>
           <button data-view="clist">カード</button>
           <button data-view="decks">デッキ</button>
-          <button data-view="recs">対戦記録</button><!--/USER-->
+          <button data-view="recs">対戦記録</button>
+          <button data-view="log">更新履歴</button><!--/USER-->
           <!--ADMIN--><button data-view="decks">デッキ</button><button data-view="cards">管理者用</button><!--/ADMIN-->
         </nav>
       </div>
@@ -51,6 +52,7 @@
             <button data-at="pub">公開</button>
             <button data-at="users">アカウント</button>
             <button data-at="dist">デッキ配布</button>
+            <button data-at="log">更新履歴</button>
             <button data-at="check">点検</button>
             <button data-at="test">自己テスト</button>
             <button data-at="learn">プレイ学習</button>
@@ -58,6 +60,7 @@
           <div id="apub" hidden></div>
           <div id="ausers" hidden></div>
           <div id="adist" hidden></div>
+          <div id="alog" hidden></div>
           <div id="alearn" hidden></div>
           <div id="achk" hidden></div>
           <div id="atest" hidden></div>
@@ -211,6 +214,13 @@
           </div>
         </div>
       </section>
+
+      <!--USER--><section class="view" id="v-log">
+        <div class="wrap">
+          <h2 class="vtitle mb12">更新履歴</h2>
+          <div class="lgl" id="loglist"></div>
+        </div>
+      </section><!--/USER-->
 
       <section class="view" id="v-recs">
         <div class="wrap">
