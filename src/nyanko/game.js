@@ -146,8 +146,8 @@ function cosCanvas(x,y,r,layer,fx,fy){
       if(p[2]){ctx.strokeStyle=col(p[2]);ctx.lineWidth=p[3];ctx.stroke(path)}
       ctx.restore()}}}
 // ---------- ネコの強化（ガチャでかぶると強くなる） ----------
-// ★1〜3：同じネコを2匹集めるごとに緑の星が1つ（★と緑星の合計は4まで）。★4：2匹で「能力解放」（虹色の星）
-// 緑の星1つごとに効果×1.15。能力解放は効果×1.3 と、使える回数+1
+// ★1〜3：同じネコを2匹集めるごとに緑の星が1つ（★と緑星の合計は4まで）。★4：2匹で「究極にゃんこ化」（虹色の星）
+// 緑の星1つごとに効果×1.15。究極にゃんこ化は効果×1.3 と、使える回数+1
 const GRN=1.15,UNL=1.3;
 function gradeOf(id){const s=SK[id],n=Math.max(1,Math.floor((S.dp&&S.dp[id])||1));if(!s)return{g:0,u:0,n,max:1,next:0};
   if(s.r>=4)return{g:0,u:n>=2?1:0,n,max:n>=2,next:n>=2?0:2};
@@ -160,13 +160,14 @@ function skOf(s){const gr=gradeOf(s.id),key=s.id+':'+gr.g+':'+gr.u;if(SKC[key])r
   const c=b.c.map(x=>({k:x.k,v:x.v?rnv(x.v,m):0,n:x.n+(gr.u&&CMP[x.k].a?1:0)})),act=c.find(x=>CMP[x.k].a)||null;
   return SKC[key]={name:b.name,c,act,e:b.e}}
 function starsHTML(s,cls){const gr=gradeOf(s.id);
-  if(gr.u)return `<span class="stars rb ${cls||''}" title="能力解放">${'★'.repeat(s.r)}</span>`;
+  if(gr.u)return `<span class="stars rb ${cls||''}" title="究極にゃんこ化">${'★'.repeat(s.r)}</span>`;
   return `<span class="stars ${cls||''}">${'★'.repeat(s.r)}${gr.g?`<i class="gs">${'★'.repeat(gr.g)}</i>`:''}</span>`}
+const frC=s=>{if(!S.owned.includes(s.id))return '';const g=gradeOf(s.id);return g.u?'ul':g.max&&s.r<4?'mx':''};
 function gradeLine(s){const gr=gradeOf(s.id);
-  if(gr.u)return '<p class="grl rbt">🌈 能力解放ずみ！ 効果×1.3・回数+1</p>';
+  if(gr.u)return '<p class="grl rbt">🌈 究極にゃんこ化ずみ！ 効果×1.3・回数+1</p>';
   const now=gr.g?`緑の星${gr.g}つ：効果×${Math.pow(GRN,gr.g).toFixed(2)}`:'';
   if(gr.max)return `<p class="grl">${now} ・ 最大まで強化ずみ</p>`;
-  return `<p class="grl">${now?now+' ・ ':''}${s.r>=4?'あと1匹で能力解放！':`あと${gr.next-gr.n}匹で強化！`}（${gr.n}/${gr.next}匹）</p>`}
+  return `<p class="grl">${now?now+' ・ ':''}${s.r>=4?'あと1匹で究極にゃんこ化！':`あと${gr.next-gr.n}匹で強化！`}（${gr.n}/${gr.next}匹）</p>`}
 // [id, 絵文字, 解放レベル(0=ショップ), エフェクト, 値段]
 const ICONS=[['paw','🐾',1],['moon','🌙',2],['fish','🐟',4],['star','⭐',6],['dango','🍡',9],['ninja','🥷',11],['fire','🔥',14,'fire'],['gem','💎',18,'glow'],['crown','👑',22,'gold'],['ufo','🛸',26,'neon'],['galaxy','🌌',30,'galaxy'],
  ['fox','🦊',33],['dragon','🐉',36,'fire'],['rainbow','🌈',39,'rainbow'],['bolt','⚡',42,'neon'],['planet','🪐',45,'galaxy'],['unicorn','🦄',48,'rainbow'],['orb','🔮',51,'glow'],['firework','🎆',54,'neon'],['dragon2','🐲',57,'fire'],['invader','👾',60,'neon'],['bigstar','🌟',70,'gold'],['comet','💫',80,'galaxy'],['trophy','🏆',90,'gold'],['inf','♾️',100,'rainbow'],
@@ -693,8 +694,20 @@ function fitOv(){
   const h=card.offsetHeight,r=room();
   if(h>r+1)card.style.zoom=Math.max(.75,r/h*.985).toFixed(3);
 }
-function showOv(){hm.hidden=scr==='home';ov.classList.remove('off');ov.scrollTop=0;const rw=$('rw');if(rw)rw.onclick=roadScreen;fitOv();if(document.fonts&&document.fonts.status!=='loaded')document.fonts.ready.then(fitOv)}
+function showOv(){hm.hidden=scr==='home'||(scr==='game'&&state!=='clear');LSH.hid=false;document.body.classList.remove('lsh');LSH.skip=performance.now()+250;ov.classList.remove('off');ov.scrollTop=0;const rw=$('rw');if(rw)rw.onclick=roadScreen;fitOv();if(document.fonts&&document.fonts.status!=='loaded')document.fonts.ready.then(fitOv)}
 addEventListener('resize',()=>fitOv());
+// ネコ一覧・衣装：下にスクロールすると上のカードとホームボタンを隠し、上にスクロールすると戻す
+const LSH={y:0,hid:false,skip:0};
+ov.addEventListener('scroll',()=>{
+  const y=ov.scrollTop,d=y-LSH.y;
+  if(scr!=='cats'&&scr!=='cos'){LSH.y=y;return}
+  const stk=card.querySelector('.stk'),h=stk?stk.offsetHeight:0;
+  let hid=LSH.hid;
+  if(y<=h*.6)hid=false;
+  else if(performance.now()>LSH.skip){if(d>6)hid=true;else if(d<-6)hid=false;else return}
+  LSH.y=y;
+  if(hid!==LSH.hid){LSH.hid=hid;document.body.classList.toggle('lsh',hid)}
+},{passive:true});
 function countUp(){const e=$('cnt');if(!e)return;const n=+e.dataset.n,t0=performance.now(),D=Math.min(1200,300+n*1.2);let lt=0;
   (function f(now){const k=Math.min(1,(now-t0)/D),v=Math.round(n*(1-Math.pow(1-k,3)));e.textContent='+'+v.toLocaleString();if(now-lt>60&&k<1){lt=now;snd(1400+k*800,.03,'square',.02)}if(k<1)requestAnimationFrame(f);else{e.style.transform='scale(1.25)';e.style.transition='transform .2s';setTimeout(()=>e.style.transform='',200);snd(1568,.2,'sine',.05)}})(t0)}
 function clearStage(){
@@ -709,18 +722,23 @@ function clearStage(){
 function showCaught(why){
   state='over';
   const res=calcPts(false),t={time:'時間切れ…',laser:'レーザーに触れた…',cam:'カメラに映った…',guard:'見つかった…'}[why]||'見つかった…';
-  card.innerHTML=`<h2 style="color:var(--coral)">${t}</h2><p class="sub">STAGE ${stage} ・ ${TH.name} ・ 進んだ分だけポイントゲット（半分）</p>
+  card.innerHTML=`<h2 style="color:var(--coral)">${t}</h2><p class="sub">STAGE ${stage} ・ ${TH.name}</p>
   ${xpPanel(res)}
-  <button class="go" id="b1">リトライ</button><button class="go2 glass" id="b2">別のマップ</button>`;
+  <button class="go" id="b1">リトライ</button><button class="go2 glass" id="b2">STAGEを選択</button><button class="go2 quit" id="bq">潜入をやめる</button>`;
   showOv();
-  $('b1').onclick=()=>{hideOv();startStage(false)};$('b2').onclick=()=>{hideOv();startStage('alt')};
+  $('b1').onclick=()=>{hideOv();startStage(false)};$('b2').onclick=stageScreen;$('bq').onclick=home;
 }
 let last=performance.now();
+function resume(){hideOv();state='play';setMode('play');last=performance.now()}
+function pauseCard(){
+  card.innerHTML=`<h2>一時停止</h2><p class="sub">STAGE ${stage} ・ ${TH.name}</p><button class="go" id="b1">再開</button><button class="go2 glass" id="b2">やりなおす</button><button class="go2 quit" id="bq">潜入をやめる</button>${volHTML()}`;showOv();bindVol();
+  $('b1').onclick=resume;$('b2').onclick=()=>{hideOv();startStage(false)};
+  $('bq').onclick=()=>{card.innerHTML=`<p class="tsm">潜入をやめてホームに戻りますか？</p><p class="sub">このステージのポイントはもらえないよ</p><button class="go danger" id="q1">やめてホームに戻る</button><button class="go2 glass" id="q2">つづける</button>`;showOv();
+    $('q1').onclick=()=>{spendItem();home()};$('q2').onclick=pauseCard}}
 function togglePause(){
   if(state==='play'){state='pause';aimMode(false);setMode('home');
-    card.innerHTML=`<h2>一時停止</h2><p class="sub">STAGE ${stage} ・ ${TH.name}</p><button class="go" id="b1">再開</button><button class="go2 glass" id="b2">やり直す</button>${volHTML()}`;showOv();bindVol();
-    $('b1').onclick=()=>{hideOv();state='play';setMode('play');last=performance.now()};$('b2').onclick=()=>{hideOv();startStage(false)};}
-  else if(state==='pause'){hideOv();state='play';setMode('play');last=performance.now()}
+    pauseCard();}
+  else if(state==='pause')resume();
 }
 
 // ネコSVG
@@ -836,6 +854,9 @@ function petCat(){
   meow();pets++;
   if(pets%4===0){for(let i=0;i<5;i++){const h=document.createElement('span');h.className='heart';h.textContent=['💗','💕','✨'][i%3];h.style.left=(60+Math.random()*100)+'px';h.style.top=(40+Math.random()*50)+'px';h.style.animationDelay=(i*.08)+'s';hero.appendChild(h);setTimeout(()=>h.remove(),1400)}}
 }
+// 今行ける最大のステージに潜入
+const goLabel=()=>`STAGE ${Math.max(1,S.best)} に潜入`;
+function goBest(){stage=Math.max(1,S.best);hideOv();startStage(true)}
 function home(){
   state='title';scr='home';setMode('home');aimMode(false);
   const sk=SK[S.skin]||SKINS[0],cc=canClaim().length;
@@ -845,12 +866,12 @@ function home(){
   ${rankHTML(S.xp,null,true)}
   <span class="coin glass">${S.coins.toLocaleString()} コイン</span>
   <div class="loadout"><button class="mycat glass" id="mc" aria-label="ネコ一覧を見る">${smallCat(sk)}<div class="mi"><b>${sk.name} ${starsHTML(sk)}</b><span class="ty">${TYPES[sk.t].n}</span><small>${sk.sk.e} ${sk.sk.name}</small><em>ネコ一覧 ${S.owned.length}/${SKINS.length}</em></div><span class="chev">›</span></button><button class="myeq mycos glass" id="mco" aria-label="衣装を着がえる"><span class="eh">衣装</span>${cosWorn(S.cos).length?`<svg viewBox="8 -4 204 172" aria-hidden="true">${catG({body:'#c9d6d4',eye:'#5a6a70',pat:'none',light:1},uid(),0,S.cos)}</svg><b>着がえる</b>`:'<span class="ne">👗</span><b>なし</b>'}<em>${S.cown.length}/${COS.length}着</em></button><button class="myeq glass" id="me" aria-label="今の装備を変える"><span class="eh">今の装備</span>${S.eq?`${IC2[S.eq]}<b>${ITM[S.eq].s}</b><em>のこり ${S.inv[S.eq]||0}</em>`:`<span class="ne">🎒</span><b>なし</b><em>タップで選ぶ</em>`}</button></div>
-  <button class="go" id="b1">${S.best>1?`STAGE ${S.best} から続ける`:'潜入開始'}</button>
+  <button class="go" id="b1">${goLabel()}</button>
   <div class="tabbar"><button class="tb glass" id="bs" aria-label="ステージ選択">🗺️</button><button class="tb glass" id="mg" aria-label="ネコガチャ">🎰</button><button class="tb glass" id="mit" aria-label="アイテム">🎒</button><button class="tb glass" id="mr" aria-label="レベル報酬">🎁${cc?`<span class="bdg">${cc}</span>`:''}</button><button class="tb glass" id="mset" aria-label="設定">⚙️</button></div>
   <p class="best">${cloud==='on'?'☁️ セーブデータはサーバーに自動保存中':cloud==='wait'?'セーブデータを読み込み中…':'セーブデータはこの端末に保存'}</p>`;
   showOv();
   $('hero').onclick=petCat;
-  $('b1').onclick=()=>{stage=Math.max(1,S.best);hideOv();startStage(true)};
+  $('b1').onclick=goBest;
   $('bs').onclick=stageScreen;$('av').onclick=iconScreen;$('pn').onclick=()=>nameScreen(home);$('mset').onclick=settingsScreen;$('me').onclick=itemScreen;$('mc').onclick=()=>{GSEL=S.skin;GF=(SK[S.skin]||SKINS[0]).r;catScreen()};
   $('mit').onclick=itemScreen;$('mco').onclick=cosScreen;$('mr').onclick=roadScreen;$('mg').onclick=()=>gacha(null,'cat');
 }
@@ -931,8 +952,8 @@ function stageScreen(){
 }
 let GF=1,GSEL=null;
 const skLine=sk=>{const k=skOf(sk);return `<div class="skl">${k.e} <b>${k.name}</b>${k.act?`（潜入ごとに${k.act.n}回）`:'（常時）'}<br><span>${k.c.map(c=>(CMP[c.k].a?'▶ ':'')+CMP[c.k].t(c.v)).join(' ・ ')}</span></div>`};
-function catCard(sk,mid){return `<div class="rev glass r${sk.r}">${smallCat(sk)}<div>${starsHTML(sk)}</div><b>${sk.name}</b><span class="ty">${TYPES[sk.t].n}</span>${mid||''}${skLine(sk)}${gradeLine(sk)}${S.skin!==sk.id?'<button class="go2 glass" id="wear" style="margin-top:0">このネコで潜入する</button>':'<p style="margin:0">✓ 選択中</p>'}</div>`}
-function catMini(sk){return `<div class="rev cmp glass r${sk.r}"><div class="cmi">${smallCat(sk)}</div><div class="cmt"><div class="cmh"><b>${sk.name}</b>${starsHTML(sk)}</div><span class="ty">${TYPES[sk.t].n}</span>${gradeLine(sk)}</div>${skLine(sk)}${S.skin!==sk.id?'<button class="go2 glass" id="wear">このネコで潜入する</button>':'<p class="inn">✓ 選択中</p>'}</div>`}
+function catCard(sk,mid){return `<div class="rev glass r${sk.r}">${smallCat(sk)}<div>${starsHTML(sk)}</div><b>${sk.name}</b><span class="ty">${TYPES[sk.t].n}</span>${mid||''}${skLine(sk)}${gradeLine(sk)}${S.skin!==sk.id?'<button class="go2 glass" id="wear" style="margin-top:0">このネコに決定</button>':'<p style="margin:0">✓ 選択中</p>'}</div>`}
+function catMini(sk){return `<div class="rev cmp glass r${sk.r} ${frC(sk)}"><div class="cmi">${smallCat(sk)}</div><div class="cmt"><div class="cmh"><b>${sk.name}</b>${starsHTML(sk)}</div><span class="ty">${TYPES[sk.t].n}</span>${gradeLine(sk)}</div>${skLine(sk)}${S.skin!==sk.id?'<button class="go2 glass" id="wear">このネコに決定</button>':`<p class="inn">✓ 選択中</p><button class="go" id="sgo">${goLabel()}</button>`}</div>`}
 function catScreen(){
   scr='cats';const cur=GSEL&&S.owned.includes(GSEL)?SK[GSEL]:SK[S.skin]||SKINS[0];
   const cnt=r=>SKINS.filter(s=>s.r===r&&S.owned.includes(s.id)).length+'/'+SKINS.filter(s=>s.r===r).length;
@@ -940,12 +961,13 @@ function catScreen(){
   <div id="gbox">${catMini(cur)}</div>
   <button class="go2 glass gto" id="tg">🎰 猫ガチャへ</button>
   <div class="tabs">${[1,2,3,4].map(r=>`<button class="tab ${GF===r?'on':''}" data-gf="${r}">${'★'.repeat(r)}<span>${cnt(r)}</span></button>`).join('')}</div></div>
-  <div class="grid">${SKINS.filter(s=>s.r===GF).map(s=>S.owned.includes(s.id)?`<button class="cell glass r${s.r} ${cur.id===s.id?'sel':''}" data-sk="${s.id}">${smallCat(s)}<b>${s.name}</b>${(g=>g.g||g.u?starsHTML(s,'sm'):'')(gradeOf(s.id))}<span>${s.sk.e} ${s.sk.name}</span></button>`:`<div class="cell glass lock r${s.r}">${smallCat(SIL)}<b>？？？</b><span>${TYPES[s.t].n}</span></div>`).join('')}</div>
+  <div class="grid">${SKINS.filter(s=>s.r===GF).map(s=>S.owned.includes(s.id)?`<button class="cell glass r${s.r} ${frC(s)} ${cur.id===s.id?'sel':''}" data-sk="${s.id}">${smallCat(s)}<b>${s.name}</b>${(g=>g.g||g.u?starsHTML(s,'sm'):'')(gradeOf(s.id))}<span>${s.sk.e} ${s.sk.name}</span></button>`:`<div class="cell glass lock r${s.r}">${smallCat(SIL)}<b>？？？</b><span>${TYPES[s.t].n}</span></div>`).join('')}</div>
 `;
   showOv();
   for(const b of card.querySelectorAll('[data-sk]'))b.onclick=()=>{GSEL=b.dataset.sk;meow();catScreen()};
   for(const b of card.querySelectorAll('[data-gf]'))b.onclick=()=>{GF=+b.dataset.gf;const y=ov.scrollTop;catScreen();ov.scrollTop=y};
   if($('wear'))$('wear').onclick=()=>{S.skin=cur.id;saveS();meow();const y=ov.scrollTop;catScreen();ov.scrollTop=y};
+  if($('sgo'))$('sgo').onclick=goBest;
   $('tg').onclick=()=>gacha(null,'cat');if($('bk'))$('bk').onclick=home;
 }
 // ---------- ガチャ（ネコガチャ・衣装ガチャ） ----------
@@ -970,43 +992,58 @@ function rateText(list,can,none){list=list||SKINS;can=can||canDraw;none=none||'�
 const cosStars=c=>`<span class="stars">${'★'.repeat(c.r)}</span>`;
 const cosPrev=(co,sk,only)=>{const c=only?{}:{...S.cos};if(co)c[co.slot]=co.id;return `<svg viewBox="8 -4 204 172" aria-hidden="true">${catG(sk||SK[S.skin]||SKINS[0],uid(),0,c)}</svg>`};
 function cosCard(co,mid){const on=S.cos[co.slot]===co.id;return `<div class="rev glass r${co.r}">${cosPrev(co,0,1)}<div>${cosStars(co)}</div><b>${co.name}</b><span class="ty">${SLOTN[co.slot]}</span>${mid||''}${on?'<p style="margin:0">✓ 着ている</p>':'<button class="go2 glass" id="wearc" style="margin-top:0">着てみる</button>'}</div>`}
+// 1回分を引く（コインは払わない）。出るものがないときは null
+function drawOne(cos){
+  if(cos){const co=drawFrom(COS,canCos);if(!co)return null;S.cown.push(co.id);return{co,fresh:1}}
+  const sk=drawCat();if(!sk)return null;
+  const dup=S.owned.includes(sk.id);let up='',refund=0;
+  if(!dup)S.owned.push(sk.id);
+  else{const b=gradeOf(sk.id);if(b.max){refund=REFS[sk.r];S.coins+=refund}else{S.dp[sk.id]=Math.min(99,b.n+1);const a=gradeOf(sk.id);up=a.u>b.u?'u':a.g>b.g?'g':''}}
+  return{sk,dup,up,refund,fresh:1}}
+const resMsg=res=>res.co||!res.dup?'<p class="new">NEW！ ゲットした！</p>':res.up==='u'?'<p class="new rbt">🌈 究極にゃんこ化！ 性能が超強化された！</p>':res.up==='g'?'<p class="new grt">かぶった！強化！</p>':res.refund?`<p>最大まで強化ずみ… +${res.refund}コイン</p>`:(()=>{const gr=gradeOf(res.sk.id);return `<p class="grt">かぶった！強化！（${gr.n-gr.g*2}/2）</p>`})();
+const resTag=res=>res.co||!res.dup?'<em class="tg new">NEW</em>':res.up==='u'?'<em class="tg rbt">究極化！</em>':res.up==='g'?'<em class="tg grt">強化！</em>':res.refund?`<em class="tg">+${res.refund}🪙</em>`:'<em class="tg grt">かぶり</em>';
+const HDS=['','','レア！','超レア!!','★★★★ 伝説!!!'];
 function gacha(res,mode){
   if(mode)GM=mode;scr='gacha';const cos=GM==='cos',cost=costOf(),done=cos?allCos():allMax();
-  let msg='';
-  if(res&&res.co)msg='<p class="new">NEW！ ゲットした！</p>';
-  else if(res)msg=!res.dup?'<p class="new">NEW！ ゲットした！</p>':res.up==='u'?'<p class="new rbt">🌈 能力解放！ 性能が超強化された！</p>':res.up==='g'?'<p class="new grt">かぶった！強化！</p>':res.refund?`<p>最大まで強化ずみ… +${res.refund}コイン</p>`:(()=>{const gr=gradeOf(res.sk.id);return `<p class="grt">かぶった！強化！（${gr.n-gr.g*2}/2）</p>`})();
-  const r=res&&(res.co||res.sk).r,hd=res&&res.fresh&&r>=2?`<p class="ghd gh${r}">${['','','レア！','超レア!!','★★★★ 伝説!!!'][r]}</p>`:'';
-  const top=res?`<div class="gfx ${res.fresh?'g'+r:''}">${hd}${res.co?cosCard(res.co,msg):catCard(res.sk,msg)}</div>`:`<div class="cap" id="cap">${capSVG()}</div>`;
+  let top;
+  if(res&&res.multi){const L=res.multi,r=Math.max(...L.map(x=>(x.co||x.sk).r));
+    top=`<div class="gfx ${res.fresh?'g'+r:''}">${res.fresh&&r>=2?`<p class="ghd gh${r}">${HDS[r]}</p>`:'<p class="ghd">11連の結果</p>'}<div class="grid g11r">${L.map((x,i)=>{const o=x.co||x.sk;return `<button class="cell glass r${o.r} ${x.sk?frC(x.sk):''}" data-ri="${i}">${x.co?cosPrev(x.co,0,1):smallCat(x.sk)}<b>${o.name}</b>${x.co?cosStars(x.co):starsHTML(x.sk,'sm')}${resTag(x)}</button>`}).join('')}</div>${res.back?`<p class="sub" style="margin:0 0 8px">出るものがなくなったので ${res.back} コイン返したよ</p>`:''}</div>`}
+  else if(res){const r=(res.co||res.sk).r,hd=res.fresh&&r>=2?`<p class="ghd gh${r}">${HDS[r]}</p>`:'';
+    top=`<div class="gfx ${res.fresh?'g'+r:''}">${hd}${res.co?cosCard(res.co,resMsg(res)):catCard(res.sk,resMsg(res))}</div>`}
+  else top=`<div class="cap" id="cap">${capSVG()}</div>`;
+  const c10=cost*10;
   card.innerHTML=`<p class="tsm">${cos?'衣装ガチャ':'ネコガチャ'}</p>
   <div class="tabs gtab"><button class="tab ${cos?'':'on'}" data-gm="cat">🐱 猫ガチャ<span>${S.owned.length}/${SKINS.length}匹</span></button><button class="tab ${cos?'on':''}" data-gm="cos">👗 衣装ガチャ<span>${S.cown.length}/${COS.length}着</span></button></div>
-  <p class="sub">1回 ${cost} コイン ・ ${cos?`全${COS.length}着！ 持っている衣装は出ないよ`:`全${SKINS.length}種類！ かぶったらネコが強化されるよ`}</p>
-  <span class="coin glass">${S.coins.toLocaleString()} コイン</span>
+  <p class="sub">${cos?`全${COS.length}着！ 持っている衣装は出ないよ`:`全${SKINS.length}種類！ かぶったらネコが強化されるよ`}</p>
+  <div class="coins"><span class="coin glass cst">1回 ${cost}</span><span class="coin glass">${S.coins.toLocaleString()} コイン</span></div>
   <div id="gbox">${top}</div>
-  <button class="go" id="gp" ${S.coins<cost||done?'disabled':''}>${done?(cos?'🏆 全部の衣装を集めた！':'🏆 全部のネコを最大まで強化ずみ！'):S.coins<cost?`あと ${cost-S.coins} コイン…`:res?'もう1回まわす':'ガチャをまわす'}</button>
-  <p class="sub" style="font-size:12px;margin-top:12px">${cos?rateText(COS,canCos,'出ない（全部集めた）'):rateText()}<br>${cos?'1回出た衣装は、もう出ないよ':'最大まで強化したネコは出ないよ'}</p>
+  ${done?`<button class="go" disabled>${cos?'🏆 全部の衣装を集めた！':'🏆 全部のネコを最大まで強化ずみ！'}</button>`:`<div class="gbtn"><button class="go" id="gp" ${S.coins<cost?'disabled':''}>${res&&!res.multi?'もう1回':'1回まわす'}<small>${S.coins<cost?`あと ${cost-S.coins} コイン`:`${cost} コイン`}</small></button><button class="go g11" id="g11" ${S.coins<c10?'disabled':''}>11連まわす<small>${S.coins<c10?`あと ${(c10-S.coins).toLocaleString()} コイン`:`${c10.toLocaleString()} コイン・1回おまけ`}</small></button></div>`}
+  <p class="sub" style="font-size:12px;margin-top:12px">${cos?rateText(COS,canCos,'出ない（全部集めた）'):rateText()}<br>${cos?'1回出た衣装は、もう出ないよ':'最大まで強化したネコは出ないよ'}<br>11連は10回分のコインで11回まわせるよ</p>
   ${cos?`<button class="go2 glass" id="tc">👗 衣装を着がえる（${S.cown.length}/${COS.length}）</button>`:`<button class="go2 glass" id="tc">🐱 ネコ一覧（${S.owned.length}/${SKINS.length}）</button>`}`;
   showOv();
   for(const b of card.querySelectorAll('[data-gm]'))b.onclick=()=>{if(GM!==b.dataset.gm){snd(880,.06,'sine',.04);gacha(null,b.dataset.gm)}};
   if($('wear'))$('wear').onclick=()=>{S.skin=res.sk.id;saveS();meow();gacha({...res,fresh:0})};
   if($('wearc'))$('wearc').onclick=()=>{S.cos[res.co.slot]=res.co.id;saveS();snd(880,.08,'sine',.05);gacha({...res,fresh:0})};
-  $('gp').onclick=pull;
-  $('tc').onclick=cos?()=>{CSL=res&&res.co?res.co.slot:CSL;cosScreen()}:()=>{GSEL=res&&res.sk?res.sk.id:S.skin;GF=(SK[GSEL]||SKINS[0]).r;catScreen()};
+  for(const b of card.querySelectorAll('[data-ri]'))b.onclick=()=>{const x=res.multi[+b.dataset.ri];if(x.co){CSL=x.co.slot;CR=x.co.r;cosScreen()}else{GSEL=x.sk.id;GF=x.sk.r;catScreen()}};
+  if($('gp'))$('gp').onclick=()=>pull(1);if($('g11'))$('g11').onclick=()=>pull(11);
+  $('tc').onclick=cos?()=>{if(res&&res.co){CSL=res.co.slot;CR=res.co.r}cosScreen()}:()=>{GSEL=res&&res.sk?res.sk.id:S.skin;GF=(SK[GSEL]||SKINS[0]).r;catScreen()};
 }
-function pull(){
-  const cos=GM==='cos',cost=costOf();
-  if(S.coins<cost||(cos?allCos():allMax()))return;
-  let res;
-  if(cos){const co=drawFrom(COS,canCos);if(!co)return;S.coins-=cost;S.cown.push(co.id);res={co,fresh:1}}
-  else{const sk=drawCat();if(!sk)return;S.coins-=cost;
-    const dup=S.owned.includes(sk.id);let up='',refund=0;
-    if(!dup)S.owned.push(sk.id);
-    else{const b=gradeOf(sk.id);if(b.max){refund=REFS[sk.r];S.coins+=refund}else{S.dp[sk.id]=Math.min(99,b.n+1);const a=gradeOf(sk.id);up=a.u>b.u?'u':a.g>b.g?'g':''}}
-    GF=sk.r;GSEL=sk.id;res={sk,dup,up,refund,fresh:1}}
-  saveS();if(cos)CSL=res.co.slot;
-  const rar=(res.co||res.sk).r;
+// n=1：1回。n=11：10回分のコインで11回（出るものがなくなったら、引けなかった分のコインを返す）
+function pull(n){
+  const cos=GM==='cos',cost=costOf(),pay=n===11?cost*10:cost;
+  if(S.coins<pay||(cos?allCos():allMax()))return;
+  S.coins-=pay;const L=[];
+  for(let i=0;i<n;i++){const x=drawOne(cos);if(!x)break;L.push(x)}
+  if(!L.length){S.coins+=pay;return}
+  let res,back=0;
+  if(n===11){back=Math.max(0,10-L.length)*cost;S.coins+=back;res={multi:L,back,fresh:1}}else res=L[0];
+  const lastC=[...L].reverse().find(x=>x.co),lastS=[...L].reverse().find(x=>x.sk);
+  if(lastC){CSL=lastC.co.slot;CR=lastC.co.r}if(lastS){GF=lastS.sk.r;GSEL=lastS.sk.id}
+  saveS();
+  const rar=Math.max(...L.map(x=>(x.co||x.sk).r)),big=L.some(x=>x.up==='u');
   // レア度ごとの演出：★1 あっさり → ★4 いちばん派手（★4は途中でカプセルが虹色に変わる）
-  const WAIT={1:900,2:1150,3:1600,4:2400}[rar];
-  $('gp').disabled=true;for(const b of card.querySelectorAll('[data-gm]'))b.disabled=true;
+  const WAIT={1:900,2:1150,3:1600,4:2400}[rar]+(n===11?300:0);
+  for(const b of card.querySelectorAll('#gp,#g11,[data-gm]'))b.disabled=true;
   $('gbox').innerHTML=`<div class="cap shake s${rar}" style="--sd:${WAIT}ms">${capSVG(rar===4?3:rar)}</div>`;ov.scrollTop=0;
   const ticks=Math.round(WAIT/220);for(let i=0;i<ticks;i++)snd(300+i*(rar>=3?45:30),.08,'square',.03,i*.2);
   if(rar===4)setTimeout(()=>{const c=card.querySelector('.cap');if(!c)return;c.innerHTML=capSVG(4);c.classList.add('promo');gFlash('#fff',.5);[1568,2093,2637].forEach((f,i)=>snd(f,.12,'sine',.05,i*.06))},WAIT*.55);
@@ -1015,25 +1052,29 @@ function pull(){
     else if(rar===3){gFlash('#ffc46b',.5);[784,988,1175,1568,1976].forEach((f,i)=>snd(f,.18,'sine',.05,i*.09))}
     else if(rar===2){[660,880,1175].forEach((f,i)=>snd(f,.15,'sine',.05,i*.1))}
     else{snd(660,.12,'sine',.045);snd(880,.15,'sine',.045,.1)}
-    const cf={1:0,2:20,3:70,4:180}[rar]+(res.up==='u'?100:res.up==='g'?30:0);if(cf)confetti(cf);
-    if(res.sk&&!res.dup)setTimeout(meow,450)},WAIT);
+    const cf={1:0,2:20,3:70,4:180}[rar]+(big?100:L.some(x=>x.up==='g')?30:0);if(cf)confetti(cf);
+    if(L.some(x=>x.sk&&!x.dup))setTimeout(meow,450)},WAIT);
 }
 // ---------- 衣装の着がえ ----------
-let CSL='head';
+let CSL='head',CR=1;
 function cosScreen(){
   scr='cos';const sk=SK[S.skin]||SKINS[0];
+  const rs=[1,2,3,4].filter(r=>COS.some(c=>c.slot===CSL&&c.r===r));if(!rs.includes(CR))CR=rs[0];
+  const rcnt=r=>{const a=COS.filter(c=>c.slot===CSL&&c.r===r);return a.filter(c=>S.cown.includes(c.id)).length+'/'+a.length};
   const cnt=s=>COS.filter(c=>c.slot===s&&S.cown.includes(c.id)).length+'/'+COS.filter(c=>c.slot===s).length;
   const worn=SLOTS.map(s=>{const c=CO[S.cos[s]];return `<button class="wchip glass ${c?'':'none'}" ${c?`data-off="${s}"`:'disabled'}><i>${SLOTN[s]}</i><b>${c?c.name:'なし'}</b>${c?'<em>はずす ✕</em>':''}</button>`}).join('');
   card.innerHTML=`<div class="stk"><p class="tsm">衣装 <small>${S.cown.length}/${COS.length}着</small></p>
   <div class="rev cosv glass"><div class="cvi">${cosPrev(null,sk)}</div><div class="wlist">${worn}</div></div>
   <button class="go2 glass gto" id="tg">👗 衣装ガチャへ</button>
-  <div class="tabs">${SLOTS.map(s=>`<button class="tab ${CSL===s?'on':''}" data-sl="${s}">${SLOTN[s]}<span>${cnt(s)}</span></button>`).join('')}</div></div>
-  <div class="grid">${COS.filter(c=>c.slot===CSL).sort((a,b)=>a.r-b.r).map(c=>S.cown.includes(c.id)?`<button class="cell glass r${c.r} ${S.cos[c.slot]===c.id?'sel':''}" data-co="${c.id}">${cosPrev(c,sk,1)}<b>${c.name}</b>${cosStars(c)}</button>`:`<div class="cell glass lock r${c.r}">${smallCat(SIL)}<b>？？？</b>${cosStars(c)}</div>`).join('')}</div>`;
+  <div class="tabs">${SLOTS.map(s=>`<button class="tab ${CSL===s?'on':''}" data-sl="${s}">${SLOTN[s]}<span>${cnt(s)}</span></button>`).join('')}</div>
+  <div class="tabs rtab">${rs.map(r=>`<button class="tab ${CR===r?'on':''}" data-cr="${r}">${'★'.repeat(r)}<span>${rcnt(r)}</span></button>`).join('')}</div></div>
+  <div class="grid">${COS.filter(c=>c.slot===CSL&&c.r===CR).map(c=>S.cown.includes(c.id)?`<button class="cell glass r${c.r} ${S.cos[c.slot]===c.id?'sel':''}" data-co="${c.id}">${cosPrev(c,sk,1)}<b>${c.name}</b>${cosStars(c)}</button>`:`<div class="cell glass lock r${c.r}">${smallCat(SIL)}<b>？？？</b>${cosStars(c)}</div>`).join('')}</div>`;
   showOv();
   const keep=f=>()=>{const y=ov.scrollTop;f();cosScreen();ov.scrollTop=y};
   for(const b of card.querySelectorAll('[data-co]'))b.onclick=keep(()=>{const c=CO[b.dataset.co];S.cos[c.slot]=S.cos[c.slot]===c.id?'':c.id;saveS();snd(880,.08,'sine',.05)});
   for(const b of card.querySelectorAll('[data-off]'))b.onclick=keep(()=>{S.cos[b.dataset.off]='';saveS();snd(600,.08,'sine',.04)});
   for(const b of card.querySelectorAll('[data-sl]'))b.onclick=keep(()=>{CSL=b.dataset.sl});
+  for(const b of card.querySelectorAll('[data-cr]'))b.onclick=keep(()=>{CR=+b.dataset.cr});
   $('tg').onclick=()=>gacha(null,'cos');
 }
 function itemScreen(){

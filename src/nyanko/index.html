@@ -373,7 +373,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
 #ov.tight .srow{min-height:46px}
 #ov.tight .best{margin-top:8px}
 /* 右上のホームボタン */
-#hm{position:fixed;z-index:8;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 12px);width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:var(--ink);box-shadow:0 6px 18px #0006}
+#hm{position:fixed;z-index:8;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 12px);width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:#3a2a00;background:var(--gold);border:2px solid #fff1c1;box-shadow:0 6px 18px #0006,0 0 16px #ffc46b88;transition:transform .25s}
 #hm[hidden]{display:none}#hm svg{width:24px;height:24px}#hm:active{transform:scale(.92)}
 .card>.tsm,.card>h2,.stk>.tsm{padding:0 48px}
 .card h2{font-size:clamp(26px,8vw,34px)}
@@ -406,6 +406,29 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .wchip{display:flex;align-items:center;gap:8px;min-height:34px;border-radius:12px;padding:4px 10px;text-align:left;font-size:12px}
 .wchip i{font-style:normal;color:var(--mute);flex:none;width:3em}.wchip b{flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wchip em{font-style:normal;font-size:11px;color:#ff9f95;flex:none}.wchip.none b{color:var(--mute);font-weight:500}
+/* 強化の枠：最大まで強化＝金、究極にゃんこ化＝虹 */
+.cell.mx,.rev.mx{border:2px solid #ffd86b!important;box-shadow:0 0 0 1px #fff1c155,0 0 14px #ffc46b66}
+.cell.ul,.rev.ul{border:3px solid transparent!important;background:linear-gradient(#13252d,#13252d) padding-box,conic-gradient(from var(--ang),#ff6b5b,#ffc46b,#fff16b,#7cffc4,#8fd3ff,#b28cff,#ff6b5b) border-box!important;animation:rot 2.5s linear infinite;box-shadow:0 0 16px #b28cff66}
+.cell.mx.sel,.cell.ul.sel{outline:2px solid var(--mint);outline-offset:2px}
+/* ネコ一覧・衣装：下スクロールで上のカードとホームを隠す */
+.stk{transition:transform .25s ease}
+body.lsh .stk{transform:translateY(calc(-100% - env(safe-area-inset-top) - 48px))}
+body.lsh #hm{transform:translateY(calc(-100% - env(safe-area-inset-top) - 16px))}
+.stk .rtab{margin-top:6px}
+.rev.cmp>.go{grid-column:1/-1;min-height:50px;font-size:17px}
+.go2.quit{background:var(--coral);color:#fff;box-shadow:0 8px 22px rgba(255,107,91,.25)}
+/* ガチャ */
+.coins{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.coin.cst{color:var(--cream)}
+.gbtn{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.gbtn .go{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2;font-size:17px;padding:6px 4px}
+.gbtn .go small{font:700 11px var(--n);opacity:.75;margin-top:2px}
+.go.g11{background:linear-gradient(135deg,#ffd86b,#ff9fb0);color:#3a1a00;box-shadow:0 10px 30px rgba(255,159,176,.3)}
+.g11r{margin:0 0 10px}.g11r .cell{position:relative;padding-top:10px}
+.g11r .cell .stars{font-size:10px}
+.tg{position:absolute;top:4px;left:6px;font:800 10px/1 var(--f);font-style:normal;padding:3px 6px;border-radius:999px;background:#0e1a21cc;color:var(--mute)}
+.tg.new{color:var(--gold)}
+.tg.rbt{background:#0e1a21cc;-webkit-background-clip:border-box;background-clip:border-box;color:#ff9fe0;animation:none}
 </style>
 </head>
 <body data-s="calm">
