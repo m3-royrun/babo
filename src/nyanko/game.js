@@ -898,7 +898,7 @@ function gacha(res){
   <span class="coin glass">${S.coins.toLocaleString()} コイン</span>
   <div id="gbox">${top}</div>
   <button class="go" id="gp" ${S.coins<COST||allMax()?'disabled':''}>${allMax()?'🏆 全部のネコを最大まで強化ずみ！':S.coins<COST?`あと ${COST-S.coins} コイン…`:res?'もう1回まわす':'ガチャをまわす'}</button>
-  <p class="sub" style="font-size:12px;margin-top:12px">出る確率：★ 50% ・ ★★ 30% ・ ★★★ 15% ・ ★★★★ 5%<br>最大まで強化したネコは出ないよ</p>
+  <p class="sub" style="font-size:12px;margin-top:12px">${rateText()}<br>最大まで強化したネコは出ないよ</p>
   <button class="go2 glass" id="tc">🐱 ネコ一覧（${S.owned.length}/${SKINS.length}）</button>`;
   showOv();
   if($('wear'))$('wear').onclick=()=>{S.skin=res.sk.id;saveS();meow();gacha({...res,fresh:0})};
@@ -911,6 +911,11 @@ function drawCat(){const pools={};let tot=0;for(const r of [1,2,3,4]){const p=SK
   if(!tot)return null;let x=Math.random()*tot;for(const r of [4,3,2,1]){if(!pools[r])continue;x-=GW[r];if(x<0)return pools[r][rnd(pools[r].length)]}
   const r=+Object.keys(pools)[0];return pools[r][rnd(pools[r].length)]}
 const allMax=()=>!SKINS.some(canDraw);
+// 画面に出す確率は drawCat と同じ計算で出す（全部最大のレア度は「出ない」と書く）
+function rateText(){const has={};let tot=0;for(const r of [1,2,3,4])if(SKINS.some(s=>s.r===r&&canDraw(s))){has[r]=1;tot+=GW[r]}
+  if(!tot)return '出る確率：もう出るネコがいないよ';
+  const pc=v=>{const x=v*100;return (Math.abs(x-Math.round(x))<.05?Math.round(x):x.toFixed(1))+'%'};
+  return '出る確率：'+[1,2,3,4].map(r=>'★'.repeat(r)+' '+(has[r]?pc(GW[r]/tot):'出ない（全部最大）')).join(' ・ ')}
 function pull(){
   if(S.coins<COST||allMax())return;
   const sk=drawCat();if(!sk)return;
