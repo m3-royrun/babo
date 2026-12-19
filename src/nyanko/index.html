@@ -160,7 +160,28 @@ button.emb::after{content:"";position:absolute;top:-5px;right:-5px;width:16px;he
 .grt{color:#5fe36a!important;font-weight:800}
 .cap{width:140px;height:140px;margin:4px auto 10px}
 .cap svg{width:100%;height:100%}
-.cap.shake{animation:shk .9s}
+.cap.shake{animation:shk var(--sd,.9s)}
+.cap.s3,.cap.s4{filter:drop-shadow(0 0 18px #ffc46b)}
+.cap.promo{filter:drop-shadow(0 0 26px #b28cff) drop-shadow(0 0 10px #fff)}
+.gfl{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;animation:gfl .8s ease-out}
+@keyframes gfl{0%{opacity:var(--a)}100%{opacity:0}}
+.gfx{position:relative;isolation:isolate}
+#ov{overflow-x:hidden}
+.gfx.g4 .rev .stars{display:inline-block}
+.gfx.g3::before,.gfx.g4::before{content:"";position:absolute;left:50%;top:150px;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;pointer-events:none;z-index:-1;animation:gray 6s linear infinite,gfi .6s both}
+.gfx.g3::before{background:repeating-conic-gradient(#ffc46b40 0 12deg,transparent 12deg 30deg);-webkit-mask:radial-gradient(#000 20%,transparent 70%);mask:radial-gradient(#000 20%,transparent 70%)}
+.gfx.g4::before{background:repeating-conic-gradient(#ff6b5b55 0 10deg,transparent 10deg 20deg,#7cffc455 20deg 30deg,transparent 30deg 40deg,#b28cff55 40deg 50deg,transparent 50deg 60deg);-webkit-mask:radial-gradient(#000 25%,transparent 72%);mask:radial-gradient(#000 25%,transparent 72%);animation-duration:3.5s,.6s}
+@keyframes gray{to{transform:rotate(360deg)}}
+@keyframes gfi{from{opacity:0;transform:scale(.3)}}
+.gfx.g2 .rev{animation:pop .5s both;box-shadow:0 0 0 2px #5ab8ff,0 0 28px #5ab8ff55}
+.gfx.g3 .rev{animation:gpop3 .7s both}
+.gfx.g4 .rev{animation:gpop4 1s both}
+@keyframes gpop3{0%{transform:scale(.3) rotate(-8deg);opacity:0}60%{transform:scale(1.12) rotate(2deg)}100%{transform:none;opacity:1}}
+@keyframes gpop4{0%{transform:scale(.1) rotate(-30deg);opacity:0}45%{transform:scale(1.25) rotate(6deg);opacity:1}62%{transform:scale(.94) rotate(-3deg)}78%{transform:scale(1.05)}100%{transform:none}}
+.gfx.g4 .rev .stars{animation:pl .8s ease-in-out infinite}
+.ghd{margin:0 0 8px;font:800 24px/1.1 var(--f);letter-spacing:.06em;animation:pop .5s .15s both}
+.gh2{color:#8fd3ff}.gh3{color:var(--gold);text-shadow:0 0 14px #ffc46b99}
+.gh4{font-size:30px;background:linear-gradient(90deg,#ff6b5b,#ffc46b,#7cffc4,#8fd3ff,#b28cff);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px #b28cff);animation:pop .6s .2s both,pl 1s 1s ease-in-out infinite}
 @keyframes shk{10%,30%,50%,70%{transform:rotate(-12deg)}20%,40%,60%,80%{transform:rotate(12deg)}100%{transform:scale(1.15);opacity:.2}}
 .rev{border-radius:20px;padding:14px;margin:0 0 12px;animation:pop .5s both}
 .rev svg{width:140px;height:122px}

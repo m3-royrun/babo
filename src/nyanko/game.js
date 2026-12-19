@@ -420,6 +420,7 @@ function throwItem(x,y){
 }
 function burst(x,y,n,cols,sp,o){o=o||{};for(let i=0;i<n;i++){const a=Math.random()*6.28,v=(sp||2)*(.4+Math.random());PARTS.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-(o.up||0),t:0,life:(o.life||.5)+Math.random()*.5,c:cols[i%cols.length],s:(o.s||1)*(.6+Math.random()*.8),shape:o.shape,g:o.g||0,rot:Math.random()*6})}}
 function shake(t,a){SHK=Math.max(SHK,t);SHA=Math.max(SHA,a)}
+function gFlash(col,a){const e=document.createElement('i');e.className='gfl';e.style.background=col;e.style.setProperty('--a',a);document.body.appendChild(e);setTimeout(()=>e.remove(),900)}
 function flash(col,t,amp){FLASH={col,t0:performance.now(),d:t,amp:amp||.3}}
 function banner(txt,sub,col,rays){BAN={txt,sub,col,rays,t0:performance.now()}}
 function popHud(g){const e=$('hc');e.classList.remove('pop','popg');void e.offsetWidth;e.classList.add(g?'popg':'pop')}
@@ -746,7 +747,8 @@ function heroSVG(sk){const u=uid();return `<svg viewBox="0 0 220 170" aria-hidde
 <g class="bob"><g class="cat">${catG(sk,u,1)}</g></g></svg>`}
 const smallCat=sk=>`<svg viewBox="28 22 164 136" aria-hidden="true">${catG(sk,uid())}</svg>`;
 const SIL={body:'#33454f',eye:'#33454f',pat:'none'};
-const capSVG=()=>`<svg viewBox="0 0 150 150" aria-hidden="true"><ellipse cx="75" cy="138" rx="40" ry="7" fill="#000" opacity=".3"/><path d="M25 75a50 50 0 0 1 100 0z" fill="#ff9fb0"/><path d="M25 75a50 50 0 0 0 100 0z" fill="#f2f7f6"/><rect x="22" y="70" width="106" height="10" rx="5" fill="#ffc46b"/><path d="M48 50a30 30 0 0 1 22-18" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".6"/><text x="75" y="118" text-anchor="middle" font-size="28" font-weight="800" fill="#9fb7b8" font-family="sans-serif">?</text></svg>`;
+const CAPC={1:'#9fb7b8',2:'#5ab8ff',3:'#ffc46b',4:'url(#cpr)'};
+const capSVG=r=>`<svg viewBox="0 0 150 150" aria-hidden="true"><defs><linearGradient id="cpr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff6b5b"/><stop offset=".25" stop-color="#ffc46b"/><stop offset=".5" stop-color="#7cffc4"/><stop offset=".75" stop-color="#8fd3ff"/><stop offset="1" stop-color="#b28cff"/></linearGradient></defs><ellipse cx="75" cy="138" rx="40" ry="7" fill="#000" opacity=".3"/><path d="M25 75a50 50 0 0 1 100 0z" fill="${r?CAPC[r]:'#ff9fb0'}"/><path d="M25 75a50 50 0 0 0 100 0z" fill="#f2f7f6"/><rect x="22" y="70" width="106" height="10" rx="5" fill="#ffc46b"/><path d="M48 50a30 30 0 0 1 22-18" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".6"/><text x="75" y="118" text-anchor="middle" font-size="28" font-weight="800" fill="#9fb7b8" font-family="sans-serif">?</text></svg>`;
 const IC={
  move:'<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="11" fill="none" stroke="#7cffc4" stroke-width="2" opacity=".5"/><circle cx="18" cy="10" r="5" fill="#7cffc4"/></svg>',
  eye:'<svg viewBox="0 0 28 28"><path d="M4 14 L26 4 L26 24 Z" fill="#fff1c1" opacity=".75"/><circle cx="5" cy="14" r="4" fill="#ffd7b0"/></svg>',
@@ -890,7 +892,8 @@ function catScreen(){
 function gacha(res){
   scr='gacha';
   const msg=!res?'':!res.dup?'<p class="new">NEW！ ゲットした！</p>':res.up==='u'?'<p class="new rbt">🌈 能力解放！ 性能が超強化された！</p>':res.up==='g'?'<p class="new grt">かぶった！強化！</p>':res.refund?`<p>最大まで強化ずみ… +${res.refund}コイン</p>`:(()=>{const gr=gradeOf(res.sk.id);return `<p class="grt">かぶった！強化！（${gr.n-gr.g*2}/2）</p>`})();
-  const top=res?catCard(res.sk,msg):`<div class="cap" id="cap">${capSVG()}</div>`;
+  const r=res&&res.sk.r,hd=res&&res.fresh&&r>=2?`<p class="ghd gh${r}">${['','','レア！','超レア!!','★★★★ 伝説!!!'][r]}</p>`:'';
+  const top=res?`<div class="gfx ${res.fresh?'g'+r:''}">${hd}${catCard(res.sk,msg)}</div>`:`<div class="cap" id="cap">${capSVG()}</div>`;
   card.innerHTML=`<p class="tsm">ネコガチャ</p><p class="sub">1回 ${COST} コイン ・ 全${SKINS.length}種類！ かぶったらネコが強化されるよ</p>
   <span class="coin glass">${S.coins.toLocaleString()} コイン</span>
   <div id="gbox">${top}</div>
@@ -898,7 +901,7 @@ function gacha(res){
   <p class="sub" style="font-size:12px;margin-top:12px">出る確率：★ 50% ・ ★★ 30% ・ ★★★ 15% ・ ★★★★ 5%<br>最大まで強化したネコは出ないよ</p>
   <button class="go2 glass" id="tc">🐱 ネコ一覧（${S.owned.length}/${SKINS.length}）</button>`;
   showOv();
-  if($('wear'))$('wear').onclick=()=>{S.skin=res.sk.id;saveS();meow();gacha(res)};
+  if($('wear'))$('wear').onclick=()=>{S.skin=res.sk.id;saveS();meow();gacha({...res,fresh:0})};
   $('gp').onclick=pull;if($('bk'))$('bk').onclick=home;$('tc').onclick=()=>{GSEL=res?res.sk.id:S.skin;GF=(SK[GSEL]||SKINS[0]).r;catScreen()};
 }
 // 最大まで強化ずみのネコはガチャに出ない。そのレア度が全部最大なら、残りのレア度で確率を割り直す
@@ -917,13 +920,18 @@ function pull(){
   if(!dup)S.owned.push(sk.id);
   else{const b=gradeOf(sk.id);if(b.max){refund=REFS[rar];S.coins+=refund}else{S.dp[sk.id]=Math.min(99,b.n+1);const a=gradeOf(sk.id);up=a.u>b.u?'u':a.g>b.g?'g':''}}
   saveS();GF=rar;GSEL=sk.id;
-  $('gp').disabled=true;$('gbox').innerHTML=`<div class="cap shake">${capSVG()}</div>`;ov.scrollTop=0;
-  snd(300,.08,'square',.03);snd(360,.08,'square',.03,.2);snd(420,.08,'square',.03,.4);snd(500,.08,'square',.03,.6);
-  setTimeout(()=>{gacha({sk,dup,up,refund});ov.scrollTop=0;
-    if(rar>=3)[784,988,1175,1568,1976].forEach((f,i)=>snd(f,.18,'sine',.05,i*.09));
-    else [660,880,1320].forEach((f,i)=>snd(f,.15,'sine',.05,i*.1));
-    if(rar===4||up)confetti(up==='u'?160:rar===4?120:60);
-    if(!dup)setTimeout(meow,450)},900);
+  // レア度ごとの演出：★1 あっさり → ★4 いちばん派手（★4は途中でカプセルが虹色に変わる）
+  const WAIT={1:900,2:1150,3:1600,4:2400}[rar];
+  $('gp').disabled=true;$('gbox').innerHTML=`<div class="cap shake s${rar}" style="--sd:${WAIT}ms">${capSVG(rar===4?3:rar)}</div>`;ov.scrollTop=0;
+  const ticks=Math.round(WAIT/220);for(let i=0;i<ticks;i++)snd(300+i*(rar>=3?45:30),.08,'square',.03,i*.2);
+  if(rar===4)setTimeout(()=>{const c=card.querySelector('.cap');if(!c)return;c.innerHTML=capSVG(4);c.classList.add('promo');gFlash('#fff',.5);[1568,2093,2637].forEach((f,i)=>snd(f,.12,'sine',.05,i*.06))},WAIT*.55);
+  setTimeout(()=>{gacha({sk,dup,up,refund,fresh:1});ov.scrollTop=0;
+    if(rar===4){gFlash('#fff',.9);[523,659,784,1046,1318,1568,2093].forEach((f,i)=>snd(f,.22,'triangle',.06,i*.09));snd(2637,.6,'sine',.05,.7);snd(3136,.6,'sine',.04,.8)}
+    else if(rar===3){gFlash('#ffc46b',.5);[784,988,1175,1568,1976].forEach((f,i)=>snd(f,.18,'sine',.05,i*.09))}
+    else if(rar===2){[660,880,1175].forEach((f,i)=>snd(f,.15,'sine',.05,i*.1))}
+    else{snd(660,.12,'sine',.045);snd(880,.15,'sine',.045,.1)}
+    const cf={1:0,2:20,3:70,4:180}[rar]+(up==='u'?100:up==='g'?30:0);if(cf)confetti(cf);
+    if(!dup)setTimeout(meow,450)},WAIT);
 }
 function itemScreen(){
   scr='items';
