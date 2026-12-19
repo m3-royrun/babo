@@ -33,7 +33,7 @@ const plogWho = r =>
 /* 表の並び順：見出しを押すとその項目で並べ替え（もう一度押すと逆順）。この端末に覚える */
 let plogSort = store.get('vbsim.plogSort', { k: 'all', d: -1 }),
   PLOG_USERS = [];
-const PLOG_COLS = [['who', 'だれ'], ...Object.entries(PLAY_MODES), ['all', '合計'], ['last', '最後']];
+const PLOG_COLS = [['who', '名前'], ['all', '合計'], ['last', '最終'], ...Object.entries(PLAY_MODES)];
 if (!plogSort || !PLOG_COLS.some(c => c[0] === plogSort.k) || (plogSort.d !== 1 && plogSort.d !== -1)) plogSort = { k: 'all', d: -1 };
 const plogVal = (u, k) =>
   k === 'who' ? u.r.display_name || u.r.login_id || '' : k === 'all' ? u.all : k === 'last' ? u.last : u.m[k] ? +u.m[k].games : 0;
@@ -56,13 +56,13 @@ function drawPlayStats() {
       ).join('')}</tr>${list
         .map(
           u =>
-            `<tr><td>${plogWho(u.r)}</td>${Object.keys(PLAY_MODES)
+            `<tr><td>${plogWho(u.r)}</td><td><b>${u.all}</b></td><td class="mute fs13">${esc(fmtDate(u.last))}</td>${Object.keys(PLAY_MODES)
               .map(m => `<td>${cell(u.m[m])}</td>`)
-              .join('')}<td><b>${u.all}</b></td><td class="mute fs13">${esc(fmtDate(u.last))}</td></tr>`,
+              .join('')}</tr>`,
         )
-        .join('')}<tr><th>合計</th>${Object.keys(PLAY_MODES)
+        .join('')}<tr><th>合計</th><th>${list.reduce((s, u) => s + u.all, 0)}</th><th></th>${Object.keys(PLAY_MODES)
         .map(m => `<th>${sum(m)}</th>`)
-        .join('')}<th>${list.reduce((s, u) => s + u.all, 0)}</th><th></th></tr></table></div>`
+        .join('')}</tr></table></div>`
     : '<p class="mute">この期間の対戦はありません。</p>';
 }
 document.addEventListener('click', e => {
