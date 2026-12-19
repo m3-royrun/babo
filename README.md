@@ -9,6 +9,8 @@
 | 本番 | `https://m3-royrun.github.io/babo/app/` | `https://m3-royrun.github.io/babo/admin/` |
 | 開発 | `https://m3-royrun.github.io/babo/dev/app/` | `https://m3-royrun.github.io/babo/dev/admin/` |
 
+ミニゲーム「ドロボーにゃんこ」：本番 `https://m3-royrun.github.io/babo/nyanko/`・開発 `https://m3-royrun.github.io/babo/dev/nyanko/`（ばぼるーむと同じIDで遊べます。セーブデータはサーバーに自動保存）
+
 - どれも PWA です。スマホのブラウザで開いて「ホーム画面に追加」すると、アプリのように使えます
 - ログインには、管理者が発行した ID とパスワードが必要です（招待制）
 - カード情報（マスタ）はサーバーから取ってきて端末にキャッシュします。版が上がったときだけ取り直します
