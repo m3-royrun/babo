@@ -9,12 +9,7 @@ function renderCardList() {
   if ($('#cla').options.length < 2) {
     const v = $('#cla').value;
     $('#cla').innerHTML =
-      '<option value="">すべての所属</option>' +
-      affList()
-        .filter(a => DB.some(c => affsOf(c).includes(a)))
-        .sort((a, b) => a.localeCompare(b, 'ja'))
-        .map(a => `<option>${esc(a)}</option>`)
-        .join('');
+      '<option value="">すべての所属</option>' + affOptions();
     $('#cla').value = v;
   }
   const w = wordsOf($('#clq').value),

@@ -46,12 +46,9 @@ function evCondOk(p, i) {
   try {
     const pi = G.p.indexOf(p),
       ctx = { p, op: G.p[1 - pi], pi, self: i };
-    for (const o of m[1].split(/か、/)) {
+    for (const o of condGroups(m[1])) {
       let all = true;
-      for (const a of o
-        .split(/で、|(?<=」)で|(?<=中)で(?=、|自分)|(?<=おり)、/)
-        .map(x => x.replace(/^、/, '').trim())
-        .filter(Boolean)) {
+      for (const a of o) {
         let r;
         try {
           r = atom(ctx, a);

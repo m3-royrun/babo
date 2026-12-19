@@ -50,10 +50,6 @@ function mergeLocal(j) {
   rerender();
   return { decks: decks.length, recs: recs.length };
 }
-const fmtWhen = t => {
-  const d = new Date(t);
-  return isNaN(d) ? '' : `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
-};
 const bkErr = e => (e && e.code === 'offline' ? '通信できません' : /too large/.test((e && e.message) || '') ? '大きすぎて保存できません（5MBまで）' : '失敗しました');
 async function backupInfo() {
   const r = await SB.rpc('backup_info', {});
@@ -81,7 +77,7 @@ async function backupBind() {
   const info = $('#bkinfo'),
     msg = $('#bkmsg');
   const show = i =>
-    (info.textContent = i ? `前回：${fmtWhen(i.updated_at)}（${i.source === 'admin' ? '管理者用アプリから' : 'ユーザー用アプリから'}）` : 'まだバックアップはありません');
+    (info.textContent = i ? `前回：${fmtDate(i.updated_at)}（${i.source === 'admin' ? '管理者用アプリから' : 'ユーザー用アプリから'}）` : 'まだバックアップはありません');
   try {
     show(await backupInfo());
   } catch (e) {
@@ -133,7 +129,7 @@ async function backupOffer() {
     const nd = Array.isArray(j.decks) ? j.decks.length : 0,
       nr = Array.isArray(j.recs) ? j.recs.length : 0;
     const from = i.source === 'admin' ? '管理者用アプリ' : 'ユーザー用アプリ';
-    confirmDlg(`${from}で保存したデッキ${nd}個・対戦記録${nr}件があります（${fmtWhen(i.updated_at)}）。このアプリに取り込みますか？`, () => {
+    confirmDlg(`${from}で保存したデッキ${nd}個・対戦記録${nr}件があります（${fmtDate(i.updated_at)}）。このアプリに取り込みますか？`, () => {
       const n = mergeLocal(j);
       toast(`デッキ${n.decks}個・対戦記録${n.recs}件を取り込みました`);
       rerender();

@@ -462,6 +462,7 @@ function renderGame() {
   }
   el.classList.toggle('duo', isDuo());
   learnTick();
+  playTick();
   /* オンライン対戦の親：描きなおすたびに、子の端末へいまの盤面を送る */
   if (G.online && G.online.role === 'host') Online.queueState();
   if (isDuo()) return renderDuo(el);

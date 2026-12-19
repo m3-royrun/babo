@@ -28,18 +28,14 @@ async function loadDist() {
   try {
     rows = (await SB.rpc('dist_all', {})) || [];
   } catch (e) {
-    el.innerHTML = `<p class="bad">読み込めませんでした${e && e.code === 'offline' ? '（オフライン）' : ''}</p>`;
+    el.innerHTML = loadErrHTML(e);
     return;
   }
-  const ymd = t => {
-    const d = new Date(t);
-    return `${d.getMonth() + 1}/${d.getDate()}`;
-  };
   el.innerHTML = rows.length
     ? `<div class="ulist">${rows
         .map(
           r =>
-            `<div class="urow${r.active ? '' : ' off'}"><div><b>${esc(DIST_PREFIX + r.name)}</b> <span class="mute">${ymd(r.created_at)}${r.active ? '' : '・取り下げ中'}</span></div><div class="row"><button type="button" data-dact="${r.active ? 'off' : 'on'}" data-did="${esc(r.id)}">${r.active ? '取り下げ' : '配布を再開'}</button><button type="button" class="ng" data-dact="del" data-did="${esc(r.id)}">削除</button></div></div>`,
+            `<div class="urow${r.active ? '' : ' off'}"><div><b>${esc(DIST_PREFIX + r.name)}</b> <span class="mute">${fmtDate(r.created_at, 'md')}${r.active ? '' : '・取り下げ中'}</span></div><div class="row"><button type="button" data-dact="${r.active ? 'off' : 'on'}" data-did="${esc(r.id)}">${r.active ? '取り下げ' : '配布を再開'}</button><button type="button" class="ng" data-dact="del" data-did="${esc(r.id)}">削除</button></div></div>`,
         )
         .join('')}</div><p class="mute fs13">「取り下げ」にすると、まだ受け取っていない人には届かなくなります。もう届いたデッキは、それぞれの端末に残ります。</p>`
     : '<p class="mute">まだ配布していません。</p>';

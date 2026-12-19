@@ -158,6 +158,14 @@ async function runSentence(ctx, s) {
     if (ctx.stop) return;
   }
 }
+/* 条件の文を「Aか、B」（どれか）と「AでB」（全部）に分ける：[[A1, A2], [B1], …]（CPUの evCondOk でも使う） */
+const condGroups = cond =>
+  cond.split(/か、/).map(o =>
+    o
+      .split(/で、|(?<=」)で|(?<=中)で(?=、|自分)|(?<=おり)、/)
+      .map(x => x.replace(/^、/, '').trim())
+      .filter(Boolean),
+  );
 /* 条件 */
 async function evalCond(ctx, cond) {
   cond = cond
@@ -165,15 +173,11 @@ async function evalCond(ctx, cond) {
     .replace(/の$/, '')
     .replace(/^その後、/, '')
     .trim();
-  const ors = cond.split(/か、/);
   let any = false,
     unk = null;
-  for (const o of ors) {
+  for (const o of condGroups(cond)) {
     let all = true;
-    for (const a of o
-      .split(/で、|(?<=」)で|(?<=中)で(?=、|自分)|(?<=おり)、/)
-      .map(x => x.replace(/^、/, '').trim())
-      .filter(Boolean)) {
+    for (const a of o) {
       const r = atom(ctx, a);
       if (r === null) {
         unk = a;

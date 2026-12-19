@@ -55,8 +55,6 @@ function renderLearn() {
 <p class="mute fs14">「自分 vs CPU」「自分 vs 自分」「2人で対戦」の対戦は、人が選んだ手をいつも記録します（オンライン対戦は除く）。記録がたまったら、Claudeに「学習して」と伝えてください。</p>
 <p class="mute fs13">・ユーザー用アプリの対戦も、ここに集まります（試合ごとの一覧の太字がプレイした人のID）</p>
 <p class="mute fs13">・一手戻した手は記録から消えます</p>
-<p class="mute fs13">・管理者用アプリには対戦のタブがありません。学習用の対戦は下のボタンから始めてください（デッキは「データ」→「バックアップから戻す」で、ユーザー用アプリのものを持ってこられます）。終わったら上の「管理者用」で戻れます</p>
-<div class="row"><button type="button" data-view="play" class="pri">学習用の対戦をする</button></div>
 </div>
 <div class="box mt10"><h3 class="mb6">記録</h3><div id="lstat"><p class="mute">読み込み中…</p></div></div>
 <div class="box mt10"><h3 class="mb6">記録の書き出し</h3><p class="mute fs13">記録した手と盤面をすべて1つのテキストファイル（learn.txt）に保存します。Claudeに渡すと、まとめて学習できます。</p><div class="row"><button type="button" id="lexp" class="hot">記録を書き出す</button><button type="button" id="lpurge" class="ng">学習済みの記録を消す</button></div><p class="mute fs13">「学習済みの記録を消す」は、Claudeが学習し終わったあとに使ってください。試合数・手数・CPUと同じ割合などの累計は残ります。</p></div>`;
@@ -140,10 +138,6 @@ async function learnStatus() {
     }
   }
   const pct = (o, n) => (n ? Math.round((o / n) * 100) + '%' : '—');
-  const ymd = t => {
-    const d = new Date(t);
-    return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-  };
   el.innerHTML =
     `<div class="tiles"><div><i>試合</i><b>${games.length}</b></div><div><i>記録した手</i><b>${tot.n}</b></div><div><i>CPUと同じ手</i><b>${pct(tot.ok, tot.n)}</b></div></div>` +
     (learnQ.length ? `<p class="mute fs13">送信待ち ${learnQ.length}件</p>` : '') +
@@ -175,7 +169,7 @@ async function learnStatus() {
           .slice(0, 50)
           .map(
             (g, gi) =>
-              `<div class="lrow" role="button" tabindex="0" data-lg="${gi}"><span>${ymd(g.at)}</span><span class="f1">${g.by ? `<b>${esc(g.by)}</b> ` : ''}${esc(g.me || '')} <span class="mute">vs</span> ${esc(g.cpu || '')}${g.mode && g.mode !== 'cpu' ? ` <span class="mute">（${g.mode === 'hot' ? '自分vs自分' : '2人対戦'}）</span>` : ''}</span><span>${g.n}手・${pct(g.ok, g.n)}</span><span class="${g.result === 'win' ? 'ok' : g.result === 'lose' ? 'bad' : 'mute'}">${g.result === 'win' ? '勝ち' : g.result === 'lose' ? '負け' : '途中'}${g.score ? ' ' + esc(g.score) : ''}</span></div>`,
+              `<div class="lrow" role="button" tabindex="0" data-lg="${gi}"><span>${fmtDate(g.at)}</span><span class="f1">${g.by ? `<b>${esc(g.by)}</b> ` : ''}${esc(g.me || '')} <span class="mute">vs</span> ${esc(g.cpu || '')}${g.mode && g.mode !== 'cpu' ? ` <span class="mute">（${g.mode === 'hot' ? '自分vs自分' : '2人対戦'}）</span>` : ''}</span><span>${g.n}手・${pct(g.ok, g.n)}</span><span class="${g.result === 'win' ? 'ok' : g.result === 'lose' ? 'bad' : 'mute'}">${g.result === 'win' ? '勝ち' : g.result === 'lose' ? '負け' : '途中'}${g.score ? ' ' + esc(g.score) : ''}</span></div>`,
           )
           .join('')}</div>`
       : '<p class="mute mt6">まだ記録がありません。</p>');
