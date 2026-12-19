@@ -894,17 +894,25 @@ function gacha(res){
   card.innerHTML=`<p class="tsm">ネコガチャ</p><p class="sub">1回 ${COST} コイン ・ 全${SKINS.length}種類！ かぶったらネコが強化されるよ</p>
   <span class="coin glass">${S.coins.toLocaleString()} コイン</span>
   <div id="gbox">${top}</div>
-  <button class="go" id="gp" ${S.coins<COST?'disabled':''}>${S.coins<COST?`あと ${COST-S.coins} コイン…`:res?'もう1回まわす':'ガチャをまわす'}</button>
-  <p class="sub" style="font-size:12px;margin-top:12px">出る確率：★ 50% ・ ★★ 30% ・ ★★★ 15% ・ ★★★★ 5%</p>
+  <button class="go" id="gp" ${S.coins<COST||allMax()?'disabled':''}>${allMax()?'🏆 全部のネコを最大まで強化ずみ！':S.coins<COST?`あと ${COST-S.coins} コイン…`:res?'もう1回まわす':'ガチャをまわす'}</button>
+  <p class="sub" style="font-size:12px;margin-top:12px">出る確率：★ 50% ・ ★★ 30% ・ ★★★ 15% ・ ★★★★ 5%<br>最大まで強化したネコは出ないよ</p>
   <button class="go2 glass" id="tc">🐱 ネコ一覧（${S.owned.length}/${SKINS.length}）</button>`;
   showOv();
   if($('wear'))$('wear').onclick=()=>{S.skin=res.sk.id;saveS();meow();gacha(res)};
   $('gp').onclick=pull;if($('bk'))$('bk').onclick=home;$('tc').onclick=()=>{GSEL=res?res.sk.id:S.skin;GF=(SK[GSEL]||SKINS[0]).r;catScreen()};
 }
+// 最大まで強化ずみのネコはガチャに出ない。そのレア度が全部最大なら、残りのレア度で確率を割り直す
+const GW={1:.5,2:.3,3:.15,4:.05};
+const canDraw=s=>!S.owned.includes(s.id)||!gradeOf(s.id).max;
+function drawCat(){const pools={};let tot=0;for(const r of [1,2,3,4]){const p=SKINS.filter(s=>s.r===r&&canDraw(s));if(p.length){pools[r]=p;tot+=GW[r]}}
+  if(!tot)return null;let x=Math.random()*tot;for(const r of [4,3,2,1]){if(!pools[r])continue;x-=GW[r];if(x<0)return pools[r][rnd(pools[r].length)]}
+  const r=+Object.keys(pools)[0];return pools[r][rnd(pools[r].length)]}
+const allMax=()=>!SKINS.some(canDraw);
 function pull(){
-  if(S.coins<COST)return;
+  if(S.coins<COST||allMax())return;
+  const sk=drawCat();if(!sk)return;
   S.coins-=COST;
-  const r=Math.random(),rar=r<.05?4:r<.2?3:r<.5?2:1,pool=SKINS.filter(s=>s.r===rar),sk=pool[rnd(pool.length)],dup=S.owned.includes(sk.id);
+  const rar=sk.r,dup=S.owned.includes(sk.id);
   let up='',refund=0;
   if(!dup)S.owned.push(sk.id);
   else{const b=gradeOf(sk.id);if(b.max){refund=REFS[rar];S.coins+=refund}else{S.dp[sk.id]=Math.min(99,b.n+1);const a=gradeOf(sk.id);up=a.u>b.u?'u':a.g>b.g?'g':''}}
