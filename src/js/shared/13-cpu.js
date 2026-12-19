@@ -28,6 +28,50 @@ function cpuLikes(c, ph) {
     return /(ブロック|レシーブ)ポイントに\+|パラメータ1つに\+|オフェンスポイントに-|引/.test(b);
   return /(サーブ|トス|アタック)ポイントに\+|パラメータ1つに\+|引|同時多発位置差攻撃/.test(b);
 }
+/* イベントを今使ってよいか（みんなのプレイから）：
+ *   evCond：効果ぜんぶにかかる最初の「〜の場合、」を、使ったあとの手札で確かめる。満たさないとわかれば使わない
+ *     （「自分の手札が4枚以下の場合、…」を手札6枚で使って何も起きない、をしない） */
+function cpuEvOk(p, i, ph, W) {
+  if (W.evCond && !evCondOk(p, i)) return false;
+  return true;
+}
+function evCondOk(p, i) {
+  const b = normT(i.c.text)
+    .replace(/\[=[^\]]*\]/g, '')
+    .trim();
+  const m = b.match(/^([^。]*?)の場合、/);
+  if (!m || /場合に使える/.test(m[0])) return true;
+  const k = p.hand.indexOf(i);
+  if (k >= 0) p.hand.splice(k, 1);
+  try {
+    const pi = G.p.indexOf(p),
+      ctx = { p, op: G.p[1 - pi], pi, self: i };
+    for (const o of m[1].split(/か、/)) {
+      let all = true;
+      for (const a of o
+        .split(/で、|(?<=」)で|(?<=中)で(?=、|自分)|(?<=おり)、/)
+        .map(x => x.replace(/^、/, '').trim())
+        .filter(Boolean)) {
+        let r;
+        try {
+          r = atom(ctx, a);
+        } catch (e) {
+          r = null;
+        }
+        /* 読めない条件は「満たしているかも」として使う */
+        if (r === null || r === undefined) return true;
+        if (!r) {
+          all = false;
+          break;
+        }
+      }
+      if (all) return true;
+    }
+    return false;
+  } finally {
+    if (k >= 0) p.hand.splice(k, 0, i);
+  }
+}
 /* 守り（ブロック・レシーブ）の数値をどれだけ助けるか：ポイントの＋と、相手のオフェンスの－。all なら書いてある分をすべて足す */
 const DEF_GAIN = /(?:レシーブ|ブロック)ポイントに\+(\d+)|パラメータ1つに\+(\d+)|オフェンスポイントに-(\d+)/g;
 function defGain(c, all) {
@@ -60,6 +104,10 @@ function doomed(p, ph, off) {
  *   ・管理者のプレイ（2回目 141試合・5355手）：アタックで相手を弱くするイベント（atkDebuff）・引き直しでアタックも残す（mullAtk）・
  *     受け方の目安（recvSc 20） → 同じ手 約75.8%→約78%
  *   ・種類を貯めるデッキの「ラリーに使わない新しい名前を捨てる」（dropSafe）：約32%→約41%
+ *   ・みんなのプレイ（199試合・2442手。5人分）：少し足りなくてもレシーブを出す（recvShort）・条件を満たさないイベントは使わない（evCond）
+ *     → 同じ手 約74.5%→約76.2%、前の重みとのCPU同士 約52.8%（7000試合）
+ *     試して外した案：ドローではレシーブでも使えるイベントを取っておく（同じ手は少し上がるが 約49%）・
+ *     足りている時は引くイベントを使わない（同じ手は上がるが 約47%）・サーブキャラの選び方（svRc）・引き直しでイベントを多めに残す
  * 試して効果がなかった（または弱くなった）ので外した案：攻めのイベントをフェイズで絞る・わざとロストする・
  *   相手の手札が少ないと攻め返す・強いカードの温存・ガッツを貯める計画・1人で止められるならブロック・
  *   アタックキャラが弱い時はトスのスキルを使わない（44〜48%）・相手のレシーブエリアに夜久がいる間はブロック（約51.5%）・
@@ -99,6 +147,8 @@ const CPU_W = {
   noWasteEv: 1, // 1なら、ブロック・レシーブで、使えるイベント・スキルを全部使っても止められない時は使わずに温存する（管理者の考え方。強さは約50%で変わらず・1156試合）
   dropSafe: 1, // 種類を貯めるデッキ（烏野_8種・稲荷崎など）：このラリーで使わない「ドロップエリアにまだない名前」のキャラを捨てる候補にしやすくし、手札を捨てるコストも進んで払う（管理者の考え方。烏野_8種・稲荷崎_6種の勝率 約32%→約41%・1632試合）
   dropSafeW: 30, // dropSafe の「捨てやすさ」（60だと約38%に下がる）
+  recvShort: 2, // レシーブで止めるのに少し（この点まで）足りない時も、いちばんレシーブの高いキャラを出す（みんなのプレイ199試合から。同じ手 約74.5%→約75.5%、強さ 約51%）
+  evCond: 1, // 1なら、「自分の手札が4枚以下の場合、…」のような、効果ぜんぶにかかる条件を満たさないイベントは使わない（みんなのプレイ199試合から。同じ手 約75.5%→約76.2%、強さ 約53%）
 };
 const cpuW = p => p.cpuW || CPU_W;
 /* 登場時スキルでそのポイントがどれだけ上がりそうかの見込み（コストを払えそうにない時は0）。
@@ -340,7 +390,10 @@ function cpuStep() {
                   pvE(p, b, 'rc', 'receive') - pvE(p, a, 'rc', 'receive'),
               )[0],
           ];
-        } else if (!W.noWaste) {
+        } else if (
+          !W.noWaste ||
+          (W.recvShort && chars(p.hand).some(i => pvE(p, i, 'rc', 'receive') + bonus + W.recvShort >= off))
+        ) {
           const c = chars(p.hand)
             .filter(i => pv(i, 'rc') != null)
             .sort((a, b) => pvE(p, b, 'rc', 'receive') - pvE(p, a, 'rc', 'receive'));
@@ -384,7 +437,7 @@ function cpuStep() {
     /* 足りていても「引く」イベントは使う（drawEv） */
     const drawE =
       def && !need && W.drawEv && n < W.evMax
-        ? p.hand.find(i => evPlayable(p, i) && evSkillOk(i) && /引/.test(normT(i.c.text)))
+        ? p.hand.find(i => evPlayable(p, i) && evSkillOk(i) && cpuEvOk(p, i, ph, W) && /引/.test(normT(i.c.text)))
         : null;
     /* カードを使う手は、先読みで「使う」と「温存（パス）」を比べる（lookFree） */
     const use = (a, i) => {
@@ -394,7 +447,7 @@ function cpuStep() {
     };
     if (drawE) return use('event', drawE);
     if (n < W.evMax && need) {
-      const e = p.hand.find(i => evPlayable(p, i) && evSkillOk(i) && cpuLikes(i.c, ph));
+      const e = p.hand.find(i => evPlayable(p, i) && evSkillOk(i) && cpuEvOk(p, i, ph, W) && cpuLikes(i.c, ph));
       if (e) return use('event', e);
       const h = handSkills(p).find(i => cpuLikes(i.c, ph) && (ph !== 'attack' || p.hand.length > W.hskHand));
       if (h) return use('hskill', h);
