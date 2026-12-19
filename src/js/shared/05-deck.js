@@ -831,6 +831,7 @@ $('#ddel').addEventListener('click', () => {
   confirmDlg(`「${draft.name}」を削除しますか？`, () => {
     if (s) {
       DECKS = DECKS.filter(x => x !== s);
+      deckGone.add(s.id);
       saveDecks();
     }
     curDeck = DECKS[0]?.id;
