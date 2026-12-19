@@ -871,8 +871,8 @@ function stageScreen(){
 }
 let GF=1,GSEL=null;
 const skLine=sk=>{const k=skOf(sk);return `<div class="skl">${k.e} <b>${k.name}</b>${k.act?`（潜入ごとに${k.act.n}回）`:'（常時）'}<br><span>${k.c.map(c=>(CMP[c.k].a?'▶ ':'')+CMP[c.k].t(c.v)).join(' ・ ')}</span></div>`};
-function catCard(sk,mid){return `<div class="rev glass r${sk.r}">${smallCat(sk)}<div>${starsHTML(sk)}</div><b>${sk.name}</b><span class="ty">${TYPES[sk.t].n}</span>${mid||''}${skLine(sk)}${gradeLine(sk)}${S.skin!==sk.id?'<button class="go2 glass" id="wear" style="margin-top:0">このネコで潜入する</button>':'<p style="margin:0">いっしょに潜入中！</p>'}</div>`}
-function catMini(sk){return `<div class="rev cmp glass r${sk.r}"><div class="cmi">${smallCat(sk)}</div><div class="cmt"><div class="cmh"><b>${sk.name}</b>${starsHTML(sk)}</div><span class="ty">${TYPES[sk.t].n}</span>${gradeLine(sk)}</div>${skLine(sk)}${S.skin!==sk.id?'<button class="go2 glass" id="wear">このネコで潜入する</button>':'<p class="inn">いっしょに潜入中！</p>'}</div>`}
+function catCard(sk,mid){return `<div class="rev glass r${sk.r}">${smallCat(sk)}<div>${starsHTML(sk)}</div><b>${sk.name}</b><span class="ty">${TYPES[sk.t].n}</span>${mid||''}${skLine(sk)}${gradeLine(sk)}${S.skin!==sk.id?'<button class="go2 glass" id="wear" style="margin-top:0">このネコで潜入する</button>':'<p style="margin:0">✓ 選択中</p>'}</div>`}
+function catMini(sk){return `<div class="rev cmp glass r${sk.r}"><div class="cmi">${smallCat(sk)}</div><div class="cmt"><div class="cmh"><b>${sk.name}</b>${starsHTML(sk)}</div><span class="ty">${TYPES[sk.t].n}</span>${gradeLine(sk)}</div>${skLine(sk)}${S.skin!==sk.id?'<button class="go2 glass" id="wear">このネコで潜入する</button>':'<p class="inn">✓ 選択中</p>'}</div>`}
 function catScreen(){
   scr='cats';const cur=GSEL&&S.owned.includes(GSEL)?SK[GSEL]:SK[S.skin]||SKINS[0];
   const cnt=r=>SKINS.filter(s=>s.r===r&&S.owned.includes(s.id)).length+'/'+SKINS.filter(s=>s.r===r).length;
