@@ -140,7 +140,7 @@ const THEMES=[
  {name:'港の倉庫',floor:'#2a221a',dot:'rgba(255,220,180,.06)',wt:'#5a4a3a',wf:'#3a2f25',we:'#8a7258',cr:['#2f5f78','#5fa0c4','#447f9e'],bu:['#2f9e6e','#46c48a']},
  {name:'夜の美術館',floor:'#221830',dot:'rgba(255,255,255,.05)',wt:'#5b3d73',wf:'#39254a',we:'#9d7ac0',cr:['#35606b','#8fd3ff','#5aa0b4'],bu:['#2f9e6e','#46c48a'],carpet:true}
 ];
-const COST=300,REFS=[0,50,100,200,400],MAXST=50;
+const COST=300,REFS=[0,30,60,120,240],MAXST=50;
 
 // ---------- セーブ ----------
 const DEF={xp:0,best:1,coins:0,name:'',icon:'paw',icons:[],skin:'kuro',owned:['kuro'],bgm:true,vol:.55,ts:0,inv:{},eq:'',cl:[],dp:{}};
