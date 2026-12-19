@@ -9,6 +9,7 @@
   - `src/js/admin/` 管理者用だけ（カード管理・点検・自己テスト・プレイ学習・マスタ公開・アカウント発行）
   - `src/js/user/` ユーザー用だけ（管理者機能の空の呼び出し口）
   - `src/js/boot/` 設定・Supabase との通信・ログイン
+- `src/nyanko/` ミニゲーム「ドロボーにゃんこ」（ユーザー用だけ。`/nyanko/`・`/dev/nyanko/`）。ばぼるーむと同じアカウントでログインし、セーブデータは `nyanko_saves` 表（1人1つ・上書き。関数 `nyanko_save` / `nyanko_load` だけを通す）。管理者の機能はなく、アカウントはばぼるーむの管理者用アプリで発行する
 - `supabase/migrations/` データベースの変更（SQL）。**変更はここにファイルを足してから** 開発用 → 本番用の順に当てる
 - `supabase/functions/admin-users/` アカウント発行の Edge Function
 - `config/envs.json` 本番用・開発用の Supabase の URL と公開キー（publishable）

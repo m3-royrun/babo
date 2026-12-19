@@ -3,6 +3,8 @@
 //   dist/admin/        本番・管理者用
 //   dist/dev/app/      開発・ユーザー用
 //   dist/dev/admin/    開発・管理者用
+//   dist/nyanko/       本番・ドロボーにゃんこ（ばぼるーむと同じアカウントで遊ぶミニゲーム）
+//   dist/dev/nyanko/   開発・ドロボーにゃんこ
 //   dist/index.html    入口（ユーザー用へ案内するだけ）
 // Supabase の URL と公開キー（publishable）は config/envs.json に書く。service role の鍵は絶対に入れない
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, readdirSync } from 'node:fs';
@@ -175,9 +177,85 @@ function build(env, app) {
   console.log(`${env}/${app}: ${files.length} files, v${ver}`);
 }
 
+// ドロボーにゃんこ（src/nyanko/）。ゲーム本体は1つ、ログインとセーブは cloud.js
+// 管理者の機能はないので、ユーザー用だけを作る（アカウントはばぼるーむの管理者用アプリで発行する）
+const NYANKO_VERSION = '1.0.0';
+function buildNyanko(env) {
+  const conf = ENVS[env];
+  noSecrets(env, conf);
+  const N = join(SRC, 'nyanko');
+  const dir = join(OUT, env === 'prod' ? '' : 'dev', 'nyanko');
+  mkdirSync(join(dir, 'icons'), { recursive: true });
+  const ns = `babo:${env}:nyanko:`;
+  const files = [];
+  const cfg = `/* ビルドで作られるファイル（手で直さない） */\nconst CFG = Object.freeze(${JSON.stringify({ env, app: 'nyanko', url: conf.url, key: conf.key, ns })});\n`;
+  const assets = [
+    ['js/00-config.js', cfg],
+    ['js/00-sb.js', readFileSync(join(SRC, 'js/boot/00-sb.js'), 'utf8')],
+    ['js/cloud.js', readFileSync(join(N, 'cloud.js'), 'utf8')],
+    ['js/game.js', readFileSync(join(N, 'game.js'), 'utf8')],
+  ];
+  const ah = createHash('sha256');
+  for (const [p, b] of assets) ah.update(p).update(b);
+  const R = 'r' + ah.digest('hex').slice(0, 8);
+  mkdirSync(join(dir, R, 'js'), { recursive: true });
+  for (const [p, b] of assets) {
+    writeFileSync(join(dir, R, p), b);
+    files.push(`${R}/${p}`);
+  }
+  for (const sz of [180, 192, 512]) {
+    cpSync(join(N, 'icons', `${env}-${sz}.png`), join(dir, 'icons', `icon-${sz}.png`));
+    files.push(`icons/icon-${sz}.png`);
+  }
+  const title = `ドロボーにゃんこ${env === 'prod' ? '' : '（開発）'}`;
+  const short = `にゃんこ${env === 'prod' ? '' : 'dev'}`;
+  let html = readFileSync(join(N, 'index.html'), 'utf8')
+    .replace('%CSP%', csp(conf, null))
+    .replace('%TITLE%', title)
+    .replace('%SHORT%', short)
+    .replace('%AUTHCSS%', readFileSync(join(N, 'auth.css'), 'utf8'))
+    .replace(
+      '%SCRIPTS%',
+      [
+        ...(env === 'prod' ? [] : ['<div class="envbadge">開発用 v' + NYANKO_VERSION + '</div>']),
+        `<script src="${R}/js/00-config.js"></script>`,
+        `<script src="${R}/js/00-sb.js"></script>`,
+        `<script src="${R}/js/cloud.js" data-game="${R}/js/game.js"></script>`,
+      ].join('\n'),
+    );
+  if (/%[A-Z]+%/.test(html)) throw new Error('nyanko/index.html に置きかえ忘れがあります');
+  writeFileSync(join(dir, 'index.html'), html);
+  files.push('./', 'index.html');
+  const manifest = {
+    name: title,
+    short_name: short,
+    start_url: './',
+    scope: './',
+    display: 'standalone',
+    orientation: 'portrait',
+    background_color: '#0e1a21',
+    theme_color: '#0e1a21',
+    lang: 'ja',
+    icons: [
+      { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+    ],
+  };
+  writeFileSync(join(dir, 'manifest.webmanifest'), JSON.stringify(manifest, null, 1));
+  files.push('manifest.webmanifest');
+  const h = createHash('sha256');
+  for (const f of files.filter(f => f !== './')) h.update(f).update(readFileSync(join(dir, f)));
+  const ver = h.digest('hex').slice(0, 12);
+  writeFileSync(join(dir, 'sw.js'), readFileSync(join(SRC, 'sw.js'), 'utf8').replace('%VERSION%', `${ns}${ver}`).replace('%FILES%', JSON.stringify(files)));
+  console.log(`${env}/nyanko: ${files.length} files, v${ver}`);
+}
+
 rmSync(OUT, { recursive: true, force: true });
 const only = process.argv[2]; // node build.mjs dev ／ prod （なしなら両方）
-for (const env of only ? [only] : ['prod', 'dev']) for (const app of ['app', 'admin']) build(env, app);
+for (const env of only ? [only] : ['prod', 'dev']) {
+  for (const app of ['app', 'admin']) build(env, app);
+  buildNyanko(env);
+}
 writeFileSync(
   join(OUT, 'index.html'),
   `<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0; url=app/"><title>バボカ!!BREAK</title><a href="app/">対戦シミュレーターを開く</a></html>`,
