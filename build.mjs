@@ -11,7 +11,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // アプリの版（直したら上げる。画面の左上に「Ver.」で出る）
-const APP_VERSION = '1.2.14';
+const APP_VERSION = '1.2.15';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ROOT, 'src');
@@ -38,9 +38,10 @@ const JS = {
     'shared/16a-backup.js',
     'shared/16c-online.js',
     'shared/16d-dist.js',
+    'shared/16e-changelog.js',
     'shared/18-learn-rec.js',
   ],
-  adminB: ['shared/16b-localdata.js', 'admin/16-selftest.js', 'admin/18-learn.js', 'admin/20-publish.js', 'admin/21-users.js', 'admin/22-dist.js'],
+  adminB: ['shared/16b-localdata.js', 'admin/16-selftest.js', 'admin/18-learn.js', 'admin/20-publish.js', 'admin/21-users.js', 'admin/22-dist.js', 'admin/23-changelog.js'],
   user: ['user/90-stubs.js'],
   tail: ['boot/00-auth.js', 'shared/17-main.js'],
 };

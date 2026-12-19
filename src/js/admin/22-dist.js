@@ -84,6 +84,7 @@ function distDeck(d) {
       try {
         await SB.rpc('dist_add', { p_name: String(d.name || '無題').slice(0, 40), p_data: data });
         toast(`「${d.name}」を配布しました`);
+        logDistDeck(d.name);
         if (adminTab === 'dist') loadDist();
       } catch (er) {
         toast(er && er.status === 403 ? '配布する権限がありません' : `配布できませんでした（${er && er.code === 'offline' ? '通信できません' : String((er && er.message) || '').slice(0, 60)}）`);
