@@ -586,23 +586,33 @@ function rankHTML(x,from,tap){
 function xpPanel(res){
   const b=lvInfo(S.xp);S.xp+=res.total;S.coins+=res.coins;saveS();
   const a=lvInfo(S.xp),ra=rankOf(a.lv),rb=rankOf(b.lv),up=a.lv>b.lv,rup=ra!==rb;
-  const unl=[];for(let v=b.lv+1;v<=a.lv;v++){unl.push(`<div>🎁 Lv ${v} 報酬：<b>${lvRew(v).label}</b></div>`)}if(unl.length)unl.push('<button class="go2 glass" id="rw" style="margin-top:8px">🎁 レベルロードで受け取る</button>');
+  const unl=[];for(let v=b.lv+1;v<=a.lv;v++){unl.push(`<span class="rc2"><small>Lv${v}</small>${lvRew(v).label}</span>`)}
   if(up)setTimeout(()=>{snd(784,.12,'sine',.06);snd(1046,.12,'sine',.06,.12);snd(1568,.35,'sine',.06,.24)},700);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{for(const e of card.querySelectorAll('.xb i'))e.style.width=e.dataset.to+'%';countUp()}));
   if(up)setTimeout(()=>confetti(70),900);
   return `<div class="xp glass"><div class="xh"><b>獲得ポイント</b><span>難易度 ×${res.d.toFixed(2)}</span></div>
   ${res.it.map(([k,v,c])=>`<div class="xr ${c}"><span>${k}</span><b>+${v}</b></div>`).join('')}
-  ${res.mul.length?`<div class="xr"><span>小計</span><b>${res.base}</b></div>${res.mul.map(k=>`<div class="xr mul"><span>${k}ボーナス</span><b>×2</b></div>`).join('')}`:''}
-  ${res.xpb?`<div class="xr mul"><span>スキル（ポイント）</span><b>×${res.xpb.toFixed(2)}</b></div>`:''}<div class="xr xt"><span>合計</span><b id="cnt" data-n="${res.total}">+0</b></div><div class="xr cn"><span>コイン${res.first?'（初クリア+100）':''}${res.lucky?'（スキル）':''}</span><b>+${res.coins}</b></div></div>
-  ${rup?`<div class="lvup" style="--rc:${ra[2]}">ランクアップ！ <b>${ra[1]}</b></div>`:up?`<div class="lvup">LEVEL UP！ <b>Lv ${a.lv}</b></div>`:''}
-  ${unl.length?`<div class="unl glass">${unl.join('')}</div>`:''}
+  ${res.mul.length?`<div class="xr mul"><span>${res.mul.join('・')}ボーナス <small>（小計 ${res.base}）</small></span><b>×${2**res.mul.length}</b></div>`:''}
+  ${res.xpb?`<div class="xr mul"><span>スキル（ポイント）</span><b>×${res.xpb.toFixed(2)}</b></div>`:''}<div class="xr xt"><span>合計<em class="xc">🪙 +${res.coins}${res.first?' <small>初クリア+100</small>':''}${res.lucky?' <small>スキル</small>':''}</em></span><b id="cnt" data-n="${res.total}">+0</b></div></div>
+  ${up?`<div class="lvbox glass" style="--rc:${(rup?ra:[0,0,'var(--mint)'])[2]}"><div class="lvup">${rup?`ランクアップ！ <b>${ra[1]}</b>`:`LEVEL UP！ <b>Lv ${a.lv}</b>`}</div>${unl.length?`<div class="unl"><div class="rcs">${unl.join('')}</div><button class="rwb" id="rw">🎁 受け取る</button></div>`:''}</div>`:''}
   ${rankHTML(S.xp,up?0:b.rest/b.need*100)}`;
 }
 
 // ---------- 画面 ----------
 const ov=$('ov'),card=$('card');
 function hideOv(){ov.classList.add('off');J.id=null;J.vx=J.vy=0}
-function showOv(){ov.classList.remove('off');ov.scrollTop=0;const rw=$('rw');if(rw)rw.onclick=roadScreen}
+const SCROLL_OK=new Set(['cats','road','icon','stages','items','how']);
+function fitOv(){
+  ov.classList.remove('tight');card.style.zoom='';
+  if(ov.classList.contains('off')||SCROLL_OK.has(scr))return;
+  const cs=getComputedStyle(ov),room=()=>ov.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+  if(card.offsetHeight<=room()+1)return;
+  ov.classList.add('tight');
+  const h=card.offsetHeight,r=room();
+  if(h>r+1)card.style.zoom=Math.max(.75,r/h*.985).toFixed(3);
+}
+function showOv(){ov.classList.remove('off');ov.scrollTop=0;const rw=$('rw');if(rw)rw.onclick=roadScreen;fitOv();if(document.fonts&&document.fonts.status!=='loaded')document.fonts.ready.then(fitOv)}
+addEventListener('resize',()=>fitOv());
 function countUp(){const e=$('cnt');if(!e)return;const n=+e.dataset.n,t0=performance.now(),D=Math.min(1200,300+n*1.2);let lt=0;
   (function f(now){const k=Math.min(1,(now-t0)/D),v=Math.round(n*(1-Math.pow(1-k,3)));e.textContent='+'+v.toLocaleString();if(now-lt>60&&k<1){lt=now;snd(1400+k*800,.03,'square',.02)}if(k<1)requestAnimationFrame(f);else{e.style.transform='scale(1.25)';e.style.transition='transform .2s';setTimeout(()=>e.style.transform='',200);snd(1568,.2,'sine',.05)}})(t0)}
 function clearStage(){
