@@ -403,13 +403,19 @@ const Online = (() => {
     if (S && S.phase !== 'end') send({ t: 'bye' });
   });
 
+  /* 対戦に使う自分のデッキ（選んでいない・構築条件を満たさない時はお知らせして null） */
+  function myDeck() {
+    const d = pickDeck($('#sd0').value, false);
+    if (!d) return void setErr('デッキを選んでください');
+    if (deckCheck(d).errs.length) return void setErr('構築条件を満たしていません：' + deckCheck(d).errs.join('、'));
+    setErr('');
+    return d;
+  }
   /* ---- 親：ルームを作る ---- */
   async function create() {
     if (active()) return;
-    const d = pickDeck($('#sd0').value, false);
-    if (!d) return setErr('デッキを選んでください');
-    if (deckCheck(d).errs.length) return setErr('構築条件を満たしていません：' + deckCheck(d).errs.join('、'));
-    setErr('');
+    const d = myDeck();
+    if (!d) return;
     S = { role: 'host', phase: 'creating', deck: d, name: myName(), last: Date.now() };
     onlineSetup();
     try {
@@ -437,10 +443,8 @@ const Online = (() => {
     if (active()) return;
     const code = onCodeNorm($('#oncode').value || '');
     if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) return setErr('ルームIDは6文字です（英大文字と数字）');
-    const d = pickDeck($('#sd0').value, false);
-    if (!d) return setErr('デッキを選んでください');
-    if (deckCheck(d).errs.length) return setErr('構築条件を満たしていません：' + deckCheck(d).errs.join('、'));
-    setErr('');
+    const d = myDeck();
+    if (!d) return;
     S = { role: 'child', phase: 'creating', deck: d, name: myName(), code, last: Date.now(), since: Date.now() };
     onlineSetup();
     try {
@@ -509,6 +513,7 @@ const Online = (() => {
       S.phase = 'play';
       startGame(S.deck, d, 'online', [S.name, S.peer]);
       G.online = { role: 'host', me: 0 };
+      playStart('online');
       clockReset();
       send({ t: 'start' });
       show('game');
@@ -671,6 +676,7 @@ const Online = (() => {
       if (S.phase === 'join') {
         S.phase = 'play';
         toast('対戦を始めます');
+        playStart('online');
       }
       if (m.t === 'state') {
         gotState(m);

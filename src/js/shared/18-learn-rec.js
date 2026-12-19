@@ -111,6 +111,13 @@ const learnPath = (g, i) => 'learn/' + docId(g + '_' + String(i).padStart(4, '0'
 /* いまの試合が、記録中の学習用の対戦か */
 const learnOn = () => !!(G && G.learn && LEARN && LEARN.id === G.learn.id);
 
+/* 1手の記録を控えて送る（一手戻したあとの手は、それより後の記録を置きかえる） */
+function learnKeep(r) {
+  LEARN.recs = LEARN.recs.filter(x => x.i < r.i);
+  LEARN.recs.push({ i: r.i, kind: r.kind, ok: r.ok });
+  learnPut(learnPath(r.g, r.i), r);
+  learnSum();
+}
 /* ---------- 記録する（act の最初に呼ばれる） ---------- */
 function learnRec(a, arg) {
   if (!learnOn() || SIM || CPU_DRY) return;
@@ -144,10 +151,7 @@ function learnRec(a, arg) {
     uid: uidc,
     st,
   };
-  LEARN.recs = LEARN.recs.filter(x => x.i < n);
-  LEARN.recs.push({ i: n, kind: r.kind, ok: r.ok });
-  learnPut(learnPath(r.g, n), r);
-  learnSum();
+  learnKeep(r);
 }
 /* ---------- 選択ダイアログの記録（スキルを使うか・どれを先に処理するか・対象やコストの選択） ---------- */
 function learnPickKind(title) {
@@ -201,10 +205,7 @@ function learnPickEnd(L, vals) {
     uid: uidc,
     st: L.st,
   };
-  LEARN.recs = LEARN.recs.filter(x => x.i < n);
-  LEARN.recs.push({ i: n, kind: r.kind, ok: r.ok });
-  learnPut(learnPath(r.g, n), r);
-  learnSum();
+  learnKeep(r);
 }
 /* 一手戻した時：戻した先より後の記録を消す */
 function learnUndo() {

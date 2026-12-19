@@ -63,3 +63,14 @@ const toNum = v => {
   );
   return isNaN(n) ? null : n;
 };
+/* 日時を短く書く：'md' → 12/19、'ymd' → 2026/12/19、'mdhm'（ふつう）→ 12/19 15:04。読めない値は '' */
+const fmtDate = (t, how = 'mdhm') => {
+  const d = new Date(t);
+  if (isNaN(d)) return '';
+  const md = `${d.getMonth() + 1}/${d.getDate()}`;
+  if (how === 'md') return md;
+  if (how === 'ymd') return `${d.getFullYear()}/${md}`;
+  return `${md} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+};
+/* 管理者用の一覧などで、サーバーから読めなかった時の表示 */
+const loadErrHTML = e => `<p class="bad">読み込めませんでした${e && e.code === 'offline' ? '（オフライン）' : ''}</p>`;

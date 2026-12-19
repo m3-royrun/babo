@@ -1,6 +1,15 @@
 /* バボカ!!BREAK 対戦シミュレーター — 12-skill-trigger.js
  * スキルの発動：手札から使うスキル・誘発（〜した時）・同時に発生したスキルの処理
  * ほかのファイルとは、トップレベルの変数・関数で共有しています（index.html に書いた順で読み込みます） */
+/* ワンタッチ・「ブロックフェイズを終了」のあと：サイドブロッカーを外してドローフェイズへ（レシーブドロー1枚） */
+function toDrawPhase(p) {
+  dropSides(p);
+  G.phase = 'draw';
+  if (!G.cur.opp.noDrawHand && draw(p, 1)) log(`${p.name}：レシーブドロー`);
+  G.busy = false;
+  ask(G.turn, 'free');
+  return true;
+}
 
 /* その場で使えるスキル（手札から・コートのキャラ） */
 function skillNull(i) {
@@ -89,21 +98,11 @@ async function afterSk(ctx) {
       G.inc.onetouch = (G.inc.onetouch || 0) + a.n;
       log(`ワンタッチ${a.n}：相手のオフェンス－${a.n}（→${G.inc.off}）。ドローフェイズへ`);
     }
-    dropSides(p);
-    G.phase = 'draw';
-    if (!G.cur.opp.noDrawHand && draw(p, 1)) log(`${p.name}：レシーブドロー`);
-    G.busy = false;
-    ask(G.turn, 'free');
-    return true;
+    return toDrawPhase(p);
   }
   if (a.t === 'todraw' && G.phase === 'block') {
     log('ブロックフェイズを終了し、ドローフェイズへ');
-    dropSides(p);
-    G.phase = 'draw';
-    if (!G.cur.opp.noDrawHand && draw(p, 1)) log(`${p.name}：レシーブドロー`);
-    G.busy = false;
-    ask(G.turn, 'free');
-    return true;
+    return toDrawPhase(p);
   }
   if (a.t === 'two') {
     log(`ツーアタック${a.n}：オフェンス ${a.n}、相手は次のターンブロック不可`);

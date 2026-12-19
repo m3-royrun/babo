@@ -64,10 +64,6 @@
 .cols2 {
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
 }
-.cols4 {
-  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-}
-
 /* ========== 新着バッジ（上のタブ）・更新履歴 ========== */
 #nav button {
   position: relative;
@@ -151,4 +147,13 @@
 }
 .lgrow > div:first-child {
   min-width: 0;
+}
+
+/* 管理者用「ログ」：横に長い表はスクロール */
+.plscroll {
+  overflow-x: auto;
+}
+.plscroll .ltab td,
+.plscroll .ltab th {
+  white-space: nowrap;
 }

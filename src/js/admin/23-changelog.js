@@ -20,18 +20,14 @@ async function loadLogAdmin() {
     const rows = await SB.rpc('log_all', {});
     LOGA = (Array.isArray(rows) ? rows : []).filter(r => r && typeof r.id === 'string' && /^[0-9a-f-]{36}$/.test(r.id));
   } catch (e) {
-    el.innerHTML = `<p class="bad">読み込めませんでした${e && e.code === 'offline' ? '（オフライン）' : ''}</p>`;
+    el.innerHTML = loadErrHTML(e);
     return;
   }
-  const ymd = t => {
-    const d = new Date(t);
-    return isNaN(d) ? '' : `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
-  };
   el.innerHTML = LOGA.length
     ? `<div class="ulist">${LOGA.map(
         r => `<div class="urow lgrow${r.published ? '' : ' off'}">
 <div><span class="lgk lgk-${esc(LOG_KIND[r.kind] ? r.kind : 'info')}">${esc(LOG_KIND[r.kind] || 'お知らせ')}</span> <b>${esc(r.title)}</b>
-<span class="mute fs13">${esc(ymd(r.pub_at || r.created_at))}・${r.published ? '<span class="ok">公開中</span>' : '下書き（ユーザーには出ていません）'}</span>
+<span class="mute fs13">${esc(fmtDate(r.pub_at || r.created_at, 'ymd'))}・${r.published ? '<span class="ok">公開中</span>' : '下書き（ユーザーには出ていません）'}</span>
 ${r.body ? `<p class="lgb fs13 m0">${esc(r.body)}</p>` : ''}</div>
 <div class="row"><button type="button" class="${r.published ? '' : 'hot'}" data-lgact="${r.published ? 'off' : 'on'}" data-lgid="${esc(r.id)}">${r.published ? '取り下げ' : 'ユーザーに公開'}</button><button type="button" data-lgact="edit" data-lgid="${esc(r.id)}">編集</button><button type="button" class="ng" data-lgact="del" data-lgid="${esc(r.id)}">削除</button></div>
 </div>`,

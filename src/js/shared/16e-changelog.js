@@ -115,19 +115,13 @@ async function loadLogs() {
 }
 
 /* ---------- 表示 ---------- */
-function logDate(r) {
-  const d = new Date(logTs(r));
-  if (isNaN(d)) return '';
-  const p = n => String(n).padStart(2, '0');
-  return `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())}`;
-}
 function renderLog() {
   const el = $('#loglist');
   if (!el) return;
   el.innerHTML = LOGS.length
     ? LOGS.map(
         r => `<article class="lgi">
-<div class="lgh"><span class="lgk lgk-${esc(r.kind)}">${esc(LOG_KIND[r.kind])}</span>${logTs(r) > logPrev ? '<span class="lgnew">NEW</span>' : ''}<time class="mute">${esc(logDate(r))}</time></div>
+<div class="lgh"><span class="lgk lgk-${esc(r.kind)}">${esc(LOG_KIND[r.kind])}</span>${logTs(r) > logPrev ? '<span class="lgnew">NEW</span>' : ''}<time class="mute">${esc(fmtDate(logTs(r), 'ymd'))}</time></div>
 <h3 class="lgt">${esc(r.title)}</h3>${r.body ? `<p class="lgb">${esc(r.body)}</p>` : ''}
 </article>`,
       ).join('')

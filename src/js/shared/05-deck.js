@@ -81,16 +81,18 @@ function deckCheck(d) {
 let deckTab = 'pool',
   poolMax = 60;
 const PTOPT = `<option value="">－</option>${[0, 1, 2, 3, 4, 5, 6, 7].map(n => `<option value="e${n}">${n}</option>`).join('')}${[1, 2, 3, 4, 5, 6].map(n => `<option value="g${n}">${n}以上</option>`).join('')}<option value="x">－のみ</option>`;
+/* 所属の選択肢（いまのカードにある所属だけ・五十音順）。デッキ画面とカードリストで使う */
+const affOptions = () =>
+  affList()
+    .filter(a => DB.some(c => affsOf(c).includes(a)))
+    .sort((a, b) => a.localeCompare(b, 'ja'))
+    .map(a => `<option>${esc(a)}</option>`)
+    .join('');
 function initDeckFilters() {
   const keep = id => $(id).value;
   const af = keep('#faf');
   $('#faf').innerHTML =
-    '<option value="">すべて</option>' +
-    affList()
-      .filter(a => DB.some(c => affsOf(c).includes(a)))
-      .sort((a, b) => a.localeCompare(b, 'ja'))
-      .map(a => `<option>${esc(a)}</option>`)
-      .join('');
+    '<option value="">すべて</option>' + affOptions();
   $('#faf').value = af;
   const po = keep('#fpo'),
     ps = new Set();

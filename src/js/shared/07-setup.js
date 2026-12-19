@@ -77,6 +77,7 @@ function startFrom(sel, mode, free, names = []) {
   if (bad && !free) return '構築条件を満たしていません：' + bad.errs.join('、');
   startGame(d0, d1, mode, names);
   G.from = { sel, free, names };
+  playStart(mode);
   /* 自分 vs CPU では、ランダムで選ばれた自分のデッキだけ知らせる（CPUのデッキは秘密） */
   if (mode === 'cpu' && sel[0] === RANDOM) toast(`あなたのデッキ：${d0.name}`);
   return '';

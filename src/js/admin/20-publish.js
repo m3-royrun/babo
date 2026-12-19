@@ -247,53 +247,8 @@ function renderPublish() {
 <h3 class="mb6">マスタの公開</h3>
 <p class="mute fs14">カードの追加・編集・取り込みは、まずこの端末に保存されます。「マスタに公開」を押すと、友達のアプリにも届きます（次にアプリを開いたとき自動で更新）。</p>
 <p id="pubst">${msHTML()}</p>
-<div class="row"><button type="button" id="pubgo" class="hot"${isDirty() || !MASTER ? '' : ''}>マスタに公開</button><button type="button" id="pubreload">公開中のマスタを読み直す</button></div>
+<div class="row"><button type="button" id="pubgo" class="hot">マスタに公開</button><button type="button" id="pubreload">公開中のマスタを読み直す</button></div>
 <p class="mute fs13">いまの版：${MASTER ? esc(MASTER.version) : 'まだ公開していません'}・カード ${DB.length}枚・画像 ${DB.filter(c => IMG[c.id]).length}枚</p>
 </div>
-${devHTML()}
-<div class="box mt10">
-<h3 class="mb6">旧アプリからの引っ越し</h3>
-<p class="mute fs14">旧アプリ（Claudeのアーティファクト版）の管理者用「引っ越し用に書き出し」で作ったファイルを読み込むと、カードと画像をまるごとこの端末に入れます。そのあと「マスタに公開」を押してください。</p>
-<label class="mute">ファイルを選ぶ<input type="file" id="migf" accept=".json,application/json"></label>
-<p id="migm" class="mute"></p>
-</div>`;
-  $('#migf').onchange = e => migrateFile(e.target.files[0]);
-}
-/* 引っ越しファイル：{ v:'babo-migrate-1', cards:[...], imgs:{ カードID: data URL } } */
-async function migrateFile(f) {
-  const m = $('#migm');
-  if (!f) return;
-  if (f.size > 200 * 1024 * 1024) return (m.textContent = 'ファイルが大きすぎます');
-  try {
-    const j = JSON.parse(await f.text());
-    if (!j || j.v !== 'babo-migrate-1' || !Array.isArray(j.cards)) throw new Error('引っ越し用のファイルではありません');
-    const list = [];
-    for (const o of j.cards) {
-      const c = masterCard(o);
-      if (c) list.push(c);
-    }
-    if (!list.length) throw new Error('カードが入っていません');
-    confirmDlg(`カード${list.length}枚を読み込みます。この端末のカードは置きかわります。よろしいですか？`, () => {
-      store.set('vbsim.cards.backup', { at: Date.now(), cards: DB });
-      let ni = 0;
-      for (const c of list) {
-        delete c.imgKey;
-        const d = j.imgs && j.imgs[c.id];
-        if (okImg(d)) {
-          setImg(c.id, d);
-          ni++;
-        }
-      }
-      DB = list;
-      saveDB();
-      masterPut(DB);
-      pubDel = true;
-      saveUnsynced();
-      renderPublish();
-      rerender();
-      $('#migm').textContent = `カード${list.length}枚・画像${ni}枚を読み込みました。「マスタに公開」を押してください。`;
-    });
-  } catch (e) {
-    m.textContent = '読み込めませんでした：' + e.message;
-  }
+${devHTML()}`;
 }
