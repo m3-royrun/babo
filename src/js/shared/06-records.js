@@ -3,9 +3,16 @@
  * ほかのファイルとは、トップレベルの変数・関数で共有しています（index.html に書いた順で読み込みます） */
 
 /* ========== 対戦記録 ========== */
+/* 保存はデッキと同じく、ほかの画面で増えた記録を消さない（この画面で消した記録＝recGone だけは戻さない） */
+const recGone = new Set();
+const loadRecs = () => (store.get('vbsim.recs', []) || []).map(normRec).filter(Boolean);
 let RECS = store.get('vbsim.recs', []),
   recEdit = null;
-const saveRecs = () => store.set('vbsim.recs', RECS);
+const saveRecs = () => {
+  const mine = new Set(RECS.map(r => r.id));
+  for (const r of loadRecs()) if (!mine.has(r.id) && !recGone.has(r.id)) RECS.push(r);
+  store.set('vbsim.recs', RECS);
+};
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 function normRec(o) {
   if (!o || !o.id) return null;
@@ -320,6 +327,7 @@ $('#rhist').addEventListener('click', e => {
     if (r)
       confirmDlg(`${r.date} の「${recDeckName(r)} vs ${r.opp}」の記録を削除しますか？`, () => {
         RECS = RECS.filter(x => x !== r);
+        recGone.add(r.id);
         saveRecs();
         recDel(r.id);
         if (recEdit === r.id) recReset();

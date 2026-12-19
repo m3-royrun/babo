@@ -9,11 +9,20 @@
 let DB = store.get('vbsim.cards', null) || [];
 const isSampleDeck = d =>
   Object.keys(d.cards || {}).some(id => /^SMP-/.test(id)) && /^サンプル/.test(d.name || '');
-let DECKS = (store.get('vbsim.decks', null) || []).filter(d => !isSampleDeck(d));
+const loadDecks = () => (store.get('vbsim.decks', null) || []).filter(d => d && d.id && !isSampleDeck(d));
+let DECKS = loadDecks();
 const junkName = n => /^\s*\/|:\/\/|\/\s*$|\.(js|css|php|json)\b/i.test(String(n || ''));
 DB = DB.filter(c => c && !junkName(c.name));
+/* デッキを保存する。同じアプリを2つ開いている時（タブ2つなど）、古い一覧のまま保存して
+   ほかの画面で作ったデッキを消してしまわないように、端末にあってこの画面が知らないデッキは残す。
+   この画面で消したデッキ（deckGone）だけは戻さない */
+const deckGone = new Set();
 const saveDB = () => store.set('vbsim.cards', DB),
-  saveDecks = () => store.set('vbsim.decks', DECKS);
+  saveDecks = () => {
+    const mine = new Set(DECKS.map(d => d.id));
+    for (const d of loadDecks()) if (!mine.has(d.id) && !deckGone.has(d.id)) DECKS.push(d);
+    store.set('vbsim.decks', DECKS);
+  };
 const card = id => DB.find(c => c.id === id);
 const docId = id =>
   String(id)
@@ -267,6 +276,15 @@ function imgRedraw() {
   if (view === 'game') renderGame();
   else rerender();
 }
+/* ほかの画面（同じアプリの別のタブ）でデッキ・対戦記録が保存されたら、この画面にも取り込む */
+window.addEventListener('storage', e => {
+  if (e.key === skey('vbsim.decks')) {
+    const keep = new Set(deckGone);
+    DECKS = loadDecks().filter(d => !keep.has(d.id));
+  } else if (e.key === skey('vbsim.recs')) RECS = loadRecs().filter(r => !recGone.has(r.id));
+  else return;
+  rerender();
+});
 /* アプリに戻ってきたとき・ときどき、マスタの版を確かめる */
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && appStarted && navigator.onLine) initMaster();
