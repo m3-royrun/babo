@@ -802,7 +802,7 @@ function catG(sk,u,scarf,co){
 function heroSVG(sk){const u=uid();return `<svg viewBox="0 0 220 170" aria-hidden="true"><defs><radialGradient id="cg${u}" cx="1" cy="0" r="1.1"><stop offset="0" stop-color="#fff1c1" stop-opacity=".5"/><stop offset="1" stop-color="#fff1c1" stop-opacity="0"/></radialGradient></defs>
 <path d="M230 -10 L70 120 L180 150 Z" fill="url(#cg${u})"/><ellipse cx="110" cy="152" rx="52" ry="10" fill="#000" opacity=".35"/>
 <g transform="translate(178 136)"><ellipse cx="0" cy="18" rx="26" ry="6" fill="#000" opacity=".3"/><clipPath id="bs${u}"><circle r="22"/></clipPath><circle r="22" fill="#2f9e6e"/><g clip-path="url(#bs${u})" transform="translate(-110 -100)">${KARA([[98,92,6],[122,104,6],[104,116,5],[124,84,5]])}</g><path d="M-8-20C-14-34-2-36 0-24 2-36 14-34 8-20Z" fill="#2f9e6e" stroke="#237a54" stroke-width="2"/><circle cx="0" cy="-20" r="5" fill="#46c48a" stroke="#237a54" stroke-width="2"/><path d="M-6 4l4 4" stroke="#ffc46b" stroke-width="0"/><g transform="translate(14 -2) rotate(30)"><circle r="5" fill="none" stroke="#ffc46b" stroke-width="3"/><path d="M5 0h12M13 0v5M17 0v4" stroke="#ffc46b" stroke-width="3" stroke-linecap="round"/></g></g>
-<g class="bob"><g class="cat">${catG(sk,u,1,S.cos)}</g></g></svg>`}
+<g class="bob"><g class="cat">${catG(sk,u,cosWorn(S.cos).length?0:1,S.cos)}</g></g></svg>`}
 const smallCat=sk=>`<svg viewBox="28 22 164 136" aria-hidden="true">${catG(sk,uid())}</svg>`;
 const SIL={body:'#33454f',eye:'#33454f',pat:'none'};
 const CAPC={1:'#9fb7b8',2:'#5ab8ff',3:'#ffc46b',4:'url(#cpr)'};
@@ -1289,12 +1289,13 @@ function drawPlayer(tm){
   if(sk.pat==='rainbow'){ctx.lineWidth=r*.16;['#ff6b5b','#ffc46b','#fff16b','#7cffc4','#8fd3ff','#b28cff'].forEach((c,i)=>{ctx.strokeStyle=c;ctx.globalAlpha=al*.6;ctx.beginPath();ctx.arc(x,y+r*.9,r*(1.2-i*.15),Math.PI,0);ctx.stroke()});ctx.globalAlpha=al}
   if(sk.pat==='shine'){ctx.strokeStyle=p1;ctx.lineWidth=r*.18;ctx.lineCap='round';ctx.beginPath();ctx.arc(x,y,r*.7,Math.PI*1.1,Math.PI*1.45);ctx.stroke()}
   // 唐草の頬かむり
-  const hx=x+fx*r*.22,hy=y+r*.14;ctx.globalAlpha=al;
-  ctx.fillStyle='#2f9e6e';ctx.beginPath();ctx.arc(x,y,r*1.1,0,7);ctx.ellipse(hx,hy,r*.8,r*.62,0,0,7);ctx.fill('evenodd');
+  // 衣装を着ているときは、頬かむりを外す
+  const hx=x+fx*r*.22,hy=y+r*.14,dress=cosWorn(S.cos).length>0;ctx.globalAlpha=al;
+  if(!dress){ctx.fillStyle='#2f9e6e';ctx.beginPath();ctx.arc(x,y,r*1.1,0,7);ctx.ellipse(hx,hy,r*.8,r*.62,0,0,7);ctx.fill('evenodd');
   ctx.strokeStyle='rgba(233,255,243,.8)';ctx.lineWidth=Math.max(1,r*.07);
-  for(const[a2,b2]of[[-.55,-.62],[.05,-.82],[.6,-.55]]){ctx.beginPath();ctx.arc(x+a2*r,y+b2*r,r*.14,0,Math.PI*1.6);ctx.stroke()}
+  for(const[a2,b2]of[[-.55,-.62],[.05,-.82],[.6,-.55]]){ctx.beginPath();ctx.arc(x+a2*r,y+b2*r,r*.14,0,Math.PI*1.6);ctx.stroke()}}
   ctx.restore();ctx.globalAlpha=al;
-  ctx.fillStyle='#46c48a';circ(hx,y+r*.98,r*.16);ctx.fill();ctx.fillStyle='#2f9e6e';ctx.beginPath();ctx.ellipse(hx-r*.24,y+r*.95,r*.2,r*.11,.4,0,7);ctx.ellipse(hx+r*.24,y+r*.95,r*.2,r*.11,-.4,0,7);ctx.fill();
+  if(!dress){ctx.fillStyle='#46c48a';circ(hx,y+r*.98,r*.16);ctx.fill();ctx.fillStyle='#2f9e6e';ctx.beginPath();ctx.ellipse(hx-r*.24,y+r*.95,r*.2,r*.11,.4,0,7);ctx.ellipse(hx+r*.24,y+r*.95,r*.2,r*.11,-.4,0,7);ctx.fill()}
   ctx.strokeStyle=sk.light?'rgba(255,255,255,.6)':'rgba(124,255,196,.55)';ctx.lineWidth=Math.max(1.5,r*.1);ctx.beginPath();ctx.arc(x,y,r*.9,Math.PI*1.15,Math.PI*1.6);ctx.stroke();
   ctx.globalAlpha=1;
   if(P.cam>0){ctx.save();ctx.setLineDash([4,5]);ctx.lineDashOffset=-tm*30;ctx.strokeStyle='rgba(143,211,255,.85)';ctx.lineWidth=2;circ(x,y,r*1.35);ctx.stroke();
