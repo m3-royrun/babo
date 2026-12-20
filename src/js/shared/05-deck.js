@@ -601,87 +601,268 @@ function rrect(x, px, py, w, h, r) {
   x.closePath();
 }
 /* デッキ画像。all=false（まとめて表示）：同じカードは1枚にまとめて「×枚数」を付ける。
-   all=true（通常表示）：40枚をすべて並べる。ヘッダーは名前と枚数のチップだけ */
+   all=true（通常表示）：40枚をすべて並べる。
+   見た目：黒地にスピード線と赤い斜めの帯。上にデッキ名・枚数・役割の内訳バー・キーカード */
 async function deckImage(d, noImg, all = false) {
-  const uniq = all ? deckCards(d).flatMap(c => Array(d.cards[c.id]).fill(c)) : deckCards(d);
+  const list = deckCards(d);
+  const uniq = all ? list.flatMap(c => Array(d.cards[c.id]).fill(c)) : list;
   const k = deckCheck(d),
     kk = keyCard(d);
   const n = uniq.length;
   const W = 1200,
-    pad = 32,
-    gap = 14,
+    pad = 40,
+    gap = all ? 10 : 16,
     cols = all ? 10 : Math.min(10, Math.max(5, Math.ceil(n / 2)));
   const cw = (W - pad * 2 - gap * (cols - 1)) / cols,
     chh = (cw * 88) / 63;
   const rows = Math.max(1, Math.ceil(n / cols)),
-    head = 150;
-  const H = Math.round(head + rows * chh + (rows - 1) * gap + pad);
+    head = 268,
+    foot = 70;
+  const H = Math.round(head + rows * chh + (rows - 1) * gap + foot);
+  const RED = '#e0242b',
+    GOLD = '#ffc400',
+    F = "'M PLUS Rounded 1c', 'Noto Sans JP', sans-serif";
   const cv = document.createElement('canvas');
   cv.width = W;
   cv.height = H;
   const x = cv.getContext('2d');
-  /* 背景：暗いグラデーションに、右上の赤と白の斜めライン */
-  const bg = x.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, '#111114');
-  bg.addColorStop(1, '#1f1f25');
-  x.fillStyle = bg;
-  x.fillRect(0, 0, W, H);
-  const stripe = (x0, w, col, a) => {
-    x.save();
-    x.globalAlpha = a;
-    x.fillStyle = col;
-    x.beginPath();
-    x.moveTo(x0, 0);
-    x.lineTo(x0 + w, 0);
-    x.lineTo(x0 + w - 150, head);
-    x.lineTo(x0 - 150, head);
-    x.closePath();
-    x.fill();
-    x.restore();
-  };
-  stripe(W - 250, 70, '#e0242b', 0.9);
-  stripe(W - 160, 26, '#ffffff', 0.85);
-  stripe(W - 115, 12, '#e0242b', 0.6);
-  x.fillStyle = '#e0242b';
-  x.fillRect(0, 0, W, 6);
-  /* デッキ名（左に赤いバー） */
-  x.fillStyle = '#e0242b';
-  x.fillRect(pad, 30, 8, 54);
-  x.textBaseline = 'top';
-  x.fillStyle = '#fff';
-  x.font = "800 44px 'M PLUS Rounded 1c', 'Noto Sans JP', sans-serif";
-  wrapText(x, d.name, pad + 22, 32, W - pad * 2 - 340, 50, 1);
-  /* チップ：枚数・キャラ・イベント・キーカード */
-  const chips = [`${k.n}枚`, `キャラ ${k.c}`, `イベント ${k.e}`].concat(kk ? [`★ ${kk.name}`] : []);
-  x.font = "700 19px 'Noto Sans JP', sans-serif";
-  let cxp = pad + 22;
-  for (const t of chips) {
-    const w = x.measureText(t).width + 26;
-    rrect(x, cxp, 98, w, 32, 16);
-    x.fillStyle = t.startsWith('★') ? '#ffc400' : 'rgba(255,255,255,.1)';
-    x.fill();
-    x.fillStyle = t.startsWith('★') ? '#111' : '#e4e4e7';
-    x.fillText(t, cxp + 13, 104);
-    cxp += w + 10;
-  }
   const css = getComputedStyle(document.documentElement),
     roleCol = r => css.getPropertyValue('--r-' + r).trim() || '#9ca3af';
   const imgs = new Map();
   if (!noImg)
     await Promise.all(
-      uniq.map(async c => imgs.set(c.id, okImg(IMG[c.id]) ? await loadImgEl(IMG[c.id]) : null)),
+      list.map(async c => imgs.set(c.id, okImg(IMG[c.id]) ? await loadImgEl(IMG[c.id]) : null)),
     );
+  const poly = pts => {
+    x.beginPath();
+    pts.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py)));
+    x.closePath();
+  };
+
+  /* ── 背景：ほぼ黒 → 右上に赤い光、左下にうっすら白い光 ── */
+  x.fillStyle = '#0b0b0e';
+  x.fillRect(0, 0, W, H);
+  let g = x.createRadialGradient(W * 0.88, -40, 0, W * 0.88, -40, 760);
+  g.addColorStop(0, 'rgba(224,36,43,.42)');
+  g.addColorStop(1, 'rgba(224,36,43,0)');
+  x.fillStyle = g;
+  x.fillRect(0, 0, W, H);
+  g = x.createRadialGradient(0, H, 0, 0, H, 700);
+  g.addColorStop(0, 'rgba(255,255,255,.07)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g;
+  x.fillRect(0, 0, W, H);
+  /* スピード線（斜めの細い線） */
+  x.save();
+  x.strokeStyle = 'rgba(255,255,255,.035)';
+  x.lineWidth = 2;
+  x.beginPath();
+  for (let i = -H; i < W + H; i += 24) {
+    x.moveTo(i, H);
+    x.lineTo(i + H * 0.45, 0);
+  }
+  x.stroke();
+  x.restore();
+  /* 網点（右上ほど大きく） */
+  x.fillStyle = 'rgba(255,255,255,.09)';
+  for (let gy = 8; gy < head; gy += 16)
+    for (let gx = W - 520; gx < W; gx += 16) {
+      const r = 3.6 * ((gx - (W - 520)) / 520) * (1 - gy / head);
+      if (r < 0.4) continue;
+      x.beginPath();
+      x.arc(gx + ((gy / 16) % 2) * 8, gy, r, 0, Math.PI * 2);
+      x.fill();
+    }
+  /* 赤い斜めの帯（キーカードの後ろ） */
+  const sl = 0.42;
+  const band = (x0, w, col, a) => {
+    x.save();
+    x.globalAlpha = a;
+    x.fillStyle = col;
+    poly([
+      [x0, 0],
+      [x0 + w, 0],
+      [x0 + w - head * sl, head],
+      [x0 - head * sl, head],
+    ]);
+    x.fill();
+    x.restore();
+  };
+  band(W - 250, 120, RED, 0.95);
+  band(W - 110, 18, '#fff', 0.9);
+  band(W - 80, 8, RED, 0.7);
+  band(W - 360, 10, '#fff', 0.25);
+  /* 上の赤いライン */
+  g = x.createLinearGradient(0, 0, W, 0);
+  g.addColorStop(0, RED);
+  g.addColorStop(1, '#ff5a3c');
+  x.fillStyle = g;
+  x.fillRect(0, 0, W, 6);
+
+  /* ── 見出し ── */
+  x.textBaseline = 'alphabetic';
+  x.textAlign = 'left';
+  /* 「DECK LIST」の赤い斜めタグ */
+  x.font = `800 italic 18px ${F}`;
+  const tag = all ? 'DECK LIST · 40' : 'DECK LIST';
+  const tw = x.measureText(tag).width + 34;
+  x.fillStyle = RED;
+  poly([
+    [pad + 8, 30],
+    [pad + tw + 8, 30],
+    [pad + tw, 58],
+    [pad, 58],
+  ]);
+  x.fill();
+  x.fillStyle = '#fff';
+  x.fillText(tag, pad + 17, 51);
+  /* デッキ名：入る大きさまで小さくして、少し斜めに */
+  const nameW = W - pad * 2 - 210;
+  let fs = 58;
+  x.font = `800 ${fs}px ${F}`;
+  while (fs > 32 && x.measureText(String(d.name)).width > nameW) {
+    fs -= 2;
+    x.font = `800 ${fs}px ${F}`;
+  }
+  x.save();
+  x.translate(pad, 84 + fs * 0.88);
+  x.transform(1, 0, -0.14, 1, 0, 0);
+  x.shadowColor = 'rgba(224,36,43,.55)';
+  x.shadowBlur = 24;
+  x.fillStyle = '#fff';
+  x.textBaseline = 'alphabetic';
+  wrapText(x, d.name, 0, 0, nameW, fs, 1);
+  x.restore();
+  /* 数字：CARDS / CHARA / EVENT */
+  const stats = [
+    [k.n, 'CARDS'],
+    [k.c, 'CHARA'],
+    [k.e, 'EVENT'],
+  ];
+  let sx = pad;
+  const sy = 196;
+  stats.forEach(([v, l], i) => {
+    x.font = `800 italic 38px ${F}`;
+    x.fillStyle = i ? '#fff' : RED;
+    x.textBaseline = 'alphabetic';
+    x.fillText(String(v), sx, sy);
+    const vw = x.measureText(String(v)).width;
+    x.font = `800 14px ${F}`;
+    x.fillStyle = '#a1a1aa';
+    x.fillText(l, sx + vw + 8, sy - 3);
+    sx += vw + 8 + x.measureText(l).width + 30;
+    if (i < stats.length - 1) {
+      x.fillStyle = 'rgba(255,255,255,.18)';
+      poly([
+        [sx - 13, sy - 34],
+        [sx - 10, sy - 34],
+        [sx - 18, sy + 2],
+        [sx - 21, sy + 2],
+      ]);
+      x.fill();
+    }
+  });
+  /* 役割の内訳バー */
+  const cnt = {};
+  for (const c of list) {
+    const r = c.type === 'event' ? 'ev' : roleOf(d, c);
+    cnt[r] = (cnt[r] || 0) + d.cards[c.id];
+  }
+  const segs = ROLES.filter(r => cnt[r])
+    .map(r => [r, cnt[r], roleCol(r), RN[r]])
+    .concat(cnt.ev ? [['ev', cnt.ev, '#e4e4e7', 'イベント']] : []);
+  const tot = segs.reduce((a, s) => a + s[1], 0) || 1;
+  const bx = pad,
+    by = 220,
+    bw = W - pad * 2 - 210,
+    bh = 26;
+  x.save();
+  rrect(x, bx, by, bw, bh, 6);
+  x.clip();
+  x.fillStyle = 'rgba(255,255,255,.08)';
+  x.fillRect(bx, by, bw, bh);
+  let px = bx;
+  x.font = `700 14px 'Noto Sans JP', sans-serif`;
+  x.textBaseline = 'middle';
+  for (const [r, v, col, nm] of segs) {
+    const w = (bw * v) / tot;
+    x.fillStyle = col;
+    x.fillRect(px, by, w + 1, bh);
+    x.fillStyle = r === 'ev' ? '#111' : '#fff';
+    const t1 = `${nm} ${v}`,
+      t2 = String(v);
+    const t = x.measureText(t1).width + 14 < w ? t1 : x.measureText(t2).width + 8 < w ? t2 : '';
+    if (t) x.fillText(t, px + 7, by + bh / 2 + 1);
+    px += w;
+    /* 区切り */
+    x.fillStyle = 'rgba(11,11,14,.9)';
+    x.fillRect(px - 1, by, 2, bh);
+  }
+  x.restore();
+  /* キーカード（右上・少し傾けて金の光） */
+  if (kk) {
+    const kw = 132,
+      kh = (kw * 88) / 63,
+      kx = W - pad - kw / 2 - 14,
+      ky = 34 + kh / 2;
+    x.save();
+    x.translate(kx, ky);
+    x.rotate(0.07);
+    x.shadowColor = 'rgba(255,196,0,.6)';
+    x.shadowBlur = 30;
+    rrect(x, -kw / 2, -kh / 2, kw, kh, 10);
+    x.fillStyle = '#2a2a30';
+    x.fill();
+    x.shadowBlur = 0;
+    x.save();
+    rrect(x, -kw / 2, -kh / 2, kw, kh, 10);
+    x.clip();
+    const im = imgs.get(kk.id);
+    if (im) {
+      const s = Math.max(kw / im.width, kh / im.height);
+      x.drawImage(im, -(im.width * s) / 2, -(im.height * s) / 2, im.width * s, im.height * s);
+    } else {
+      x.fillStyle = '#fff';
+      x.font = `700 15px 'Noto Sans JP', sans-serif`;
+      x.textBaseline = 'top';
+      wrapText(x, kk.name, -kw / 2 + 10, -kh / 2 + 12, kw - 20, 20, 6);
+    }
+    x.restore();
+    x.lineWidth = 4;
+    x.strokeStyle = GOLD;
+    rrect(x, -kw / 2, -kh / 2, kw, kh, 10);
+    x.stroke();
+    /* 「KEY」タグ */
+    x.fillStyle = GOLD;
+    poly([
+      [-kw / 2 - 10, kh / 2 - 22],
+      [-kw / 2 + 62, kh / 2 - 22],
+      [-kw / 2 + 54, kh / 2 + 6],
+      [-kw / 2 - 18, kh / 2 + 6],
+    ]);
+    x.fill();
+    x.fillStyle = '#111';
+    x.font = `800 italic 16px ${F}`;
+    x.textBaseline = 'middle';
+    x.fillText('★ KEY', -kw / 2 - 6, kh / 2 - 7);
+    x.restore();
+  }
+
+  /* ── カード ── */
+  const seenKey = { v: false };
   uniq.forEach((c, j) => {
     const cx = pad + (j % cols) * (cw + gap),
       cy = head + Math.floor(j / cols) * (chh + gap),
-      r = all ? 7 : 10;
+      r = all ? 6 : 9;
+    const isKey = kk && kk.id === c.id && !seenKey.v;
+    if (isKey && all) seenKey.v = true;
     /* 影 */
     x.save();
-    x.shadowColor = 'rgba(0,0,0,.55)';
-    x.shadowBlur = 16;
-    x.shadowOffsetY = 6;
+    x.shadowColor = 'rgba(0,0,0,.7)';
+    x.shadowBlur = 18;
+    x.shadowOffsetY = 8;
     rrect(x, cx, cy, cw, chh, r);
-    x.fillStyle = '#2a2a30';
+    x.fillStyle = '#1c1c21';
     x.fill();
     x.restore();
     x.save();
@@ -694,56 +875,117 @@ async function deckImage(d, noImg, all = false) {
         dh = im.height * s;
       x.drawImage(im, cx + (cw - dw) / 2, cy + (chh - dh) / 2, dw, dh);
     } else {
-      x.fillStyle = c.type === 'event' ? '#0b0b0d' : '#2a2a30';
+      g = x.createLinearGradient(cx, cy, cx, cy + chh);
+      g.addColorStop(0, c.type === 'event' ? '#18181b' : '#2e2e36');
+      g.addColorStop(1, c.type === 'event' ? '#050506' : '#1a1a1f');
+      x.fillStyle = g;
       x.fillRect(cx, cy, cw, chh);
       x.fillStyle = '#fff';
-      x.font = "700 17px 'Noto Sans JP', sans-serif";
-      wrapText(x, c.name, cx + 10, cy + 12, cw - 20, 22, 5);
-      x.font = "700 14px 'Noto Sans JP', sans-serif";
-      x.fillStyle = '#d4d4d8';
+      x.textBaseline = 'top';
+      x.font = `700 ${all ? 13 : 17}px 'Noto Sans JP', sans-serif`;
+      wrapText(x, c.name, cx + 8, cy + 10, cw - 16, all ? 17 : 22, 5);
+      x.font = `700 ${all ? 11 : 14}px 'Noto Sans JP', sans-serif`;
+      x.fillStyle = '#a1a1aa';
       x.fillText(
         c.type === 'char' ? P.map(p => PS[p] + (c[p] == null ? '－' : c[p])).join(' ') : 'イベント',
-        cx + 10,
-        cy + chh - 26,
+        cx + 8,
+        cy + chh - (all ? 30 : 34),
       );
     }
+    /* 下に役割の色の帯（イベントは白） */
+    x.fillStyle = c.type === 'char' ? roleCol(roleOf(d, c)) : '#e4e4e7';
+    x.fillRect(cx, cy + chh - (all ? 5 : 7), cw, all ? 5 : 7);
+    /* 上にうっすらツヤ */
+    g = x.createLinearGradient(cx, cy, cx + cw * 0.6, cy + chh * 0.5);
+    g.addColorStop(0, 'rgba(255,255,255,.14)');
+    g.addColorStop(0.5, 'rgba(255,255,255,0)');
+    x.fillStyle = g;
+    x.fillRect(cx, cy, cw, chh);
     x.restore();
-    /* 枠：キャラは役割の色、イベントは白っぽく */
-    x.strokeStyle = c.type === 'char' ? roleCol(roleOf(d, c)) : 'rgba(255,255,255,.55)';
-    x.lineWidth = 4;
+    /* 細い枠。キーカードは金 */
+    x.lineWidth = isKey ? 3.5 : 1.5;
+    x.strokeStyle = isKey ? GOLD : 'rgba(255,255,255,.22)';
     rrect(x, cx, cy, cw, chh, r);
     x.stroke();
-    if (kk && kk.id === c.id && (!all || uniq.indexOf(c) === j)) {
-      x.font = '800 30px sans-serif';
-      x.fillStyle = '#ffc400';
+    if (isKey) {
+      const ts = all ? 18 : 22;
+      x.fillStyle = GOLD;
+      poly([
+        [cx, cy + 10],
+        [cx + ts * 1.6, cy + 10],
+        [cx + ts * 1.6 - 6, cy + 10 + ts * 1.25],
+        [cx, cy + 10 + ts * 1.25],
+      ]);
+      x.fill();
+      x.fillStyle = '#111';
+      x.font = `800 ${ts}px sans-serif`;
+      x.textBaseline = 'middle';
       x.textAlign = 'left';
-      x.fillText('★', cx + 8, cy + 6);
+      x.fillText('★', cx + 5, cy + 10 + (ts * 1.25) / 2 + 1);
     }
-    /* 枚数バッジ（右下・まとめて表示の時だけ） */
+    /* 枚数タグ（右下・斜め。まとめて表示の時だけ） */
     if (all) return;
     const num = '×' + d.cards[c.id],
-      br = Math.max(22, cw * 0.17);
+      th = Math.max(28, cw * 0.22),
+      tw2 = Math.max(52, cw * 0.46),
+      tx = cx + cw - tw2 + 8,
+      ty = cy + chh - th - 14;
     x.save();
-    x.shadowColor = 'rgba(0,0,0,.5)';
-    x.shadowBlur = 8;
-    x.beginPath();
-    x.arc(cx + cw - br * 0.9, cy + chh - br * 0.9, br, 0, Math.PI * 2);
-    x.fillStyle = '#e0242b';
+    x.shadowColor = 'rgba(0,0,0,.6)';
+    x.shadowBlur = 10;
+    x.shadowOffsetY = 3;
+    x.fillStyle = RED;
+    poly([
+      [tx + th * 0.35, ty],
+      [tx + tw2, ty],
+      [tx + tw2 - th * 0.35, ty + th],
+      [tx, ty + th],
+    ]);
     x.fill();
     x.restore();
-    x.lineWidth = 3;
-    x.strokeStyle = '#fff';
-    x.beginPath();
-    x.arc(cx + cw - br * 0.9, cy + chh - br * 0.9, br, 0, Math.PI * 2);
-    x.stroke();
     x.fillStyle = '#fff';
-    x.font = `900 ${Math.round(br * 0.95)}px 'M PLUS Rounded 1c', 'Noto Sans JP', sans-serif`;
+    poly([
+      [tx + th * 0.35 - 7, ty],
+      [tx + th * 0.35 - 2, ty],
+      [tx - 2, ty + th],
+      [tx - 7, ty + th],
+    ]);
+    x.fill();
+    x.font = `800 italic ${Math.round(th * 0.78)}px ${F}`;
     x.textAlign = 'center';
     x.textBaseline = 'middle';
-    x.fillText(num, cx + cw - br * 0.9, cy + chh - br * 0.9 + 1);
+    x.fillText(num, tx + tw2 / 2, ty + th / 2 + 1);
     x.textAlign = 'left';
-    x.textBaseline = 'top';
   });
+
+  /* ── 下：アプリ名と日付 ── */
+  const fy = H - foot / 2 + 4;
+  x.fillStyle = RED;
+  poly([
+    [pad + 6, fy - 9],
+    [pad + 18, fy - 9],
+    [pad + 12, fy + 9],
+    [pad, fy + 9],
+  ]);
+  x.fill();
+  x.font = `800 18px ${F}`;
+  x.fillStyle = '#e4e4e7';
+  x.textBaseline = 'middle';
+  x.fillText('ばぼるーむ', pad + 28, fy);
+  const dt = new Date(),
+    ds = `${dt.getFullYear()}.${String(dt.getMonth() + 1).padStart(2, '0')}.${String(dt.getDate()).padStart(2, '0')}`;
+  x.font = `700 italic 16px ${F}`;
+  x.fillStyle = '#71717a';
+  x.textAlign = 'right';
+  x.fillText(ds, W - pad, fy);
+  x.textAlign = 'left';
+  x.textBaseline = 'top';
+  g = x.createLinearGradient(0, 0, W, 0);
+  g.addColorStop(0, 'rgba(224,36,43,0)');
+  g.addColorStop(0.5, RED);
+  g.addColorStop(1, 'rgba(224,36,43,0)');
+  x.fillStyle = g;
+  x.fillRect(0, H - 4, W, 4);
   return cv;
 }
 /* デッキ画像を作って data URL にする。カード画像のせいで書き出せない時は、画像なしで作り直す */
