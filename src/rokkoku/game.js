@@ -999,7 +999,7 @@ function printView(){
   const pages=[];for(let i=0;i<order.length;i+=9)pages.push(order.slice(i,i+9));
   const back=`<div class="pback"><img src="img/emblem.svg" alt=""><b>六刻の魔宴</b></div>`;
   const sheet=(cells,lbl)=>`<div class="sheet"><div class="pgrid">${cells.join('')}</div><div class="pfoot">${lbl}</div></div>`;
-  const front=(pg,n)=>sheet(Array.from({length:9},(_,j)=>pg[j]?`<div class="pcell">${cardFull(pg[j])}</div>`:'<div class="pcell blank"></div>'),`六刻の魔宴　表 ${n}/${pages.length}　63×88mm`);
+  const front=(pg,n)=>sheet(Array.from({length:9},(_,j)=>pg[j]?`<div class="pcell">${cardFull(pg[j])}</div>`:'<div class="pcell blank"></div>'),`六刻の魔宴　表 ${n}/${pages.length}　63×88mm　この線が5cm<span class="ruler"></span>`);
   // 裏面：長辺とじで表と重なるよう、各行を左右反対にする
   const rear=(pg,n)=>sheet(Array.from({length:9},(_,j)=>pg[Math.floor(j/3)*3+2-j%3]?`<div class="pcell">${back}</div>`:'<div class="pcell blank"></div>'),`六刻の魔宴　裏 ${n}/${pages.length}`);
   let out='';
