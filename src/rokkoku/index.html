@@ -383,6 +383,63 @@ body.ingame #app{padding:0;max-width:none}
 .pback img{width:44mm;height:44mm}
 .pback b{font:900 6.2mm/1 "Zen Old Mincho",serif;letter-spacing:.12em;background:linear-gradient(#fff4d0 10%,#e6c77e 45%,#b88c3e 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .pfoot{position:absolute;bottom:6mm;left:0;right:0;text-align:center;font:3mm sans-serif;color:#999}
+/* ===== ルールブックの印刷（白い紙・A4） ===== */
+.rsheet{display:block;place-content:normal;color:#2a2030}
+.rbp{position:absolute;inset:12mm 13mm 14mm;overflow:hidden;font:10.2pt/1.65 "Zen Old Mincho",serif;display:flex;flex-direction:column;gap:3.2mm}
+.rbp b{color:#8a1f38;font-weight:900}
+.rhead{display:flex;align-items:center;gap:4mm;padding-bottom:2.5mm;border-bottom:.5mm solid #b48a2c}
+.rhead img{width:15mm;height:15mm;filter:drop-shadow(0 0 .6mm #0005)}
+.rhead h1{font:900 2.5em/1.1 "Zen Old Mincho",serif;letter-spacing:.14em;color:#3b1d55;margin:0}
+.rhead p{margin:.6mm 0 0;font-size:.95em;color:#7a6a58;letter-spacing:.1em}
+.rbp section{background:none;border:.3mm solid #d9c79c;border-radius:2.5mm;padding:2.6mm 3.4mm;break-inside:avoid}
+.rbp h3{font:900 1.22em/1.3 "Zen Old Mincho",serif;color:#3b1d55;margin:0 0 1.4mm;padding-left:2.4mm;border-left:1.2mm solid #b48a2c}
+.rbp h3 small{font-size:.68em;font-weight:500;color:#7a6a58;margin-left:2mm}
+.rbp p{margin:0}
+.rbp ul{margin:0;padding-left:1.2em;font-size:1em;color:#2a2030}
+.rbp li{margin-bottom:.8mm}
+.rbp .sub{font-size:.88em;color:#6b5d50;margin-top:.4mm}
+.rbp .goal{text-align:center;border:.5mm solid #8a1f38;background:#fbf1f3}
+.rbp .goal h3{border:0;padding:0;color:#8a1f38}
+.rbp .goal p{font-size:1.25em;font-weight:700}
+.rcols{display:grid;grid-template-columns:1fr 1fr;gap:3.2mm;align-items:stretch}
+.rbp .anat{grid-template-columns:30mm minmax(0,1fr);gap:5mm}
+.rbp .anat .cw{width:30mm}
+.rbp .anat dl{gap:1.6mm}
+.rbp .anat dt{font-size:1em}
+.rbp .anat dd{font-size:.95em;color:#2a2030;line-height:1.5}
+.rbp .k{font-size:.8em;padding:.6mm 1.8mm;background:#fff;border-width:.3mm}
+.rbp .k.c{color:#7a5a08;border-color:#b48a2c}.rbp .k.m{color:#1d5f95;border-color:#4fa8e8}.rbp .k.p{color:#9b2340;border-color:#e0506f}
+.rbp .kw{box-shadow:none}
+.rbp .steps{grid-template-columns:1fr 1fr;gap:2mm 5mm}
+.rbp .steps li{grid-template-columns:8mm minmax(0,1fr);gap:2.4mm;margin:0}
+.rbp .steps .n{width:8mm;height:8mm;font-size:1.05em;background:#3b1d55;border:0;color:#f3dc9a}
+.rbp .steps h4{font-size:1.08em;color:#3b1d55;margin:.6mm 0 .3mm}
+.rbp .steps p{font-size:.95em;color:#2a2030}
+.rbp .terms{font-size:.95em;gap:1mm 3mm}
+.rbp .terms dt{color:#3b1d55}
+.rbp .terms dd{color:#2a2030}
+.rbp .lay{gap:1mm}
+.rbp .lay .lb{color:#7a5a08;font-size:.85em;margin-top:.6mm}
+.rbp .lay .r{gap:1.2mm}
+.rbp .lay .r span{max-width:11mm;border:.3mm dashed #9c8aa8;border-radius:1mm;font-size:.72em;color:#5a4d63;padding:.4mm}
+.rbp .lay .r span.d{border:.5mm solid #8a1f38;color:#8a1f38;font-weight:700}
+.rbp .lay .r span.k{border:.3mm solid #6d5a80;color:#2a2030;background:repeating-linear-gradient(45deg,#ece6f2 0 1mm,#fff 1mm 2mm)}
+.rbp .lay .mid{gap:1.5mm 5mm;padding:2mm;border:.3mm dashed #b48a2c;border-radius:2mm;background:#fbf6ea}
+.rbp .lay .mid .r span{width:7.5mm;font-size:.62em}
+.rbp .lay .cap{font-size:.85em;color:#6b5d50}
+.rbp .clist{flex:1;min-height:0}
+.rbp table{width:100%;border-collapse:collapse;font-size:.84em;line-height:1.45}
+.rbp thead th,.rbp thead td{font-weight:900;color:#fff;background:#3b1d55;padding:.8mm 1.4mm;text-align:left}
+.rbp thead .n{text-align:center}
+.rbp tbody th{text-align:left;white-space:nowrap;font-weight:900;color:#3b1d55;padding:.7mm 1.4mm;vertical-align:top}
+.rbp tbody td{padding:.7mm 1.4mm;vertical-align:top;border-top:.2mm solid #e6dcc4}
+.rbp tbody tr th{border-top:.2mm solid #e6dcc4}
+.rbp tbody tr:nth-child(even){background:#faf6ee}
+.rbp tbody .n{text-align:center;font:800 1em/1.45 Cinzel,serif;width:7mm}
+.rbp tr.gap td{padding:0;height:.8mm;background:#b48a2c;border:0}
+.rbp .rtag{display:inline-block;font-size:.9em;color:#7a5a08;margin-right:1.5mm}
+.rbp .nv{font-size:1.05em;text-shadow:none}.rbp .nv.up{color:#16803f}.rbp .nv.dn{color:#b3261e}
+.rbp b.ph{color:#5b2d8e;text-shadow:none}
 @media print{
   @page{size:A4;margin:0}
   html,body{background:#fff!important;padding:0!important;overflow:visible!important;height:auto!important}
