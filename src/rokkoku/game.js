@@ -77,6 +77,8 @@ ${corner}<g transform="translate(630 0) scale(-1 1)">${corner}</g><g transform="
   document.documentElement.style.setProperty('--frame',`url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
 }
 const SUPPLY_KEYS=['BB','DD','EE','FF','GG','HH','II','JJ','KK','MM','OO','LL','NN'];
+// 最初のおすすめサプライ（C順）。サプライ選択の初期値とルールに使う
+const DEFAULT_SUPPLY=['BB','NN','II','JJ','DD','EE','HH','MM','LL','FF'];
 /* ---------- 自作カード（図鑑の「カードを追加」）----------
    この端末の localStorage に保存。効果の処理はなく、C・MP・P だけが対戦に使われる。
    名前・テキストは入力された文字なので、esc() してから画面に出す。読み込む時も形と長さを確かめる */
@@ -173,7 +175,7 @@ function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clea
 const cleanName=v=>String(v??'').replace(/[<>&"'`\\]/g,'').replace(/\s+/g,' ').trim().slice(0,16);
 const NAMES={cpu:['あなた','CPU魔導士'],hot:['プレイヤー1','プレイヤー2'],solo:['光の魔導士','影の魔導士']};
 const S={view:'play',viewer:0,sel:null,
-  cfg:{mode:'cpu',names:[...NAMES.cpu],types:shuffle([...SUPPLY_KEYS]).slice(0,10),area:5,ash:START_ASH,extra:{}}};
+  cfg:{mode:'cpu',names:[...NAMES.cpu],types:[...DEFAULT_SUPPLY],area:5,ash:START_ASH,extra:{}}};
 const XMAX=2;   // 1人あたりの上限。2人分（最大4枚）をサプライ5枚から抜く
 const xOf=(cfg,k)=>(cfg.extra||{})[k]||0;
 const xSum=cfg=>Object.values(cfg.extra||{}).reduce((s,n)=>s+n,0);
@@ -1042,6 +1044,7 @@ function rulesHTML(){
 <section><h3>準備</h3>
 <ul>
 <li>サプライを<b>10種</b>選び、50枚を混ぜて山札に。<b>5枚</b>をその左に表向きで並べる。</li>
+<li class="sub">最初のおすすめサプライ：${DEFAULT_SUPPLY.map(k=>`【${esc(D(k).n)}】`).join('')}</li>
 <li>半霊10枚と灰10枚を、それぞれ共通の山札に。</li>
 <li>各自、灰<b>7枚</b>を混ぜて山札にし、<b>5枚</b>引く。先行を決める。</li>
 <li class="sub">初期デッキは5〜8枚に変えてもよい（残りの灰が灰の山札になる）。好きなカードを各自に同じ枚数ずつ加えてもよい（その分はサプライから抜く）。</li>
