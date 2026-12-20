@@ -878,10 +878,12 @@ function printView(){
   ${S.pm==='back'?'':`<details><summary>印刷する枚数（計${order.length}枚）</summary><div class="xlist" style="margin-top:8px">${rows}</div><div class="mbtns" style="justify-content:flex-start"><button data-px="std">標準の枚数（99枚）</button><button data-px="zero">すべて0枚</button></div></details>`}
   <p class="note2" style="margin:0">全${np}ページ。印刷の設定で倍率を<b>「100%（実際のサイズ）」</b>にする。両面は<b>長辺とじ</b>。印刷ボタンが効かない時は、ホーム画面に追加したアプリ版で開いて印刷する。</p>
   <div class="mbtns" style="margin:0"><button class="pri" data-px="print">印刷する</button><button data-px="close">閉じる</button></div></div>
-  <div class="sheets">${out||'<p class="note2" style="text-align:center">印刷するカードがない</p>'}</div>`;
-  const sh=pv.querySelector('.sheets');sh.style.zoom='';
-  fitText(sh);
-  sh.style.zoom=Math.min(1,(pv.clientWidth-24)/(210*96/25.4));
+  <div class="sheets"><div class="sin">${out||'<p class="note2" style="text-align:center">印刷するカードがない</p>'}</div></div>`;
+  // 画面では縮めて見せる。zoom だと Safari でカードの文字（cqw）まで縮んだまま印刷されるので、transform で縮める
+  const sh=pv.querySelector('.sheets'),si=sh.firstElementChild;
+  fitText(si);
+  const z=Math.min(1,(pv.clientWidth-24)/(210*96/25.4));
+  si.style.transform=`scale(${z})`;sh.style.height=si.offsetHeight*z+'px';
   pv.onclick=e=>{
     const b=e.target.closest('button');if(!b||b.disabled)return;
     if(b.dataset.pm){S.pm=b.dataset.pm;return printView()}

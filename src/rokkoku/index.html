@@ -44,7 +44,7 @@ h1,h2,h3{margin:0;font-family:"Zen Old Mincho",serif}
 .card::before{content:"";position:absolute;inset:2cqw;border:.5cqw solid color-mix(in srgb,var(--c) 60%,#e8cf8a);border-radius:3.5cqw;pointer-events:none;opacity:.8}
 .card>*{position:relative;z-index:1}
 .ct{display:flex;align-items:center;gap:2cqw}
-.gem{flex:none;width:14cqw;height:14cqw;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 1.1em/1 Cinzel,serif;background:radial-gradient(circle at 35% 30%,#fff6,transparent 40%),radial-gradient(#3a2a12,#120c05);border:.6cqw solid #e8cf8a;color:var(--cC)}
+.gem{flex:none;width:16.5cqw;height:16.5cqw;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 1.28em/1 Cinzel,serif;background:radial-gradient(circle at 35% 30%,#fff6,transparent 40%),radial-gradient(#3a2a12,#120c05);border:.6cqw solid #e8cf8a;color:var(--cC)}
 .gem small{font-size:.48em;opacity:.85;margin-bottom:.4cqw}
 .nm{font-weight:900;font-size:1.02em;line-height:1.15;text-shadow:0 .3cqw 1cqw #000}
 .art{flex:0 0 36%;border-radius:2.5cqw;background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--c) 55%,transparent),#07040b 75%);border:.4cqw solid #e8cf8a88;display:grid;place-items:center;overflow:hidden}
@@ -54,7 +54,7 @@ h1,h2,h3{margin:0;font-family:"Zen Old Mincho",serif}
 .ft{display:flex;justify-content:space-between}
 /* MPとPもコストと同じ「宝珠」で：MP＝蒼、P＝紅 */
 .ft{gap:2cqw}
-.ft span{flex:none;width:14cqw;height:14cqw;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 1.1em/1 Cinzel,serif;border:.6cqw solid;box-shadow:0 0 2.5cqw var(--g)}
+.ft span{flex:none;width:16.5cqw;height:16.5cqw;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 1.28em/1 Cinzel,serif;border:.6cqw solid;box-shadow:0 0 2.5cqw var(--g)}
 .ft small{font-size:.44em;opacity:.9;margin-bottom:.4cqw;letter-spacing:-.02em}
 .ft .m{--g:#4fb4ff88;color:#dff1ff;border-color:#8fd0ff;background:radial-gradient(circle at 35% 30%,#fff7,transparent 40%),radial-gradient(#1d5a8c,#06142a)}
 .ft .p{--g:#ff4f7a88;color:#ffe0e7;border-color:#ff9ab0;background:radial-gradient(circle at 35% 30%,#fff7,transparent 40%),radial-gradient(#8c1d3a,#2a0610)}
@@ -347,7 +347,8 @@ body.ingame #app{padding:0;max-width:none}
 #printv .pctl{max-width:720px;margin:0 auto 14px;background:linear-gradient(#21162d,#120c19);border:1px solid var(--gold);border-radius:14px;padding:12px;display:grid;gap:10px}
 #printv .pctl h2{color:var(--gold);font-size:18px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
 #printv summary{cursor:pointer;color:#f3dc9a;font-weight:700;min-height:32px}
-#printv .sheets{display:grid;gap:14px;justify-content:center}
+#printv .sheets{display:flex;justify-content:center;overflow:hidden}
+#printv .sin{flex:none;display:grid;gap:14px;transform-origin:top center}
 .sheet{width:210mm;height:297mm;background:#fff;display:grid;place-content:center;position:relative;overflow:hidden;box-shadow:0 4px 20px #000a}
 .pgrid{display:grid;grid-template-columns:repeat(3,63mm);grid-template-rows:repeat(3,88mm)}
 .pcell{width:63mm;height:88mm;position:relative;outline:.15mm solid #9a9a9a;outline-offset:-.075mm}
@@ -366,7 +367,8 @@ body.ingame #app{padding:0;max-width:none}
   body>*:not(#printv){display:none!important}
   #printv{position:static;overflow:visible;padding:0;background:none}
   #printv .pctl{display:none}
-  #printv .sheets{display:block;zoom:1!important}
+  #printv .sheets{display:block;height:auto!important;overflow:visible}
+  #printv .sin{display:block;transform:none!important}
   .sheet{box-shadow:none;break-after:page;page-break-after:always}
 }
 /* ===== 魔王の半霊の演出 ===== */
