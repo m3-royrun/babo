@@ -306,7 +306,7 @@ function buildNyankoAdmin(env) {
 }
 
 // 六刻の魔宴（src/rokkoku/）。ログインなし・Supabase は使わない（どこにも通信しない）。サーバーには何も保存しない
-const ROKKOKU_VERSION = '1.2.4';
+const ROKKOKU_VERSION = '1.2.5';
 function buildRokkoku(env) {
   const K = join(SRC, 'rokkoku');
   const dir = join(OUT, env === 'prod' ? '' : 'dev', 'rokkoku');
