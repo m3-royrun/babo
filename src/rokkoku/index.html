@@ -329,6 +329,46 @@ body.ingame #app{padding:0;max-width:none}
 </style>
 
 <style>
+/* ===== フェイズ名・図鑑の編集・印刷 ===== */
+.tx b.ph,.cm .t b.ph{color:#d6b8ff;font-weight:900;text-shadow:0 0 .5em #8e52c8}
+.gtools{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}
+.gtools button{min-height:40px;padding:4px 12px;font-size:14px;border-color:var(--line)}
+.gtools button.on{border-color:var(--gold);background:linear-gradient(#5a3a18,#2d1d0c);color:var(--cC)}
+.gallery>div{position:relative}
+.gallery>div.ed::before{content:"編集済";position:absolute;z-index:5;top:-6px;right:-4px;font:800 11px/1 system-ui,sans-serif;padding:4px 7px;border-radius:99px;background:var(--gold);color:#1a1020}
+.gallery.editing>div{cursor:pointer;outline:1px dashed #d9b45a88;outline-offset:3px;border-radius:4px}
+.elist{display:grid;gap:6px;margin-top:8px}
+.elist h4{margin:6px 0 0;color:var(--gold);font-size:14px}
+.erow{display:flex;align-items:center;gap:6px;background:#0006;border:1px solid var(--line);border-radius:10px;padding:2px 4px 2px 10px}
+.erow span{flex:1;font-size:14px}
+.erow button{min-height:40px;min-width:44px;padding:0;font-size:18px;border-color:var(--line)}
+.erow b{font:800 17px Cinzel,serif;min-width:2em;text-align:center;color:var(--cC)}
+#printv{position:fixed;inset:0;z-index:60;overflow:auto;background:#1b1520;padding:12px 12px 40px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#printv .pctl{max-width:720px;margin:0 auto 14px;background:linear-gradient(#21162d,#120c19);border:1px solid var(--gold);border-radius:14px;padding:12px;display:grid;gap:10px}
+#printv .pctl h2{color:var(--gold);font-size:18px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+#printv summary{cursor:pointer;color:#f3dc9a;font-weight:700;min-height:32px}
+#printv .sheets{display:grid;gap:14px;justify-content:center}
+.sheet{width:210mm;height:297mm;background:#fff;display:grid;place-content:center;position:relative;overflow:hidden;box-shadow:0 4px 20px #000a}
+.pgrid{display:grid;grid-template-columns:repeat(3,63mm);grid-template-rows:repeat(3,88mm)}
+.pcell{width:63mm;height:88mm;position:relative;outline:.15mm solid #9a9a9a;outline-offset:-.075mm}
+.pcell.blank{outline-style:dashed}
+.pcell .cw{width:63mm}
+.pcell .card{box-shadow:none!important;border-radius:0!important}
+.pcell .card::after{border-radius:0}
+.pback{width:63mm;height:88mm;position:relative;background:radial-gradient(ellipse at 50% 40%,#3a1e52,#170d22 55%,#07040b);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4mm;overflow:hidden}
+.pback::after{content:"";position:absolute;inset:0;background:var(--frame) center/100% 100% no-repeat}
+.pback img{width:44mm;height:44mm}
+.pback b{font:900 6.2mm/1 "Zen Old Mincho",serif;letter-spacing:.12em;background:linear-gradient(#fff4d0 10%,#e6c77e 45%,#b88c3e 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pfoot{position:absolute;bottom:6mm;left:0;right:0;text-align:center;font:3mm sans-serif;color:#999}
+@media print{
+  @page{size:A4;margin:0}
+  html,body{background:#fff!important;padding:0!important;overflow:visible!important;height:auto!important}
+  body>*:not(#printv){display:none!important}
+  #printv{position:static;overflow:visible;padding:0;background:none}
+  #printv .pctl{display:none}
+  #printv .sheets{display:block;zoom:1!important}
+  .sheet{box-shadow:none;break-after:page;page-break-after:always}
+}
 /* ===== 魔王の半霊の演出 ===== */
 #fx{position:fixed;inset:0;z-index:70;pointer-events:none;display:none;place-items:center;overflow:hidden}
 #fx.on{display:grid}
