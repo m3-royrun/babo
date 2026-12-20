@@ -17,7 +17,7 @@ BB:{y:'しゅうえんのぎしき',n:'終焉の儀式',c:4,mp:1,p:4,v:{slot:6,u
 DD:{y:'こくぬすみのえいしょう',n:'刻盗みの詠唱',c:3,mp:1,p:null,t1:1,v:{max:4},tag:'［{max}刻までにプレイ可能］［ターン1］',tx:'次も自分がプレイする。'},
 EE:{y:'にじゅうえいしょうのまもん',n:'二重詠唱の魔紋',c:3,mp:1,p:3,v:{max:3,slot:4,lo:1,hi:2,times:2,mul:2},tag:'［{max}刻までにプレイ可能］',tx:'<b>{slot}刻</b>のカードのアクション時、それの<b>P</b>が{lo~hi}の場合、効果を{times}回発動し、<b>MP</b>を{mul}倍にする。'},
 FF:{y:'しこんのじゃがん',n:'覗魂の邪眼',c:2,mp:1,p:2,v:{a:1,b:1},tx:'相手の手札{a}枚を表を見ずに選んで公開し、廃棄してもよい。その後、自分の手札{b}枚を廃棄する（廃棄できる手札がなければ、手札を全て公開する）。'},
-GG:{y:'ぎゃくりゅうのじゅいん',n:'逆流の呪印',c:3,mp:1,p:2,v:{add:2,cap:3},tx:'相手の<b>MP</b>の合計が自分の<b>MP</b>の合計より大きい場合、このカードの<b>MP</b>を{+add}（最大{cap}）する。'},
+GG:{y:'ぎゃくりゅうのじゅいん',n:'逆流の呪印',c:3,mp:1,p:2,v:{add:2,cap:4},tx:'相手の<b>MP</b>の合計が自分の<b>MP</b>の合計より大きい場合、このカードの<b>MP</b>を{+add}（最大{cap}）する。'},
 HH:{y:'ほしよみのすいしょう',n:'星詠みの水晶',c:3,mp:1,p:2,v:{n:2},tx:'自分の山札を{n}枚公開し、好きなだけ廃棄する。残りのカードを手札に加える。'},
 II:{y:'かげぬすみのつめ',n:'影盗みの爪',c:3,mp:1,p:2,v:{n:1,lo:1,hi:4,m:1},tx:'相手の山札を{n}枚公開し、それの<b>P</b>が{lo~hi}の場合、獲得してもよい。しなかった場合、相手の捨札にする。自分の手札を{m}枚廃棄してもよい。'},
 JJ:{y:'きんしょのぺーじ',n:'禁書の頁',c:3,mp:2,p:1,v:{draw:1,slot:1,cap:8},tx:'このターンのリフレッシュフェイズで、自分が引く山札の枚数を{+draw}する。次のターンの刻を{slot}増やす。（最大{cap}刻）'},
@@ -262,7 +262,8 @@ function trash(c){if(c.k==='XX'){G.xx.push(c);log(`${nm(c)}は【半霊の山札
 // 祭壇に置く時に毎回リセットする状態：fd=裏向き add=MPの加算 mul=MPの倍率 dbl=二重詠唱で2回発動 acted=アクション済み burn=ターンの終わりに廃棄
 function fresh(c){return Object.assign(c,{fd:false,add:0,mul:1,dbl:false,acted:false,burn:false})}
 // 今のMP：裏向きは0。（印刷のMP＋加算）×倍率
-function mpOf(c){return c.fd?0:Math.max(0,(D(c.k).mp+c.add)*c.mul)}
+// 逆流の呪印のMPは、二重詠唱で2倍になっても「最大」をこえない
+function mpOf(c){if(c.fd)return 0;const v=Math.max(0,(D(c.k).mp+c.add)*c.mul);return c.k==='GG'?Math.min(v,Math.max(V('GG','cap'),D(c.k).mp)):v}
 function canUp(p,k,n){const d=D(k);if(k==='BB'&&n!==V('BB','slot'))return false;if(d.v.max!=null&&n>d.v.max)return false;if(d.t1&&p.used[k])return false;return true}
 const pSum=i=>G.slots.filter(c=>c.owner===i&&c.slot<=V('BB','upto')&&!c.fd&&isNum(c)).reduce((s,c)=>s+D(c.k).p,0);
 
@@ -1071,7 +1072,7 @@ ${step(4,'リフレッシュ','祭壇と手札を捨札へ。<b>5枚</b>引く�
 <li>【闇の帳】の「直前・直後」、【二重詠唱の魔紋】の「4刻のカード」は、相手のカードも対象になる。</li>
 <li>【影盗みの爪】で獲得しなかったカードは、獲得できない<b>P</b>のカードも含めて相手の捨札にする。</li>
 <li>【逆流の呪印】は、発動した時点で祭壇にあるカードのMPで比べる。</li>
-<li>【逆流の呪印】が4刻にあり、【二重詠唱の魔紋】でMPが<b>2倍</b>になる場合：先に「最大3」を当てはめ、その後で2倍にする（最大MP6）。</li>
+<li>【逆流の呪印】のMPは、【二重詠唱の魔紋】で<b>2倍</b>になっても<b>最大4</b>のまま。</li>
 </ul></section>
 </div>`;
 }
