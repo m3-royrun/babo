@@ -15,9 +15,9 @@ XX:{y:'まおうのはんれい',n:'魔王の半霊',c:5,mp:0,p:0,v:{n:2,lo:1,hi
 ZZ:{y:'くすぶるはい',n:'燻る灰',c:1,mp:1,p:1,v:{},tx:'―― 燃え尽きた魔術の残り火。'},
 BB:{y:'しゅうえんのぎしき',n:'終焉の儀式',c:4,mp:1,p:4,v:{slot:6,upto:5,get:1,mp:4},tag:'［{slot}刻にプレイ可能］',tx:'{upto}刻までの自分のカードの<b>P</b>合計が相手より大きい場合：{upto}刻までの全てのカードを裏向きにし、【半霊の山札】から【魔王の半霊】{get}枚を獲得し、このカードの<b>MP</b>を{+mp}する。'},
 DD:{y:'こくぬすみのえいしょう',n:'刻盗みの詠唱',c:3,mp:1,p:null,t1:1,v:{max:4},tag:'［{max}刻までにプレイ可能］［ターン1］',tx:'次も自分がプレイする。'},
-EE:{y:'にじゅうえいしょうのまもん',n:'二重詠唱の魔紋',c:3,mp:1,p:3,v:{max:3,slot:4,lo:1,hi:2,times:2,mul:2},tag:'［{max}刻までにプレイ可能］',tx:'<b>{slot}刻</b>のカードのアクション時、それの<b>P</b>が{lo~hi}の場合、効果を{times}回発動し、<b>MP</b>を{mul}倍にする。'},
+EE:{y:'にじゅうえいしょうのまもん',n:'二重詠唱の魔紋',c:3,mp:1,p:3,v:{max:3,slot:4,lo:1,hi:2,times:2,mul:2,lim:7},tag:'［{max}刻までにプレイ可能］',tx:'<b>{slot}刻</b>のカードのアクション時、それの<b>P</b>が{lo~hi}の場合、効果を{times}回発動し、<b>MP</b>を{mul}倍にする。（この効果でカードの<b>MP</b>は{lim}以上にならない）'},
 FF:{y:'しこんのじゃがん',n:'覗魂の邪眼',c:2,mp:1,p:2,v:{a:1,b:1},tx:'相手の手札{a}枚を表を見ずに選んで公開し、廃棄してもよい。その後、自分の手札{b}枚を廃棄する（廃棄できる手札がなければ、手札を全て公開する）。'},
-GG:{y:'ぎゃくりゅうのじゅいん',n:'逆流の呪印',c:3,mp:1,p:2,v:{add:2,cap:4},tx:'相手の<b>MP</b>の合計が自分の<b>MP</b>の合計より大きい場合、このカードの<b>MP</b>を{+add}（最大{cap}）する。'},
+GG:{y:'ぎゃくりゅうのじゅいん',n:'逆流の呪印',c:3,mp:1,p:2,v:{add:2},tx:'相手の<b>MP</b>の合計が自分の<b>MP</b>の合計より大きい場合、このカードの<b>MP</b>を{+add}する。'},
 HH:{y:'ほしよみのすいしょう',n:'星詠みの水晶',c:3,mp:1,p:2,v:{n:2},tx:'自分の山札を{n}枚公開し、好きなだけ廃棄する。残りのカードを手札に加える。'},
 II:{y:'かげぬすみのつめ',n:'影盗みの爪',c:3,mp:1,p:2,v:{n:1,lo:1,hi:4,m:1},tx:'相手の山札を{n}枚公開し、それの<b>P</b>が{lo~hi}の場合、獲得してもよい。しなかった場合、相手の捨札にする。自分の手札を{m}枚廃棄してもよい。'},
 JJ:{y:'きんしょのぺーじ',n:'禁書の頁',c:3,mp:2,p:1,v:{draw:1,slot:1,cap:8},tx:'このターンのリフレッシュフェイズで、自分が引く山札の枚数を{+draw}する。次のターンの刻を{slot}増やす。（最大{cap}刻）'},
@@ -28,7 +28,7 @@ LL:{y:'かせのけいやく',n:'枷の契約',c:2,mp:3,p:1,v:{c:5},tx:'自分�
 NN:{y:'やみのとばり',n:'闇の帳',c:4,mp:2,p:null,v:{},tx:'直前にプレイされたカードか、直後にプレイされるカードを裏向きにする。このターンのリフレッシュフェイズでこのカードが表向きの場合、廃棄する。'}
 };
 /* 図鑑で変えられる数値の名前と範囲 */
-const LB={XX:{n:'勝利に必要な枚数',lo:'効果を受けないP（下）',hi:'効果を受けないP（上）'},BB:{slot:'プレイできる刻',upto:'数える刻（〜まで）',get:'獲得する半霊の枚数',mp:'MPの増減'},DD:{max:'プレイできる刻（〜まで）'},EE:{max:'プレイできる刻（〜まで）',slot:'対象の刻',lo:'対象のP（下）',hi:'対象のP（上）',times:'発動する回数',mul:'MPの倍率'},FF:{a:'相手の手札を公開する枚数',b:'自分の手札を廃棄する枚数'},GG:{add:'MPの増減',cap:'MPの上限'},HH:{n:'公開する枚数'},II:{n:'公開する枚数',lo:'獲得できるP（下）',hi:'獲得できるP（上）',m:'廃棄してよい手札の枚数'},JJ:{draw:'引く枚数の増減',slot:'増える刻',cap:'刻の上限'},KK:{n:'置く枚数'},MM:{n:'相手が引く枚数の増減'},OO:{n:'選ぶ枚数'},LL:{c:'獲得できなくなるC（以上）'}};
+const LB={XX:{n:'勝利に必要な枚数',lo:'効果を受けないP（下）',hi:'効果を受けないP（上）'},BB:{slot:'プレイできる刻',upto:'数える刻（〜まで）',get:'獲得する半霊の枚数',mp:'MPの増減'},DD:{max:'プレイできる刻（〜まで）'},EE:{max:'プレイできる刻（〜まで）',slot:'対象の刻',lo:'対象のP（下）',hi:'対象のP（上）',times:'発動する回数',mul:'MPの倍率',lim:'MPがこの数以上にならない'},FF:{a:'相手の手札を公開する枚数',b:'自分の手札を廃棄する枚数'},GG:{add:'MPの増減'},HH:{n:'公開する枚数'},II:{n:'公開する枚数',lo:'獲得できるP（下）',hi:'獲得できるP（上）',m:'廃棄してよい手札の枚数'},JJ:{draw:'引く枚数の増減',slot:'増える刻',cap:'刻の上限'},KK:{n:'置く枚数'},MM:{n:'相手が引く枚数の増減'},OO:{n:'選ぶ枚数'},LL:{c:'獲得できなくなるC（以上）'}};
 const SIGNED=new Set(),SLOTP=new Set(['BB.slot','BB.upto','DD.max','EE.max','EE.slot','JJ.cap']);
 for(const[k,d]of Object.entries(CARDS))for(const m of d.tx.matchAll(/\{\+(\w+)\}/g))SIGNED.add(k+'.'+m[1]);
 const RANGE=(k,t)=>SIGNED.has(k+'.'+t)?[-9,9]:SLOTP.has(k+'.'+t)?[1,8]:[0,9];
@@ -285,8 +285,8 @@ function trash(c){if(c.k==='XX'){G.xx.push(c);log(`${nm(c)}は【半霊の山札
 // 祭壇に置く時に毎回リセットする状態：fd=裏向き add=MPの加算 mul=MPの倍率 dbl=二重詠唱で2回発動 acted=アクション済み burn=ターンの終わりに廃棄
 function fresh(c){return Object.assign(c,{fd:false,add:0,mul:1,dbl:false,acted:false,burn:false})}
 // 今のMP：裏向きは0。（印刷のMP＋加算）×倍率
-// 逆流の呪印のMPは、二重詠唱で2倍になっても「最大」をこえない
-function mpOf(c){if(c.fd)return 0;const v=Math.max(0,(D(c.k).mp+c.add)*c.mul);return c.k==='GG'?Math.min(v,Math.max(V('GG','cap'),D(c.k).mp)):v}
+// 二重詠唱で倍になったMPは「{lim}以上」にならない（倍にする前からそれ以上なら、そのまま）
+function mpOf(c){if(c.fd)return 0;const b=Math.max(0,D(c.k).mp+c.add);return c.mul>1?Math.min(b*c.mul,Math.max(V('EE','lim')-1,b)):b*c.mul}
 function canUp(p,k,n){const d=D(k);if(k==='BB'&&n!==V('BB','slot'))return false;if(d.v.max!=null&&n>d.v.max)return false;if(d.t1&&p.used[k])return false;return true}
 const pSum=i=>G.slots.filter(c=>c.owner===i&&c.slot<=V('BB','upto')&&!c.fd&&isNum(c)).reduce((s,c)=>s+D(c.k).p,0);
 
@@ -544,9 +544,7 @@ const EFFECT={
     const tot=w=>G.slots.filter(x=>x.owner===w).reduce((s,x)=>s+mpOf(x),0);
     const a=tot(1-i),b=tot(i),ad=V('GG','add');
     if(a<=b){log(`逆流の呪印：MP ${b} 対 ${a}。相手が上回っていない`);return}
-    const room=V('GG','cap')-D(c.k).mp-c.add;
-    if(ad>0&&room<=0){log('逆流の呪印：MPはすでに最大');return}
-    c.add+=ad>0?Math.min(ad,room):ad;
+    c.add+=ad;
     log(`逆流の呪印：MP ${b} 対 ${a}。逆流し、このカードのMPが ${mpOf(c)} に`);
   },
   async HH(i){
@@ -1162,7 +1160,6 @@ ${step(4,'リフレッシュフェイズ',['それぞれ自分の祭壇と手札
 <li>【闇の帳】の「直前・直後」、【二重詠唱の魔紋】の「4刻のカード」は、相手のカードも対象になる。</li>
 <li>【影盗みの爪】で獲得しなかったカードは、獲得できない<b>P</b>のカードも含めて相手の捨札にする。</li>
 <li>【逆流の呪印】は、発動した時点で祭壇にあるカードのMPで比べる。</li>
-<li>【逆流の呪印】のMPは、【二重詠唱の魔紋】で<b>2倍</b>になっても<b>最大4</b>のまま。</li>
 </ul></section>
 </div>`;
 }
