@@ -107,7 +107,7 @@ async function afterSk(ctx) {
   if (a.t === 'two') {
     log(`ツーアタック${a.n}：オフェンス ${a.n}、相手は次のターンブロック不可`);
     G.busy = false;
-    endTurn(a.n, { noBlock: true });
+    endTurn(a.n, { noBlock: true, src: 'attack' });
     return true;
   }
   return false;
