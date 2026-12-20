@@ -74,6 +74,10 @@ ${corner}<g transform="translate(630 0) scale(-1 1)">${corner}</g><g transform="
 <g fill="#cfc7b7" stroke="#0a090c" stroke-width="3"><path d="M4 440L22 424L22 456Z"/><path d="M626 440L608 424L608 456Z"/><path d="M315 876L300 862L330 862Z"/></g>
 </svg>`;
   document.documentElement.style.setProperty('--frame',`url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+  // 【魔王の半霊】だけは金の額縁・紅い宝石（黒鉄の色を金に、蒼を紅に置きかえる）
+  const XXC={'#a49c8d':'#d9b25a','#7a7368':'#8a6420','#6d675d':'#8c1424','#8d8679':'#c99a3e','#c9c1b1':'#ffe7a3','#cfc7b7':'#f3d58a','#3a363d':'#5a0c18','#2f5fa8':'#b0122f','#2f6fd0':'#c0182f','#9cc7ff':'#ff8a9a','#163a78':'#5a0612'};
+  const svgXX=svg.replace(/#[0-9a-f]{6}/g,c=>XXC[c]||c);
+  document.documentElement.style.setProperty('--frame-xx',`url("data:image/svg+xml,${encodeURIComponent(svgXX)}")`);
 }
 const SUPPLY_KEYS=['BB','DD','EE','FF','GG','HH','II','JJ','KK','MM','OO','LL','NN'];
 // 最初のおすすめサプライ（C順）。サプライ選択の初期値とルールに使う
@@ -136,7 +140,7 @@ function fitText(root=document){
 document.fonts?.ready.then(()=>fitText());
 function cardFull(k){
   const d=D(k);
-  return `<div class="cw" data-zk="${k}"><div class="card" style="--c:${colOf(d)}">
+  return `<div class="cw" data-zk="${k}"><div class="card${k==='XX'?' xx':''}" style="--c:${colOf(d)}">
   ${gem(d)}<div class="art">${ART(k)?`<img src="${ART(k)}" alt="" loading="lazy" draggable="false">`:''}</div>
   <div class="plate"><span class="nm gold">${d.n}</span></div>
   <div class="tag">${tagOf(d)}</div>
@@ -148,7 +152,7 @@ const txLen=d=>fmt(d.tx,d).replace(/<[^>]+>/g,'').length+tagOf(d).length;
 // o.slot=祭壇に置かれたカード（×2とMPの変化を表示）
 function cardMid(k,rd,o={}){
   const d=D(k),L=txLen(d),lv=!rd?'':L>90?'l3':L>55?'l2':L>30?'l1':'';
-  const cls=['cm',rd&&'rd',rd&&(L>80||o.slot)&&'long',o.slot&&'sl'].filter(Boolean).join(' ');
+  const cls=['cm',k==='XX'&&'xx',rd&&'rd',rd&&(L>80||o.slot)&&'long',o.slot&&'sl'].filter(Boolean).join(' ');
   return `<div class="cw" data-zk="${k}"><div class="${cls}" style="--c:${colOf(d)};--art:${ART(k)?`url('${ART(k)}')`:'none'}">${o.dbl?`<i class="x2">×${o.dbl}</i>`:''}
   <div class="h">${gem(d)}<span class="nn gold${d.n.length>=7?' ln':''}">${d.n}</span></div>
   <div class="ic"></div>${d.tag&&!o.slot?`<div class="tg">${tagOf(d)}</div>`:''}<div class="t ${lv}">${txOf(d)}</div>
