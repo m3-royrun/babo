@@ -105,6 +105,10 @@ function doomed(p, ph, off) {
  *     → 同じ手 約74.5%→約76.2%、前の重みとのCPU同士 約52.8%（7000試合）
  *     試して外した案：ドローではレシーブでも使えるイベントを取っておく（同じ手は少し上がるが 約49%）・
  *     足りている時は引くイベントを使わない（同じ手は上がるが 約47%）・サーブキャラの選び方（svRc）・引き直しでイベントを多めに残す
+ *   ・みんなのプレイ（268試合・5491手。6人分）：引く手札スキルは手札が少なくても使う（hskDraw）・手札が多い時は足りていれば引くイベントを使わない（drawEvHand 4）・
+ *     計画のないトスも組み合わせで選ぶ（tossPlan）・余るレシーブを惜しむ（rcSave）・同じ名前が手札にあればレシーブに使う（recvDup）
+ *     → 同じ手 約75.8%→約77.6%、前の重みとのCPU同士 約51.1%（12000試合）
+ *     試して外した案：引き直しでレシーブキャラ・守りのイベントを多めに残す（約48.6〜49%）・受け方の目安 recvSc 25/30（変わらず）
  * 試して効果がなかった（または弱くなった）ので外した案：攻めのイベントをフェイズで絞る・わざとロストする・
  *   相手の手札が少ないと攻め返す・強いカードの温存・ガッツを貯める計画・1人で止められるならブロック・
  *   アタックキャラが弱い時はトスのスキルを使わない（44〜48%）・相手のレシーブエリアに夜久がいる間はブロック（約51.5%）・
@@ -145,6 +149,13 @@ const CPU_W = {
   dropSafe: 1, // 種類を貯めるデッキ（烏野_8種・稲荷崎など）：このラリーで使わない「ドロップエリアにまだない名前」のキャラを捨てる候補にしやすくし、手札を捨てるコストも進んで払う（管理者の考え方。烏野_8種・稲荷崎_6種の勝率 約32%→約41%・1632試合）
   dropSafeW: 30, // dropSafe の「捨てやすさ」（60だと約38%に下がる）
   recvShort: 2, // レシーブで止めるのに少し（この点まで）足りない時も、いちばんレシーブの高いキャラを出す（みんなのプレイ199試合から。同じ手 約74.5%→約75.5%、強さ 約51%）
+  mullRc2: 0, // 0以外なら、引き直しでレシーブがこの値以上のキャラをもう1枚残す（みんなのプレイ268試合で試したが弱くなった 約48.6%・3000試合。0のまま）
+  mullEv: 0, // 0以外なら、引き直しで守りに使えるイベントをこの枚数まで残す（同じく 約49%。0のまま）
+  hskDraw: 1, // 1なら、アタックフェイズでも、引く・手札に加える手札スキルは手札が少なくても使う（みんなのプレイ268試合。日向 翔陽 HV-P03-001 など）
+  drawEvHand: 4, // 0以外なら、守りが足りている時の「引く」イベント（drawEv）は、手札がこの枚数以下の時だけ使う（みんなのプレイ268試合）
+  recvDup: 1, // 1なら、レシーブに使うキャラと同じ名前のカードがまだ手札にあれば、そのトス・アタックを惜しまない（みんなのプレイ268試合）
+  rcSave: 1, // レシーブの計画：止めるのに余るレシーブ1点あたりの減点（弱いアタックにリベロを使わない。みんなのプレイ268試合）
+  tossPlan: 1, // 1なら、計画がない時のトスキャラも、トスとアタックの組み合わせで選ぶ（みんなのプレイ268試合）
   evCond: 1, // 1なら、「自分の手札が4枚以下の場合、…」のような、効果ぜんぶにかかる条件を満たさないイベントは使わない（みんなのプレイ199試合から。同じ手 約75.5%→約76.2%、強さ 約53%）
 };
 const cpuW = p => p.cpuW || CPU_W;
@@ -232,9 +243,13 @@ function planReceiveAll(p, off, exclude) {
         if (a === r || a === t || a.c.name === t.c.name) continue;
         const av = atkVal(a, p);
         if (av < 0) continue;
+        /* recvDup：同じ名前のカードがほかにも手札にあれば、レシーブに使っても攻めの手はなくならない（みんなのプレイ：森 行成が2枚ある時など） */
+        const dupR = W.recvDup && H.some(x => x !== r && x !== t && x !== a && sameName(x.c.name, r.c.name));
         const sc =
           (tv + av) * W.offW -
-          (W.recvVers ? W.recvVers * ((pv(r, 'at') || 0) + (pv(r, 'ts') || 0)) : 0) -
+          (W.recvVers && !dupR ? W.recvVers * ((pv(r, 'at') || 0) + (pv(r, 'ts') || 0)) : 0) -
+          /* rcSave：止めるのに余るレシーブは、次の強いアタックのために取っておく（みんなのプレイ：弱いアタックにはリベロを使わない） */
+          (W.rcSave && off > 0 ? W.rcSave * Math.max(0, rc - off) : 0) -
           (rc < off ? W.short : 0) +
           (W.nextRally && hasTrio(p, [r, t, a]) ? W.nextRally : 0) +
           (W.lockAtk && lockSkill(a, t) ? W.lockAtk : 0) +
@@ -243,6 +258,29 @@ function planReceiveAll(p, off, exclude) {
           (W.combo && skillGain(p, t, 'toss', 'ts') > 0 && skillGain(p, a, 'attack', 'at') > 0 ? W.combo : 0);
         all.push({ r, t, a, sc });
       }
+    }
+  }
+  return all.sort((x, y) => y.sc - x.sc);
+}
+/* トス・アタックの組み合わせ（レシーブを出したあと、計画がない時）を点の高い順に。点の付け方は planReceiveAll と同じ */
+function planTA(p) {
+  const W = cpuW(p),
+    H = chars(p.hand).filter(i => !validAppear('toss', [i])),
+    all = [];
+  for (const t of H) {
+    if (pv(t, 'ts') == null) continue;
+    const tv = pvE(p, t, 'ts', 'toss');
+    for (const a of H) {
+      if (a === t || sameName(a.c.name, t.c.name)) continue;
+      const av = atkVal(a, p);
+      if (av < 0) continue;
+      const sc =
+        (tv + av) * W.offW +
+        (W.nextRally && hasTrio(p, [t, a]) ? W.nextRally : 0) +
+        (W.lockAtk && lockSkill(a, t) ? W.lockAtk : 0) +
+        (W.roleFit ? W.roleFit * (fitTs(t) - fitTs(a)) : 0) +
+        (W.combo && skillGain(p, t, 'toss', 'ts') > 0 && skillGain(p, a, 'attack', 'at') > 0 ? W.combo : 0);
+      all.push({ t, a, sc });
     }
   }
   return all.sort((x, y) => y.sc - x.sc);
@@ -294,6 +332,14 @@ function mullKeep(p, W) {
   add(best(i => v(i, 'ts') * 10 + v(i, 'at'), i => v(i, 'ts') >= 2));
   if (W.mullAtk) add(best(i => v(i, 'at') * 10 + v(i, 'rc'), i => v(i, 'at') >= W.mullAtk));
   add(p.hand.find(i => i.c.type === 'event' && (i.c.ph || []).includes('draw')));
+  /* mullRc2：レシーブがこの値以上のキャラをもう1枚残す（名前が同じでもよい。みんなのプレイ） */
+  if (W.mullRc2) add(H.filter(i => !keep.includes(i) && v(i, 'rc') >= W.mullRc2).sort((a, b) => v(b, 'rc') - v(a, 'rc'))[0]);
+  /* mullEv：守り（ブロック・レシーブ）に使えるイベントをこの枚数まで残す（みんなのプレイ） */
+  if (W.mullEv)
+    p.hand
+      .filter(i => !keep.includes(i) && i.c.type === 'event' && defGain(i.c) > 0 && evPh(i.c).some(x => x === 'receive' || x === 'block'))
+      .slice(0, W.mullEv)
+      .forEach(add);
   return keep;
 }
 function cpuStep() {
@@ -400,7 +446,12 @@ function cpuStep() {
     }
     if (w.area === 'toss') {
       if (has(pl.t) && !validAppear('toss', [pl.t])) pick = [pl.t];
-      else {
+      else if (W.tossPlan && planTA(p).length) {
+        /* tossPlan：計画がない時も、トスとアタックの組み合わせで選ぶ（アタックに使えるキャラをトスに使わない。みんなのプレイ） */
+        const b = planTA(p)[0];
+        G.cur.plan = { type: 'r', ...(G.cur.plan || {}), t: b.t, a: b.a };
+        pick = [b.t];
+      } else {
         const c = chars(p.hand)
           .filter(i => !validAppear('toss', [i]))
           .sort((a, b) => pvE(p, b, 'ts', 'toss') - pvE(p, a, 'ts', 'toss'));
@@ -433,7 +484,7 @@ function cpuStep() {
     if (def && need && W.noWasteEv && doomed(p, ph, off)) return act('pass');
     /* 足りていても「引く」イベントは使う（drawEv） */
     const drawE =
-      def && !need && W.drawEv && n < W.evMax
+      def && !need && W.drawEv && n < W.evMax && !(W.drawEvHand && p.hand.length > W.drawEvHand)
         ? p.hand.find(i => evPlayable(p, i) && evSkillOk(i) && cpuEvOk(p, i, ph, W) && /引/.test(normT(i.c.text)))
         : null;
     /* カードを使う手は、先読みで「使う」と「温存（パス）」を比べる（lookFree） */
@@ -446,7 +497,12 @@ function cpuStep() {
     if (n < W.evMax && need) {
       const e = p.hand.find(i => evPlayable(p, i) && evSkillOk(i) && cpuEvOk(p, i, ph, W) && cpuLikes(i.c, ph));
       if (e) return use('event', e);
-      const h = handSkills(p).find(i => cpuLikes(i.c, ph) && (ph !== 'attack' || p.hand.length > W.hskHand));
+      /* hskDraw：引く・手札に加える手札スキルは、手札が少なくても使う（使っても手札が減らない。みんなのプレイ） */
+      const h = handSkills(p).find(
+        i =>
+          cpuLikes(i.c, ph) &&
+          (ph !== 'attack' || p.hand.length > W.hskHand || (W.hskDraw && /引|手札に加え/.test(normT(i.c.text)))),
+      );
       if (h) return use('hskill', h);
     }
     return act('pass');
