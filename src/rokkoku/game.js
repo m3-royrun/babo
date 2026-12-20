@@ -7,8 +7,7 @@
 /* カード裏面の紋章（裏向きのカードに使う） */
 const BACK='<circle cx="50" cy="50" r="30"/><polygon points="50,22 66,72 22,40 78,40 34,72"/>';
 
-/* y=読み（名前の並び替え用） c=C(コスト) mp=MP(マジックポイント) p=P(プライオリティ, nullは即時) */
-/* y=読み c=C mp=MP p=P(nullは即時)
+/* y=読み（名前の並び替え用） c=C(コスト) mp=MP(マジックポイント) p=P(プライオリティ, nullは即) t1=［ターン1］
    tx/tag の {名前} は v の数値（図鑑で変えられる）。{+名前} は符号つき、{a~b} は範囲（1か2／1〜3） */
 const CARDS={
 XX:{y:'まおうのはんれい',n:'魔王の半霊',c:5,mp:0,p:0,v:{n:2,lo:1,hi:3},tx:'このターン、【魔王の半霊】を<b>{n}枚</b>アクションした場合、自分はゲームに勝利する。廃棄される時は、代わりに【半霊の山札】へ戻る。<b>P</b>が{lo~hi}のカードの効果を受けない。'},
@@ -17,7 +16,7 @@ BB:{y:'しゅうえんのぎしき',n:'終焉の儀式',c:4,mp:1,p:4,v:{slot:6,u
 DD:{y:'こくぬすみのえいしょう',n:'刻盗みの詠唱',c:3,mp:1,p:null,t1:1,v:{max:4},tag:'［{max}刻までにプレイ可能］［ターン1］',tx:'次も自分がプレイする。'},
 EE:{y:'にじゅうえいしょうのまもん',n:'二重詠唱の魔紋',c:3,mp:1,p:3,v:{max:3,slot:4,lo:1,hi:2,times:2,mul:2,lim:7},tag:'［{max}刻までにプレイ可能］',tx:'<b>{slot}刻</b>のカードのアクション時、それの<b>P</b>が{lo~hi}の場合、効果を{times}回発動し、<b>MP</b>を{mul}倍にする。（この効果でカードの<b>MP</b>は{lim}以上にならない）'},
 FF:{y:'しこんのじゃがん',n:'覗魂の邪眼',c:2,mp:1,p:2,v:{a:1,b:1},tx:'相手の手札{a}枚を表を見ずに選んで公開し、廃棄してもよい。その後、自分の手札{b}枚を廃棄する（廃棄できる手札がなければ、手札を全て公開する）。'},
-GG:{y:'ぎゃくりゅうのじゅいん',n:'逆流の呪印',c:3,mp:1,p:2,v:{add:2},tx:'相手の<b>MP</b>の合計が自分の<b>MP</b>の合計より大きい場合、このカードの<b>MP</b>を{+add}する。'},
+GG:{y:'ぎゃくりゅうのじゅいん',n:'逆流の呪印',c:3,mp:1,p:2,v:{add:2},tx:'相手の<b>MP</b>合計が自分の<b>MP</b>合計より大きい場合、このカードの<b>MP</b>を{+add}する。'},
 HH:{y:'ほしよみのすいしょう',n:'星詠みの水晶',c:3,mp:1,p:2,v:{n:2},tx:'自分の山札を{n}枚公開し、好きなだけ廃棄する。残りのカードを手札に加える。'},
 II:{y:'かげぬすみのつめ',n:'影盗みの爪',c:3,mp:1,p:2,v:{n:1,lo:1,hi:4,m:1},tx:'相手の山札を{n}枚公開し、それの<b>P</b>が{lo~hi}の場合、獲得してもよい。しなかった場合、相手の捨札にする。自分の手札を{m}枚廃棄してもよい。'},
 JJ:{y:'きんしょのぺーじ',n:'禁書の頁',c:3,mp:2,p:1,v:{draw:1,slot:1,cap:8},tx:'このターンのリフレッシュフェイズで、自分が引く山札の枚数を{+draw}する。次のターンの刻を{slot}増やす。（最大{cap}刻）'},
@@ -247,7 +246,8 @@ async function ask(i,spec){await ensureViewer(i);return modal({peek:1,...spec})}
 /* =====================================================
    5. ゲーム状態
    ===================================================== */
-const mkPlayer=(name,cpu)=>({name,cpu,deck:[],hand:[],disc:[],xx:0,bonus:0,lock5:false,used:{}});
+// xx=このターンにアクションした半霊の数 bonus=次に引く枚数の増減 lockC=枷の契約で獲得できなくなるC used=［ターン1］のカードを使ったか
+const mkPlayer=(name,cpu)=>({name,cpu,deck:[],hand:[],disc:[],xx:0,bonus:0,lockC:null,used:{}});
 function log(s,h){G.log.push({s,h})}
 // 獲得のログ：だれが・何を（C）・どこから。相手が獲得したときは画面にも短く出す
 const gname=c=>`<b class="gc">【${esc(D(c.k).n)}】<small>C${D(c.k).c}</small></b>`;
@@ -281,13 +281,13 @@ function refill(){
     G.area.push(G.sup.pop());
   }
 }
-function ensureDeck(p){if(!p.deck.length&&p.disc.length){p.deck=shuffle(p.disc);p.disc=[];log(`${p.name} の山札をリフレッシュ`)}return p.deck.length>0}
+function ensureDeck(p){if(!p.deck.length&&p.disc.length){p.deck=shuffle(p.disc);p.disc=[];log(`${p.name} の山札が尽き、捨札を混ぜて山札にした`)}return p.deck.length>0}
 function draw(p,n){for(let i=0;i<n;i++){if(!ensureDeck(p))break;p.hand.push(p.deck.pop())}}
-function trash(c){if(c.k==='XX'){G.xx.push(c);log(`${nm(c)}は【半霊の山札】へ還った`)}else G.trash.push(c)}
-// 祭壇に置く時に毎回リセットする状態：fd=裏向き add=MPの加算 mul=MPの倍率 dbl=二重詠唱で2回発動 acted=アクション済み burn=ターンの終わりに廃棄
-function fresh(c){return Object.assign(c,{fd:false,add:0,mul:1,dbl:false,acted:false,burn:false})}
+function trash(c){if(c.k==='XX'){G.xx.push(c);log(`${nm(c)} は【半霊の山札】へ戻った`)}else G.trash.push(c)}
+// 祭壇にプレイする時に毎回リセットする状態：fd=裏向き add=MPの加算 mul=MPの倍率 dbl=二重詠唱で発動する回数 acted=アクション済み
+function fresh(c){return Object.assign(c,{fd:false,add:0,mul:1,dbl:false,acted:false})}
 // 今のMP：裏向きは0。（印刷のMP＋加算）×倍率
-// 二重詠唱で倍になったMPは「{lim}以上」にならない（倍にする前からそれ以上なら、そのまま）
+// 二重詠唱で倍になったMPは lim 以上にならない（倍にする前からそれ以上なら、そのまま）
 function mpOf(c){if(c.fd)return 0;const b=Math.max(0,D(c.k).mp+c.add);return c.mul>1?Math.min(b*c.mul,Math.max(V('EE','lim')-1,b)):b*c.mul}
 function canUp(p,k,n){const d=D(k);if(k==='BB'&&n!==V('BB','slot'))return false;if(d.v.max!=null&&n>d.v.max)return false;if(d.t1&&p.used[k])return false;return true}
 const pSum=i=>G.slots.filter(c=>c.owner===i&&c.slot<=V('BB','upto')&&!c.fd&&isNum(c)).reduce((s,c)=>s+D(c.k).p,0);
@@ -394,7 +394,7 @@ async function mainPhase(){
     G.slots.push(card);S.sel=null;
     const prev=G.last;
     log(`${p.name}：${n}刻に ${card.fd?'裏向きのカード':nm(card)}`);
-    if(G.nn){G.nn=false;if(!card.fd){card.fd=true;log(`闇の帳により ${nm(card)} は裏向きに`)}}
+    if(G.nn){G.nn=false;if(!card.fd){card.fd=true;log(`【闇の帳】により ${nm(card)} は裏向きに`)}}
     if(!card.fd&&card.k==='XX'){render();await fxSummon(cur)}
     let again=false;
     if(!card.fd){
@@ -443,8 +443,8 @@ async function nnEffect(i,prev,self){
   if(p.cpu)ch=ok&&prev.owner!==i&&isNum(prev)?'prev':'next';
   else ch=(await ask(i,{title:'闇の帳',msg:ok?`直前のカード：${nm(prev)}（${G.P[prev.owner].name}）`:'直前に表向きのカードはない。',
     buttons:[{label:'直前のカードを裏向き',v:'prev',dis:!ok},{label:'直後のカードを裏向き',v:'next',pri:1}]})).v;
-  if(ch==='prev'){prev.fd=true;log(`闇の帳：${nm(prev)} を裏向きに`)}
-  else{G.nn=true;log('闇の帳：次にプレイされるカードが裏向きになる')}
+  if(ch==='prev'){prev.fd=true;log(`【闇の帳】：${nm(prev)} を裏向きに`)}
+  else{G.nn=true;log('【闇の帳】：次にプレイされるカードが裏向きになる')}
 }
 async function cpuPlay(i,n){
   await sleep(500);
@@ -506,25 +506,25 @@ async function choose(i,spec,list,cpuPick){
 }
 const EFFECT={
   ZZ(){},
-  async XX(i){const p=G.P[i];p.xx++;log(`${p.name}：魔王の半霊が目覚める（${p.xx}/${V('XX','n')}）`);if(p.xx>=V('XX','n')){log('魔王、復活――',1);await fxFinale(i);G.win=i+1;log(`${p.name} の勝利！`,1)}else await fxAwake(i,p.xx)},
+  async XX(i){const p=G.P[i];p.xx++;log(`${p.name}：【魔王の半霊】が目覚める（${p.xx}/${V('XX','n')}）`);if(p.xx>=V('XX','n')){log('魔王、復活――',1);await fxFinale(i);G.win=i+1;log(`${p.name} の勝利！`,1)}else await fxAwake(i,p.xx)},
   BB(i,c){
     const a=pSum(i),b=pSum(1-i),up=V('BB','upto');
-    log(`終焉の儀式：P合計 ${a} 対 ${b}`);
+    log(`【終焉の儀式】：P合計 ${a} 対 ${b}`);
     if(a<=b)return;
     for(const x of G.slots)if(x.slot<=up)x.fd=true;
     log(`${up}刻までの全てのカードが裏向きになった`);
-    for(let r=0;r<V('BB','get')&&G.xx.length;r++){const x=G.xx.pop();G.P[i].disc.push(x);logGet(i,[x],'終焉の儀式で獲得')}
+    for(let r=0;r<V('BB','get')&&G.xx.length;r++){const x=G.xx.pop();G.P[i].disc.push(x);logGet(i,[x],'【終焉の儀式】で獲得')}
     c.add+=V('BB','mp');
   },
   EE(){const s=V('EE','slot'),t=G.slots.find(x=>x.slot===s),pp=t?D(t.k).p:null;
-    if(t&&!t.fd&&isNum(t)&&pp>=V('EE','lo')&&pp<=V('EE','hi')){t.dbl=V('EE','times');t.mul=V('EE','mul');log(`二重詠唱：${nm(t)} が強化された`)}
-    else log(`二重詠唱：${s}刻に対象がない`);
+    if(t&&!t.fd&&isNum(t)&&pp>=V('EE','lo')&&pp<=V('EE','hi')){t.dbl=V('EE','times');t.mul=V('EE','mul');log(`【二重詠唱の魔紋】：${nm(t)} が強化された`)}
+    else log(`【二重詠唱の魔紋】：${s}刻に対象がない`);
   },
   async FF(i){
     const p=G.P[i],o=G.P[1-i];
     for(let r=0;r<V('FF','a')&&o.hand.length;r++){
       const t=o.hand[Math.random()*o.hand.length|0];
-      log(`覗魂の邪眼：${o.name} の手札 ${nm(t)} を公開`);
+      log(`【覗魂の邪眼】：${o.name} の手札 ${nm(t)} を公開`);
       if(immune(t,'FF'))log(`${nm(t)} は効果を受けない`);
       else{
         const yes=p.cpu?(D(t.k).c>=2):(await ask(i,{title:'覗魂の邪眼',msg:`${o.name} の手札が暴かれた。廃棄するか。`,big:1,cards:[{k:t.k}],buttons:[{label:'廃棄する',v:1,pri:1},{label:'しない',v:0}]})).v;
@@ -534,7 +534,7 @@ const EFFECT={
     for(let r=0;r<V('FF','b');r++){
       const cand=p.hand.filter(x=>!immune(x,'FF'));
       if(!cand.length){
-        if(p.hand.length)log(`覗魂の邪眼：${p.name} は廃棄できる手札がなく、手札を公開した（${p.hand.map(nm).join('、')}）`);
+        if(p.hand.length)log(`【覗魂の邪眼】：${p.name} は廃棄できる手札がなく、手札を公開した（${p.hand.map(nm).join('、')}）`);
         return;
       }
       const t=await choose(i,{title:'覗魂の邪眼',msg:'自分の手札を1枚、廃棄する。',buttons:[{label:'廃棄',v:1,pri:1,need:1}]},cand,l=>[...l].sort((a,b)=>D(a.k).c-D(b.k).c)[0]);
@@ -545,15 +545,15 @@ const EFFECT={
     // MP合計は「今この時点で祭壇にある表向きのカード」で数える（このカード自身も含む）
     const tot=w=>G.slots.filter(x=>x.owner===w).reduce((s,x)=>s+mpOf(x),0);
     const a=tot(1-i),b=tot(i),ad=V('GG','add');
-    if(a<=b){log(`逆流の呪印：MP ${b} 対 ${a}。相手が上回っていない`);return}
+    if(a<=b){log(`【逆流の呪印】：MP ${b} 対 ${a}。相手が上回っていない`);return}
     c.add+=ad;
-    log(`逆流の呪印：MP ${b} 対 ${a}。逆流し、このカードのMPが ${mpOf(c)} に`);
+    log(`【逆流の呪印】：MP ${b} 対 ${a}。逆流し、このカードのMPが ${mpOf(c)} に`);
   },
   async HH(i){
     const p=G.P[i],rv=[];
     for(let k=0;k<V('HH','n');k++){if(!ensureDeck(p))break;rv.push(p.deck.pop())}
-    if(!rv.length){log('星詠みの水晶：山札がない');return}
-    log(`星詠みの水晶：${rv.map(nm).join('、')} を公開`);
+    if(!rv.length){log('【星詠みの水晶】：山札がない');return}
+    log(`【星詠みの水晶】：${rv.map(nm).join('、')} を公開`);
     let del;
     if(p.cpu)del=rv.filter(x=>x.k==='ZZ');
     else{const r=await ask(i,{title:'星詠みの水晶',msg:'廃棄するカードを選ぶ（何枚でも）。残りは手札へ。',max:rv.length,min:0,cards:rv.map((x,j)=>({k:x.k,val:j,dis:immune(x,'HH'),note:immune(x,'HH')?'廃棄できない':''})),buttons:[{label:'決定',v:1,pri:1,need:1}]});del=r.sel.map(j=>rv[j])}
@@ -562,10 +562,10 @@ const EFFECT={
   async II(i){
     const p=G.P[i],o=G.P[1-i];
     if(ensureDeck(o))for(const t of o.deck.slice(-V('II','n')).reverse()){
-      log(`影盗みの爪：${o.name} の山札の ${nm(t)} を公開`);
+      log(`【影盗みの爪】：${o.name} の山札の ${nm(t)} を公開`);
       if(isNum(t)&&D(t.k).p>=V('II','lo')&&D(t.k).p<=V('II','hi')&&!immune(t,'II')){
         const yes=p.cpu?(t.k!=='ZZ'):(await ask(i,{title:'影盗みの爪',msg:'このカードを奪うか。',big:1,cards:[{k:t.k}],buttons:[{label:'獲得する',v:1,pri:1},{label:'しない',v:0}]})).v;
-        if(yes){o.deck.splice(o.deck.indexOf(t),1);p.disc.push(t);logGet(i,[t],'影盗みの爪で獲得');continue}
+        if(yes){o.deck.splice(o.deck.indexOf(t),1);p.disc.push(t);logGet(i,[t],'【影盗みの爪】で獲得');continue}
       }
       // 獲得しなかったカード（獲得できないカードも）は相手の捨札へ
       if(immune(t,'II')){log(`${nm(t)} は効果を受けない`);continue}
@@ -579,20 +579,20 @@ const EFFECT={
       p.hand.splice(p.hand.indexOf(t),1);trash(t);log(`${p.name} は手札の ${nm(t)} を廃棄`);
     }
   },
-  JJ(i){const p=G.P[i],dr=V('JJ','draw');p.bonus+=dr;G.next=Math.min(V('JJ','cap'),G.next+V('JJ','slot'));log(`禁書の頁：${p.name} は次に引く枚数が${dr>=0?'+':''}${dr}。次ターンは${G.next}刻まで`)},
-  KK(i){const o=G.P[1-i];let n=0;for(;n<V('KK','n')&&G.zz.length;n++)o.deck.push(G.zz.pop());log(n?`灰被せの呪詛：${o.name} の山札の上に【燻る灰】${n}枚`:'灰被せの呪詛：灰の山札が空')},
-  MM(i){const o=G.P[1-i],n=V('MM','n');o.bonus+=n;log(`悪魔の施し：${o.name} は次に引く枚数が${n>=0?'+':''}${n}`)},
+  JJ(i){const p=G.P[i],dr=V('JJ','draw');p.bonus+=dr;G.next=Math.min(V('JJ','cap'),G.next+V('JJ','slot'));log(`【禁書の頁】：${p.name} は次に引く枚数が${dr>=0?'+':''}${dr}。次ターンは${G.next}刻まで`)},
+  KK(i){const o=G.P[1-i];let n=0;for(;n<V('KK','n')&&G.zz.length;n++)o.deck.push(G.zz.pop());log(n?`灰被せの呪詛：${o.name} の山札の上に【燻る灰】${n}枚`:'灰被せの呪詛：【灰の山札】が空')},
+  MM(i){const o=G.P[1-i],n=V('MM','n');o.bonus+=n;log(`【悪魔の施し】：${o.name} は次に引く枚数が${n>=0?'+':''}${n}`)},
   async OO(i){for(let r=0;r<V('OO','n');r++){
     const p=G.P[i],cand=p.disc.filter(x=>!immune(x,'OO'));
-    if(!cand.length){log('墓荒らしの囁き：対象がない');return}
+    if(!cand.length){log('【墓荒らしの囁き】：対象がない');return}
     let t,where='top';
     if(p.cpu)t=[...cand].sort((a,b)=>D(b.k).c-D(a.k).c)[0];
     else{const r=await ask(i,{title:'墓荒らしの囁き',msg:'捨札から1枚選ぶ。',max:1,min:1,cards:cand.map((x,j)=>({k:x.k,val:j})),buttons:[{label:'山札の上へ',v:'top',pri:1,need:1},{label:'手札へ',v:'hand',need:1}]});t=cand[r.sel[0]];where=r.v}
     p.disc.splice(p.disc.indexOf(t),1);
     (where==='top'?p.deck:p.hand).push(t);
-    log(`墓荒らしの囁き：${nm(t)} を${where==='top'?'山札の上':'手札'}へ`);
+    log(`【墓荒らしの囁き】：${nm(t)} を${where==='top'?'山札の上':'手札'}へ`);
   }},
-  LL(i){const c=V('LL','c');G.P[i].lockC=c;log(`枷の契約：${G.P[i].name} はC${c}以上を獲得できない`)}
+  LL(i){const c=V('LL','c');G.P[i].lockC=c;log(`【枷の契約】：${G.P[i].name} はC${c}以上を獲得できない`)}
 };
 
 /* ---------- 3. アクワイアフェイズ ---------- */
@@ -614,11 +614,11 @@ async function acquirePhase(){
       for(const x of rest)if(D(x.c.k).c<=left){pick.push(x);left-=D(x.c.k).c}
     }else{
       const doom=G.area[0];
-      const r=await ask(i,{cols:Math.max(3,G.area.length),title:`カードを獲得（MP ${mp}）`,msg:'Cの合計がMP以下となるよう、獲得するカードを選ぶ。',max:99,min:0,limit:mp,
+      const r=await ask(i,{cols:Math.max(3,G.area.length),title:`カードを獲得（MP ${mp}）`,msg:'C合計がMP以下になるように、獲得するカードを選ぶ。',max:99,min:0,limit:mp,
         cards:items.map((x,j)=>({k:x.c.k,val:j,cost:D(x.c.k).c,dis:locked(x),
           cls:x.src==='area'?(x.c===doom?'doom sp':'sp'):'',flow:x.c===doom?'▼廃棄候補':'',
           head:j===0&&x.src==='area'?'サプライ（左から並び順）':x.src==='xx'?'半霊の山札':'',
-          note:x.src==='xx'?`残り${G.xx.length}枚`:(locked(x)?'枷の契約で獲得できない':'')})),
+          note:x.src==='xx'?`残り${G.xx.length}枚`:(locked(x)?'【枷の契約】で獲得できない':'')})),
         buttons:[{label:'獲得する',v:1,pri:1,need:1}]});
       pick=r.sel.map(j=>items[j]);
     }
@@ -654,18 +654,15 @@ function judgeSD(){
   const mp=G.P.map(p=>own(p).filter(c=>c.k!=='XX').reduce((s,c)=>s+D(c.k).mp,0));
   const [a,b]=G.P.map(p=>p.name);
   let w;
-  if(xx[0]!==xx[1]){w=xx[0]>xx[1]?0:1;G.why=`終末の決着：【魔王の半霊】 ${a} ${xx[0]}枚 / ${b} ${xx[1]}枚`}
+  if(xx[0]!==xx[1]){w=xx[0]>xx[1]?0:1;G.why=`終末の決着：【魔王の半霊】${a} ${xx[0]}枚 / ${b} ${xx[1]}枚`}
   else if(mp[0]!==mp[1]){w=mp[0]>mp[1]?0:1;G.why=`終末の決着：【魔王の半霊】は同数（${xx[0]}枚）。それ以外のMP合計 ${a} ${mp[0]} / ${b} ${mp[1]}`}
-  else G.why=`終末の決着：半霊 ${xx[0]}枚・MP合計 ${mp[0]} で完全に同じ`;
+  else G.why=`終末の決着：【魔王の半霊】${xx[0]}枚・MP合計 ${mp[0]} で完全に同じ`;
   G.win=w==null?'draw':w+1;
   log(G.why,1);
 }
 
 /* =====================================================
-   8. 画面描画
-   ===================================================== */
-/* =====================================================
-   BGM：Web Audioでその場で鳴らすダークファンタジーの曲
+   8. BGM・効果音：Web Audioでその場で鳴らすダークファンタジーの曲
    ニ短調（Dm→B♭→Gm→A）の重いパッド、低い持続音、鐘のような分散和音、遠い太鼓
    ===================================================== */
 const BGM={on:false,ctx:null,timer:0,t:0,i:0};
@@ -732,13 +729,16 @@ $('#bgmT').addEventListener('click',toggleBgm);
 
 $('#tabs').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;S.view=v;render()});
 
+/* =====================================================
+   9. 画面描画
+   ===================================================== */
 function render(){
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
   const v=$('#view');
   if(S.view!=='play'||!G)document.body.classList.remove('ingame');
   if(S.view==='cards'){
     const any=Object.keys(CARDS).some(edited);
-    v.innerHTML=`<div class="gtools"><button data-gt="edit" class="${S.edit?'on':''}">${S.edit?'✓ 編集をおわる':'数値を編集'}</button><button data-gt="add">＋ カードを追加</button><button data-gt="print">A4で印刷</button>${any?'<button data-gt="reset">すべて元に戻す</button>':''}</div>
+    v.innerHTML=`<div class="gtools"><button data-gt="edit" class="${S.edit?'on':''}">${S.edit?'✓ 編集をおわる':'数値を編集'}</button><button data-gt="add">＋ カードを追加</button><button data-gt="print">A4で印刷</button>${any?'<button data-gt="reset">全て元に戻す</button>':''}</div>
     <p class="note2">${S.edit?'<b style="color:var(--gold)">タップしたカードの C・MP・P とテキストの数値を変えられる（自作カードは全部変えられる）。</b>変えた数値は対戦にも使われる（この端末に保存）。':`全${Object.keys(CARDS).length}種。長押し・タップで拡大。`}</p>${sortBar()}<div class="gallery colwrap${S.edit?' editing':''}" ${colStyle(S.cols.cards)}>${sorted(Object.keys(CARDS)).map(k=>`<div data-k="${k}"${edited(k)?' class="ed"':D(k).custom?' class="cu"':''}>${cardFull(k)}</div>`).join('')}</div>${colBar('cards')}`;
     v.onclick=async e=>{const b=e.target.closest('[data-sort],[data-cols]');if(b&&(onSort(b)||onCols(b,'cards')))return render();
       const g=e.target.closest('[data-gt]');
@@ -746,7 +746,7 @@ function render(){
         if(t==='edit'){S.edit=!S.edit;return render()}
         if(t==='print')return printView();
         if(t==='add'){if(CUST.length>=CUST_MAX)return toast(`自作カードは${CUST_MAX}種類まで`);return custEdit(null)}
-        if(t==='reset'){const r=await modal({title:'すべて元に戻す？',msg:'変えた C・MP・P とテキストの数値を、全部はじめの値に戻す。',buttons:[{label:'元に戻す',v:1,pri:1},{label:'やめる'}]});
+        if(t==='reset'){const r=await modal({title:'全て元に戻す？',msg:'変えた C・MP・P とテキストの数値を、全部はじめの値に戻す。',buttons:[{label:'元に戻す',v:1,pri:1},{label:'やめる'}]});
           if(r.v){for(const k in BASE){const d=CARDS[k];Object.assign(d,{c:BASE[k].c,mp:BASE[k].mp,p:BASE[k].p});d.v={...BASE[k].v}}saveEdits();toast('はじめの値に戻した')}return render()}}
       const d=e.target.closest('[data-k]');if(d){const k=d.dataset.k;(S.edit?(D(k).custom?custEdit:editCard):showDetail)(k)}};fitText(v);return;
   }
@@ -788,14 +788,14 @@ function renderSetup(){
     ${sortBar()}<div class="cgrid" ${colStyle(S.cols.setup)}>${sorted(SUPPLY_KEYS).map(k=>`<div data-k="${k}" class="${c.types.includes(k)?'sel':'off'}">${cardMid(k,1)}<div class="note">${S.cols.setup>=4?'×':'サプライに'}${copies(k)-2*xOf(c,k)}枚</div></div>`).join('')}</div></div>
   <div class="panel"><h3>MP勝利<span class="note2">アクションフェイズでMP合計がこの数以上なら勝ち</span></h3>
     <div class="seg">${seg('mw',[[0,'なし'],[10,'10'],[11,'11'],[12,'12']],c.mpWin??0)}</div></div>
-  <div class="panel"><h3>サプライエリアの枚数</h3>
+  <div class="panel"><h3>サプライに並べる枚数<span class="note2">表向きのカード</span></h3>
     <div class="seg">${seg('a',[[4,'4枚'],[5,'5枚'],[6,'6枚']],c.area)}</div></div>
   <div class="panel"><h3>初期デッキの枚数<span class="note2">【燻る灰】</span></h3>
     <div class="seg">${seg('ash',[[5,'5枚'],[6,'6枚'],[7,'7枚'],[8,'8枚']],c.ash??START_ASH)}</div></div>
   <div class="panel"><h3>初期デッキに加えるカード<span class="note2">初期デッキ 計${(c.ash??START_ASH)+xSum(c)}枚</span></h3>
-    <p class="note2" style="margin:0 0 8px">各プレイヤーの初期デッキに、灰とは別に入れる（1人各${XMAX}枚まで）。サプライに使うカードなら、2人分がサプライから抜かれる。</p>
+    <p class="note2" style="margin:0 0 8px">各プレイヤーの初期デッキに、【燻る灰】とは別に入れる（1人各${XMAX}枚まで）。サプライに使うカードなら、2人分がサプライから抜かれる。</p>
     <div class="xlist">${[...SUPPLY_KEYS].sort((a,b)=>D(b).c-D(a).c||D(a).y.localeCompare(D(b).y,'ja')).map(k=>{const n=xOf(c,k);return `<div class="xrow${n?' on':''}"><span class="xn" data-zk="${k}">${D(k).n}<small>C${D(k).c}</small></span><button data-xm="${k}" aria-label="${D(k).n}を減らす" ${n?'':'disabled'}>−</button><b>${n}</b><button data-xp="${k}" aria-label="${D(k).n}を増やす" ${n>=XMAX?'disabled':''}>＋</button></div>`}).join('')}</div>
-    ${xSum(c)?'<div class="mbtns" style="justify-content:flex-start;margin-top:8px"><button id="xclr">すべて0にする</button></div>':''}</div>
+    ${xSum(c)?'<div class="mbtns" style="justify-content:flex-start;margin-top:8px"><button id="xclr">全て0にする</button></div>':''}</div>
   <div class="mbtns colwrap"><button class="pri" id="start" ${c.types.length!==10?'disabled':''} style="min-width:200px">魔宴を始める</button></div>
   </div>${colBar('setup')}`;
   v.onclick=e=>{
@@ -839,13 +839,13 @@ function renderGame(){
   const ph=PHASE[G.phase];
   let msg,btns='';
   if(G.win){msg=G.win==='draw'?'引き分け':`${P[G.win-1].name} の勝利`;btns=`<button class="pri" data-g="again">もう一度</button><button data-g="menu">メニュー</button>`}
-  else if(aw&&sc){const up=canUp(P[me],sc.k,aw.n);msg=`${aw.n}刻に【${D(sc.k).n}】${up?'':'（この刻には表向きで出せない）'}`;
-    btns=`<button class="pri" data-g="up" ${up?'':'disabled'}>表で置く</button><button data-g="fd">裏で置く</button><button data-g="zoom">拡大</button>`}
-  else if(aw)msg=`<b>${aw.n}刻</b>に置くカードを選ぶ（上へスワイプ／タップ）`;
+  else if(aw&&sc){const up=canUp(P[me],sc.k,aw.n);msg=`${aw.n}刻に【${D(sc.k).n}】${up?'':'（この刻には表向きでプレイできない）'}`;
+    btns=`<button class="pri" data-g="up" ${up?'':'disabled'}>表向きでプレイ</button><button data-g="fd">裏向きでプレイ</button><button data-g="zoom">拡大</button>`}
+  else if(aw)msg=`<b>${aw.n}刻</b>にプレイするカードを選ぶ（上へスワイプ／タップ）`;
   if((aw||G.win)&&canUndo())btns+=`<button data-g="undo" ${undoable()?'':'disabled'}>↶ 1手戻る</button>`;
   else if(sc){msg=`【${D(sc.k).n}】`;btns=`<button data-g="zoom">拡大</button>`}
-  else if(G.phase==='main'&&G.cur>=0)msg=`${P[G.cur].name} が ${G.n}刻に置こうとしている…`;
-  else if(G.phase==='action')msg='Pの高い順に効果を処理中…';
+  else if(G.phase==='main'&&G.cur>=0)msg=`${P[G.cur].name} が ${G.n}刻にプレイしようとしている…`;
+  else if(G.phase==='action')msg='Pの大きい順に発動中…';
   else msg=`${ph}フェイズ`;
   // 1番左＝廃棄候補：誰にも獲得されなければ、アクワイアの後に廃棄
   const supply=G.area.map((c,j)=>`<div data-a="${j}"${j===0?' class="doom"':''}>${j===0?'<span class="flow">▼廃棄候補</span>':''}${cardMid(c.k)}</div>`).join('');
@@ -854,7 +854,7 @@ function renderGame(){
     <div class="who"><b>${P[op].name}</b>${op===G.first?'<i>⚔ 先攻</i>':''}</div>
     <div class="ophand">${P[op].hand.map(()=>'<span></span>').join('')}<em>${P[op].hand.length}</em></div>
     <div class="chips"><span>山札<b>${P[op].deck.length}</b></span><span>捨札<b>${P[op].disc.length}</b></span></div></div>
-  <div class="supply"><div class="piles"><div class="pile"><small>サプライ</small><b>${G.sup.length}</b></div><div class="pile xxp" data-x="1"><small>半霊の山札</small><b>${G.xx.length}</b></div><div class="pile trp" data-t="1"><small>廃棄置き場</small><b>${G.trash.length}</b></div></div>
+  <div class="supply"><div class="piles"><div class="pile"><small>サプライの山札</small><b>${G.sup.length}</b></div><div class="pile xxp" data-x="1"><small>半霊の山札</small><b>${G.xx.length}</b></div><div class="pile trp" data-t="1"><small>廃棄置き場</small><b>${G.trash.length}</b></div></div>
     <div class="sup">${supply||'<span class="none">サプライなし</span>'}</div></div>
   <div class="mat">
     ${G.banner?`<div class="banner"><div>第${G.turn}ターン<b>先攻 ${P[G.first].name}</b></div></div>`:''}<div class="tl"><b>T${G.turn}</b>${ph}${G.sd?`<span class="sdl">終末 ${G.sd}/${SD_TURNS}</span>`:G.sdOn?'<span class="sdl">次ターンから終末</span>':''}</div>
@@ -1006,7 +1006,7 @@ function printView(){
   const np=S.pm==='back'?1:pages.length*(S.pm==='duplex'?2:1);
   pv.innerHTML=`<div class="pctl"><h2>A4で印刷<span class="note2">63×88mm（TCGスタンダード）・1ページ9枚</span></h2>
   <div class="seg">${seg}</div>
-  ${S.pm==='back'?'':`<details><summary>印刷する枚数（計${order.length}枚）</summary><div class="xlist" style="margin-top:8px">${rows}</div><div class="mbtns" style="justify-content:flex-start"><button data-px="std">標準の枚数（99枚）</button><button data-px="zero">すべて0枚</button></div></details>`}
+  ${S.pm==='back'?'':`<details><summary>印刷する枚数（計${order.length}枚）</summary><div class="xlist" style="margin-top:8px">${rows}</div><div class="mbtns" style="justify-content:flex-start"><button data-px="std">標準の枚数（99枚）</button><button data-px="zero">全て0枚</button></div></details>`}
   <p class="note2" style="margin:0">全${np}ページ。印刷の設定で倍率を<b>「100%（実際のサイズ）」</b>にする。両面は<b>長辺とじ</b>。印刷ボタンが効かない時は、ホーム画面に追加したアプリ版で開いて印刷する。</p>
   <div class="mbtns" style="margin:0"><button class="pri" data-px="print">印刷する</button><button data-px="close">閉じる</button></div></div>
   <div class="sheets"><div class="sin">${out||'<p class="note2" style="text-align:center">印刷するカードがない</p>'}</div></div>`;
@@ -1083,7 +1083,7 @@ async function menu(){
 }
 
 /* =====================================================
-   9. ルール
+   10. ルール
    ===================================================== */
 function rulesHTML(){
   const step=(n,t,lines)=>`<li><span class="n">${n}</span><div><h4>${t}</h4>${lines.map(l=>`<p class="sl">${l}</p>`).join('')}</div></li>`;
@@ -1111,12 +1111,12 @@ function rulesHTML(){
 <div class="mid">
 <div class="row"><div class="lb">祭壇（2人で共有）</div>
 <div class="r"><span>1刻</span><span>2刻</span><span>3刻</span><span>4刻</span><span>5刻</span><span>6刻</span><span class="o">7刻</span><span class="o">8刻</span></div>
-<div class="cap">各刻に置けるのは2人で<b>1枚</b>だけ。7・8刻は【禁書の頁】で刻が増えた時だけ使う。</div></div>
+<div class="cap">各刻にプレイできるのは2人で<b>1枚</b>だけ。7・8刻は【禁書の頁】で刻が増えた時だけ使う。</div></div>
 <div class="row"><div class="lb">サプライ</div>
 <div class="r"><span class="d">廃棄<br>候補</span><span>表</span><span>表</span><span>表</span><span>表</span><span class="k">山札</span></div>
 <div class="cap">表向き<b>5枚</b>（一番左が廃棄候補）を横に並べ、サプライの山札はその右に置く。</div></div>
 <div class="row"><div class="lb">共通の置き場</div>
-<div class="r"><span class="k">半霊<br>山札</span><span class="k">灰<br>山札</span><span>廃棄<br>置場</span></div></div>
+<div class="r"><span class="k">半霊の<br>山札</span><span class="k">灰の<br>山札</span><span>廃棄<br>置き場</span></div></div>
 </div>
 <div class="side"><div class="lb">自分の場（手前）</div><div class="r"><span class="k">山札</span><span>捨札</span></div></div>
 </div></section>
@@ -1125,10 +1125,10 @@ function rulesHTML(){
 <ul>
 <li>サプライを<b>10種</b>選び、50枚全てをシャッフルしてサプライの山札とする。上から<b>5枚</b>を表向きで横に並べる。</li>
 <li class="sub">最初のおすすめサプライ：${DEFAULT_SUPPLY.map(k=>`【${esc(D(k).n)}】`).join('')}</li>
-<li>【魔王の半霊】10枚を半霊の山札、【燻る灰】10枚を灰の山札として、共通の置き場に置く。</li>
+<li>【魔王の半霊】10枚を【半霊の山札】、【燻る灰】10枚を【灰の山札】として、共通の置き場に置く。</li>
 <li>各自、【燻る灰】<b>7枚</b>をシャッフルして自分の山札とし、上から<b>5枚</b>引いて手札にする。</li>
 <li>先攻と後攻を決める。</li>
-<li class="sub">初期デッキは5〜8枚に変えてもよい（残りの【燻る灰】が灰の山札になる）。好きなカードを各自に同じ枚数ずつ加えてもよい（その分はサプライから抜く）。</li>
+<li class="sub">初期デッキは5〜8枚に変えてもよい（残りの【燻る灰】が【灰の山札】になる）。好きなカードを各自に同じ枚数ずつ加えてもよい（その分はサプライから抜く）。</li>
 </ul></section>
 
 <section><h3>ターンの流れ</h3>
@@ -1141,7 +1141,7 @@ ${step(4,'リフレッシュフェイズ',['それぞれ自分の祭壇と手札
 
 <section><h3>終末フェイズ（サドンデス）</h3>
 <ul>
-<li>半霊の山札かサプライの山札が尽きたら、次のターンから終末フェイズに入る。</li>
+<li>【半霊の山札】かサプライの山札が尽きたら、次のターンから終末フェイズに入る。</li>
 <li>終末フェイズは<b>3ターン</b>。この間のリフレッシュフェイズでは<b>7枚</b>引く。</li>
 <li>3ターン目が終わったら、自分のカード（山札・手札・捨札）にある【魔王の半霊】が多い方の勝ち。</li>
 <li>同数なら、それ以外のカードのMP合計が大きい方の勝ち。それも同じなら引き分け。</li>
@@ -1151,7 +1151,7 @@ ${step(4,'リフレッシュフェイズ',['それぞれ自分の祭壇と手札
 <dl class="terms">
 <dt>プレイ</dt><dd>手札のカードを祭壇の刻に置くこと。</dd>
 <dt>裏向き</dt><dd>効果はないものとし、MP・C・Pは0として扱う。自分の裏向きのカードは表を確認してよい。</dd>
-<dt>廃棄</dt><dd>廃棄置き場に置く。【魔王の半霊】だけは半霊の山札に戻る。</dd>
+<dt>廃棄</dt><dd>廃棄置き場に置く。【魔王の半霊】だけは【半霊の山札】へ戻る。</dd>
 <dt>［ターン1］</dt><dd>1ターンに1枚だけ表向きでプレイできる。</dd>
 </dl></section>
 
@@ -1167,7 +1167,7 @@ ${step(4,'リフレッシュフェイズ',['それぞれ自分の祭壇と手札
 }
 
 /* =====================================================
-   10. 操作：スワイプで置く・長押しで拡大
+   11. 操作：スワイプでプレイ・長押しで拡大
    ===================================================== */
 let sw=null,swUsed=false;
 document.addEventListener('pointerdown',e=>{const el=e.target.closest('#game .hc');if(!el)return;swUsed=false;sw={el,i:+el.dataset.h,x:e.clientX,y:e.clientY,on:false};try{el.setPointerCapture(e.pointerId)}catch(_){}});
@@ -1178,10 +1178,10 @@ document.addEventListener('pointerup',e=>{
   if(!sw)return;const s0=sw;sw=null;if(!s0.on)return;swUsed=true;
   const dy=e.clientY-s0.y;s0.el.classList.remove('drag','go');s0.el.style.transform='';
   if(dy>-70)return;
-  const a=G&&G.await;if(!a||a.i!==S.viewer)return toast('今は置けない');
+  const a=G&&G.await;if(!a||a.i!==S.viewer)return toast('今はプレイできない');
   const card=G.P[S.viewer].hand[s0.i];if(!card)return;
   S.sel=s0.i;
-  if(!canUp(G.P[S.viewer],card.k,a.n)){render();return toast(`【${D(card.k).n}】は${a.n}刻に表向きで置けない（裏で置くならボタンから）`)}
+  if(!canUp(G.P[S.viewer],card.k,a.n)){render();return toast(`【${D(card.k).n}】は${a.n}刻に表向きでプレイできない（裏向きならボタンから）`)}
   playSel(false);
 });
 document.addEventListener('pointercancel',()=>{if(sw){sw.el.classList.remove('drag','go');sw.el.style.transform='';sw=null}});
@@ -1189,8 +1189,8 @@ document.addEventListener('click',e=>{if(swUsed&&e.target.closest('#game .hc')){
 
 function showDetail(k){
   const d=D(k),z=$('#zoom');
-  const cnt=k==='XX'?'半霊の山札に10枚':k==='ZZ'?'初期デッキ＋灰の山札10枚':`サプライに${copies(k)}枚`;
-  z.innerHTML=`<div class="zc">${cardFull(k)}</div><div class="zi"><span>C（コスト）<b>${d.c}</b></span><span>MP（マジックポイント）<b>${d.mp}</b></span><span>P（プライオリティ）<b>${d.p===null?'即時（プレイした瞬間に発動）':d.p}</b></span><span>${cnt}</span></div><div class="zx">タップで閉じる</div>`;
+  const cnt=k==='XX'?'【半霊の山札】に10枚':k==='ZZ'?'初期デッキ＋【灰の山札】10枚':`サプライに${copies(k)}枚`;
+  z.innerHTML=`<div class="zc">${cardFull(k)}</div><div class="zi"><span>C（コスト）<b>${d.c}</b></span><span>MP（マジックポイント）<b>${d.mp}</b></span><span>P（プライオリティ）<b>${d.p===null?'即（プレイした瞬間に発動）':d.p}</b></span><span>${cnt}</span></div><div class="zx">タップで閉じる</div>`;
   z.classList.add('on');fitText(z);
 }
 $('#zoom').addEventListener('click',()=>$('#zoom').classList.remove('on'));
