@@ -63,4 +63,8 @@
 - デッキ配布：管理者用アプリ →「管理者用」→「デッキ配布」
 - プレイ学習の書き出し：管理者用アプリ →「管理者用」→「プレイ学習」→「記録を書き出す」（全員分）
 - 対戦のログ（だれが・どのモードで何回）：管理者用アプリ →「管理者用」→「ログ」（`play_log` 表。書くのは本人の分だけ・読むのは管理者だけ。関数 `play_start` / `play_end` / `play_stats` / `play_recent`）
+- ドロボーにゃんこの管理者用アプリ：`/nyanko-admin/`（開発は `/dev/nyanko-admin/`。元は `src/nyanko-admin/`）。role = admin の人だけ
+  - ユーザー一覧とコインの調整：`nyanko_grant` で「受け取り待ち」を置き、ゲームが開いたときに `nyanko_claim` で受け取る（セーブデータはサーバーで直接書きかえない）
+  - ログ：`nyanko_log`（ゲームが `nyanko_log_put` で本人の分だけ書く。読むのは管理者だけ：`nyanko_log_recent` / `nyanko_stats`）
+  - ガチャの金額：`nyanko_config`（`nyanko_config_get` はメンバー、`nyanko_config_set` は管理者だけ）。10連は1回無料（9回分で10回）
 - 更新履歴：管理者用アプリ →「管理者用」→「更新履歴」（`changelog` 表。「ユーザーに公開」にしたものだけユーザー用アプリに出る。関数 `log_add` / `log_all` / `log_set` / `log_del`）

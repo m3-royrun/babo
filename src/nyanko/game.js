@@ -198,7 +198,8 @@ const THEMES=[
  {name:'港の倉庫',floor:'#2a221a',dot:'rgba(255,220,180,.06)',wt:'#5a4a3a',wf:'#3a2f25',we:'#8a7258',cr:['#2f5f78','#5fa0c4','#447f9e'],bu:['#2f9e6e','#46c48a']},
  {name:'夜の美術館',floor:'#221830',dot:'rgba(255,255,255,.05)',wt:'#5b3d73',wf:'#39254a',we:'#9d7ac0',cr:['#35606b','#8fd3ff','#5aa0b4'],bu:['#2f9e6e','#46c48a'],carpet:true}
 ];
-const COST=300,REFS=[0,30,60,120,240],MAXST=50;
+// ガチャの金額は管理者用アプリで変えられる（cloud.js がサーバーから読んで NYA.cost に入れる。読めないときはこの値）
+let COST=200;const REFS=[0,30,60,120,240],MAXST=50;
 
 // ---------- セーブ ----------
 const DEF={xp:0,best:1,coins:0,name:'',icon:'paw',icons:[],skin:'kuro',owned:['kuro'],bgm:true,vol:.55,ts:0,inv:{},eq:'',cl:[],dp:{},cown:[],cos:{}};
@@ -236,11 +237,23 @@ async function dbInit(){
   if(raw&&typeof raw==='object')merge(raw);
   DBR={set:d=>api.set(d)};cloud='on';
   if(S.ts>0)dbFlush();
+  claimCoins();
   if(BG.gain&&AC)BG.gain.gain.setTargetAtTime(bgmVol(),AC.currentTime,.1);
   refreshHome();
  }catch(e){cloud='off';refreshHome()}
 }
 function refreshHome(){if(scr==='home')home()}
+// ログ（通信できるときだけ。失敗しても遊ぶのには関係ない）
+function nlog(k,st,ok,c,n){const a=NYA.api;if(!a||!a.log||cloud!=='on')return;a.log(k,st,ok,c,n).catch(()=>{})}
+// 管理者が調整したコインを受け取る（開いたとき・アプリに戻ってきたとき）
+let claimT=0,claiming=false;
+async function claimCoins(){const a=NYA.api;if(!a||!a.claim||cloud!=='on'||claiming||Date.now()-claimT<60000)return;claiming=true;claimT=Date.now();
+ try{const rows=await a.claim();if(!Array.isArray(rows)||!rows.length)return;let sum=0;for(const r of rows){const v=Math.floor(+r.amount||0);if(Math.abs(v)<=10000000)sum+=v}
+  if(!sum)return;S.coins=Math.max(0,S.coins+sum);saveS();
+  if(sum>0){toast(`🎁 管理者から ${sum.toLocaleString()} コインが届いたよ！`,2600);[660,880,1320].forEach((f,i)=>snd(f,.12,'sine',.05,i*.07))}else toast(`コインが調整されました（${sum.toLocaleString()}）`,2600);
+  if(scr==='home')home();else if(scr==='gacha'&&!document.querySelector('.cap.shake'))gacha(null);
+ }catch(e){}finally{claiming=false}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')claimCoins()});
 
 const needFor=lv=>Math.round(150+(lv-1)*80);
 function lvInfo(x){let lv=1,rest=x;while(rest>=needFor(lv)){rest-=needFor(lv);lv++}return{lv,rest,need:needFor(lv)}}
@@ -714,6 +727,7 @@ function clearStage(){
   aimMode(false);state='clear';setMode('home');snd(660,.12,'sine',.06);snd(880,.12,'sine',.06,.12);snd(1320,.3,'sine',.06,.24);
   spendItem();const first=stage<MAXST&&stage+1>S.best;if(first)S.best=stage+1;const fin=stage>=MAXST;
   const res=calcPts(true,first),perfect=res.mul.length===2;
+  nlog('stage',stage,true,res.coins,`${TH.name} ${stT.toFixed(1)}秒 データ${gotChips}/${CHIPS.length}${perfect?' PERFECT':''}${first?' 初クリア':''}`);
   card.innerHTML=`${perfect?'<span class="badge">PERFECT ・ ポイント4倍！</span>':''}<h2>${fin?'🏆 全ステージ制覇！':`STAGE ${stage} クリア`}</h2><p class="sub">${TH.name} ・ ${stT.toFixed(1)}秒 ・ データ ${gotChips}/${CHIPS.length}${gotRare?` ・ ★レア ${gotRare}`:''}</p>
   ${xpPanel(res)}
   <button class="go" id="b1">${fin?'ホームへ':`STAGE ${stage+1} へ`}</button><button class="go2 glass" id="b2">もう一度</button>`;
@@ -722,6 +736,7 @@ function clearStage(){
 function showCaught(why){
   state='over';
   const res=calcPts(false),t={time:'時間切れ…',laser:'レーザーに触れた…',cam:'カメラに映った…',guard:'見つかった…'}[why]||'見つかった…';
+  nlog('stage',stage,false,res.coins,`${TH.name} ${t}`);
   card.innerHTML=`<h2 style="color:var(--coral)">${t}</h2><p class="sub">STAGE ${stage} ・ ${TH.name}</p>
   ${xpPanel(res)}
   <button class="go" id="b1">リトライ</button><button class="go2 glass" id="b2">STAGEを選択</button><button class="go2 quit" id="bq">潜入をやめる</button>`;
@@ -972,7 +987,14 @@ function catScreen(){
 }
 // ---------- ガチャ（ネコガチャ・衣装ガチャ） ----------
 let GM='cat';
-const COSTC=200;
+let COSTC=100;
+const okCost=v=>Number.isInteger(v)&&v>=1&&v<=1000000;
+function setCost(c){if(c&&okCost(c.cat)&&okCost(c.cos)){const ch=c.cat!==COST||c.cos!==COSTC;COST=c.cat;COSTC=c.cos;return ch}return false}
+setCost(NYA.cost);
+// ガチャを開いたとき、金額が変わっていないかサーバーに聞く（変わっていたら画面を描き直す）
+let costT=0;
+function refreshCost(){const a=NYA.api;if(!a||!a.cfg||Date.now()-costT<30000)return;costT=Date.now();
+  a.cfg().then(c=>{if(setCost(c)){NYA.saveCost(c);if(scr==='gacha'&&!document.querySelector('.cap.shake'))gacha(null)}}).catch(()=>{})}
 const costOf=()=>GM==='cos'?COSTC:COST;
 // 最大まで強化ずみのネコ・持っている衣装はガチャに出ない。あるレア度が全部出ないときは、残りのレア度で確率を割り直す
 const GW={1:.5,2:.3,3:.15,4:.05};
@@ -1007,42 +1029,43 @@ function gacha(res,mode){
   if(mode)GM=mode;scr='gacha';const cos=GM==='cos',cost=costOf(),done=cos?allCos():allMax();
   let top;
   if(res&&res.multi){const L=res.multi,r=Math.max(...L.map(x=>(x.co||x.sk).r));
-    top=`<div class="gfx ${res.fresh?'g'+r:''}">${res.fresh&&r>=2?`<p class="ghd gh${r}">${HDS[r]}</p>`:'<p class="ghd">11連の結果</p>'}<div class="grid g11r">${L.map((x,i)=>{const o=x.co||x.sk;return `<button class="cell glass r${o.r} ${x.sk?frC(x.sk):''}" data-ri="${i}">${x.co?cosPrev(x.co,0,1):smallCat(x.sk)}<b>${o.name}</b>${x.co?cosStars(x.co):starsHTML(x.sk,'sm')}${resTag(x)}</button>`}).join('')}</div>${res.back?`<p class="sub" style="margin:0 0 8px">出るものがなくなったので ${res.back} コイン返したよ</p>`:''}</div>`}
+    top=`<div class="gfx ${res.fresh?'g'+r:''}">${res.fresh&&r>=2?`<p class="ghd gh${r}">${HDS[r]}</p>`:'<p class="ghd">10連の結果</p>'}<div class="grid g11r">${L.map((x,i)=>{const o=x.co||x.sk;return `<button class="cell glass r${o.r} ${x.sk?frC(x.sk):''}" data-ri="${i}">${x.co?cosPrev(x.co,0,1):smallCat(x.sk)}<b>${o.name}</b>${x.co?cosStars(x.co):starsHTML(x.sk,'sm')}${resTag(x)}</button>`}).join('')}</div>${res.back?`<p class="sub" style="margin:0 0 8px">出るものがなくなったので ${res.back} コイン返したよ</p>`:''}</div>`}
   else if(res){const r=(res.co||res.sk).r,hd=res.fresh&&r>=2?`<p class="ghd gh${r}">${HDS[r]}</p>`:'';
     top=`<div class="gfx ${res.fresh?'g'+r:''}">${hd}${res.co?cosCard(res.co,resMsg(res)):catCard(res.sk,resMsg(res))}</div>`}
-  else top=`<div class="cap" id="cap">${capSVG()}</div>`;
-  const c10=cost*10;
+  else{top=`<div class="cap" id="cap">${capSVG()}</div>`;refreshCost()}
+  const c10=cost*9;
   card.innerHTML=`<p class="tsm">${cos?'衣装ガチャ':'ネコガチャ'}</p>
   <div class="tabs gtab"><button class="tab ${cos?'':'on'}" data-gm="cat">🐱 猫ガチャ<span>${S.owned.length}/${SKINS.length}匹</span></button><button class="tab ${cos?'on':''}" data-gm="cos">👗 衣装ガチャ<span>${S.cown.length}/${COS.length}着</span></button></div>
   <p class="sub">${cos?`全${COS.length}着！ 持っている衣装は出ないよ`:`全${SKINS.length}種類！ かぶったらネコが強化されるよ`}</p>
   <div class="coins"><span class="coin glass cst">1回 ${cost}</span><span class="coin glass">${S.coins.toLocaleString()} コイン</span></div>
   <div id="gbox">${top}</div>
-  ${done?`<button class="go" disabled>${cos?'🏆 全部の衣装を集めた！':'🏆 全部のネコを最大まで強化ずみ！'}</button>`:`<div class="gbtn"><button class="go" id="gp" ${S.coins<cost?'disabled':''}>${res&&!res.multi?'もう1回':'1回まわす'}<small>${S.coins<cost?`あと ${cost-S.coins} コイン`:`${cost} コイン`}</small></button><button class="go g11" id="g11" ${S.coins<c10?'disabled':''}>11連まわす<small>${S.coins<c10?`あと ${(c10-S.coins).toLocaleString()} コイン`:`${c10.toLocaleString()} コイン・1回おまけ`}</small></button></div>`}
-  <p class="sub" style="font-size:12px;margin-top:12px">${cos?rateText(COS,canCos,'出ない（全部集めた）'):rateText()}<br>${cos?'1回出た衣装は、もう出ないよ':'最大まで強化したネコは出ないよ'}<br>11連は10回分のコインで11回まわせるよ</p>
+  ${done?`<button class="go" disabled>${cos?'🏆 全部の衣装を集めた！':'🏆 全部のネコを最大まで強化ずみ！'}</button>`:`<div class="gbtn"><button class="go" id="gp" ${S.coins<cost?'disabled':''}>${res&&!res.multi?'もう1回':'1回まわす'}<small>${S.coins<cost?`あと ${cost-S.coins} コイン`:`${cost} コイン`}</small></button><button class="go g11" id="g11" ${S.coins<c10?'disabled':''}>10連まわす<span class="free">1回無料</span><small>${S.coins<c10?`あと ${(c10-S.coins).toLocaleString()} コイン`:`${c10.toLocaleString()} コイン`}</small></button></div>`}
+  <p class="sub" style="font-size:12px;margin-top:12px">${cos?rateText(COS,canCos,'出ない（全部集めた）'):rateText()}<br>${cos?'1回出た衣装は、もう出ないよ':'最大まで強化したネコは出ないよ'}<br>10連は1回無料！ 9回分のコインで10回まわせるよ</p>
   ${cos?`<button class="go2 glass" id="tc">👗 衣装を着がえる（${S.cown.length}/${COS.length}）</button>`:`<button class="go2 glass" id="tc">🐱 ネコ一覧（${S.owned.length}/${SKINS.length}）</button>`}`;
   showOv();
   for(const b of card.querySelectorAll('[data-gm]'))b.onclick=()=>{if(GM!==b.dataset.gm){snd(880,.06,'sine',.04);gacha(null,b.dataset.gm)}};
   if($('wear'))$('wear').onclick=()=>{S.skin=res.sk.id;saveS();meow();gacha({...res,fresh:0})};
   if($('wearc'))$('wearc').onclick=()=>{S.cos[res.co.slot]=res.co.id;saveS();snd(880,.08,'sine',.05);gacha({...res,fresh:0})};
   for(const b of card.querySelectorAll('[data-ri]'))b.onclick=()=>{const x=res.multi[+b.dataset.ri];if(x.co){CSL=x.co.slot;CR=x.co.r;cosScreen()}else{GSEL=x.sk.id;GF=x.sk.r;catScreen()}};
-  if($('gp'))$('gp').onclick=()=>pull(1);if($('g11'))$('g11').onclick=()=>pull(11);
+  if($('gp'))$('gp').onclick=()=>pull(1);if($('g11'))$('g11').onclick=()=>pull(10);
   $('tc').onclick=cos?()=>{if(res&&res.co){CSL=res.co.slot;CR=res.co.r}cosScreen()}:()=>{GSEL=res&&res.sk?res.sk.id:S.skin;GF=(SK[GSEL]||SKINS[0]).r;catScreen()};
 }
-// n=1：1回。n=11：10回分のコインで11回（出るものがなくなったら、引けなかった分のコインを返す）
+// n=1：1回。n=10：10連（1回無料。9回分のコインで10回。出るものがなくなったら、引けなかった分のコインを返す）
 function pull(n){
-  const cos=GM==='cos',cost=costOf(),pay=n===11?cost*10:cost;
+  const cos=GM==='cos',cost=costOf(),pay=n===10?cost*9:cost;
   if(S.coins<pay||(cos?allCos():allMax()))return;
   S.coins-=pay;const L=[];
   for(let i=0;i<n;i++){const x=drawOne(cos);if(!x)break;L.push(x)}
   if(!L.length){S.coins+=pay;return}
   let res,back=0;
-  if(n===11){back=Math.max(0,10-L.length)*cost;S.coins+=back;res={multi:L,back,fresh:1}}else res=L[0];
+  if(n===10){back=pay-Math.max(0,L.length-1)*cost;S.coins+=back;res={multi:L,back,fresh:1}}else res=L[0];
+  {const cnt=[1,2,3,4].map(r=>L.filter(x=>(x.co||x.sk).r===r).length);nlog('gacha',null,null,-(pay-back),`${cos?'衣装':'猫'}×${L.length}${n===10?'（10連）':''} `+[4,3,2,1].filter(r=>cnt[r-1]).map(r=>'★'+r+':'+cnt[r-1]).join(' '))}
   const lastC=[...L].reverse().find(x=>x.co),lastS=[...L].reverse().find(x=>x.sk);
   if(lastC){CSL=lastC.co.slot;CR=lastC.co.r}if(lastS){GF=lastS.sk.r;GSEL=lastS.sk.id}
   saveS();
   const rar=Math.max(...L.map(x=>(x.co||x.sk).r)),big=L.some(x=>x.up==='u');
   // レア度ごとの演出：★1 あっさり → ★4 いちばん派手（★4は途中でカプセルが虹色に変わる）
-  const WAIT={1:900,2:1150,3:1600,4:2400}[rar]+(n===11?300:0);
+  const WAIT={1:900,2:1150,3:1600,4:2400}[rar]+(n===10?300:0);
   for(const b of card.querySelectorAll('#gp,#g11,[data-gm]'))b.disabled=true;
   $('gbox').innerHTML=`<div class="cap shake s${rar}" style="--sd:${WAIT}ms">${capSVG(rar===4?3:rar)}</div>`;ov.scrollTop=0;
   const ticks=Math.round(WAIT/220);for(let i=0;i<ticks;i++)snd(300+i*(rar>=3?45:30),.08,'square',.03,i*.2);
