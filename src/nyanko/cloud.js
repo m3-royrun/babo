@@ -8,6 +8,12 @@ const NYA = {
   api: null,
   key: '',
   who: '',
+  cost: null /* ガチャの金額 { cat, cos }（管理者用アプリで変えられる） */,
+  saveCost(c) {
+    try {
+      localStorage.setItem(CFG.ns + 'cost', JSON.stringify({ cat: c.cat, cos: c.cos }));
+    } catch (e) {}
+  },
   async logout() {
     await SB.signOut();
     try {
@@ -117,7 +123,24 @@ const NYA = {
       NYA.api = {
         get: () => SB.rpc('nyanko_load'),
         set: d => SB.rpc('nyanko_save', { p_data: d }),
+        cfg: () => SB.rpc('nyanko_config_get'),
+        claim: () => SB.rpc('nyanko_claim'),
+        log: (kind, stage, ok, coins, note) =>
+          SB.rpc('nyanko_log_put', { p_kind: kind, p_stage: stage, p_ok: ok, p_coins: Math.round(coins || 0), p_note: String(note || '').slice(0, 120) }),
       };
+    /* ガチャの金額：前に読んだもの → 通信できればサーバーの最新（3秒で待つのをやめる） */
+    try {
+      NYA.cost = JSON.parse(localStorage.getItem(CFG.ns + 'cost') || 'null');
+    } catch (e) {}
+    if (online) {
+      try {
+        const c = await Promise.race([SB.rpc('nyanko_config_get'), new Promise(r => setTimeout(() => r(null), 3000))]);
+        if (c && typeof c === 'object') {
+          NYA.cost = { cat: c.cat, cos: c.cos };
+          NYA.saveCost(NYA.cost);
+        }
+      } catch (e) {}
+    }
     const s = document.createElement('script');
     s.src = boot.dataset.game;
     document.body.append(s);

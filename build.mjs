@@ -5,6 +5,8 @@
 //   dist/dev/admin/    開発・管理者用
 //   dist/nyanko/       本番・ドロボーにゃんこ（ばぼるーむと同じアカウントで遊ぶミニゲーム）
 //   dist/dev/nyanko/   開発・ドロボーにゃんこ
+//   dist/nyanko-admin/      本番・ドロボーにゃんこ 管理者用（ログ・コイン調整・ガチャ金額）
+//   dist/dev/nyanko-admin/  開発・ドロボーにゃんこ 管理者用
 //   dist/index.html    入口（ユーザー用へ案内するだけ）
 // Supabase の URL と公開キー（publishable）は config/envs.json に書く。service role の鍵は絶対に入れない
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, readdirSync } from 'node:fs';
@@ -178,8 +180,8 @@ function build(env, app) {
 }
 
 // ドロボーにゃんこ（src/nyanko/）。ゲーム本体は1つ、ログインとセーブは cloud.js
-// 管理者の機能はないので、ユーザー用だけを作る（アカウントはばぼるーむの管理者用アプリで発行する）
-const NYANKO_VERSION = '1.2.0';
+// 管理者の機能は別のアプリ（nyanko-admin）に分ける。ゲームのほうには入れない（アカウントはばぼるーむの管理者用アプリで発行する）
+const NYANKO_VERSION = '1.3.0';
 function buildNyanko(env) {
   const conf = ENVS[env];
   noSecrets(env, conf);
@@ -250,11 +252,63 @@ function buildNyanko(env) {
   console.log(`${env}/nyanko: ${files.length} files, v${ver}`);
 }
 
+// ドロボーにゃんこ 管理者用（src/nyanko-admin/）。いつもネットから読む（service worker は置かない）
+// 本番は青と白、開発は黄色。role = admin の人だけが使える（サーバーの関数も private.is_admin() で確かめる）
+function buildNyankoAdmin(env) {
+  const conf = ENVS[env];
+  noSecrets(env, conf);
+  const N = join(SRC, 'nyanko-admin');
+  const dir = join(OUT, env === 'prod' ? '' : 'dev', 'nyanko-admin');
+  mkdirSync(join(dir, 'icons'), { recursive: true });
+  const ns = `babo:${env}:nyanko-admin:`;
+  const cfg = `/* ビルドで作られるファイル（手で直さない） */\nconst CFG = Object.freeze(${JSON.stringify({ env, app: 'nyanko-admin', url: conf.url, key: conf.key, ns })});\n`;
+  const assets = [
+    ['js/00-config.js', cfg],
+    ['js/00-sb.js', readFileSync(join(SRC, 'js/boot/00-sb.js'), 'utf8')],
+    ['js/admin.js', readFileSync(join(N, 'admin.js'), 'utf8')],
+  ];
+  const ah = createHash('sha256');
+  for (const [p, b] of assets) ah.update(p).update(b);
+  const R = 'r' + ah.digest('hex').slice(0, 8);
+  mkdirSync(join(dir, R, 'js'), { recursive: true });
+  for (const [p, b] of assets) writeFileSync(join(dir, R, p), b);
+  for (const sz of [180, 192, 512]) cpSync(join(SRC, 'nyanko', 'icons', `${env}-${sz}.png`), join(dir, 'icons', `icon-${sz}.png`));
+  const title = `にゃんこ管理者用${env === 'prod' ? '' : '（開発）'}`;
+  const short = `にゃんこ管理${env === 'prod' ? '' : 'dev'}`;
+  const theme = env === 'prod' ? '#1f5fd6' : '#f5c400';
+  const html = readFileSync(join(N, 'index.html'), 'utf8')
+    .replace('%HTMLATTR%', ` data-app="admin"${env === 'prod' ? '' : ' data-env="dev"'}`)
+    .replace('%CSP%', csp(conf, null))
+    .replace('%TITLE%', title)
+    .replace('%SHORT%', short)
+    .replace('%THEME%', theme)
+    .replace('%SCRIPTS%', ['00-config.js', '00-sb.js', 'admin.js'].map(f => `<script src="${R}/js/${f}"></script>`).join('\n'));
+  if (/%[A-Z]+%/.test(html)) throw new Error('nyanko-admin/index.html に置きかえ忘れがあります');
+  writeFileSync(join(dir, 'index.html'), html);
+  const manifest = {
+    name: title,
+    short_name: short,
+    start_url: './',
+    scope: './',
+    display: 'standalone',
+    background_color: env === 'prod' ? '#f4f7fd' : '#fffdf3',
+    theme_color: theme,
+    lang: 'ja',
+    icons: [
+      { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+    ],
+  };
+  writeFileSync(join(dir, 'manifest.webmanifest'), JSON.stringify(manifest, null, 1));
+  console.log(`${env}/nyanko-admin: ${R}`);
+}
+
 rmSync(OUT, { recursive: true, force: true });
 const only = process.argv[2]; // node build.mjs dev ／ prod （なしなら両方）
 for (const env of only ? [only] : ['prod', 'dev']) {
   for (const app of ['app', 'admin']) build(env, app);
   buildNyanko(env);
+  buildNyankoAdmin(env);
 }
 writeFileSync(
   join(OUT, 'index.html'),
