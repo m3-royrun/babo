@@ -958,20 +958,9 @@ async function deckImage(d, noImg, all = false) {
     x.textAlign = 'left';
   });
 
-  /* ── 下：アプリ名と日付 ── */
+  /* ── 下：日付 ── */
   const fy = H - foot / 2 + 4;
-  x.fillStyle = RED;
-  poly([
-    [pad + 6, fy - 9],
-    [pad + 18, fy - 9],
-    [pad + 12, fy + 9],
-    [pad, fy + 9],
-  ]);
-  x.fill();
-  x.font = `800 18px ${F}`;
-  x.fillStyle = '#e4e4e7';
   x.textBaseline = 'middle';
-  x.fillText('ばぼるーむ', pad + 28, fy);
   const dt = new Date(),
     ds = `${dt.getFullYear()}.${String(dt.getMonth() + 1).padStart(2, '0')}.${String(dt.getDate()).padStart(2, '0')}`;
   x.font = `700 italic 16px ${F}`;
