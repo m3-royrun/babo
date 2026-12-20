@@ -739,7 +739,7 @@ function render(){
           if(r.v){for(const k in BASE){const d=CARDS[k];Object.assign(d,{c:BASE[k].c,mp:BASE[k].mp,p:BASE[k].p});d.v={...BASE[k].v}}saveEdits();toast('はじめの値に戻した')}return render()}}
       const d=e.target.closest('[data-k]');if(d){const k=d.dataset.k;(S.edit?(D(k).custom?custEdit:editCard):showDetail)(k)}};fitText(v);return;
   }
-  if(S.view==='rules'){v.innerHTML=rulesHTML();v.onclick=null;fitText(v);return}
+  if(S.view==='rules'){v.innerHTML=`<div class="gtools"><button data-rp="1">A4で印刷</button></div>${rulesHTML()}`;v.onclick=e=>{if(e.target.closest('[data-rp]'))rulesPrint()};fitText(v);return}
   if(!G)return renderSetup();
   renderGame();
 }
@@ -1012,6 +1012,42 @@ function printView(){
   };
 }
 
+/* ---------- ルールブック：A4で印刷（2ページ。白い紙に読みやすく） ----------
+   文章は rulesHTML() をそのまま使い、見出しごとにページへ割り振る。2ページ目にカード一覧をつける */
+function rulesPrint(){
+  let pv=$('#printv');if(!pv){pv=document.createElement('div');pv.id='printv';document.body.append(pv)}
+  const tmp=document.createElement('div');tmp.innerHTML=rulesHTML();
+  const sec={};for(const s of tmp.querySelectorAll('section'))sec[s.querySelector('h3')?.textContent.replace(/（.*$/,'')]=s.outerHTML;
+  const g=n=>sec[n]||'';
+  const kinds=P_ORDER().filter(k=>k!=='XX'&&k!=='ZZ');
+  const row=k=>{const d=D(k),tg=tagOf(d);return `<tr><th>${esc(d.n)}</th><td class="n">${d.c}</td><td class="n">${d.mp}</td><td class="n">${pShort(d)}</td><td>${tg?`<span class="rtag">${tg}</span>`:''}${txOf(d)}</td></tr>`};
+  const list=`<section class="clist"><h3>カード一覧<small>サプライ${kinds.length}種・C の高い順</small></h3>
+<table><thead><tr><th>カード</th><td class="n">C</td><td class="n">MP</td><td class="n">P</td><td>効果</td></tr></thead><tbody>
+${['XX','ZZ'].map(row).join('')}<tr class="gap"><td colspan="5"></td></tr>${kinds.map(row).join('')}</tbody></table></section>`;
+  const head=`<header class="rhead"><img src="img/emblem.svg" alt=""><div><h1>六刻の魔宴</h1><p>ルールブック　2人用カードゲーム</p></div></header>`;
+  const page=(n,body)=>`<div class="sheet rsheet"><div class="rbp">${body}</div><div class="pfoot">六刻の魔宴　ルールブック　${n}/2</div></div>`;
+  const out=page(1,`${head}${g('勝利条件')}<div class="rcols">${g('内容物')}${g('準備')}</div>${g('カードの見方')}${g('場の配置')}`)
+    +page(2,`${g('ターンの流れ')}<div class="rcols">${g('終末フェイズ')}${g('用語')}</div>${g('裁定')}${list}`);
+  pv.innerHTML=`<div class="pctl"><h2>ルールブックを印刷<span class="note2">A4・2ページ</span></h2>
+  <p class="note2" style="margin:0">印刷の設定で用紙を<b>A4</b>、倍率を<b>「100%（実際のサイズ）」</b>にする。印刷ボタンが効かない時は、ホーム画面に追加したアプリ版で開いて印刷する。</p>
+  <div class="mbtns" style="margin:0"><button class="pri" data-px="print">印刷する</button><button data-px="close">閉じる</button></div></div>
+  <div class="sheets"><div class="sin">${out}</div></div>`;
+  const sh=pv.querySelector('.sheets'),si=sh.firstElementChild;
+  const fit=()=>{
+    fitText(si);
+    // ページからはみ出す時は、そのページの文字を少しずつ小さくする
+    for(const b of si.querySelectorAll('.rbp')){b.style.fontSize='';let f=parseFloat(getComputedStyle(b).fontSize);for(let n=0;n<14&&b.scrollHeight>b.clientHeight+1;n++){f*=.96;b.style.fontSize=f+'px'}}
+    const z=Math.min(1,(pv.clientWidth-24)/(210*96/25.4));
+    si.style.transform=`scale(${z})`;sh.style.height=si.offsetHeight*z+'px';
+  };
+  fit();document.fonts?.ready.then(()=>{if(pv.isConnected)fit()});
+  pv.onclick=e=>{
+    const b=e.target.closest('button');if(!b)return;const x=b.dataset.px;
+    if(x==='print'){try{window.print()}catch(_){toast('この画面では印刷できない。アプリ版で開いてね')}return}
+    if(x==='close')pv.remove();
+  };
+}
+
 // 廃棄置き場の中身を、種類ごとの枚数つきで見せる
 function showTrash(){
   if(!G.trash.length)return toast('廃棄置き場は空');
@@ -1023,7 +1059,7 @@ function showLog(){return modal({title:'記録',msg:`<div id="logm">${G.log.slic
 async function menu(){
   const r=await modal({title:'メニュー',buttons:[{label:'記録を見る',v:'log'},{label:'カード図鑑',v:'cards'},{label:'ルール',v:'rules'},{label:'ゲームをやめる',v:'quit'},{label:'閉じる',pri:1}]});
   if(r.v==='log')return showLog();
-  if(r.v==='rules')return modal({title:'ルール',msg:rulesHTML(),buttons:[{label:'閉じる'}]});
+  if(r.v==='rules'){const q=await modal({title:'ルール',msg:rulesHTML(),buttons:[{label:'A4で印刷',v:'print'},{label:'閉じる'}]});if(q.v==='print')rulesPrint();return}
   if(r.v==='cards')return modal({title:'カード図鑑',msg:`<div class="gallery g2">${Object.keys(CARDS).map(cardFull).join('')}</div>`,buttons:[{label:'閉じる'}]});
   if(r.v==='quit'){
     const q=await modal({title:'ゲームをやめる？',buttons:[{label:'やめる',v:1,pri:1},{label:'続ける'}]});
