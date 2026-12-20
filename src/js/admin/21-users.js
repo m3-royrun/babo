@@ -63,11 +63,33 @@ async function renderUsers() {
 const appUrl = () => new URL('../app/', location.href).href;
 /* 一覧で読んだアカウント（タップしたときの詳細に使う） */
 const USERS = new Map();
+/* 最終バックアップ（user_id → { updated_at, source, bytes }）。中身は読まない（関数 backup_times は管理者だけ） */
+const UBACK = new Map();
+async function loadBackupTimes() {
+  UBACK.clear();
+  try {
+    const rows = await SB.rpc('backup_times', {});
+    for (const r of rows || []) if (r && /^[0-9a-f-]{36}$/.test(String(r.user_id))) UBACK.set(r.user_id, r);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+/* 日時を「2026/12/20 12:34（3日前）」の形に */
+function fmtWhen(t) {
+  const d = new Date(t);
+  if (isNaN(d)) return '';
+  const p2 = n => String(n).padStart(2, '0'),
+    s = Math.max(0, (Date.now() - d) / 1000),
+    ago = s < 3600 ? `${Math.floor(s / 60)}分前` : s < 86400 ? `${Math.floor(s / 3600)}時間前` : `${Math.floor(s / 86400)}日前`;
+  return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())}（${ago}）`;
+}
 async function loadUsers() {
   const el = $('#ulist');
   let list;
   try {
-    const r = await usersCall({ action: 'list' });
+    const [r, okB] = await Promise.all([usersCall({ action: 'list' }), loadBackupTimes()]);
+    UBACK.ok = okB;
     if (r.error) throw new Error(r.error);
     list = r.users || [];
     USERS.clear();
@@ -137,6 +159,13 @@ function loginInfoDlg(login_id, pw) {
 /* アカウントをタップしたときの詳細。
    パスワードはサーバーにも元の文字のままでは残していない（暗号化した形だけ）ので、あとから表示はできない。
    わからなくなったら「再発行」で新しいものを作り、その場で見せる */
+function backupText(id) {
+  if (!UBACK.ok) return '<span class="mute">読み込めませんでした</span>';
+  const b = UBACK.get(id);
+  if (!b) return 'まだバックアップしていません';
+  const kb = Math.max(1, Math.round((+b.bytes || 0) / 1024));
+  return `${esc(fmtWhen(b.updated_at))}<br><span class="mute fs13">${b.source === 'admin' ? '管理者用アプリ' : 'ユーザー用アプリ'}から・${kb}KB</span>`;
+}
 function userInfoDlg(u) {
   if (!u) return;
   const me = u.user_id === (SB.session && SB.session.uid);
@@ -149,6 +178,7 @@ function userInfoDlg(u) {
 <dt>役割</dt><dd>${u.role === 'admin' ? '管理者（ユーザー用アプリも使えます）' : 'ユーザー'}</dd>
 <dt>状態</dt><dd>${u.disabled ? '停止中' : '使えます'}</dd>
 ${made && !isNaN(made) ? `<dt>作成日</dt><dd>${made.getFullYear()}/${made.getMonth() + 1}/${made.getDate()}</dd>` : ''}
+<dt>最終バックアップ</dt><dd>${backupText(u.user_id)}</dd>
 </dl>
 <div class="row">${me ? '' : `<button type="button" id="uipw" class="pri">パスワード再発行</button>`}<button value="ok">閉じる</button></div>`,
     () => {},
