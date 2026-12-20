@@ -207,6 +207,13 @@ function atom(ctx, a) {
   if (/\d+(枚|人|種類)(以上|以下)?(いる)?$/.test(a)) ctx.prevAtom = a;
   return ruleValue(ATOM_RULES, a, ctx);
 }
+/* 受けているボールが「相手のサーブの／アタックの／サーブかアタックの」に当てはまるか（G.inc.src。前の版の盤面で src がなければ当てはまるとみなす）。
+   サーブを受けるのは、相手がサーブを打った返しのターンだけ（そのあとのラリーはサーブではない） */
+function incFrom(k) {
+  const src = G.inc && G.inc.src;
+  if (!src || !k || k === 'サーブかアタックの') return true;
+  return k === 'サーブの' ? src === 'serve' : src !== 'serve';
+}
 /* 条件のルール表：[正規表現, (ctx, m, a) => true/false] */
 const ATOM_RULES = [
   /* ---- 相手の攻撃・コートのキャラ ---- */
@@ -214,7 +221,7 @@ const ATOM_RULES = [
     /^相手の(サーブの|アタックの|サーブかアタックの)?オフェンスポイントが(\d+)(以下|以上)$/,
     (ctx, m) => {
       const off = G.inc ? G.inc.off : 0,
-        ok = cmp(off, +m[2], m[3]);
+        ok = incFrom(m[1]) && cmp(off, +m[2], m[3]);
       if (ok && ctx.live) LOG_WHY = `相手の${m[1] === 'サーブの' ? 'サーブ' : 'オフェンス'}が${off}点のため`;
       return ok;
     },
