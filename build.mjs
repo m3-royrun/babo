@@ -306,7 +306,7 @@ function buildNyankoAdmin(env) {
 }
 
 // 六刻の魔宴（src/rokkoku/）。ログインなし・Supabase は使わない（どこにも通信しない）。サーバーには何も保存しない
-const ROKKOKU_VERSION = '1.0.0';
+const ROKKOKU_VERSION = '1.1.0';
 function buildRokkoku(env) {
   const K = join(SRC, 'rokkoku');
   const dir = join(OUT, env === 'prod' ? '' : 'dev', 'rokkoku');
@@ -323,8 +323,8 @@ function buildRokkoku(env) {
     writeFileSync(join(dir, R, p), b);
     files.push(`${R}/${p}`);
   }
-  // カードのイラスト（ゲームは img/XX.jpg で読む）
-  for (const f of readdirSync(join(K, 'img')).filter(f => /^[A-Z]{2}\.jpg$/.test(f)).sort()) {
+  // カードのイラストと裏面の紋章（ゲームは img/XX.jpg・img/emblem.svg で読む）
+  for (const f of readdirSync(join(K, 'img')).filter(f => /^([A-Z]{2}\.jpg|emblem\.svg)$/.test(f)).sort()) {
     cpSync(join(K, 'img', f), join(dir, 'img', f));
     files.push(`img/${f}`);
   }
