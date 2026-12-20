@@ -11,6 +11,7 @@
   - `src/js/boot/` 設定・Supabase との通信・ログイン
 - `src/nyanko/` ミニゲーム「ドロボーにゃんこ」（ユーザー用だけ。`/nyanko/`・`/dev/nyanko/`）。ばぼるーむと同じアカウントでログインし、セーブデータは `nyanko_saves` 表（1人1つ・上書き。関数 `nyanko_save` / `nyanko_load` だけを通す）。管理者の機能はなく、アカウントはばぼるーむの管理者用アプリで発行する
 - `src/rokkoku/` 2人用カードゲーム「六刻の魔宴」（ユーザー用だけ。`/rokkoku/`・`/dev/rokkoku/`）。ログインなし・Supabase は使わない（CSP の connect-src も自分だけ）。ゲームは `game.js`、カードの絵は `img/`。サーバーには何も保存しない（表・関数なし）。プレイヤー名は `cleanName()` で記号を外し16文字までにしてから画面に出す。図鑑で変えた数値（`rokkoku:edits:v1`）と自作カード（`rokkoku:custom:v1`。画像は640×400のJPEGにして保存）は端末の localStorage だけ。自作カードの名前・テキストは `esc()` してから出し、読み込む時は `okCust()` で形と長さを確かめる
+- **六刻の魔宴とドロボーにゃんこは develop（開発用）だけで完結する**。直したら develop に入れて終わり。main（本番）には入れず、本番の `changelog` にも書かない。アーティファクト版（「120_ドロボーにゃんこ」「130_六刻の魔宴」）は古いコピーなので、直すのはこのリポジトリのほう
 - `supabase/migrations/` データベースの変更（SQL）。**変更はここにファイルを足してから** 開発用 → 本番用の順に当てる
 - `supabase/functions/admin-users/` アカウント発行の Edge Function
 - `config/envs.json` 本番用・開発用の Supabase の URL と公開キー（publishable）
