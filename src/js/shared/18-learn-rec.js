@@ -159,8 +159,27 @@ function learnPickKind(title) {
   if (/先に処理する/.test(title)) return 'order';
   return 'pick';
 }
-/* 選択肢を見やすい言葉に（カードなら名前） */
-const pickLabel = x => (x.val && x.val.c ? x.val.c.name : x.label != null ? String(x.label) : x.name || '');
+/* 選択肢を見やすい言葉に（カードなら名前）
+ *   ・同時に発生したスキルの順番：val は { i, sk, kind }（キャラ名＋登場時／トリガー）
+ *   ・エリアを選ぶ画面：val はエリアのキー（「レシーブエリア」など） */
+const pickLabel = x => {
+  const v = x && x.val;
+  if (v && v.c) return v.c.name;
+  if (v && v.i && v.i.c) return v.i.c.name + (v.kind === 'appear' ? '（登場時）' : v.sk && v.sk.trigger ? `（${v.sk.trigger}）` : '');
+  if (typeof v === 'string' && typeof AN !== 'undefined' && AN[v]) return AN[v] + 'エリア';
+  if (x.label != null) return String(x.label);
+  if (x.name) return x.name;
+  const pk = x.html && x.html.pk;
+  return pk && pk.n ? String(pk.n) : '';
+};
+/* 選択肢を比べるための印：同じ種類のカード（同じ場所）や、同じキャラの同じスキルは、どれを選んでも同じ手とみなす
+ *   （順番の選択で同じスキルが2つ並んだ時や、手札の同じカードのどちらを選んだかで「不一致」にしない） */
+const pickKey = x => {
+  const v = x && x.val;
+  if (v && v.c) return 'c:' + v.c.id + '@' + whereIs(v);
+  if (v && v.i && v.i.c) return 's:' + v.i.c.id + '@' + whereIs(v.i) + '|' + (v.kind || '') + '|' + ((v.sk && (v.sk.trigger || '') + (v.sk.body || '')) || '');
+  return 'l:' + pickLabel(x);
+};
 function learnPickStart(title, items, min, max, mode) {
   if (!learnOn() || SIM || CPU_DRY) return null;
   let st, cpu;
@@ -183,7 +202,15 @@ function learnPickEnd(L, vals) {
   if (!learnOn()) return;
   const me = vals.map(v => L.items.findIndex(x => x.val === v)).filter(n => n >= 0),
     n = G.learn.n++,
-    key = a => a.slice().sort().join();
+    /* 番号ではなく選択肢の印で比べる（同じものが2つ並んでいたら、どちらを選んでも一致） */
+    keys = L.items.map(x => {
+      try {
+        return pickKey(x);
+      } catch (e) {
+        return '';
+      }
+    }),
+    key = a => a.map(k => keys[k] || '#' + k).sort().join('\n');
   const r = {
     v: LEARN_VER,
     g: G.learn.id,
