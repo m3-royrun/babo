@@ -338,6 +338,16 @@ body.ingame #app{padding:0;max-width:none}
 .gallery>div.ed::before{content:"編集済";position:absolute;z-index:5;top:-6px;right:-4px;font:800 11px/1 system-ui,sans-serif;padding:4px 7px;border-radius:99px;background:var(--gold);color:#1a1020}
 .gallery.editing>div{cursor:pointer;outline:1px dashed #d9b45a88;outline-offset:3px;border-radius:4px}
 .elist{display:grid;gap:6px;margin-top:8px}
+.gallery>div.cu::before{content:"自作";position:absolute;z-index:5;top:-6px;right:-4px;font:800 11px/1 system-ui,sans-serif;padding:4px 7px;border-radius:99px;background:#8e52c8;color:#fff}
+.cedit{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:12px;align-items:start;margin-top:8px}
+@media (max-width:520px){.cedit{grid-template-columns:minmax(0,1fr)}.cprev{width:min(220px,70%);margin:0 auto}}
+.cform{display:grid;gap:10px}
+.cform label{display:grid;gap:4px;font-size:13px;color:var(--dim)}
+.cform textarea{font:inherit;font-size:16px;background:#0009;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;resize:vertical;-webkit-user-select:text;user-select:text}
+.cform input{-webkit-user-select:text;user-select:text}
+.cimg{display:flex;gap:6px;flex-wrap:wrap}
+.cfile{display:inline-flex!important;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;border:1px solid var(--gold);border-radius:10px;background:linear-gradient(#2b1f38,#1a1324);color:var(--ink)!important;font-size:15px!important;cursor:pointer}
+.cfile input{position:absolute;width:1px;height:1px;opacity:0}
 .elist h4{margin:6px 0 0;color:var(--gold);font-size:14px}
 .erow{display:flex;align-items:center;gap:6px;background:#0006;border:1px solid var(--line);border-radius:10px;padding:2px 4px 2px 10px}
 .erow span{flex:1;font-size:14px}
