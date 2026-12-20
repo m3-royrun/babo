@@ -222,7 +222,9 @@ function buildNyanko(env) {
       '%SCRIPTS%',
       [
         ...(env === 'prod' ? [] : ['<div class="envbadge">開発用 v' + NYANKO_VERSION + '</div>']),
-        `<script src="${R}/js/game.js"></script>`,
+        `<script src="${R}/js/00-config.js"></script>`,
+        `<script src="${R}/js/00-sb.js"></script>`,
+        `<script src="${R}/js/cloud.js" data-game="${R}/js/game.js"></script>`,
       ].join('\n'),
     );
   if (/%[A-Z]+%/.test(html)) throw new Error('nyanko/index.html に置きかえ忘れがあります');
