@@ -175,7 +175,7 @@ function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clea
 const cleanName=v=>String(v??'').replace(/[<>&"'`\\]/g,'').replace(/\s+/g,' ').trim().slice(0,16);
 const NAMES={cpu:['あなた','CPU魔導士'],hot:['プレイヤー1','プレイヤー2'],solo:['光の魔導士','影の魔導士']};
 const S={view:'play',viewer:0,sel:null,
-  cfg:{mode:'cpu',names:[...NAMES.cpu],types:[...DEFAULT_SUPPLY],area:5,ash:START_ASH,extra:{}}};
+  cfg:{mode:'cpu',names:[...NAMES.cpu],types:[...DEFAULT_SUPPLY],area:5,ash:START_ASH,extra:{},mpWin:0}};
 const XMAX=2;   // 1人あたりの上限。2人分（最大4枚）をサプライ5枚から抜く
 const xOf=(cfg,k)=>(cfg.extra||{})[k]||0;
 const xSum=cfg=>Object.values(cfg.extra||{}).reduce((s,n)=>s+n,0);
@@ -484,6 +484,17 @@ async function actionPhase(){
   G.mp=[0,1].map(i=>G.slots.filter(c=>c.owner===i).reduce((s,c)=>s+mpOf(c),0));
   log(`MP合計：${G.P[0].name} ${G.mp[0]} / ${G.P[1].name} ${G.mp[1]}`);
   render();await sleep(500);
+  mpWinCheck();
+}
+// MP勝利（準備画面でオンにした時だけ）：MP合計が目標以上なら勝ち。2人とも届いたらMPの大きい方、同じなら引き分け
+function mpWinCheck(){
+  const goal=G.cfg.mpWin;if(!goal)return;
+  const ok=[0,1].filter(i=>G.mp[i]>=goal);if(!ok.length)return;
+  const [a,b]=G.P.map(p=>p.name);
+  let w=ok.length===1?ok[0]:G.mp[0]===G.mp[1]?null:(G.mp[0]>G.mp[1]?0:1);
+  G.why=`MP勝利：MP合計 ${a} ${G.mp[0]} / ${b} ${G.mp[1]}（目標 ${goal}）`;
+  G.win=w==null?'draw':w+1;
+  log(G.why,1);
 }
 // 手札などから1枚選ばせる共通処理（CPUは cpuPick で決める）
 async function choose(i,spec,list,cpuPick){
@@ -775,6 +786,8 @@ function renderSetup(){
     <div class="mbtns" style="margin:0 0 8px;justify-content:flex-start"><button id="rnd">ランダム10種</button></div>
     <p class="note2" style="margin:0">タップで選択／長押しで拡大</p>
     ${sortBar()}<div class="cgrid" ${colStyle(S.cols.setup)}>${sorted(SUPPLY_KEYS).map(k=>`<div data-k="${k}" class="${c.types.includes(k)?'sel':'off'}">${cardMid(k,1)}<div class="note">${S.cols.setup>=4?'×':'サプライに'}${copies(k)-2*xOf(c,k)}枚</div></div>`).join('')}</div></div>
+  <div class="panel"><h3>MP勝利<span class="note2">アクションフェイズでMP合計がこの数以上なら勝ち</span></h3>
+    <div class="seg">${seg('mw',[[0,'なし'],[10,'10'],[11,'11'],[12,'12']],c.mpWin??0)}</div></div>
   <div class="panel"><h3>サプライエリアの枚数</h3>
     <div class="seg">${seg('a',[[4,'4枚'],[5,'5枚'],[6,'6枚']],c.area)}</div></div>
   <div class="panel"><h3>初期デッキの枚数<span class="note2">【燻る灰】</span></h3>
@@ -795,6 +808,7 @@ function renderSetup(){
     else if(t.id==='rnd')c.types=shuffle([...SUPPLY_KEYS]).slice(0,10);
     else if(ds.a)c.area=+ds.a;
     else if(ds.ash)c.ash=+ds.ash;
+    else if(ds.mw!=null)c.mpWin=[0,10,11,12].includes(+ds.mw)?+ds.mw:0;
     else if(ds.xp){c.extra={...c.extra,[ds.xp]:Math.min(XMAX,xOf(c,ds.xp)+1)}}
     else if(ds.xm){const n=xOf(c,ds.xm)-1;c.extra={...c.extra};if(n>0)c.extra[ds.xm]=n;else delete c.extra[ds.xm]}
     else if(t.id==='xclr')c.extra={};
@@ -844,11 +858,11 @@ function renderGame(){
     <div class="sup">${supply||'<span class="none">サプライなし</span>'}</div></div>
   <div class="mat">
     ${G.banner?`<div class="banner"><div>第${G.turn}ターン<b>先攻 ${P[G.first].name}</b></div></div>`:''}<div class="tl"><b>T${G.turn}</b>${ph}${G.sd?`<span class="sdl">終末 ${G.sd}/${SD_TURNS}</span>`:G.sdOn?'<span class="sdl">次ターンから終末</span>':''}</div>
-    ${G.mp[op]!=null?`<div class="mpb top">MP <b>${G.mp[op]}</b></div>`:''}
+    ${G.mp[op]!=null?`<div class="mpb top">MP <b>${G.mp[op]}</b>${G.cfg.mpWin?` / ${G.cfg.mpWin}`:''}</div>`:''}
     <div class="row${op===G.first?' first':''}" style="${cols}">${cells(op)}</div>
     <div class="nums" style="${cols}">${Array.from({length:N},(_,j)=>`<span class="${G.phase==='main'&&G.n===j+1?'cur':''} ${j>=G.limit?'off':''}">${j+1}<small>刻</small></span>`).join('')}</div>
     <div class="row${me===G.first?' first':''}" style="${cols}">${cells(me)}</div>
-    ${G.mp[me]!=null?`<div class="mpb">MP <b>${G.mp[me]}</b></div>`:''}
+    ${G.mp[me]!=null?`<div class="mpb">MP <b>${G.mp[me]}</b>${G.cfg.mpWin?` / ${G.cfg.mpWin}`:''}</div>`:''}
   </div>
   <div class="mebar${me===G.first?' first':''}"><div class="who"><b>${P[me].name}</b>${me===G.first?'<i>⚔ 先攻</i>':''}</div>
     <div class="chips"><span>手札<b>${hand.length}</b></span><span>山札<b>${P[me].deck.length}</b></span><span>捨札<b>${P[me].disc.length}</b></span></div></div>
@@ -1075,7 +1089,8 @@ function rulesHTML(){
   const step=(n,t,lines)=>`<li><span class="n">${n}</span><div><h4>${t}</h4>${lines.map(l=>`<p class="sl">${l}</p>`).join('')}</div></li>`;
   return `<div class="rules">
 <section class="goal"><h3>勝利条件</h3>
-<p>同じターンに【魔王の半霊】を<b>2枚</b>アクションした方の勝ち。</p></section>
+<p>同じターンに【魔王の半霊】を<b>2枚</b>アクションした方の勝ち。</p>
+<p class="sub">MP勝利（準備画面でオンにした時）：アクションフェイズでMP合計が目標（10〜12）以上になった方の勝ち。2人とも届いたらMPの大きい方、同じなら引き分け。</p></section>
 
 <section><h3>内容物（99枚）</h3>
 <ul>
