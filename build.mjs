@@ -7,6 +7,8 @@
 //   dist/dev/nyanko/   開発・ドロボーにゃんこ
 //   dist/nyanko-admin/      本番・ドロボーにゃんこ 管理者用（ログ・コイン調整・ガチャ金額）
 //   dist/dev/nyanko-admin/  開発・ドロボーにゃんこ 管理者用
+//   dist/rokkoku/      本番・六刻の魔宴（2人用カードゲーム。ログインなし・通信なし）
+//   dist/dev/rokkoku/  開発・六刻の魔宴
 //   dist/index.html    入口（ユーザー用へ案内するだけ）
 // Supabase の URL と公開キー（publishable）は config/envs.json に書く。service role の鍵は絶対に入れない
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, readdirSync } from 'node:fs';
@@ -220,9 +222,7 @@ function buildNyanko(env) {
       '%SCRIPTS%',
       [
         ...(env === 'prod' ? [] : ['<div class="envbadge">開発用 v' + NYANKO_VERSION + '</div>']),
-        `<script src="${R}/js/00-config.js"></script>`,
-        `<script src="${R}/js/00-sb.js"></script>`,
-        `<script src="${R}/js/cloud.js" data-game="${R}/js/game.js"></script>`,
+        `<script src="${R}/js/game.js"></script>`,
       ].join('\n'),
     );
   if (/%[A-Z]+%/.test(html)) throw new Error('nyanko/index.html に置きかえ忘れがあります');
@@ -303,12 +303,82 @@ function buildNyankoAdmin(env) {
   console.log(`${env}/nyanko-admin: ${R}`);
 }
 
+// 六刻の魔宴（src/rokkoku/）。ログインなし・Supabase は使わない（どこにも通信しない）。サーバーには何も保存しない
+const ROKKOKU_VERSION = '1.0.0';
+function buildRokkoku(env) {
+  const K = join(SRC, 'rokkoku');
+  const dir = join(OUT, env === 'prod' ? '' : 'dev', 'rokkoku');
+  mkdirSync(join(dir, 'icons'), { recursive: true });
+  mkdirSync(join(dir, 'img'), { recursive: true });
+  const ns = `babo:${env}:rokkoku:`;
+  const files = [];
+  const assets = [['js/game.js', readFileSync(join(K, 'game.js'), 'utf8')]];
+  const ah = createHash('sha256');
+  for (const [p, b] of assets) ah.update(p).update(b);
+  const R = 'r' + ah.digest('hex').slice(0, 8);
+  mkdirSync(join(dir, R, 'js'), { recursive: true });
+  for (const [p, b] of assets) {
+    writeFileSync(join(dir, R, p), b);
+    files.push(`${R}/${p}`);
+  }
+  // カードのイラスト（ゲームは img/XX.jpg で読む）
+  for (const f of readdirSync(join(K, 'img')).filter(f => /^[A-Z]{2}\.jpg$/.test(f)).sort()) {
+    cpSync(join(K, 'img', f), join(dir, 'img', f));
+    files.push(`img/${f}`);
+  }
+  for (const sz of [180, 192, 512]) {
+    cpSync(join(K, 'icons', `${env}-${sz}.png`), join(dir, 'icons', `icon-${sz}.png`));
+    files.push(`icons/icon-${sz}.png`);
+  }
+  const title = `六刻の魔宴${env === 'prod' ? '' : '（開発）'}`;
+  const short = `六刻${env === 'prod' ? '' : 'dev'}`;
+  let html = readFileSync(join(K, 'index.html'), 'utf8')
+    // 通信先なし：ばぼるーむの CSP から Supabase への接続を外したもの
+    .replace('%CSP%', csp(ENVS[env], null).replace(/connect-src [^;]+/, "connect-src 'self'"))
+    .replace('%TITLE%', title)
+    .replace('%SHORT%', short)
+    .replace('%AUTHCSS%', readFileSync(join(K, 'auth.css'), 'utf8'))
+    .replace(
+      '%SCRIPTS%',
+      [
+        ...(env === 'prod' ? [] : ['<div class="envbadge">開発用 v' + ROKKOKU_VERSION + '</div>']),
+        `<script src="${R}/js/game.js"></script>`,
+      ].join('\n'),
+    );
+  if (/%[A-Z]+%/.test(html)) throw new Error('rokkoku/index.html に置きかえ忘れがあります');
+  writeFileSync(join(dir, 'index.html'), html);
+  files.push('./', 'index.html');
+  const manifest = {
+    name: title,
+    short_name: short,
+    start_url: './',
+    scope: './',
+    display: 'standalone',
+    orientation: 'portrait',
+    background_color: '#0c0911',
+    theme_color: '#0c0911',
+    lang: 'ja',
+    icons: [
+      { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+    ],
+  };
+  writeFileSync(join(dir, 'manifest.webmanifest'), JSON.stringify(manifest, null, 1));
+  files.push('manifest.webmanifest');
+  const h = createHash('sha256');
+  for (const f of files.filter(f => f !== './')) h.update(f).update(readFileSync(join(dir, f)));
+  const ver = h.digest('hex').slice(0, 12);
+  writeFileSync(join(dir, 'sw.js'), readFileSync(join(SRC, 'sw.js'), 'utf8').replace('%VERSION%', `${ns}${ver}`).replace('%FILES%', JSON.stringify(files)));
+  console.log(`${env}/rokkoku: ${files.length} files, v${ver}`);
+}
+
 rmSync(OUT, { recursive: true, force: true });
 const only = process.argv[2]; // node build.mjs dev ／ prod （なしなら両方）
 for (const env of only ? [only] : ['prod', 'dev']) {
   for (const app of ['app', 'admin']) build(env, app);
   buildNyanko(env);
   buildNyankoAdmin(env);
+  buildRokkoku(env);
 }
 writeFileSync(
   join(OUT, 'index.html'),
