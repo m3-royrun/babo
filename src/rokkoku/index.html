@@ -235,6 +235,18 @@ input[type=text]{font:inherit;font-size:16px;background:#0009;color:var(--ink);b
 .win{font-size:28px;color:var(--gold);text-align:center;font-weight:900;margin:10px 0}
 #logm{max-height:60vh;overflow:auto;font-size:13px;-webkit-user-select:text;user-select:text}
 #logm p{margin:0 0 3px}#logm p.h{color:var(--gold);font-weight:700;margin-top:6px}
+#logm p.g{background:#d9b45a1a;border-left:3px solid var(--gold);border-radius:4px;padding:3px 6px;margin:4px 0;color:#f3e9d6}
+.gw{font-weight:700;color:#fff}
+.gc{display:inline-block;color:var(--gold);font-weight:700;margin-right:3px;white-space:nowrap}.gc small{font-size:.8em;color:var(--dim);margin-left:1px}
+.mhead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.peekb{flex:none;font-size:12.5px;padding:6px 10px;min-height:0}
+#peek{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;padding:0 16px calc(24px + env(safe-area-inset-bottom))}
+#peek button{box-shadow:0 6px 24px #000c;font-size:16px;padding:12px 28px}
+.cgrid .ghead{grid-column:1/-1;font-size:12px;font-weight:700;color:var(--dim);margin:4px 0 0}
+.cgrid>div.sp{padding-top:14px}
+.cgrid>div.doom .cm{box-shadow:0 0 0 2px var(--blood),0 0 14px #c0304fcc}
+.cgrid>div.doom.sel .cm{box-shadow:0 0 0 3px var(--gold),0 0 0 6px var(--blood),0 0 16px #c0304fcc}
+.cgrid .flow{position:absolute;top:0;left:0;right:0;text-align:center;font-size:10.5px;font-weight:700;color:#ff7d99;white-space:nowrap}
 #zoom{position:fixed;inset:0;z-index:80;background:#05030ae6;display:none;align-items:center;justify-content:center;padding:16px;flex-direction:column;gap:12px}
 #zoom.on{display:flex;animation:zin .15s ease-out}
 @keyframes zin{from{opacity:0;transform:scale(.96)}}

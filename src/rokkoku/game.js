@@ -184,7 +184,9 @@ let G=null;
 /* =====================================================
    4. モーダル・視点切替
    ===================================================== */
-// spec: {title,msg,cards:[{k,val,cost,dis,note}],max,min,limit,big,buttons:[{label,v,pri,need,dis}]}
+// spec: {title,msg,cards:[{k,val,cost,dis,note,cls,flow,head}],max,min,limit,big,peek,buttons:[{label,v,pri,need,dis}]}
+// cls：追加のクラス（doom＝廃棄候補）。flow：カードの上の小さな見出し。head：このカードの前に入れる行の見出し（行を改める）
+// peek：「盤面を見る」ボタンを出す（対戦中の選択画面）
 function modal(spec){
   return new Promise(res=>{
     const m=$('#modal'),sel=new Set(),cards=spec.cards||[];
@@ -193,12 +195,14 @@ function modal(spec){
       const n=sel.size;
       const gs=spec.cols?` style="grid-template-columns:repeat(${spec.cols},minmax(0,1fr))"`:'';
       const body=spec.big?`<div class="big">${cardFull(cards[0].k)}</div>`
-        :cards.length?`<div class="cgrid"${gs}>${cards.map((c,i)=>`<div data-i="${i}" class="${sel.has(i)?'sel':c.dis?'dis':''}">${cardMid(c.k,1)}${c.note?`<div class="note">${c.note}</div>`:''}</div>`).join('')}</div>`:'';
-      m.innerHTML=`<div class="mbox"><h2>${spec.title||''}</h2>${spec.msg?`<div class="msg">${spec.msg}</div>`:''}${body}
+        :cards.length?`<div class="cgrid"${gs}>${cards.map((c,i)=>`${c.head?`<div class="ghead">${c.head}</div>`:''}<div data-i="${i}" class="${sel.has(i)?'sel':c.dis?'dis':''} ${c.cls||''}">${c.flow?`<span class="flow">${c.flow}</span>`:''}${cardMid(c.k,1)}${c.note?`<div class="note">${c.note}</div>`:''}</div>`).join('')}</div>`:'';
+      const pk=spec.peek&&G&&$('#game')?'<button class="peekb" data-peek="1">盤面を見る</button>':'';
+      m.innerHTML=`<div class="mbox"><div class="mhead"><h2>${spec.title||''}</h2>${pk}</div>${spec.msg?`<div class="msg">${spec.msg}</div>`:''}${body}
       ${spec.limit!=null?`<div class="total">選んだカードのC合計 <b>${sum()}</b> / MP <b>${spec.limit}</b></div>`:''}
       <div class="mbtns">${(spec.buttons||[{label:'閉じる'}]).map((b,i)=>{const bad=b.need&&(n<(spec.min||0)||n>(spec.max??99));return `<button data-b="${i}" class="${b.pri?'pri':''}" ${bad||b.dis?'disabled':''}>${b.label}</button>`}).join('')}</div></div>`;
     };
     m.onclick=e=>{
+      if(e.target.closest('[data-peek]'))return peekBoard(m);
       const cd=e.target.closest('[data-i]');
       if(cd&&spec.max){
         const i=+cd.dataset.i,c=cards[i];if(c.dis)return;
@@ -216,6 +220,15 @@ function modal(spec){
     draw();m.classList.add('on');fitText(m);m.querySelector('.mbox').scrollTop=0;
   });
 }
+// 選択画面をいったん隠して盤面を見せる。「選択に戻る」で元の画面へ（その間、盤面はさわれない）
+function peekBoard(m){
+  const sc=m.querySelector('.mbox')?.scrollTop||0;
+  m.classList.remove('on');
+  const b=document.createElement('div');b.id='peek';
+  b.innerHTML='<button class="pri">選択に戻る</button>';
+  b.onclick=e=>{if(!e.target.closest('button'))return;b.remove();m.classList.add('on');const x=m.querySelector('.mbox');if(x)x.scrollTop=sc};
+  document.body.appendChild(b);
+}
 // 2人対戦では、操作する人が変わる時に「端末を渡して」画面を挟む
 function ensureViewer(i){
   if(!G||G.cfg.mode==='cpu'||S.viewer===i)return Promise.resolve();
@@ -227,13 +240,21 @@ function ensureViewer(i){
     $('#cv').onclick=()=>{c.classList.remove('on');S.viewer=i;S.sel=null;render();res()};
   });
 }
-async function ask(i,spec){await ensureViewer(i);return modal(spec)}
+async function ask(i,spec){await ensureViewer(i);return modal({peek:1,...spec})}
 
 /* =====================================================
    5. ゲーム状態
    ===================================================== */
 const mkPlayer=(name,cpu)=>({name,cpu,deck:[],hand:[],disc:[],xx:0,bonus:0,lock5:false,used:{}});
 function log(s,h){G.log.push({s,h})}
+// 獲得のログ：だれが・何を（C）・どこから。相手が獲得したときは画面にも短く出す
+const gname=c=>`<b class="gc">【${esc(D(c.k).n)}】<small>C${D(c.k).c}</small></b>`;
+function logGet(i,cards,how='獲得'){
+  const p=G.P[i];
+  if(!cards.length){log(`<span class="gw">${p.name}</span>：獲得なし`,'g');return}
+  log(`<span class="gw">${p.name}</span> が${how}${cards.length>1?`（${cards.length}枚）`:''}：${cards.map(gname).join('')}`,'g');
+  if(G.cfg.mode==='cpu'&&p.cpu)toast(`${p.name} が${how}：${cards.map(c=>`【${D(c.k).n}】`).join('')}`);
+}
 
 function newGame(){
   const cfg=structuredClone(S.cfg);
@@ -319,7 +340,7 @@ async function run(resume){
   await sleep(300);
   const title=G.win==='draw'?'引き分け':`${G.P[G.win-1].name} の勝利`;
   const why=G.why||'魔王の半霊が二度目の目覚めを迎えた。';
-  const r=await modal({title:'決着',msg:`<div class="win">${title}</div>${why}`,buttons:[{label:'再び魔宴へ',v:'re',pri:1},...(undoable()?[{label:'↶ 1手戻る',v:'undo'}]:[]),{label:'閉じる'}]});
+  const r=await modal({peek:1,title:'決着',msg:`<div class="win">${title}</div>${why}`,buttons:[{label:'再び魔宴へ',v:'re',pri:1},...(undoable()?[{label:'↶ 1手戻る',v:'undo'}]:[]),{label:'閉じる'}]});
   if(r.v==='re')newGame();
   if(r.v==='undo')undo();
 }
@@ -402,7 +423,7 @@ function undo(){
   if(G.await)S.hist.pop();
   const from=G.turn;
   GEN++;G=S.hist.pop();S.sel=null;fxClear();
-  $('#modal').classList.remove('on');$('#cover').classList.remove('on');
+  $('#modal').classList.remove('on');$('#cover').classList.remove('on');$('#peek')?.remove();
   log(`↶ 1手戻した${G.turn<from?`（ターン${G.turn}へ）`:''}`,1);
   if(G.turn<from)toast(`ターン${G.turn}の${G.n}刻まで戻った`);
   run(true).catch(e=>{if(e!=='stale')console.error(e)});
@@ -479,7 +500,7 @@ const EFFECT={
     if(a<=b)return;
     for(const x of G.slots)if(x.slot<=up)x.fd=true;
     log(`${up}刻までの全てのカードが裏向きになった`);
-    for(let r=0;r<V('BB','get')&&G.xx.length;r++){G.P[i].disc.push(G.xx.pop());log(`${G.P[i].name} は【魔王の半霊】を獲得`)}
+    for(let r=0;r<V('BB','get')&&G.xx.length;r++){const x=G.xx.pop();G.P[i].disc.push(x);logGet(i,[x],'終焉の儀式で獲得')}
     c.add+=V('BB','mp');
   },
   EE(){const s=V('EE','slot'),t=G.slots.find(x=>x.slot===s),pp=t?D(t.k).p:null;
@@ -533,7 +554,7 @@ const EFFECT={
       log(`影盗みの爪：${o.name} の山札の ${nm(t)} を公開`);
       if(isNum(t)&&D(t.k).p>=V('II','lo')&&D(t.k).p<=V('II','hi')&&!immune(t,'II')){
         const yes=p.cpu?(t.k!=='ZZ'):(await ask(i,{title:'影盗みの爪',msg:'このカードを奪うか。',big:1,cards:[{k:t.k}],buttons:[{label:'獲得する',v:1,pri:1},{label:'しない',v:0}]})).v;
-        if(yes){o.deck.splice(o.deck.indexOf(t),1);p.disc.push(t);log(`${p.name} は ${nm(t)} を奪った`);continue}
+        if(yes){o.deck.splice(o.deck.indexOf(t),1);p.disc.push(t);logGet(i,[t],'影盗みの爪で獲得');continue}
       }
       // 獲得しなかったカード（獲得できないカードも）は相手の捨札へ
       if(immune(t,'II')){log(`${nm(t)} は効果を受けない`);continue}
@@ -569,8 +590,9 @@ async function acquirePhase(){
   const head=G.area[0];   // 1番左のカード：誰も獲得しなければ廃棄
   for(const i of [G.first,1-G.first]){
     const p=G.P[i],mp=G.mp[i];
+    // 盤面のサプライと同じ順（左端＝廃棄候補）。半霊の山札は最後に別の行で
     const items=G.area.map(c=>({c,src:'area'}));
-    if(G.xx.length)items.unshift({c:G.xx[G.xx.length-1],src:'xx'});
+    if(G.xx.length)items.push({c:G.xx[G.xx.length-1],src:'xx'});
     const locked=x=>p.lockC!=null&&D(x.c.k).c>=p.lockC;
     let pick=[];
     if(p.cpu){
@@ -580,15 +602,19 @@ async function acquirePhase(){
       const rest=items.filter(x=>x.src==='area'&&!locked(x)).sort((a,b)=>D(b.c.k).c-D(a.c.k).c+(Math.random()-.5));
       for(const x of rest)if(D(x.c.k).c<=left){pick.push(x);left-=D(x.c.k).c}
     }else{
-      const r=await ask(i,{cols:3,title:`カードを獲得（MP ${mp}）`,msg:'Cの合計がMP以下となるよう、獲得するカードを選ぶ。',max:99,min:0,limit:mp,
-        cards:items.map((x,j)=>({k:x.c.k,val:j,cost:D(x.c.k).c,dis:locked(x),note:x.src==='xx'?`半霊の山札 残${G.xx.length}`:(locked(x)?'枷の契約で獲得できない':'')})),
+      const doom=G.area[0];
+      const r=await ask(i,{cols:Math.max(3,G.area.length),title:`カードを獲得（MP ${mp}）`,msg:'Cの合計がMP以下となるよう、獲得するカードを選ぶ。',max:99,min:0,limit:mp,
+        cards:items.map((x,j)=>({k:x.c.k,val:j,cost:D(x.c.k).c,dis:locked(x),
+          cls:x.src==='area'?(x.c===doom?'doom sp':'sp'):'',flow:x.c===doom?'▼廃棄候補':'',
+          head:j===0&&x.src==='area'?'サプライ（左から並び順）':x.src==='xx'?'半霊の山札':'',
+          note:x.src==='xx'?`残り${G.xx.length}枚`:(locked(x)?'枷の契約で獲得できない':'')})),
         buttons:[{label:'獲得する',v:1,pri:1,need:1}]});
       pick=r.sel.map(j=>items[j]);
     }
     const take=pick.map(x=>x.src==='xx'?G.xx.pop():x.c);
     G.area=G.area.filter(c=>!take.includes(c));
     p.disc.push(...take);
-    log(`${p.name}：${take.length?take.map(nm).join('、')+' を獲得':'獲得なし'}`);
+    logGet(i,take);
     render();
   }
   if(head&&G.area[0]===head){G.area.shift();trash(head);log(`${nm(head)} は誰にも獲得されず、廃棄された`)}
@@ -993,7 +1019,7 @@ function showTrash(){
   const ks=Object.keys(n).sort((a,b)=>n[b]-n[a]);
   return modal({title:`廃棄置き場（${G.trash.length}枚）`,cols:3,cards:ks.map(k=>({k,note:`×${n[k]}`})),buttons:[{label:'閉じる'}]});
 }
-function showLog(){return modal({title:'記録',msg:`<div id="logm">${G.log.slice(-200).map(l=>`<p class="${l.h?'h':''}">${l.s}</p>`).join('')}</div>`,buttons:[{label:'閉じる'}]})}
+function showLog(){return modal({title:'記録',msg:`<div id="logm">${G.log.slice(-200).map(l=>`<p class="${l.h==='g'?'g':l.h?'h':''}">${l.s}</p>`).join('')}</div>`,buttons:[{label:'閉じる'}]})}
 async function menu(){
   const r=await modal({title:'メニュー',buttons:[{label:'記録を見る',v:'log'},{label:'カード図鑑',v:'cards'},{label:'ルール',v:'rules'},{label:'ゲームをやめる',v:'quit'},{label:'閉じる',pri:1}]});
   if(r.v==='log')return showLog();
