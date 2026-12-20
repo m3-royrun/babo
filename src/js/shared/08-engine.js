@@ -303,7 +303,7 @@ function passFree() {
   if (ph === 'serve') {
     const o = curOff();
     log(`${p.name}：サーブ ${offFormula(p, 'serve', o)}（サーブはブロックできません）`);
-    return endTurn(o, { noBlock: true });
+    return endTurn(o, { noBlock: true, src: 'serve' });
   }
   if (ph === 'block') {
     const d = curDef(),
@@ -368,6 +368,7 @@ function passFree() {
     }
     if (G.cur.blockout != null) x.blockout = G.cur.blockout;
     log(`${p.name}：アタック ${G.cur.feint != null ? 'オフェンスポイント' + o : offFormula(p, 'attack', o)}`);
+    x.src = 'attack';
     return endTurn(o, x);
   }
 }
@@ -403,12 +404,14 @@ function blockReturn(o, d) {
     log(`ドシャット${d.src ? '（' + d.src + '）' : ''}：ブロックのオフェンスが ${o} に`);
   }
   log('ブロックで返したボールは、相手はブロックできません');
-  return endTurn(o, { noBlock: true });
+  return endTurn(o, { noBlock: true, src: 'block' });
 }
 function endTurn(o, x) {
   const lock = !!G.cur.offLock;
   clearMods();
-  G.inc = { off: o, noBlock: !!x.noBlock, blockout: x.blockout ?? null, lock };
+  /* src：受けるボールがどこから来たか（serve：サーブ／attack：アタック（ツーアタック・フェイントも）／block：ブロックで返したボール）。
+     「相手のサーブの〜」はサーブを受けるターンだけ、「相手のアタックの〜」はサーブを受けるターンでは使わない */
+  G.inc = { off: o, noBlock: !!x.noBlock, blockout: x.blockout ?? null, lock, src: x.src || null };
   G.turn ^= 1;
   beginTurn(false);
 }
