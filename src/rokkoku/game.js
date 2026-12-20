@@ -269,7 +269,7 @@ function newGame(){
   for(let i=0;i<10;i++){G.xx.push(mk('XX'));G.zz.push(mk('ZZ'))}
   S.viewer=cfg.mode==='cpu'?0:G.first;S.sel=null;
   S.view='play';
-  log(`ゲーム開始！先行は ${G.P[G.first].name}`,1);
+  log(`ゲーム開始！先攻は ${G.P[G.first].name}`,1);
   render();
   run().catch(e=>{if(e!=='stale')console.error(e)});
 }
@@ -315,7 +315,7 @@ async function run(resume){
       Object.assign(G,{slots:[],mp:[null,null],nn:false,last:null,n:1,cur:G.first,passed:[false,false]});
       S.sel=null;
       if(G.sdOn)G.sd++;
-      log(`― ターン${G.turn}（先行：${G.P[G.first].name}）${G.sd?`　終末 ${G.sd}/${SD_TURNS}`:''} ―`,1);
+      log(`― ターン${G.turn}（先攻：${G.P[G.first].name}）${G.sd?`　終末 ${G.sd}/${SD_TURNS}`:''} ―`,1);
       G.phase='main';G.banner=true;render();
       await sleep(1300);G.banner=false;
     }
@@ -837,20 +837,20 @@ function renderGame(){
   const supply=G.area.map((c,j)=>`<div data-a="${j}"${j===0?' class="doom"':''}>${j===0?'<span class="flow">▼廃棄候補</span>':''}${cardMid(c.k)}</div>`).join('');
   v.innerHTML=`<div id="game">
   <div class="opbar${op===G.first?' first':''}"><button class="menu" data-g="menu" aria-label="メニュー">≡</button><button class="menu bgmb${BGM.on?' on':''}" data-g="bgm" aria-label="BGM">♪</button>
-    <div class="who"><b>${P[op].name}</b>${op===G.first?'<i>⚔ 先行</i>':''}</div>
+    <div class="who"><b>${P[op].name}</b>${op===G.first?'<i>⚔ 先攻</i>':''}</div>
     <div class="ophand">${P[op].hand.map(()=>'<span></span>').join('')}<em>${P[op].hand.length}</em></div>
     <div class="chips"><span>山札<b>${P[op].deck.length}</b></span><span>捨札<b>${P[op].disc.length}</b></span></div></div>
   <div class="supply"><div class="piles"><div class="pile"><small>サプライ</small><b>${G.sup.length}</b></div><div class="pile xxp" data-x="1"><small>半霊の山札</small><b>${G.xx.length}</b></div><div class="pile trp" data-t="1"><small>廃棄置き場</small><b>${G.trash.length}</b></div></div>
     <div class="sup">${supply||'<span class="none">サプライなし</span>'}</div></div>
   <div class="mat">
-    ${G.banner?`<div class="banner"><div>第${G.turn}ターン<b>先行 ${P[G.first].name}</b></div></div>`:''}<div class="tl"><b>T${G.turn}</b>${ph}${G.sd?`<span class="sdl">終末 ${G.sd}/${SD_TURNS}</span>`:G.sdOn?'<span class="sdl">次ターンから終末</span>':''}</div>
+    ${G.banner?`<div class="banner"><div>第${G.turn}ターン<b>先攻 ${P[G.first].name}</b></div></div>`:''}<div class="tl"><b>T${G.turn}</b>${ph}${G.sd?`<span class="sdl">終末 ${G.sd}/${SD_TURNS}</span>`:G.sdOn?'<span class="sdl">次ターンから終末</span>':''}</div>
     ${G.mp[op]!=null?`<div class="mpb top">MP <b>${G.mp[op]}</b></div>`:''}
     <div class="row${op===G.first?' first':''}" style="${cols}">${cells(op)}</div>
     <div class="nums" style="${cols}">${Array.from({length:N},(_,j)=>`<span class="${G.phase==='main'&&G.n===j+1?'cur':''} ${j>=G.limit?'off':''}">${j+1}<small>刻</small></span>`).join('')}</div>
     <div class="row${me===G.first?' first':''}" style="${cols}">${cells(me)}</div>
     ${G.mp[me]!=null?`<div class="mpb">MP <b>${G.mp[me]}</b></div>`:''}
   </div>
-  <div class="mebar${me===G.first?' first':''}"><div class="who"><b>${P[me].name}</b>${me===G.first?'<i>⚔ 先行</i>':''}</div>
+  <div class="mebar${me===G.first?' first':''}"><div class="who"><b>${P[me].name}</b>${me===G.first?'<i>⚔ 先攻</i>':''}</div>
     <div class="chips"><span>手札<b>${hand.length}</b></span><span>山札<b>${P[me].deck.length}</b></span><span>捨札<b>${P[me].disc.length}</b></span></div></div>
   <div class="hand">${hand.map((c,j)=>`<div data-h="${j}" class="hc ${S.sel===j?'sel':''} ${aw&&canUp(P[me],c.k,aw.n)?'can':''}">${cardMid(c.k)}</div>`).join('')||'<span class="none">手札なし</span>'}</div>
   <div class="actbar"><button class="recent" data-g="log" aria-label="記録を開く">${G.log.slice(-2).map(l=>`<div>${l.s}</div>`).join('')}</button>
@@ -1012,8 +1012,8 @@ function printView(){
   };
 }
 
-/* ---------- ルールブック：A4で印刷（2ページ。白い紙に読みやすく） ----------
-   文章は rulesHTML() をそのまま使い、見出しごとにページへ割り振る。2ページ目にカード一覧をつける */
+/* ---------- ルールブック：A4で印刷（3ページ。白い紙に読みやすく） ----------
+   文章は rulesHTML() をそのまま使い、見出しごとにページへ割り振る。3ページ目にカード一覧をつける */
 function rulesPrint(){
   let pv=$('#printv');if(!pv){pv=document.createElement('div');pv.id='printv';document.body.append(pv)}
   const tmp=document.createElement('div');tmp.innerHTML=rulesHTML();
@@ -1025,10 +1025,11 @@ function rulesPrint(){
 <table><thead><tr><th>カード</th><td class="n">C</td><td class="n">MP</td><td class="n">P</td><td>効果</td></tr></thead><tbody>
 ${['XX','ZZ'].map(row).join('')}<tr class="gap"><td colspan="5"></td></tr>${kinds.map(row).join('')}</tbody></table></section>`;
   const head=`<header class="rhead"><img src="img/emblem.svg" alt=""><div><h1>六刻の魔宴</h1><p>ルールブック　2人用カードゲーム</p></div></header>`;
-  const page=(n,body)=>`<div class="sheet rsheet"><div class="rbp">${body}</div><div class="pfoot">六刻の魔宴　ルールブック　${n}/2</div></div>`;
-  const out=page(1,`${head}${g('勝利条件')}<div class="rcols">${g('内容物')}${g('準備')}</div>${g('カードの見方')}${g('場の配置')}`)
-    +page(2,`${g('ターンの流れ')}<div class="rcols">${g('終末フェイズ')}${g('用語')}</div>${g('裁定')}${list}`);
-  pv.innerHTML=`<div class="pctl"><h2>ルールブックを印刷<span class="note2">A4・2ページ</span></h2>
+  const page=(n,body)=>`<div class="sheet rsheet"><div class="rbp">${body}</div><div class="pfoot">六刻の魔宴　ルールブック　${n}/3</div></div>`;
+  const out=page(1,`${head}${g('勝利条件')}<div class="rcols"><div class="rstack">${g('内容物')}${g('カードの見方')}</div>${g('場の配置')}</div>${g('準備')}`)
+    +page(2,`${g('ターンの流れ')}<div class="rcols">${g('終末フェイズ')}${g('用語')}</div>${g('裁定')}`)
+    +page(3,list);
+  pv.innerHTML=`<div class="pctl"><h2>ルールブックを印刷<span class="note2">A4・3ページ</span></h2>
   <p class="note2" style="margin:0">印刷の設定で用紙を<b>A4</b>、倍率を<b>「100%（実際のサイズ）」</b>にする。印刷ボタンが効かない時は、ホーム画面に追加したアプリ版で開いて印刷する。</p>
   <div class="mbtns" style="margin:0"><button class="pri" data-px="print">印刷する</button><button data-px="close">閉じる</button></div></div>
   <div class="sheets"><div class="sin">${out}</div></div>`;
@@ -1071,7 +1072,7 @@ async function menu(){
    9. ルール
    ===================================================== */
 function rulesHTML(){
-  const step=(n,t,body)=>`<li><span class="n">${n}</span><div><h4>${t}</h4><p>${body}</p></div></li>`;
+  const step=(n,t,lines)=>`<li><span class="n">${n}</span><div><h4>${t}</h4>${lines.map(l=>`<p class="sl">${l}</p>`).join('')}</div></li>`;
   return `<div class="rules">
 <section class="goal"><h3>勝利条件</h3>
 <p>同じターンに【魔王の半霊】を<b>2枚</b>アクションした方の勝ち。</p></section>
@@ -1085,49 +1086,58 @@ function rulesHTML(){
 <div class="anat"><div>${cardFull('EE')}</div><dl>
 <div><dt><span class="k c">C</span>コスト</dt><dd>獲得に必要なMP。</dd></div>
 <div><dt><span class="k m">MP</span>マジックポイント</dt><dd>獲得に使う力。</dd></div>
-<div><dt><span class="k p">P</span>プライオリティ</dt><dd>大きいほど先に発動。<b>即</b>は置いた瞬間に発動。</dd></div>
-<div><dt>［ ］</dt><dd>満たさない刻には裏向きでしか置けない。</dd></div>
+<div><dt><span class="k p">P</span>プライオリティ</dt><dd>大きいほど先に発動。<b>即</b>はプレイした瞬間に発動。</dd></div>
+<div><dt>［ ］</dt><dd>条件を満たさない刻には、裏向きでしかプレイできない。</dd></div>
 </dl></div></section>
 
 <section><h3>場の配置</h3>
 <div class="lay">
-<div class="lb">相手</div>
-<div class="r"><span class="k">山札</span><span>捨札</span></div>
+<div class="side"><div class="lb">相手の場（向かい側）</div><div class="r"><span>捨札</span><span class="k">山札</span></div></div>
 <div class="mid">
-<div><div class="lb">祭壇</div><div class="r"><span>1刻</span><span>2刻</span><span>3刻</span><span>4刻</span><span>5刻</span><span>6刻</span><span class="o">7刻</span><span class="o">8刻</span></div></div>
-<div><div class="lb">サプライ列</div><div class="r"><span class="d">廃棄<br>候補</span><span>表</span><span>表</span><span>表</span><span>表</span><span class="k">山札</span></div></div>
-<div><div class="lb">共通</div><div class="r"><span class="k">半霊</span><span class="k">灰</span><span>廃棄<br>置場</span></div></div>
+<div class="row"><div class="lb">祭壇（2人で共有）</div>
+<div class="r"><span>1刻</span><span>2刻</span><span>3刻</span><span>4刻</span><span>5刻</span><span>6刻</span><span class="o">7刻</span><span class="o">8刻</span></div>
+<div class="cap">各刻に置けるのは2人で<b>1枚</b>だけ。7・8刻は【禁書の頁】で刻が増えた時だけ使う。</div></div>
+<div class="row"><div class="lb">サプライ</div>
+<div class="r"><span class="d">廃棄<br>候補</span><span>表</span><span>表</span><span>表</span><span>表</span><span class="k">山札</span></div>
+<div class="cap">表向き<b>5枚</b>（一番左が廃棄候補）を横に並べ、サプライの山札はその右に置く。</div></div>
+<div class="row"><div class="lb">共通の置き場</div>
+<div class="r"><span class="k">半霊<br>山札</span><span class="k">灰<br>山札</span><span>廃棄<br>置場</span></div></div>
 </div>
-<div class="cap">2人の真ん中に横一列。各刻には2人で<b>1枚</b>だけ置く。</div>
-<div class="lb">自分</div>
-<div class="r"><span class="k">山札</span><span>捨札</span></div>
+<div class="side"><div class="lb">自分の場（手前）</div><div class="r"><span class="k">山札</span><span>捨札</span></div></div>
 </div></section>
 
 <section><h3>準備</h3>
 <ul>
-<li>サプライを<b>10種</b>選び、50枚を混ぜて山札に。<b>5枚</b>をその左に表向きで並べる。</li>
+<li>サプライを<b>10種</b>選び、50枚全てをシャッフルしてサプライの山札とする。上から<b>5枚</b>を表向きで横に並べる。</li>
 <li class="sub">最初のおすすめサプライ：${DEFAULT_SUPPLY.map(k=>`【${esc(D(k).n)}】`).join('')}</li>
-<li>半霊10枚と灰10枚を、それぞれ共通の山札に。</li>
-<li>各自、灰<b>7枚</b>を混ぜて山札にし、<b>5枚</b>引く。先行を決める。</li>
-<li class="sub">初期デッキは5〜8枚に変えてもよい（残りの灰が灰の山札になる）。好きなカードを各自に同じ枚数ずつ加えてもよい（その分はサプライから抜く）。</li>
+<li>【魔王の半霊】10枚を半霊の山札、【燻る灰】10枚を灰の山札として、共通の置き場に置く。</li>
+<li>各自、【燻る灰】<b>7枚</b>をシャッフルして自分の山札とし、上から<b>5枚</b>引いて手札にする。</li>
+<li>先攻と後攻を決める。</li>
+<li class="sub">初期デッキは5〜8枚に変えてもよい（残りの【燻る灰】が灰の山札になる）。好きなカードを各自に同じ枚数ずつ加えてもよい（その分はサプライから抜く）。</li>
 </ul></section>
 
 <section><h3>ターンの流れ</h3>
 <ol class="steps">
-${step(1,'メイン','先行から交互に、<b>1刻</b>から順に手札を1枚ずつ置く（<b>6刻</b>まで）。表向き・裏向き自由。手札がない人はパス。')}
-${step(2,'アクション','表向きのカードを<b>Pの大きい順</b>に発動（同じなら若い刻から）。その後、自分のカードの<b>MP</b>を合計。')}
-${step(3,'アクワイア','先行から、<b>C合計がMP以下</b>で好きなだけ獲得（半霊はC5）。並んだままの<b>左端</b>を廃棄し、左に詰めて右から補充。')}
-${step(4,'リフレッシュ','祭壇と手札を捨札へ。<b>5枚</b>引く。先行を交代。')}
+${step(1,'メインフェイズ',['先攻から交互に、手札を1枚ずつ祭壇にプレイする。','<b>1刻</b>から順に、<b>6刻</b>まで埋めていく。','表向き・裏向きのどちらでプレイしてもよい。','手札がない人はパスし、もう1人が続けてプレイする。'])}
+${step(2,'アクションフェイズ',['表向きのカードを<b>Pの大きい順</b>に発動する（同じなら若い刻から）。<b>即</b>のカードはプレイした時に発動済み。','全て発動したら、それぞれ自分のカードの<b>MP</b>を合計する。'])}
+${step(3,'アクワイアフェイズ',['先攻から順に、<b>C合計がMP合計以下</b>になるように、サプライの表向きのカードと【魔王の半霊】（C5）を好きなだけ獲得し、自分の捨札に置く。','2人とも獲得し終えた時、<b>廃棄候補</b>（一番左）のカードが残っていれば廃棄する。','残ったカードを左に詰め、サプライの山札から右に補充して5枚にする。'])}
+${step(4,'リフレッシュフェイズ',['それぞれ自分の祭壇と手札を自分の捨札にし、自分の山札から<b>5枚</b>引く。','先攻と後攻を入れ替える。'])}
 </ol></section>
 
-<section><h3>終末フェイズ</h3>
-<p>半霊の山札かサプライの山札が尽きたら、次のターンから<b>3ターン</b>。この間は<b>7枚</b>引く。終わったら、半霊の多い方の勝ち（同数なら他のカードのMP合計）。</p></section>
+<section><h3>終末フェイズ（サドンデス）</h3>
+<ul>
+<li>半霊の山札かサプライの山札が尽きたら、次のターンから終末フェイズに入る。</li>
+<li>終末フェイズは<b>3ターン</b>。この間のリフレッシュフェイズでは<b>7枚</b>引く。</li>
+<li>3ターン目が終わったら、自分のカード（山札・手札・捨札）にある【魔王の半霊】が多い方の勝ち。</li>
+<li>同数なら、それ以外のカードのMP合計が大きい方の勝ち。それも同じなら引き分け。</li>
+</ul></section>
 
 <section><h3>用語</h3>
 <dl class="terms">
-<dt>裏向き</dt><dd>効果なし、MP0、P0。置いた人だけ中身を見てよい。</dd>
-<dt>廃棄</dt><dd>廃棄置き場へ。半霊だけは半霊の山札に戻る。</dd>
-<dt>［ターン1］</dt><dd>1ターンに1枚だけ表向きで置ける。</dd>
+<dt>プレイ</dt><dd>手札のカードを祭壇の刻に置くこと。</dd>
+<dt>裏向き</dt><dd>効果はないものとし、MP・C・Pは0として扱う。自分の裏向きのカードは表を確認してよい。</dd>
+<dt>廃棄</dt><dd>廃棄置き場に置く。【魔王の半霊】だけは半霊の山札に戻る。</dd>
+<dt>［ターン1］</dt><dd>1ターンに1枚だけ表向きでプレイできる。</dd>
 </dl></section>
 
 <section><h3>裁定</h3>
@@ -1166,7 +1176,7 @@ document.addEventListener('click',e=>{if(swUsed&&e.target.closest('#game .hc')){
 function showDetail(k){
   const d=D(k),z=$('#zoom');
   const cnt=k==='XX'?'半霊の山札に10枚':k==='ZZ'?'初期デッキ＋灰の山札10枚':`サプライに${copies(k)}枚`;
-  z.innerHTML=`<div class="zc">${cardFull(k)}</div><div class="zi"><span>C（コスト）<b>${d.c}</b></span><span>MP（マジックポイント）<b>${d.mp}</b></span><span>P（プライオリティ）<b>${d.p===null?'即時（置いた瞬間に発動）':d.p}</b></span><span>${cnt}</span></div><div class="zx">タップで閉じる</div>`;
+  z.innerHTML=`<div class="zc">${cardFull(k)}</div><div class="zi"><span>C（コスト）<b>${d.c}</b></span><span>MP（マジックポイント）<b>${d.mp}</b></span><span>P（プライオリティ）<b>${d.p===null?'即時（プレイした瞬間に発動）':d.p}</b></span><span>${cnt}</span></div><div class="zx">タップで閉じる</div>`;
   z.classList.add('on');fitText(z);
 }
 $('#zoom').addEventListener('click',()=>$('#zoom').classList.remove('on'));

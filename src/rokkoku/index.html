@@ -190,6 +190,8 @@ input[type=text]{font:inherit;font-size:16px;background:#0009;color:var(--ink);b
 .steps .n{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:800 16px Cinzel,serif;background:linear-gradient(#5a3a18,#2d1d0c);border:1px solid var(--gold);color:var(--cC)}
 .steps h4{margin:2px 0 0;font-size:16px;color:#f3dc9a}
 .steps p{font-size:14px;color:#ddd2ea}
+.steps p.sl{position:relative;padding-left:1em;margin-top:3px}
+.steps p.sl::before{content:'・';position:absolute;left:0}
 .terms{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 12px;margin:0;font-size:14px}
 .terms dt{font-weight:900;color:#f3dc9a}
 .terms dd{margin:0;color:#ddd2ea}
@@ -204,8 +206,11 @@ input[type=text]{font:inherit;font-size:16px;background:#0009;color:var(--ink);b
 .lay .r span.d{border:2px solid var(--blood);color:#ffb3c2}
 .lay .r span.k{border-style:solid;border-color:#8c74a8;color:#fff;background:repeating-linear-gradient(45deg,#2b1c3c 0 4px,#160e20 4px 8px)}
 .lay .r span.o{opacity:.45}
-.lay .mid{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:center;align-items:flex-end;padding:8px;border:1px dashed #d9b45a66;border-radius:10px;background:#d9b45a0d}
-.lay .mid .r span{flex:none;width:34px;font-size:9.5px}
+.lay .mid{display:grid;gap:10px;padding:8px;border:1px dashed #d9b45a66;border-radius:10px;background:#d9b45a0d}
+.lay .row{display:grid;gap:4px}
+.lay .side .lb{margin:0 0 4px}
+.lay .mid .cap{margin-top:2px}
+.lay .mid .r span{flex:none;width:36px;font-size:9px}
 .lay .mid .lb{margin:0 0 4px}
 .lay .cap{font-size:12px;color:var(--dim)}
 .parts{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:6px 12px;margin:0;font-size:14px}
@@ -402,6 +407,7 @@ body.ingame #app{padding:0;max-width:none}
 .rbp .goal h3{border:0;padding:0;color:#8a1f38}
 .rbp .goal p{font-size:1.25em;font-weight:700}
 .rcols{display:grid;grid-template-columns:1fr 1fr;gap:3.2mm;align-items:stretch}
+.rstack{display:grid;gap:3.2mm;align-content:start}
 .rbp .anat{grid-template-columns:30mm minmax(0,1fr);gap:5mm}
 .rbp .anat .cw{width:30mm}
 .rbp .anat dl{gap:1.6mm}
@@ -415,6 +421,7 @@ body.ingame #app{padding:0;max-width:none}
 .rbp .steps .n{width:8mm;height:8mm;font-size:1.05em;background:#3b1d55;border:0;color:#f3dc9a}
 .rbp .steps h4{font-size:1.08em;color:#3b1d55;margin:.6mm 0 .3mm}
 .rbp .steps p{font-size:.95em;color:#2a2030}
+.rbp .steps p.sl{margin-top:.3mm;line-height:1.5}
 .rbp .terms{font-size:.95em;gap:1mm 3mm}
 .rbp .terms dt{color:#3b1d55}
 .rbp .terms dd{color:#2a2030}
@@ -424,8 +431,8 @@ body.ingame #app{padding:0;max-width:none}
 .rbp .lay .r span{max-width:11mm;border:.3mm dashed #9c8aa8;border-radius:1mm;font-size:.72em;color:#5a4d63;padding:.4mm}
 .rbp .lay .r span.d{border:.5mm solid #8a1f38;color:#8a1f38;font-weight:700}
 .rbp .lay .r span.k{border:.3mm solid #6d5a80;color:#2a2030;background:repeating-linear-gradient(45deg,#ece6f2 0 1mm,#fff 1mm 2mm)}
-.rbp .lay .mid{gap:1.5mm 5mm;padding:2mm;border:.3mm dashed #b48a2c;border-radius:2mm;background:#fbf6ea}
-.rbp .lay .mid .r span{width:7.5mm;font-size:.62em}
+.rbp .lay .mid{gap:1.8mm;padding:2mm;border:.3mm dashed #b48a2c;border-radius:2mm;background:#fbf6ea}
+.rbp .lay .mid .r span{width:8.5mm;font-size:.58em}
 .rbp .lay .cap{font-size:.85em;color:#6b5d50}
 .rbp .clist{flex:1;min-height:0}
 .rbp table{width:100%;border-collapse:collapse;font-size:.84em;line-height:1.45}
