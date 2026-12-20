@@ -120,7 +120,9 @@ const copies=k=>5;
    ===================================================== */
 const pShort=d=>d.p===null?'即':d.p;
 const gem=d=>`<span class="gem"><small>C</small>${d.c}</span>`;
-const foot=(d,mp=d.mp)=>`<div class="ft"><span class="m"><small>MP</small>${mp}</span><span class="p"><small>P</small>${pShort(d)}</span></div>`;
+// Pの丸の濃さ（p0〜p5）：大きいほど濃い赤、P0は薄い赤。即とP5以上は一番濃い
+const pLv=d=>d.p===null?5:Math.min(Math.max(d.p|0,0),5);
+const foot=(d,mp=d.mp)=>`<div class="ft"><span class="m"><small>MP</small>${mp}</span><span class="p p${pLv(d)}"><small>P</small>${pShort(d)}</span></div>`;
 
 // 読む用カードの文章が枠に収まるまで文字を少しずつ小さくする
 function fitText(root=document){
