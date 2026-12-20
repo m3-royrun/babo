@@ -405,6 +405,7 @@ body.ingame #app{padding:0;max-width:none}
 .pback img{width:44mm;height:44mm}
 .pback b{font:900 6.2mm/1 "Zen Old Mincho",serif;letter-spacing:.12em;background:linear-gradient(#fff4d0 10%,#e6c77e 45%,#b88c3e 90%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .pfoot{position:absolute;bottom:6mm;left:0;right:0;text-align:center;font:3mm sans-serif;color:#999}
+.pfoot .ruler{display:inline-block;width:50mm;height:2mm;border:.25mm solid #999;border-top:0;vertical-align:middle;margin-left:3mm}
 /* ===== ルールブックの印刷（白い紙・A4） ===== */
 .rsheet{display:block;place-content:normal;color:#2a2030}
 .rbp{position:absolute;inset:12mm 13mm 14mm;overflow:hidden;font:10.2pt/1.65 "Zen Old Mincho",serif;display:flex;flex-direction:column;gap:3.2mm}
@@ -473,6 +474,11 @@ body.ingame #app{padding:0;max-width:none}
   #printv .sheets{display:block;height:auto!important;overflow:visible}
   #printv .sin{display:block;transform:none!important}
   .sheet{box-shadow:none;break-after:page;page-break-after:always}
+  /* iPhone などは余白なし（margin:0）を守らず、A4ぴったりのページだと全体を縮めて印刷してしまう。
+     紙の大きさは決めず、カードだけを63×88mmで置く（3×3＝189×264mm なので、ふつうの余白なら収まる） */
+  .sheet{width:auto;height:auto;padding:0;display:block}
+  .pgrid{width:189mm;margin:0 auto}
+  .pfoot{position:static;margin-top:1.5mm}
 }
 /* ===== 魔王の半霊の演出 ===== */
 #fx{position:fixed;inset:0;z-index:70;pointer-events:none;display:none;place-items:center;overflow:hidden}
