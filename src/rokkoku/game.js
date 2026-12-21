@@ -111,6 +111,7 @@ async function toArt(file){
   }finally{URL.revokeObjectURL(url)}
 }
 const START_ASH=7,HAND=5,HAND_SD=7,SD_TURNS=3;
+const SLOTS=6;   // ふつうのターンの刻の数（【禁書の頁】で次のターンだけ増える）
 const D=k=>CARDS[k];
 // カードの色はCで決まる（C1 灰／C2 翠／C3 蒼／C4 紫／C5 紅）
 const CCOL={1:'#8a7d72',2:'#3f9070',3:'#4a78c4',4:'#8e52c8',5:'#c0304f'};
@@ -153,7 +154,7 @@ const txLen=d=>fmt(d.tx,d).replace(/<[^>]+>/g,'').length+tagOf(d).length;
 function cardMid(k,rd,o={}){
   const d=D(k),L=txLen(d),lv=!rd?'':L>90?'l3':L>55?'l2':L>30?'l1':'';
   const cls=['cm',k==='XX'&&'xx',rd&&'rd',rd&&(L>80||o.slot)&&'long',o.slot&&'sl'].filter(Boolean).join(' ');
-  return `<div class="cw" data-zk="${k}"><div class="${cls}" style="--c:${colOf(d)};--art:${ART(k)?`url('${ART(k)}')`:'none'}">${o.dbl?`<i class="x2">×${o.dbl}</i>`:''}
+  return `<div class="cw" data-zk="${k}"><div class="${cls}" style="--c:${colOf(d)};--art:${ART(k)?`url('${ART(k)}')`:'none'}">${o.x>1?`<i class="x2">×${o.x}</i>`:''}
   <div class="h">${gem(d)}<span class="nn gold${d.n.length>=7?' ln':''}">${d.n}</span></div>
   <div class="ic"></div>${d.tag&&!o.slot?`<div class="tg">${tagOf(d)}</div>`:''}<div class="t ${lv}">${txOf(d)}</div>
   ${foot(d,o.mp??d.mp)}</div></div>`;
@@ -268,7 +269,7 @@ function newGame(){
   G={cfg,P:[mkPlayer(cleanName(cfg.names[0])||'P1',false),mkPlayer(cleanName(cfg.names[1])||'P2',cfg.mode==='cpu')],
     first:Math.random()<.5?0:1,turn:1,phase:'main',
     sup:[],area:[],xx:[],zz:[],trash:[],
-    sd:0,sdOn:false,supOut:false,slots:[],limit:6,next:6,n:0,cur:-1,nn:false,last:null,mp:[null,null],acting:null,await:null,log:[],win:null};
+    sd:0,sdOn:false,supOut:false,slots:[],limit:SLOTS,next:SLOTS,n:0,cur:-1,nn:false,last:null,mp:[null,null],acting:null,await:null,log:[],win:null};
   // 初期デッキに加えるカードは、その分だけサプライから抜く
   for(const k of cfg.types)for(let i=0;i<copies(k)-2*xOf(cfg,k);i++)G.sup.push(mk(k));
   shuffle(G.sup);
@@ -290,9 +291,11 @@ function draw(p,n){for(let i=0;i<n;i++){if(!ensureDeck(p))break;p.hand.push(p.de
 function trash(c){if(c.k==='XX'){G.xx.push(c);log(`${nm(c)} は【半霊の山札】へ戻った`)}else G.trash.push(c)}
 // 祭壇にプレイする時に毎回リセットする状態：fd=裏向き add=MPの加算 mul=MPの倍率 dbl=二重詠唱で発動する回数（2枚なら重なる） acted=アクション済み
 function fresh(c){return Object.assign(c,{fd:false,add:0,mul:1,dbl:false,acted:false})}
+// カードに書くMP：印刷のMP＋加算（倍率はかけない。倍率はカードの「×N」で見せる）
+const baseMp=c=>Math.max(0,D(c.k).mp+c.add);
 // 今のMP：裏向きは0。（印刷のMP＋加算）×倍率
 // 二重詠唱で倍になったMPは lim 以上にならない（倍にする前からそれ以上なら、そのまま）
-function mpOf(c){if(c.fd)return 0;const b=Math.max(0,D(c.k).mp+c.add);return c.mul>1?Math.min(b*c.mul,Math.max(V('EE','lim')-1,b)):b*c.mul}
+function mpOf(c){if(c.fd)return 0;const b=baseMp(c);return c.mul>1?Math.min(b*c.mul,Math.max(V('EE','lim')-1,b)):b*c.mul}
 function canUp(p,k,n){const d=D(k);if(k==='BB'&&n!==V('BB','slot'))return false;if(d.v.max!=null&&n>d.v.max)return false;if(d.t1&&p.used[k])return false;return true}
 const pSum=i=>G.slots.filter(c=>c.owner===i&&c.slot<=V('BB','upto')&&!c.fd&&isNum(c)).reduce((s,c)=>s+D(c.k).p,0);
 
@@ -335,7 +338,7 @@ async function run(resume){
     G.phase='refresh';
     refresh();
     if(G.sd>=SD_TURNS){judgeSD();break}
-    if(!G.sdOn&&(!G.xx.length||G.supOut)){
+    if(!G.sdOn&&(!G.xx.length||G.supOut||!G.sup.length)){
       G.sdOn=true;
       log(`${!G.xx.length?'【半霊の山札】':'サプライの山札'}が尽きた。次のターンから終末フェイズ（${SD_TURNS}ターン）`,1);
       toast('次のターンより、終末フェイズ');
@@ -584,7 +587,7 @@ const EFFECT={
     }
   },
   JJ(i){const p=G.P[i],dr=V('JJ','draw');p.bonus+=dr;G.next=Math.min(V('JJ','cap'),G.next+V('JJ','slot'));log(`【禁書の頁】：${p.name} は次に引く枚数が${dr>=0?'+':''}${dr}。次ターンは${G.next}刻まで`)},
-  KK(i){const o=G.P[1-i];let n=0;for(;n<V('KK','n')&&G.zz.length;n++)o.deck.push(G.zz.pop());log(n?`灰被せの呪詛：${o.name} の山札の上に【燻る灰】${n}枚`:'灰被せの呪詛：【灰の山札】が空')},
+  KK(i){const o=G.P[1-i];let n=0;for(;n<V('KK','n')&&G.zz.length;n++)o.deck.push(G.zz.pop());log(n?`【灰被せの呪詛】：${o.name} の山札の上に【燻る灰】${n}枚`:'【灰被せの呪詛】：【灰の山札】が空')},
   MM(i){const o=G.P[1-i],n=V('MM','n');o.bonus+=n;log(`【悪魔の施し】：${o.name} は次に引く枚数が${n>=0?'+':''}${n}`)},
   async OO(i){for(let r=0;r<V('OO','n');r++){
     const p=G.P[i],cand=p.disc.filter(x=>!immune(x,'OO'));
@@ -649,7 +652,7 @@ function refresh(){
     if(p.bonus||G.sd)log(`${p.name} は ${base+p.bonus}枚引いた`);
     p.bonus=0;
   }
-  G.limit=G.next;G.next=6;G.slots=[];
+  G.limit=G.next;G.next=SLOTS;G.slots=[];
 }
 // 終末3ターン目終了：デッキの【魔王の半霊】の枚数 → 同数ならそれ以外のMP合計
 function judgeSD(){
@@ -837,7 +840,7 @@ function renderGame(){
   const cells=side=>Array.from({length:N},(_,j)=>{
     const n=j+1,c=G.slots[j],mine=c&&c.owner===side;
     const cls=['slot',G.phase==='main'&&!c&&G.n===n&&G.cur===side&&'next',n>G.limit&&'off',mine&&G.acting===c.uid&&'acting',mine&&c.acted&&'acted'].filter(Boolean).join(' ');
-    const inner=!mine?'':c.fd?cardBack(side===me||G.win?c.k:null):cardMid(c.k,1,{slot:1,dbl:c.dbl,mp:G.phase==='main'?null:mpOf(c)});
+    const inner=!mine?'':c.fd?cardBack(side===me||G.win?c.k:null):cardMid(c.k,1,{slot:1,x:c.mul>1?c.mul:c.dbl,mp:G.phase==='main'?null:baseMp(c)});
     return `<div class="${cls}" data-s="${j}">${inner}</div>`;
   }).join('');
   const ph=PHASE[G.phase];
