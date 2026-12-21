@@ -288,7 +288,7 @@ function refill(){
 function ensureDeck(p){if(!p.deck.length&&p.disc.length){p.deck=shuffle(p.disc);p.disc=[];log(`${p.name} の山札が尽き、捨札を混ぜて山札にした`)}return p.deck.length>0}
 function draw(p,n){for(let i=0;i<n;i++){if(!ensureDeck(p))break;p.hand.push(p.deck.pop())}}
 function trash(c){if(c.k==='XX'){G.xx.push(c);log(`${nm(c)} は【半霊の山札】へ戻った`)}else G.trash.push(c)}
-// 祭壇にプレイする時に毎回リセットする状態：fd=裏向き add=MPの加算 mul=MPの倍率 dbl=二重詠唱で発動する回数 acted=アクション済み
+// 祭壇にプレイする時に毎回リセットする状態：fd=裏向き add=MPの加算 mul=MPの倍率 dbl=二重詠唱で発動する回数（2枚なら重なる） acted=アクション済み
 function fresh(c){return Object.assign(c,{fd:false,add:0,mul:1,dbl:false,acted:false})}
 // 今のMP：裏向きは0。（印刷のMP＋加算）×倍率
 // 二重詠唱で倍になったMPは lim 以上にならない（倍にする前からそれ以上なら、そのまま）
@@ -521,7 +521,7 @@ const EFFECT={
     c.add+=V('BB','mp');
   },
   EE(){const s=V('EE','slot'),t=G.slots.find(x=>x.slot===s),pp=t?D(t.k).p:null;
-    if(t&&!t.fd&&isNum(t)&&pp>=V('EE','lo')&&pp<=V('EE','hi')){t.dbl=V('EE','times');t.mul=V('EE','mul');log(`【二重詠唱の魔紋】：${nm(t)} が強化された`)}
+    if(t&&!t.fd&&isNum(t)&&pp>=V('EE','lo')&&pp<=V('EE','hi')){t.dbl=(t.dbl||1)*V('EE','times');t.mul*=V('EE','mul');log(`【二重詠唱の魔紋】：${nm(t)} が強化された（効果${t.dbl}回・MP${t.mul}倍）`)}
     else log(`【二重詠唱の魔紋】：${s}刻に対象がない`);
   },
   async FF(i){
@@ -1164,6 +1164,7 @@ ${step(4,'リフレッシュフェイズ',['それぞれ自分の祭壇と手札
 <li>山札が尽きたら、捨札を混ぜて山札にする。</li>
 <li>MPの増減はそのターンだけ。</li>
 <li>【闇の帳】の「直前・直後」、【二重詠唱の魔紋】の「4刻のカード」は、相手のカードも対象になる。</li>
+<li>【二重詠唱の魔紋】が2枚ある時は重なる（効果は<b>4回</b>、MPは<b>4倍</b>）。それでも、この効果でMPは7以上にならない。</li>
 <li>【影盗みの爪】で獲得しなかったカードは、獲得できない<b>P</b>のカードも含めて相手の捨札にする。</li>
 <li>【逆流の呪印】は、発動した時点で祭壇にあるカードのMPで比べる。</li>
 </ul></section>
