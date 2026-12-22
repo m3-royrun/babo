@@ -11,17 +11,22 @@
 | 本番 | `https://m3-royrun.github.io/babo/app/` | `https://m3-royrun.github.io/babo/admin/` |
 | 開発 | `https://m3-royrun.github.io/babo/dev/app/` | `https://m3-royrun.github.io/babo/dev/admin/` |
 
-### ほかのゲーム
+### ほろるーむ
 
-ドロボーにゃんこは本番にもあります（`https://m3-royrun.github.io/babo/nyanko/`・`https://m3-royrun.github.io/babo/nyanko-admin/`）。ほかは開発用だけです。
+ホロビートカードゲームの対戦シミュレーター。ばぼるーむと同じIDでログインします（管理者用は、カードの取り込み・公開・デッキ配布・更新履歴・ログ・プレイ学習）。
+
+| | ユーザー用 | 管理者用 |
+| --- | --- | --- |
+| 本番 | `https://m3-royrun.github.io/babo/horo/` | `https://m3-royrun.github.io/babo/horo-admin/` |
+| 開発 | `https://m3-royrun.github.io/babo/dev/horo/` | `https://m3-royrun.github.io/babo/dev/horo-admin/` |
+
+### 開発だけのゲーム
 
 | アプリ | 場所 | 説明 |
 | --- | --- | --- |
 | ドロボーにゃんこ | `https://m3-royrun.github.io/babo/dev/nyanko/` | ばぼるーむと同じIDで遊ぶミニゲーム。セーブデータはサーバーに自動保存 |
 | ドロボーにゃんこ 管理者用 | `https://m3-royrun.github.io/babo/dev/nyanko-admin/` | ログ・コインの調整・ガチャの金額 |
 | 六刻の魔宴 | `https://m3-royrun.github.io/babo/dev/rokkoku/` | 2人用カードゲーム。ログインなし。どこにも通信しません |
-| ほろるーむ | `https://m3-royrun.github.io/babo/dev/horo/` | ホロビートカードゲームの対戦シミュレーター。ばぼるーむと同じIDでログイン |
-| ほろるーむ 管理者用 | `https://m3-royrun.github.io/babo/dev/horo-admin/` | カードの取り込み・公開・デッキ配布・更新履歴・ログ・プレイ学習 |
 
 ### 共通のこと
 

@@ -1,7 +1,8 @@
 /* ほろるーむ — horo.css：ばぼるーむの見た目（src/css/）に、ホロビート用の部品を足す */
-/* 色：濃いむらさきと桃色（端末の明るい・暗い設定には合わせない）。ばぼるーむの色の変数をここで上書きする。管理者用は上の帯だけ黄色 */
+/* 色：濃いむらさきと桃色（端末の明るい・暗い設定には合わせない）。ばぼるーむの色の変数をここで上書きする。管理者用は上の帯だけ、本番は青・開発は黄色 */
 :root:root:root:root{color-scheme:dark;--bg:#251a35;--panel:#34264a;--ink:#fff7f0;--mute:#cdbfdc;--line:#59467a;--court:#ffb0c0;--sel:#ffb0c0;--accent-rgb:255,176,192;--on-accent:#3a1024;--ok:#8fe0b0;--ng:#ff9aa8;--head-bg:#1a1127;--head-ink:#fff7f0;--head-chip:#34264a;--head-mute:#cdbfdc;--head-line:#ffb0c0;--logo:#ffb0c0;--logo2:#fff7f0;--nav-on-bg:#ffb0c0;--nav-on-ink:#3a1024;--envtag-bg:#f5c400;--envtag-ink:#2a2200}
-:root:root:root:root[data-app=admin]{--head-bg:#f5c400;--head-ink:#2a2200;--head-chip:rgba(0,0,0,.09);--head-mute:rgba(42,34,0,.7);--head-line:#c99a00;--logo:#2a2200;--logo2:#2a2200;--nav-on-bg:#251a35;--nav-on-ink:#ffb0c0;--envtag-bg:#251a35;--envtag-ink:#f5c400}
+:root:root:root:root[data-app=admin]{--head-bg:#1f5fd6;--head-ink:#fff;--head-chip:#ffffff26;--head-mute:#ffffffc0;--head-line:#0d3b8f;--logo:#fff;--logo2:#fff;--nav-on-bg:#fff;--nav-on-ink:#1f5fd6}
+:root:root:root:root[data-app=admin][data-env=dev]{--head-bg:#f5c400;--head-ink:#2a2200;--head-chip:rgba(0,0,0,.09);--head-mute:rgba(42,34,0,.7);--head-line:#c99a00;--logo:#2a2200;--logo2:#2a2200;--nav-on-bg:#251a35;--nav-on-ink:#ffb0c0;--envtag-bg:#251a35;--envtag-ink:#f5c400}
 body{font-family:"Zen Kaku Gothic New","Hiragino Sans",sans-serif;font-weight:500}
 input,select,textarea{background:#1c1329}
 .logo .l2,.vtitle{font-family:"Yuji Boku",serif;font-weight:400;text-shadow:none!important;letter-spacing:.02em}header h1{transform:none}

@@ -60,7 +60,9 @@ async function shrinkImg(f) { const b = await createImageBitmap(f), c = document
 function ioDlg() {
   openDlg(`<h3>取り込み / 書き出し</h3>${officialH()}
 <div class="box"><h3 class="mb6">画像をまとめて付ける</h3><p class="mute fs13 m0">ファイル名に番号（例：HB01-001）が入っていれば、自動で振り分けます。</p><input id="io-im" type="file" accept="image/*" multiple aria-label="カード画像を選ぶ"><button type="button" class="ng" id="io-clr">画像を全部外す</button></div>
-<div class="box"><h3 class="mb6">文字で書き出す・取り込む</h3><p class="mute fs13 m0">1行に1枚「番号|名前|H か W|色 R G B|コスト|パワー|ブースト 1か0|種族|トリガー E O D L|効果コード」</p><button type="button" id="io-out">全カードをコピー</button><textarea id="io-t" rows="4" maxlength="200000" aria-label="取り込むデータ"></textarea><button type="button" id="io-in">取り込む</button></div><button value="x" class="pri">閉じる</button>`);
+<div class="box"><h3 class="mb6">文字で書き出す・取り込む</h3><p class="mute fs13 m0">1行に1枚「番号|名前|H か W|色 R G B|コスト|パワー|ブースト 1か0|種族|トリガー E O D L|効果コード」</p><button type="button" id="io-out">全カードをコピー</button><textarea id="io-t" rows="4" maxlength="200000" aria-label="取り込むデータ"></textarea><button type="button" id="io-in">取り込む</button></div>
+<div class="box"><h3 class="mb6">引っ越しファイル（開発 ⇔ 本番）</h3><p class="mute fs13 m0">カードの情報・画像・はじめのデッキを、まとめて1つのファイルにします。もう片方の管理者用アプリで読み込み、「マスタに公開」を押すと同じ内容になります。</p><button type="button" id="io-mvo">書き出す</button><label class="filebtn">読み込む<input id="io-mvi" type="file" accept=".json,application/json"></label></div><button value="x" class="pri">閉じる</button>`);
+  $('#io-mvo').onclick = moveOut; $('#io-mvi').onchange = e => e.target.files[0] && moveIn(e.target.files[0]);
   $('#iobm').onclick = () => copyText(bmURL(), 'ブックマークレットをコピーしました'); $('#ioread').onclick = e => readOfficial(e.target); $('#io-out').onclick = () => copyText(DB.map(cardLine).join('\n'));
   const fin = (t, bad) => { saveDR(); buildDB(); adminDraw(); openDlg(`<p>${esc(t)}</p>${bad.length ? `<p class="mute">できなかったもの（${bad.length}）<br>${bad.slice(0, 20).map(esc).join('<br>')}</p>` : ''}<button value="x" class="pri">閉じる</button>`); };
   $('#io-in').onclick = () => { let n = 0; const bad = []; for (const l of $('#io-t').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean).slice(0, 2000)) { const c = parseCardLine(l), e = cardErr(c); if (e.length) bad.push(`${l.slice(0, 30)}：${e[0]}`); else { putCard(c); n++; } } fin(`カード${n}種類を下書きに取り込みました。`, bad); };
@@ -69,6 +71,44 @@ function ioDlg() {
     let n = 0; const bad = []; for (const f of e.target.files) { const m = /([a-z]+\d*)[-_](\d{3})/i.exec(f.name), id = m && `${m[1]}-${m[2]}`.toUpperCase(); try { if (!id || !BY[id]) throw 0; await putImg(id, await shrinkImg(f)); n++; } catch { bad.push(f.name); } }
     fin(`${n}枚の画像を付けました。「マスタに公開」で全員に届きます。`, bad);
   };
+}
+
+/* 引っ越しファイル：{ app, v, cards: { 番号: 情報 }, decks, imgs: { 画像の名前: base64 } }。外から来たデータなので、形と画像の中身（sha256）を確かめたものだけ下書きに入れる */
+const MOVE_APP = 'hororoom-move', MOVE_KEYS = ['l', 'img', 'kana', 'rar', 'set', 'il', 'rc', 'tx', 'miss', 'ok'], imgType = k => ({ jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' })[k.split('.')[1]];
+const moveMsg = t => { openDlg(`<p role="status">${esc(t)}</p><button value="x" class="pri">閉じる</button>`); };
+async function moveOut() {
+  const names = [...new Set(Object.values(ENT).map(e => e.img).filter(okImgName))], imgs = {}; let i = 0;
+  try {
+    for (const k of names) {
+      if (i++ % 10 === 0) moveMsg(`画像を集めています… ${i} / ${names.length}`);
+      const b = (await idb('readonly', s => s.get(k)).catch(() => null)) || (await SB.download('horo/img/' + k));
+      imgs[k] = await new Promise((ok, ng) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = () => ng(r.error); r.readAsDataURL(b); });
+    }
+    const cards = Object.fromEntries(Object.entries(ENT).map(([id, { up, ...e }]) => [id, e]));
+    saveFile(`horo-move-${today()}.json`, new Blob([JSON.stringify({ app: MOVE_APP, v: 1, cards, decks: PRESETS, imgs })], { type: 'application/json' }));
+    moveMsg(`カード${DB.length}種類・画像${names.length}枚・はじめのデッキ${PRESETS.length}個を書き出しました。もう片方の管理者用アプリの「取り込み / 書き出し」で読み込んでください。`);
+  } catch (e) { moveMsg('書き出せませんでした。電波のよいところで、もう一度試してください。'); }
+}
+async function moveIn(f) {
+  if (f.size > 80 * 1024 * 1024) return moveMsg('ファイルが大きすぎます。');
+  moveMsg('読み込んでいます…'); let D;
+  try { D = JSON.parse(await f.text()); if (D.app !== MOVE_APP || !D.cards || typeof D.cards !== 'object' || !D.imgs || typeof D.imgs !== 'object') throw 0; } catch { return moveMsg('ほろるーむの引っ越しファイルではありません。'); }
+  let n = 0, m = 0; const bad = [], L = Object.entries(D.cards).slice(0, 3000);
+  for (const [id, x] of L) {
+    if (!okEnt(id, x)) { bad.push(id.slice(0, 20)); continue; }
+    const e = Object.fromEntries(MOVE_KEYS.filter(k => x[k] !== undefined).map(k => [k, x[k]]));
+    if (e.img && !(MA.cards[id]?.img === e.img)) {
+      try {
+        const s = atob(String(Object.hasOwn(D.imgs, e.img) ? D.imgs[e.img] : '')), buf = Uint8Array.from(s, c => c.charCodeAt(0)); if (await sha256Hex(buf) !== e.img.slice(0, 64)) throw 0;
+        const b = new Blob([buf], { type: imgType(e.img) }); await idb('readwrite', s => { s.put(b, e.img); }); showImg(id, e.img, b); e.up = 1; m++;
+      } catch { bad.push(id + ' の画像'); if (ENT[id]?.img) { e.img = ENT[id].img; if (ENT[id].up) e.up = 1; } else delete e.img; }
+    }
+    setEnt(id, e); n++;
+  }
+  const decks = (Array.isArray(D.decks) ? D.decks : []).filter(okPreset).slice(0, 50).map(d => ({ id: d.id.slice(0, 40), n: d.n.slice(0, 40), cards: d.cards }));
+  if (decks.length) DR.decks = canon(decks) === canon(MA.decks) ? undefined : decks;
+  saveDR(); buildDB(); adminDraw();
+  moveMsg(`カード${n}種類・画像${m}枚・はじめのデッキ${decks.length}個を下書きに入れました。「公開」タブの「マスタに公開」で全員に届きます。${bad.length ? `読み込めなかったもの（${bad.length}）：${bad.slice(0, 10).join('、')}` : ''}`);
 }
 
 /* ========== 点検・自己テスト ========== */

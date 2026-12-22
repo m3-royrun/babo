@@ -34,11 +34,13 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 │   ├── rokkoku/            六刻の魔宴
 │   ├── nyanko/             ドロボーにゃんこ
 │   ├── nyanko-admin/       ドロボーにゃんこの管理者用
-│   └── horo/               ほろるーむ（ホロビートカードゲーム。ユーザー用・管理者用。開発だけ）
+│   └── horo/               ほろるーむ（ホロビートカードゲーム。ユーザー用・管理者用）
 └── supabase/
     ├── migrations/         データベースの変更（SQL。番号順に当てる）
     └── functions/          Edge Function
 ```
+
+ドロボーにゃんこ・六刻の魔宴（`src/nyanko/`・`src/nyanko-admin/`・`src/rokkoku/`・`…0015`・`…0016` の SQL）は develop ブランチだけにあり、main にはありません。
 
 `dist/` はビルドで作られるので、手で直しません（Git にも入りません）。
 
@@ -48,11 +50,11 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | --- | --- | --- | --- |
 | ばぼるーむ（ユーザー用） | `/app/`・`/dev/app/` | `src/index.html`、`src/js/`、`src/css/` | Supabase |
 | ばぼるーむ（管理者用） | `/admin/`・`/dev/admin/` | 同上＋`src/js/admin/` | Supabase |
-| ドロボーにゃんこ | `/nyanko/`・`/dev/nyanko/` | `src/nyanko/` | Supabase |
-| にゃんこ管理者用 | `/nyanko-admin/`・`/dev/nyanko-admin/` | `src/nyanko-admin/` | Supabase |
-| 六刻の魔宴 | `/rokkoku/`・`/dev/rokkoku/` | `src/rokkoku/` | なし |
-| ほろるーむ（ユーザー用） | 開発だけ：`/dev/horo/` | `src/horo/` | Supabase |
-| ほろるーむ（管理者用） | 開発だけ：`/dev/horo-admin/` | 同上 | Supabase |
+| ドロボーにゃんこ | 開発だけ：`/dev/nyanko/` | `src/nyanko/` | Supabase |
+| にゃんこ管理者用 | 開発だけ：`/dev/nyanko-admin/` | `src/nyanko-admin/` | Supabase |
+| 六刻の魔宴 | 開発だけ：`/dev/rokkoku/` | `src/rokkoku/` | なし |
+| ほろるーむ（ユーザー用） | `/horo/`・`/dev/horo/` | `src/horo/` | Supabase |
+| ほろるーむ（管理者用） | `/horo-admin/`・`/dev/horo-admin/` | 同上 | Supabase |
 
 ## 六刻の魔宴（`src/rokkoku/`）
 
