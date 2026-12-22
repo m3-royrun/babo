@@ -378,7 +378,7 @@ function buildRokkoku(env) {
 
 // ほろるーむ（src/horo/）。ユーザー用と管理者用。開発用だけに作る
 // カードの一覧と画像はリポジトリに入れない（Supabase の horo_master と master/horo/img/ から読む）
-const HORO_VERSION = '1.0.0';
+const HORO_VERSION = '1.1.0';
 function buildHoro(env, app) {
   const conf = ENVS[env];
   noSecrets(env, conf);

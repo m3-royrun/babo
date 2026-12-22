@@ -147,7 +147,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | CPU の判断 | `cpu.js` | 両方 |
 | 共通の部品・カード・デッキ・対戦記録・アカウントへの保存（`sync`・`merge`） | `app.js` | 両方 |
 | マスタの受け取り・画像のキャッシュ | `master.js`（`fetchMaster`・`buildDB`・`loadImgs`） | 両方 |
-| 対戦の準備・対戦画面・1手戻す | `match.js` | ユーザー用 |
+| 対戦の準備・対戦画面・1手戻す | `match.js`（盤面は `boardH`・`linesH`、手札を収めるのは `fitHand`、操作の欄は `actH`） | ユーザー用 |
 | 下書き・マスタの公開 | `publish.js`（`setEnt`・`putImg`・`publish`） | 管理者用 |
 | カード編集・画像・点検・自己テスト | `admin.js` | 管理者用 |
 | ブックマークレット・効果文の変換・取り込み | `import.js`（`hbBookmarklet`・`text2fx`・`planImport`） | 管理者用 |
