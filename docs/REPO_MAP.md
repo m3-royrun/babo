@@ -232,7 +232,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | バックアップ・表示名 | `backups` | `save_backup`・`load_backup`・`backup_info`・`backup_times`・`set_display_name` | `…0006_backups_and_names`・`…0017_backup_times` |
 | オンライン対戦 | `rooms` | `create_room`・`join_room`・`close_room` | `…0007_online_rooms` |
 | 配布デッキ | `dist_decks` | `dist_add`・`dist_all`・`dist_set`・`dist_del` | `…0008_dist_decks_and_learn`・`…0009_dist_learn_rpc` |
-| プレイ学習 | `learn_moves`・`learn_games` | `learn_put`・`learn_del`・`learn_games_all`・`learn_moves_page`・`learn_purge` | `…0008`・`…0009`・`…0011_learn_put_limits` |
+| プレイ学習 | `learn_moves`・`learn_games` | `learn_put`・`learn_del`・`learn_games_all`・`learn_moves_page`・`learn_purge` | `…0008`・`…0009`・`…0011_learn_put_limits`・`…0023_learn_trim`（古いものから自動で消す） |
 | 更新履歴 | `changelog` | `log_add`・`log_all`・`log_set`・`log_del` | `…0012_changelog` |
 | 対戦のログ | `play_log` | `play_start`・`play_end`・`play_stats`・`play_recent` | `…0013_play_log` |
 | にゃんこのセーブ | `nyanko_saves` | `nyanko_save`・`nyanko_load` | `…0015_nyanko_saves` |

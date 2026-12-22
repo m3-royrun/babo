@@ -55,6 +55,7 @@ function renderLearn() {
 <p class="mute fs14">「自分 vs CPU」「自分 vs 自分」「2人で対戦」の対戦は、人が選んだ手をいつも記録します（オンライン対戦は除く）。記録がたまったら、Claudeに「学習して」と伝えてください。</p>
 <p class="mute fs13">・ユーザー用アプリの対戦も、ここに集まります（試合ごとの一覧の太字がプレイした人のID）</p>
 <p class="mute fs13">・一手戻した手は記録から消えます</p>
+<p class="mute fs13">・いっぱいになると、古い記録から自動で消えます（1手ごとの記録は1人5,000手・全員で20,000手、試合ごとの累計は1人2,000試合まで）。残したい時は、先に下の「記録を書き出す」で保存してください</p>
 </div>
 <div class="box mt10"><h3 class="mb6">記録</h3><div id="lstat"><p class="mute">読み込み中…</p></div></div>
 <div class="box mt10"><h3 class="mb6">記録の書き出し</h3><p class="mute fs13">記録した手と盤面をすべて1つのテキストファイル（learn.txt）に保存します。Claudeに渡すと、まとめて学習できます。</p><div class="row"><button type="button" id="lexp" class="hot">記録を書き出す</button><button type="button" id="lpurge" class="ng">学習済みの記録を消す</button></div><p class="mute fs13">「学習済みの記録を消す」は、Claudeが学習し終わったあとに使ってください。試合数・手数・CPUと同じ割合などの累計は残ります。</p></div>`;
