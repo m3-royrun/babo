@@ -258,7 +258,7 @@ async function runSelfTest(opt) {
 /* 結果を「要対応」「読めない文」などの区分にまとめる（画面表示とコピー用の文章で共通） */
 function stSections(res) {
   const lab = c => `${c.name}（${c.no || c.id}）`;
-  const by = (list, key) => {
+  const by = list => {
     const m = new Map();
     for (const [t, who] of list) {
       if (!m.has(t)) m.set(t, new Set());

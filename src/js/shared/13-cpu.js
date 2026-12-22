@@ -31,10 +31,7 @@ function cpuLikes(c, ph) {
 /* イベントを今使ってよいか（みんなのプレイから）：
  *   evCond：効果ぜんぶにかかる最初の「〜の場合、」を、使ったあとの手札で確かめる。満たさないとわかれば使わない
  *     （「自分の手札が4枚以下の場合、…」を手札6枚で使って何も起きない、をしない） */
-function cpuEvOk(p, i, ph, W) {
-  if (W.evCond && !evCondOk(p, i)) return false;
-  return true;
-}
+const cpuEvOk = (p, i, W) => !W.evCond || evCondOk(p, i);
 function evCondOk(p, i) {
   const b = normT(i.c.text)
     .replace(/\[=[^\]]*\]/g, '')
@@ -450,12 +447,12 @@ function cpuStep() {
       }
     }
     if (w.area === 'toss') {
+      let ta;
       if (has(pl.t) && !validAppear('toss', [pl.t])) pick = [pl.t];
-      else if (W.tossPlan && planTA(p).length) {
+      else if ((ta = W.tossPlan && planTA(p)[0])) {
         /* tossPlan：計画がない時も、トスとアタックの組み合わせで選ぶ（アタックに使えるキャラをトスに使わない。みんなのプレイ） */
-        const b = planTA(p)[0];
-        G.cur.plan = { type: 'r', ...(G.cur.plan || {}), t: b.t, a: b.a };
-        pick = [b.t];
+        G.cur.plan = { type: 'r', ...(G.cur.plan || {}), t: ta.t, a: ta.a };
+        pick = [ta.t];
       } else {
         const c = chars(p.hand)
           .filter(i => !validAppear('toss', [i]))
@@ -490,7 +487,7 @@ function cpuStep() {
     /* 足りていても「引く」イベントは使う（drawEv） */
     const drawE =
       def && !need && W.drawEv && n < W.evMax && !(W.drawEvHand && p.hand.length > W.drawEvHand)
-        ? p.hand.find(i => evPlayable(p, i) && evSkillOk(i) && cpuEvOk(p, i, ph, W) && /引/.test(normT(i.c.text)))
+        ? p.hand.find(i => evPlayable(p, i) && evSkillOk(i) && cpuEvOk(p, i, W) && /引/.test(normT(i.c.text)))
         : null;
     /* カードを使う手は、先読みで「使う」と「温存（パス）」を比べる（lookFree） */
     const use = (a, i) => {
@@ -500,7 +497,7 @@ function cpuStep() {
     };
     if (drawE) return use('event', drawE);
     if (n < W.evMax && need) {
-      const e = p.hand.find(i => evPlayable(p, i) && evSkillOk(i) && cpuEvOk(p, i, ph, W) && cpuLikes(i.c, ph));
+      const e = p.hand.find(i => evPlayable(p, i) && evSkillOk(i) && cpuEvOk(p, i, W) && cpuLikes(i.c, ph));
       if (e) return use('event', e);
       /* hskDraw：引く・手札に加える手札スキルは、手札が少なくても使う（使っても手札が減らない。みんなのプレイ） */
       const h = handSkills(p).find(

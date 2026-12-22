@@ -315,8 +315,7 @@ const mmdd = t => {
   return String(x.getMonth() + 1).padStart(2, '0') + '/' + String(x.getDate()).padStart(2, '0');
 };
 function renderDeckList() {
-  const L = sortedDecks(),
-    man = deckListSort === 'manual';
+  const L = sortedDecks();
   $('#dsort').value = deckListSort;
   $('#dcnt').textContent = DECKS.length ? DECKS.length + '個' : '';
   $('#dlist').innerHTML =
