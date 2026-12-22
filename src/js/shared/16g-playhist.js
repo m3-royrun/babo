@@ -16,7 +16,19 @@ const PLH_SORT = {
   res: ['結果', r => PLH_RES[r.res][1]],
   diff: [PLH_UNIT.name + 'の差', r => (r.score ? (r.score[0] - r.score[1]) * (PLH_UNIT.low ? -1 : 1) : -Infinity)],
 };
-let plhMax = PLH_PAGE;
+/* 絞り込み：[項目名, 記録から取り出す値（'' は「わからない」ので選択肢に出さない）, 選択肢の見せ方] */
+const PLH_RESN = { win: '勝ち', lose: '負け', p1: 'P1の勝ち', p2: 'P2の勝ち', draw: '引き分け', stop: '中断', play: '途中' };
+const PLH_FLT = {
+  deck: ['自分のデッキ', r => r.decks[0]],
+  odeck: ['相手のデッキ', r => r.decks[1]],
+  opp: ['対戦相手', r => r.names[1]],
+  res: ['勝敗', r => r.res, v => PLH_RESN[v]],
+  first: ['先攻/後攻', r => (r.first == null ? '' : r.first ? '先攻' : '後攻')],
+  mode: ['対戦モード', r => r.mode, v => PLH_MODE[v]],
+};
+const plhF = {}; /* いま選んでいる絞り込み（アプリを閉じると元に戻る） */
+let plhMax = PLH_PAGE,
+  plhOpen = false;
 
 function plhNorm(o) {
   if (!o || typeof o !== 'object' || !o.id || !Object.hasOwn(PLH_MODE, o.mode)) return null;
@@ -31,6 +43,7 @@ function plhNorm(o) {
     decks: two(o.decks, 60),
     score: Array.isArray(o.score) && o.score.length === 2 && o.score.every(Number.isFinite) ? o.score : null,
     round: s(o.round, 20),
+    first: typeof o.first === 'boolean' ? o.first : null, /* 自分が先攻か（わからない時は null） */
     res: Object.hasOwn(PLH_RES, o.res) ? o.res : 'play',
     why: s(o.why, 80),
   };
@@ -51,7 +64,7 @@ function plhNow() {
   const res = G.over
     ? w === 2 ? 'draw' : one ? (w === 0 ? 'p1' : 'p2') : w === me ? 'win' : 'lose'
     : end ? (end.includes('引き分け') ? 'draw' : 'stop') : 'play';
-  return { lv: x.lv, names: sw(x.names), decks: sw(x.decks), score: sw(x.score), round: x.round, res, why: G.over ? x.why : end };
+  return { lv: x.lv, names: sw(x.names), decks: sw(x.decks), score: sw(x.score), round: x.round, first: x.first === 0 || x.first === 1 ? x.first === me : null, res, why: G.over ? x.why : end };
 }
 /* 対戦を始めた時：まず「途中」として残す。いまの試合の id は、途中から再開しても続きに書けるように、端末に控える */
 const plhKey = on => (on ? 'playhist.on' : 'playhist.off');
@@ -88,7 +101,7 @@ function plhWrite() {
   const L = plhLoad(),
     r = L.find(x => x.id === id);
   if (!r || r.mode !== G.mode) return;
-  Object.assign(r, plhNorm({ ...r, ...now }));
+  Object.assign(r, plhNorm({ ...r, ...now, first: now.first ?? r.first }));
   store.set('playhist', L);
   plhLast = sig;
   plhRender();
@@ -111,24 +124,60 @@ function plhRow(r) {
     won = r.res === 'win' || r.res === 'p1' ? 0 : r.res === 'lose' || r.res === 'p2' ? 1 : -1,
     who = k => `<span class="${won === k ? 'w' : ''}">${esc(nm(k))}</span>`,
     deck = r.decks.filter(Boolean).length === 2 ? r.decks.join(' vs ') : r.decks[0];
-  const sub = [new Date(r.t).getFullYear() === new Date().getFullYear() ? fmtDate(r.t) : fmtDate(r.t, 'ymd'), PLH_MODE[r.mode] + (r.lv ? `（${r.lv}）` : ''), r.round].filter(Boolean);
-  return `<div class="ri"><span class="wl ${r.res}">${mk}</span><div><div class="vs">${who(0)}<b>${r.score ? `${r.score[0]} − ${r.score[1]}` : '－'}</b>${who(1)}</div><div class="m">${esc(sub.join(' ・ '))}</div>${deck ? `<div class="m">${esc(deck)}</div>` : ''}${r.why ? `<div class="m">${esc(r.why)}</div>` : ''}</div></div>`;
+  const sub = [new Date(r.t).getFullYear() === new Date().getFullYear() ? fmtDate(r.t) : fmtDate(r.t, 'ymd'), PLH_MODE[r.mode] + (r.lv ? `（${r.lv}）` : ''), r.first == null ? '' : (r.mode === 'hot' || r.mode === 'duo' ? 'P1が' : '') + (r.first ? '先攻' : '後攻'), r.round].filter(Boolean);
+  return `<div class="ri"><span class="wl ${r.res}">${mk}</span><div><div class="vs">${who(0)}<b>${r.score ? `${r.score[0]} − ${r.score[1]}` : '－'}</b>${who(1)}</div><div class="m">${esc(sub.join(' ・ '))}</div>${deck ? `<div class="m">${esc(deck)}</div>` : ''}${r.why ? `<div class="m">${esc(r.why)}</div>` : ''}</div><button type="button" class="ng" data-plhdel="${esc(r.id)}">削除</button></div>`;
+}
+const plhPick = L => L.filter(r => Object.entries(plhF).every(([k, v]) => !v || PLH_FLT[k][1](r) === v));
+function plhFltHTML(all) {
+  const box = Object.entries(PLH_FLT).map(([k, [name, f, lab]]) => {
+    const vs = [...new Set(all.map(f))].filter(Boolean).sort((a, b) => (k === 'res' ? PLH_RES[a][1] - PLH_RES[b][1] : a.localeCompare(b, 'ja', { numeric: true })));
+    if (!vs.includes(plhF[k])) delete plhF[k]; /* 削除してなくなった値は、選ばれていないことにする */
+    return `<label>${esc(name)}<select data-plhf="${k}"><option value="">すべて</option>${vs.map(v => `<option value="${esc(v)}"${v === plhF[k] ? ' selected' : ''}>${esc(lab ? lab(v) : v)}</option>`).join('')}</select></label>`;
+  });
+  const n = Object.keys(plhF).length;
+  return `<details class="flt"${plhOpen ? ' open' : ''}><summary>絞り込み${n ? `（${n}つ選択中）` : ''}</summary><div>${box.join('')}</div>${n ? '<button type="button" class="w100" id="plhclr">絞り込みをやめる</button>' : ''}</details>`;
 }
 function plhRender() {
   const el = $('#plhist');
   if (!el) return;
-  const { L, key, dir } = plhSorted(plhLoad()),
-    word = key === 't' ? ['古い順', '新しい順'] : key === 'diff' ? ['小さい順', '大きい順'] : ['昇順', '降順'];
-  el.innerHTML = `<h3>プレイ履歴</h3>${
+  const all = plhLoad();
+  if (!all.length) {
+    for (const k of Object.keys(plhF)) delete plhF[k];
+    el.innerHTML = '<h3>プレイ履歴</h3><p class="mute m0">対戦すると、ここに自動で残ります。</p>';
+    return;
+  }
+  const flt = plhFltHTML(all),
+    on = Object.keys(plhF).length > 0,
+    { L, key, dir } = plhSorted(plhPick(all)),
+    word = key === 't' ? ['古い順', '新しい順'] : key === 'diff' ? ['小さい順', '大きい順'] : ['昇順', '降順'],
+    cnt = x => L.filter(r => r.res === x).length,
+    w = cnt('win'),
+    l = cnt('lose');
+  el.innerHTML = `<h3>プレイ履歴</h3><div class="row"><select id="plhkey" aria-label="並べ替え">${Object.entries(PLH_SORT)
+    .map(([k, [n]]) => `<option value="${k}"${k === key ? ' selected' : ''}>${esc(n)}で並べ替え</option>`)
+    .join('')}</select><button type="button" id="plhdir">${dir > 0 ? '▲ ' + word[0] : '▼ ' + word[1]}</button></div>${flt}
+<p class="mute m0 fs13">${on ? `全${all.length}戦中 ${L.length}戦` : `全${all.length}戦`}${w + l ? ` ・ ${w}勝${l}敗` : ''} ・ 数字は${esc(PLH_UNIT.label)}</p>${
     L.length
-      ? `<div class="row"><select id="plhkey" aria-label="並べ替え">${Object.entries(PLH_SORT)
-          .map(([k, [n]]) => `<option value="${k}"${k === key ? ' selected' : ''}>${esc(n)}で並べ替え</option>`)
-          .join('')}</select><button type="button" id="plhdir">${dir > 0 ? '▲ ' + word[0] : '▼ ' + word[1]}</button></div>
-<p class="mute m0 fs13">全${L.length}戦 ・ 数字は${esc(PLH_UNIT.label)}</p><div class="rh">${L.slice(0, plhMax).map(plhRow).join('')}</div>${L.length > plhMax ? '<button type="button" class="w100" id="plhmore">もっと見る</button>' : ''}`
-      : '<p class="mute m0">対戦すると、ここに自動で残ります。</p>'
+      ? `<div class="rh">${L.slice(0, plhMax).map(plhRow).join('')}</div>${L.length > plhMax ? '<button type="button" class="w100" id="plhmore">もっと見る</button>' : ''}<button type="button" class="ng" id="plhall">${on ? `絞り込んだ${L.length}戦をまとめて削除` : 'すべて削除'}</button>`
+      : '<p class="m0">条件に合う対戦がありません。</p>'
   }`;
 }
+/* 削除：確かめている間に増えた対戦を消さないよう、決めておいた id だけを消す */
+function plhDelete(ids) {
+  const S = new Set(ids);
+  store.set('playhist', plhLoad().filter(r => !S.has(r.id)));
+  plhRender();
+  toast('プレイ履歴を削除しました');
+}
+$('#plhist')?.addEventListener('toggle', e => { if (e.target.matches('.flt')) plhOpen = e.target.open; }, true);
 $('#plhist')?.addEventListener('change', e => {
+  const k = e.target.dataset.plhf;
+  if (k) {
+    if (e.target.value) plhF[k] = e.target.value;
+    else delete plhF[k];
+    plhMax = PLH_PAGE;
+    return plhRender();
+  }
   if (e.target.id !== 'plhkey') return;
   const key = e.target.value;
   /* 日時と差は大きいほうから、ほかは順番どおりから始める */
@@ -137,7 +186,20 @@ $('#plhist')?.addEventListener('change', e => {
   plhRender();
 });
 $('#plhist')?.addEventListener('click', e => {
-  if (e.target.id === 'plhmore') plhMax += 30;
+  const del = e.target.closest('[data-plhdel]');
+  if (del) {
+    const r = plhLoad().find(x => x.id === del.dataset.plhdel);
+    if (r) confirmDlg(`${fmtDate(r.t)} の「${r.names[0] || '自分'} vs ${r.names[1] || '相手'}」をプレイ履歴から削除しますか？（元に戻せません）`, () => plhDelete([r.id]));
+    return;
+  }
+  if (e.target.id === 'plhall') {
+    const ids = plhPick(plhLoad()).map(r => r.id);
+    return confirmDlg(`${Object.keys(plhF).length ? '絞り込んだ' : 'プレイ履歴を全部、'}${ids.length}戦を削除しますか？（元に戻せません）`, () => plhDelete(ids));
+  }
+  if (e.target.id === 'plhclr') {
+    for (const k of Object.keys(plhF)) delete plhF[k];
+    plhMax = PLH_PAGE;
+  } else if (e.target.id === 'plhmore') plhMax += 30;
   else if (e.target.id === 'plhdir') {
     const { key, dir } = plhSorted([]);
     store.set('playhist.sort', { key, dir: -dir });

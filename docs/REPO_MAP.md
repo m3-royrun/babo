@@ -86,7 +86,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | オンライン対戦の「デッキ確定」（デッキ・名前・モードの固定。ほろるーむと共用） | `shared/16b-deck-lock.js`（`deckLock`。見た目は `records.css` の `.sdlock`） |
 | 配布デッキ | `shared/16d-dist.js`（受け取り）・`admin/22-dist.js`（配布） |
 | 更新履歴 | `shared/16e-changelog.js`（表示）・`admin/23-changelog.js`（管理） |
-| プレイ履歴（「試合開始」の下。自動でこの端末に残る。4つのゲームで共用） | `shared/16g-playhist.js`。スコアなどゲームごとの値は `playInfo`・`PLH_UNIT`（ばぼるーむは `07-setup.js`、ほかは各ゲームの `play.js`） |
+| プレイ履歴（「試合開始」の下。自動でこの端末に残る。4つのゲームで共用） | `shared/16g-playhist.js`（並べ替え `PLH_SORT`・絞り込み `PLH_FLT`・削除 `plhDelete`）。スコアなどゲームごとの値は `playInfo`・`PLH_UNIT`（ばぼるーむは `07-setup.js`、ほかは各ゲームの `play.js`） |
 | 対戦のログ | `shared/16f-playlog.js`（送信）・`admin/24-playlog.js`（閲覧） |
 | プレイ学習 | `shared/18-learn-rec.js`（記録）・`admin/18-learn.js`（閲覧・書き出し） |
 | 起動 | `shared/17-main.js` |

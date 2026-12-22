@@ -18,7 +18,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // アプリの版（直したら上げる。画面の左上に「Ver.」で出る）
-const APP_VERSION = '1.2.33';
+const APP_VERSION = '1.2.34';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ROOT, 'src');
@@ -280,7 +280,7 @@ function buildNyankoAdmin(env) {
 // カードの一覧と画像はリポジトリに入れない（Supabase の horo_master と master/horo/img/ から読む）
 // 見た目（src/css/）と、カードゲームの中身によらない部分（対戦記録・配布・更新履歴・ログなど）は、ばぼるーむのファイルをそのまま使う。
 // 表・関数の名前や画面の言葉だけ、下の表のとおりに置きかえる（置きかえる文字が見つからなければビルドを止める）
-const HORO_VERSION = '2.5.6';
+const HORO_VERSION = '2.5.7';
 const HORO_JS = {
   head: ['=boot/00-config', '=boot/00-sb', '=shared/01-core', 'data', 'engine', 'cpu', 'base', '=shared/03-ui-common', '=shared/03b-dialog', 'filter'],
   user: ['=user/90-stubs'],
@@ -293,6 +293,7 @@ const HORO_SWAP = {
   '01-core': [['（オフライン）', '']],
   '00-auth': [['バボカ!!BREAK', 'ほろるーむ']],
   '06-records': [['先攻', '先手'], ['後攻', '後手']],
+  '16g-playhist': [['先攻', '先手'], ['後攻', '後手']],
   '16d-dist': [["'dist_decks'", "'horo_dist_decks'"]],
   '16e-changelog': [["'changelog'", "'horo_changelog'"]],
   '16f-playlog': [["'play_start'", "'horo_play_start'"], ["'play_end'", "'horo_play_end'"]],
@@ -367,7 +368,7 @@ function buildHoro(env, app) {
 // カードの一覧と画像はリポジトリに入れない（Supabase の niji_master と master/niji/img/ から読む）
 // 見た目（src/css/）と、カードゲームの中身によらない部分（対戦記録・配布・更新履歴・ログなど）は、ばぼるーむのファイルをそのまま使う。
 // 表・関数の名前や画面の言葉だけ、下の表のとおりに置きかえる（置きかえる文字が見つからなければビルドを止める）
-const NIJI_VERSION = '0.1.1';
+const NIJI_VERSION = '0.1.2';
 const NIJI_JS = {
   head: ['=boot/00-config', '=boot/00-sb', '=shared/01-core', 'data', 'engine', 'cpu', 'base', '=shared/03-ui-common', '=shared/03b-dialog', 'filter'],
   user: ['=user/90-stubs'],
@@ -452,7 +453,7 @@ function buildNiji(env, app) {
 // おとるーむ（src/auto/。オートリカの対戦シミュレーター）。いまは開発用だけ
 // カードの一覧と画像はリポジトリに入れない（Supabase の autorica_master と master/autorica/img/ から読む）。色と書体はばぼるーむと同じ
 // 共用ファイルの使い方は、ほろるーむと同じ（下の表のとおりに置きかえる。見つからなければビルドを止める）
-const AUTO_VERSION = '0.1.1';
+const AUTO_VERSION = '0.1.2';
 const AUTO_JS = {
   head: ['=boot/00-config', '=boot/00-sb', '=shared/01-core', 'data', 'engine', 'cpu', 'base', '=shared/03-ui-common', '=shared/03b-dialog'],
   user: ['=user/90-stubs'],
@@ -464,6 +465,7 @@ const AUTO_JS = {
 const AUTO_SWAP = {
   '00-auth': [['バボカ!!BREAK', 'おとるーむ'], ['株式会社タカラトミー', 'amii games. ']],
   '06-records': [['デッキ', '機士']],
+  '16g-playhist': [['デッキ', '機士']],
   '16e-changelog': [["'changelog'", "'autorica_changelog'"]],
   // このゲームには引き分け（winner = 2）がある
   '16f-playlog': [["'play_start'", "'autorica_play_start'"], ["'play_end'", "'autorica_play_end'"], ['if (!G.over) return null;', "if (!G.over) return null;\n  if (G.over.winner === 2) return 'draw';"]],

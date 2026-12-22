@@ -426,8 +426,43 @@
   width: auto;
   min-width: 0;
 }
+.plh .flt {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+.plh .flt summary {
+  cursor: pointer;
+  font-weight: 700;
+  min-height: 32px;
+  line-height: 32px;
+}
+.plh .flt > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 6px 0 8px;
+}
+.plh .flt label {
+  font-size: 13px;
+  color: var(--mute);
+}
+.plh .flt select {
+  width: 100%;
+  margin-top: 2px;
+  color: var(--ink);
+}
+.plh .ri > button {
+  min-height: 40px;
+  padding: 4px 10px;
+  font-size: 14px;
+}
+.plh #plhall {
+  justify-self: end;
+}
 .plh .ri {
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   background: var(--panel);
 }
 .plh .vs {
