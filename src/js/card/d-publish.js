@@ -1,6 +1,4 @@
-/* ほろるーむ — publish.js（管理者用だけ）：下書きと、マスタへの公開
- * 直した内容はまずこの端末の下書き（DR）に入る。「マスタに公開」で画像 → カードの一覧の順に Supabase に置く。
- * 書き込めるのは管理者だけ（Supabase の権限で守っている） */
+/* デッキを組むカードゲームの共通部分 — d-publish.js：下書きとマスタの公開（管理者用） */
 const saveDR = () => { store.set('draft', DR); if (canon(store.get('draft', null)) !== canon(DR)) toast('下書きをこの端末に保存できませんでした。先に公開してください'); };
 const drN = () => Object.keys(DR.cards).length + (DR.decks ? 1 : 0);
 const isDirty = () => drN() > 0; // デッキ配布（22-dist.js）が使う
@@ -45,17 +43,17 @@ async function publish() {
         const [id, e] = todo.shift(); step(`画像を送っています… ${++i} / ${all}`);
         try {
           const b = await idb('readonly', s => s.get(e.img)); if (!b) throw new Error('この端末に画像がありません');
-          try { await SB.upload('horo/img/' + e.img, b, false); } catch (x) { if (!(x.status === 409 || /duplicate|exists/i.test(x.message))) throw x; }
+          try { await SB.upload(CFG.game + '/img/' + e.img, b, false); } catch (x) { if (!(x.status === 409 || /duplicate|exists/i.test(x.message))) throw x; }
           delete e.up; if (i % 10 === 0) saveDR(); // 途中で止まっても、続きから送れるように
         } catch (x) { bad.push(id); if (x.status === 401 || x.status === 403) todo.length = 0; }
       }
     }));
     saveDR(); if (bad.length) throw new Error(`送れなかった画像があります（${bad.slice(0, 5).join('、')}${bad.length > 5 ? ' ほか' : ''}）。もう一度押すと続きから送ります`);
     step('カードの一覧を送っています…');
-    const prev = Object.keys(MA.cards), changed = Object.keys(DR.cards), cards = Object.fromEntries(Object.entries(ENT).filter(([id, e]) => okEnt(id, e))), decks = PRESETS, ver = await SB.rpc('horo_master_put', { p_base: MA.version, p_data: { v: 1, cards, decks } });
+    const prev = Object.keys(MA.cards), changed = Object.keys(DR.cards), cards = Object.fromEntries(Object.entries(ENT).filter(([id, e]) => okEnt(id, e))), decks = PRESETS, ver = await SB.rpc(CFG.game + '_master_put', { p_base: MA.version, p_data: { v: 1, cards, decks } });
     MA = { version: +ver, cards, decks }; store.set('master', MA); DR = { cards: {} }; saveDR(); buildDB();
     logMasterPublish(prev, changed);
-    end(`公開しました（版 ${ver}・カード${DB.length}種類${all ? `・画像${all}枚` : ''}）。スマホのほろるーむを開き直すと届きます。`);
+    end(`公開しました（版 ${ver}・カード${DB.length}種類${all ? `・画像${all}枚` : ''}）。スマホの${CFG.name}を開き直すと届きます。`);
   } catch (e) {
     end(e.message === 'conflict' ? 'ちょうどほかの端末で公開されました。もう一度「マスタに公開」を押してください。' : e.status === 403 ? '公開する権限がありません。' : `公開できませんでした：${e.message}。下書きは残っています。`);
   } finally { pubBusy = false; }

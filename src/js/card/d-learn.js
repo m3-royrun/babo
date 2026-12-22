@@ -1,6 +1,4 @@
-/* ほろるーむ — learn.js：プレイ学習の記録（自分 vs CPU・自分 vs 自分・2人で対戦）
- * 終わった試合ごとに、種（seed）と選んだ手の並びを送る（horo_learn）。これだけで試合を再現できる。読めるのは管理者だけ
- * 通信できない時は端末に置いておき、次に開いた時に送る */
+/* デッキを組むカードゲームの共通部分 — d-learn.js：プレイ学習の送信 */
 let learnQ = store.get('learnQ', []);
 function learnSend() {
   const c = M.cfg, X = M.G; if (!c?.gid || !['cpu', 'hot', 'duo'].includes(c.mode)) return;
@@ -9,5 +7,5 @@ function learnSend() {
 }
 async function learnFlush() {
   if (!SB.session || !navigator.onLine) return;
-  for (const q of learnQ.slice()) { try { await SB.rpc('horo_learn_put', { p_id: q.id, p_data: q.d }); } catch (e) { return; } learnQ = learnQ.filter(x => x !== q); store.set('learnQ', learnQ); }
+  for (const q of learnQ.slice()) { try { await SB.rpc(CFG.game + '_learn_put', { p_id: q.id, p_data: q.d }); } catch (e) { return; } learnQ = learnQ.filter(x => x !== q); store.set('learnQ', learnQ); }
 }

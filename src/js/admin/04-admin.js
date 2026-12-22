@@ -77,7 +77,6 @@ $('#atabs').addEventListener('click', e => {
   $('#atest').hidden = adminTab !== 'test';
   $('#alearn').hidden = adminTab !== 'learn';
   $('#apub').hidden = adminTab !== 'pub';
-  $('#ausers').hidden = adminTab !== 'users';
   $('#adist').hidden = adminTab !== 'dist';
   $('#alog').hidden = adminTab !== 'log';
   $('#aplog').hidden = adminTab !== 'plog';
@@ -85,7 +84,6 @@ $('#atabs').addEventListener('click', e => {
   if (adminTab === 'log') renderLogAdmin();
   if (adminTab === 'plog') renderPlayLog();
   if (adminTab === 'pub') renderPublish();
-  if (adminTab === 'users') renderUsers();
   if (adminTab === 'learn') renderLearn();
   if (adminTab === 'check') renderCheck();
   if (adminTab === 'test') renderSelfTest();

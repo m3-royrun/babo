@@ -1,0 +1,201 @@
+/* 管理者用ホームの見た目：ホーム（home.css）と同じヨーグルトを、ブルーベリー味（紫）にしたもの。上に大きく「管理者用」と出す */
+:root:root:root {
+  --berry: #6a4bc4;
+  --drip: #b9a6ec;
+  --box: #b9a6ec;
+  --sky: linear-gradient(#cdbdf6, #ddd6fb 70%, #e6e9ff);
+  --bg: #ddd2fa;
+  --ink: #33255e;
+  --mute: #6a5c94;
+  --line: #d9cff5;
+  --accent-rgb: 106, 75, 196;
+  --logo: #6a5c94;
+  --head-mute: #6a5c94;
+}
+/* 「管理者用」の札（ホームとログイン画面） */
+.adm,
+#auth .logo .l1 {
+  display: block;
+  width: fit-content;
+  margin: 0 auto 8px;
+  padding: 4px 22px 5px;
+  border-radius: 999px;
+  background: #3f2a8c;
+  color: #fff;
+  font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif;
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1.3;
+  letter-spacing: 0.12em;
+}
+.adh {
+  max-width: 560px;
+  padding-top: clamp(80px, 19vw, 130px);
+}
+#accmsg {
+  margin: 18px 0 0;
+  color: var(--ink);
+}
+#games {
+  display: grid;
+  gap: 14px;
+  margin: 14px 0 0;
+}
+.gm {
+  background: var(--panel);
+  border-radius: 22px;
+  box-shadow: 0 5px 0 var(--drip);
+  overflow: hidden;
+}
+.gm > a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.gm img {
+  width: 48px;
+  height: 48px;
+  border-radius: 11px;
+}
+.gm > a span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.gm > a b {
+  font-family: 'M PLUS Rounded 1c', sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+}
+.gm small {
+  color: var(--mute);
+}
+.gm > a > i {
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--court);
+  color: var(--on-accent);
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 700;
+}
+.gm > button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 14px;
+  text-align: left;
+}
+.gm > button b {
+  margin-left: auto;
+}
+#htabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 4px 0 var(--drip);
+}
+#htabs button {
+  min-height: 46px;
+  border-radius: 999px;
+  background: none;
+  box-shadow: none;
+  color: var(--mute);
+  font-weight: 800;
+}
+#htabs [aria-pressed='true'] {
+  background: var(--court);
+  color: var(--on-accent);
+}
+/* アカウント管理（users.js） */
+#ausers {
+  margin-top: 18px;
+}
+#ausers .box {
+  padding: 16px;
+  border-radius: 22px;
+  background: var(--panel);
+  box-shadow: 0 5px 0 var(--drip);
+}
+#ausers .box + .box {
+  margin-top: 18px;
+}
+#ausers h3 {
+  margin-top: 0;
+}
+#uform {
+  display: grid;
+  gap: 10px;
+}
+#uform label {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--mute);
+}
+#umsg {
+  overflow-wrap: anywhere;
+}
+.urow .tag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--bg);
+  font-size: 12px;
+  font-weight: 700;
+}
+.ulist {
+  display: grid;
+  gap: 8px;
+}
+.urow {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 6px;
+}
+.urow.off {
+  opacity: 0.55;
+}
+/* アカウント一覧：名前の行をタップすると詳細 */
+.urow .uhead {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  box-shadow: none;
+  padding: 4px 0;
+  min-height: 0;
+}
+.uinfo {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 12px;
+  margin: 8px 0 12px;
+}
+.uinfo dt {
+  color: var(--mute);
+  font-size: 14px;
+}
+.uinfo dd {
+  margin: 0;
+}
+.uinfo dd button {
+  font-size: 12px;
+  padding: 2px 8px;
+  min-height: 0;
+}

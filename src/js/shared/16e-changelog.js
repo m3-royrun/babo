@@ -43,7 +43,7 @@ function updBadges() {
   if (CFG.app === 'admin') return;
   const n = badgeCounts();
   for (const v of ['log', 'clist', 'decks']) {
-    const b = document.querySelector(`#nav [data-view="${v}"]`);
+    const b = document.querySelector(`#nav [data-view="${navOf(v)}"]`); /* 更新履歴は「設定」のタブに出す */
     if (!b) continue;
     let s = b.querySelector('.nbdg');
     if (n[v] > 0) {

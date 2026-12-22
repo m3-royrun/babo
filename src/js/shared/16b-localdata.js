@@ -59,5 +59,5 @@ async function localImport(f) {
   );
 }
 document.addEventListener('click', e => {
-  if (e.target.id === 'ldopen') localDataDlg();
+  if (e.target.closest('#ldopen')) localDataDlg();
 });

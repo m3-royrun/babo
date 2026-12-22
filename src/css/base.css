@@ -206,7 +206,9 @@ header .wrap {
   flex-wrap: wrap;
 }
 header h1 {
-  flex: 1 1 auto;
+  flex: 1 1 0;
+  min-width: 0;
+  white-space: nowrap;
   display: grid;
   line-height: 1;
   transform: skewX(-8deg);
@@ -241,21 +243,206 @@ ul.fanmade {
 ul.fanmade li + li {
   margin-top: 4px;
 }
-nav {
+/* 上のタブ（03c-nav.js）：アイコンは全部同じ幅。開いているタブだけ広がって、名前も出る */
+#nav,
+#apps {
   display: flex;
   gap: 6px;
-  overflow-x: auto;
+  flex: 1 1 100%;
+  max-width: 620px;
 }
-nav button {
+#nav button,
+#apps a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 46px;
+  padding: 4px 6px;
+  border-radius: 12px;
   background: var(--head-chip);
   color: var(--head-ink);
   box-shadow: none;
+  font-weight: 700;
+  font-size: 15px;
   white-space: nowrap;
+  text-decoration: none;
+  transition: flex-grow 0.22s ease;
 }
-nav button.on {
+#nav button.on,
+#apps a.on {
+  flex-grow: 2.7;
   background: var(--nav-on-bg);
   color: var(--nav-on-ink);
+}
+#nav .nn,
+#apps .nn {
+  display: none;
+}
+#nav .on .nn,
+#apps .on .nn {
+  display: inline;
+}
+#apps {
+  order: -1;
+}
+#apps img {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+#nav button.warn::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 7px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #f5a524;
+}
+.ic {
+  flex: none;
+  width: 25px;
+  height: 25px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* 設定の画面 */
+#setlist {
+  display: grid;
+  gap: 14px;
+  max-width: 560px;
+}
+#setlist h3 {
+  margin: 4px 0 -4px;
+  font-size: 16px;
+}
+.setg {
+  display: grid;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.setg:empty {
+  display: none;
+}
+.setg button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 16px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  text-align: left;
+  font-size: 16px;
   font-weight: 700;
+}
+.setg button + button {
+  border-top: 1px solid var(--line);
+}
+.setg .sv {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 400;
+}
+.setg .warn .sv {
+  color: var(--ng);
+}
+.setg img {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+.setg .bad {
+  padding: 0 16px;
+}
+/* 公開スイッチ */
+.swt {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 30px;
+  border-radius: 15px;
+  background: var(--mute);
+  transition: background 0.15s;
+}
+.swt::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  transition: translate 0.15s;
+}
+[aria-checked='true'] > .swt {
+  background: var(--ok);
+}
+[aria-checked='true'] > .swt::after {
+  translate: 22px 0;
+}
+.setapps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.setapps a {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: center;
+  padding: 10px;
+  background: var(--panel);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.setapps a.on {
+  border-color: var(--court);
+}
+.setapps img {
+  grid-row: 1/3;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+}
+.setapps b {
+  align-self: end;
+}
+.setapps small {
+  align-self: start;
+  color: var(--mute);
+}
+
+/* 短いお知らせ（ホームでも使う） */
+.toast {
+  position: fixed;
+  left: 50%;
+  top: calc(56px + env(safe-area-inset-top));
+  transform: translateX(-50%);
+  background: #111;
+  color: #fff;
+  border-left: 5px solid var(--court);
+  padding: 8px 14px;
+  border-radius: 10px;
+  z-index: 70;
+  max-width: 90vw;
+  font-weight: 700;
+  font-size: 15px;
 }
 
 /* ========== 画面切替 ========== */
@@ -275,6 +462,13 @@ nav button.on {
     flex-wrap: nowrap;
     gap: 8px;
   }
+  /* 管理者用は、ゲームのタブを1段目に置く（横に並べると名前が切れる） */
+  :root[data-app='admin'] header .wrap {
+    flex-wrap: wrap;
+  }
+  :root[data-app='admin'] #apps {
+    flex: 1 1 100%;
+  }
   .logo .l1 {
     font-size: 11px;
   }
@@ -282,9 +476,13 @@ nav button.on {
     font-size: 18px;
     text-shadow: 2px 2px 0 var(--court);
   }
-  nav button {
-    min-height: 34px;
-    padding: 4px 10px;
+  #nav,
+  #apps {
+    flex: 1 1 0;
+  }
+  #nav button,
+  #apps a {
+    min-height: 36px;
   }
   .view {
     padding-block: 10px 30px;

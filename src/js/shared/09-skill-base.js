@@ -486,7 +486,7 @@ function pick(who, title, items, min, max, mode) {
   const mode0 = mode;
   if (typeof mode === 'object') mode = mode.uniq ? 'uniq' : mode.mode || 'best';
   return new Promise(res => {
-    /* オンライン対戦：30秒で選ばなければ、CPUと同じ考え方で自動で選ぶ */
+    /* オンライン対戦：1手の時間のうちに選ばなければ、CPUと同じ考え方で自動で選ぶ */
     let stopClock = null;
     const sel = new Set();
     /* 同じカードは1つにまとめ（×枚数）、グループ分けがなければキャラ→イベント・名前順に並べる（ドロップエリアの確認と同じ） */
@@ -536,7 +536,7 @@ function pick(who, title, items, min, max, mode) {
         };
         return;
       }
-      dlgf.innerHTML = `${stopClock ? '<div class="tclk mine" id="pkclk" role="timer"><span class="tl">選ぶ時間</span><span class="ts"><b class="tn"></b>秒</span><span class="tbar"><i></i></span></div>' : ''}<h3>${modeOf(G.mode).named ? esc(G.p[who].name) + '：' : ''}${esc(title)}</h3>${min === 1 && max === 1 ? '' : `<p class="mute m0">${min === max ? max + 'つ' : min + '〜' + max + 'つ'}選んでください（${sel.size}）</p>`}<div class="pick">${ents
+      dlgf.innerHTML = `${stopClock ? clockPickHTML : ''}<h3>${modeOf(G.mode).named ? esc(G.p[who].name) + '：' : ''}${esc(title)}</h3>${min === 1 && max === 1 ? '' : `<p class="mute m0">${min === max ? max + 'つ' : min + '〜' + max + 'つ'}選んでください（${sel.size}）</p>`}<div class="pick">${ents
         .map((E, e) => {
           const n = E.idx[0],
             x = items[n],

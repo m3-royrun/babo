@@ -157,7 +157,7 @@ const SBDEV = CFG.mirror ? makeSB(CFG.mirror) : null;
 let devSync = store.get('vbsim.devSync', null); /* { sha, at, ver } 最後に開発用へ反映したもの */
 let devBusy = false,
   devMsg = '';
-const devURL = () => new URL('../dev/admin/', location.href).href;
+const devURL = () => new URL('../../dev/admin/app/', location.href).href;
 function devHTML() {
   if (!SBDEV) return '';
   let st;

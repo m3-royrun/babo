@@ -1,4 +1,4 @@
-/* ばぼるーむ — auth.css（ログイン画面・ログイン中の人・マスタ状態・アカウント一覧） */
+/* ばぼるーむ — auth.css（ログイン画面・ログイン中の人・マスタ状態） */
 body.locked > header,
 body.locked > main,
 body.locked > #mbar {
@@ -62,20 +62,6 @@ body.locked > #mbar {
 #mbar:empty {
   display: none;
 }
-.ulist {
-  display: grid;
-  gap: 8px;
-}
-.urow {
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 8px 10px;
-  display: grid;
-  gap: 6px;
-}
-.urow.off {
-  opacity: 0.55;
-}
 .cols3 {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -109,4 +95,25 @@ body.locked > #mbar {
   text-decoration: underline dotted;
   text-underline-offset: 3px;
   padding: 2px 4px;
+}
+
+/* 調整中の画面 */
+.closedbox {
+  text-align: center;
+}
+.closedbox p {
+  margin: 0;
+}
+.closedbox p b {
+  font-size: 19px;
+}
+.btnlike {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  border-radius: 12px;
+  background: var(--court);
+  color: var(--on-accent);
+  font-weight: 700;
+  text-decoration: none;
 }

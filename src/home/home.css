@@ -1,0 +1,186 @@
+/* ちゃむげーむ（ホーム）の見た目：白いヨーグルトがとろっと垂れて、その下に味ちがいのカップが並ぶ */
+:root:root:root {
+  color-scheme: light;
+  /* 味の色：管理者用ホーム（admin-home.css）はここだけ変えて、ブルーベリー味にする */
+  --milk: #fff;
+  --berry: #e0526c;
+  --drip: #f7b3bf;
+  --box: #ffc2cb;
+  --sky: linear-gradient(#ffd3da, #ffe9e4 70%, #fff1dc);
+  --bg: #ffdfe3;
+  --panel: #fff;
+  --ink: #5a3340;
+  --mute: #946a76;
+  --line: #f6c9d0;
+  --court: var(--berry);
+  --accent-rgb: 224, 82, 108;
+  --sel: var(--berry);
+  --on-accent: #fff;
+  --logo: #946a76;
+  --logo2: var(--berry);
+  --head-mute: #946a76;
+}
+body {
+  min-height: 100dvh;
+  background: radial-gradient(circle at 12% 78%, #fff6 0 60px, #0000 61px), radial-gradient(circle at 92% 52%, #fff5 0 90px, #0000 91px), var(--sky);
+}
+body.locked {
+  background: var(--sky);
+}
+#auth .logo {
+  transform: none;
+  background: none;
+  padding: 0;
+}
+#auth .logo .l2 {
+  font-family: 'M PLUS Rounded 1c', sans-serif;
+  font-size: 36px;
+  font-weight: 900;
+  text-shadow: none;
+}
+.authbox {
+  border: 0;
+  border-radius: 28px;
+  box-shadow: 0 10px 0 var(--box);
+}
+#who {
+  position: absolute;
+  z-index: 2;
+  top: calc(env(safe-area-inset-top) + 10px);
+  right: 14px;
+}
+.ytop {
+  position: relative;
+  padding: calc(env(safe-area-inset-top) + 52px) 16px 6px;
+  background: var(--milk);
+  text-align: center;
+}
+.ytop svg {
+  position: absolute;
+  left: 0;
+  top: calc(100% - 1px);
+  width: 100%;
+  height: clamp(56px, 13vw, 100px);
+  fill: var(--milk);
+  filter: drop-shadow(0 5px 0 var(--drip));
+}
+.ytop h1 {
+  margin: 0;
+  font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif;
+  font-size: clamp(42px, 13vw, 84px);
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  color: var(--berry);
+}
+.ytop p {
+  position: relative;
+  z-index: 1;
+  margin: 8px 0 0;
+  font-weight: 700;
+  color: var(--mute);
+}
+.cups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 14px;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: clamp(76px, 17vw, 124px) 20px 8px;
+}
+.cup {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  color: var(--d);
+  text-align: center;
+  text-decoration: none;
+  transition: transform 0.16s ease;
+}
+.cup:active {
+  transform: scale(0.96);
+}
+.cup:focus-visible {
+  outline: 4px solid var(--d);
+  outline-offset: 4px;
+  border-radius: 24px;
+}
+.cup svg {
+  width: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 6px 0 #0000001a);
+}
+.cup img {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 37%;
+  /* カップの胴のまん中（svg は 160×196） */
+  margin-top: 49%;
+  translate: -50% 0;
+  border-radius: 24%;
+}
+.cup.off {
+  cursor: default;
+}
+.cup.off svg,
+.cup.off img {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+.cup.off small {
+  padding: 1px 12px;
+  border-radius: 99px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+}
+.cup b {
+  margin-top: 8px;
+  font-family: 'M PLUS Rounded 1c', sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.cup small {
+  font-size: 13px;
+  color: var(--ink);
+}
+.yfoot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  padding: 26px 20px calc(env(safe-area-inset-bottom) + 24px);
+  font-size: 12px;
+  color: var(--mute);
+}
+.yfoot p {
+  flex: 1 1 100%;
+  margin: 0;
+  text-align: center;
+}
+.yfoot button {
+  display: inline-grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 4px 20px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 3px 0 var(--drip);
+}
+@media (min-width: 760px) {
+  .cups {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    max-width: 900px;
+    gap: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cup {
+    transition: none;
+  }
+}

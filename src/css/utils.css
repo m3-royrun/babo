@@ -65,8 +65,11 @@
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
 }
 /* ========== 新着バッジ（上のタブ）・更新履歴 ========== */
-#nav button {
-  position: relative;
+#nav .nbdg {
+  position: absolute;
+  top: -3px;
+  right: -2px;
+  margin: 0;
 }
 .nbdg {
   display: inline-block;

@@ -1,30 +1,5 @@
 /* ほろるーむ — admin.js（管理者用だけ）：カード一覧・編集・画像・取り込み/書き出し・点検・自己テスト・プレイ学習
- * アカウント・デッキ配布・更新履歴・ログは、ばぼるーむの管理者用と同じファイルを使う */
-let adminTab = 'cards', cardMax = 60, acView = store.get('acView', 'grid'), acCols = store.get('acCols', 4);
-const acF = makeFilter('admin', () => { cardMax = 60; renderCards(); });
-const ATABS = { cards: ['acards', () => renderCards()], pub: ['apub', () => renderPublish()], users: ['ausers', () => renderUsers()], dist: ['adist', () => renderDist()], log: ['alog', () => renderLogAdmin()], plog: ['aplog', () => renderPlayLog()], check: ['achk', () => renderCheck()], test: ['atest', () => renderSelfTest()], learn: ['alearn', () => renderLearn()] };
-const adminDraw = () => ATABS[adminTab][1]();
-$('#atabs').addEventListener('click', e => {
-  const b = e.target.closest('[data-at]'); if (!b) return; adminTab = b.dataset.at;
-  document.querySelectorAll('#atabs [data-at]').forEach(x => x.classList.toggle('on', x === b));
-  for (const [k, [id]] of Object.entries(ATABS)) $('#' + id).hidden = k !== adminTab;
-  adminDraw();
-});
-
-/* ========== カード一覧 ========== */
-function renderCards() {
-  acF.draw($('#cfw')); const list = acF.apply(DB), el = $('#clist'), grid = acView === 'grid', more = list.length > cardMax ? `<button class="w100 span-all" id="cmore">もっと見る（残り${list.length - cardMax}種類）</button>` : '';
-  $('#ccount').textContent = `${list.length} / ${DB.length} 種類`; $('#mstat').innerHTML = msHTML(); $('#accols').hidden = !grid; $('#accols').innerHTML = colSelHTML(acCols);
-  document.querySelectorAll('#acv [data-av]').forEach(b => b.classList.toggle('on', b.dataset.av === acView));
-  el.className = grid ? 'cgrid' : 'clist'; if (grid) setCols(el, acCols);
-  el.innerHTML = list.slice(0, cardMax).map(c => (grid ? cardTile(c, 'data-edit', acCols, c.edited ? '<span class="acnew">未公開</span>' : '') : `<div>${cardInfo(c)}<div class="row mt4"><button data-edit="${esc(c.id)}">編集</button></div></div>`)).join('') + more || '<p class="mute span-all">該当するカードがありません。</p>';
-}
-$('#acv').addEventListener('click', e => { const b = e.target.closest('[data-av]'); if (b) { acView = b.dataset.av; store.set('acView', acView); renderCards(); } });
-$('#accols').addEventListener('click', e => { const b = e.target.closest('[data-cols]'); if (b) { acCols = +b.dataset.cols; store.set('acCols', acCols); renderCards(); } });
-$('#clist').addEventListener('click', e => { if (e.target.id === 'cmore') { cardMax += 120; return renderCards(); } });
-document.addEventListener('click', e => { const b = e.target.closest('[data-edit]'); if (b) editCard(b.dataset.edit); });
-$('#cadd').addEventListener('click', () => editCard());
-$('#cio').addEventListener('click', ioDlg);
+ * デッキ配布・更新履歴・ログは、ばぼるーむの管理者用と同じファイルを使う */
 
 /* ========== 編集 ========== */
 const FXHELP = [['タイミング（前につけて「:」）', TIMING, k => k + ':'], ['条件（後ろに「>」、「&」でつなぐ）', { ...CONDN, req: 1 }, k => k], ['いつも働く動き', STATN, k => k], ['タイミングつきの動き', ACTN, k => k]];
@@ -37,7 +12,6 @@ function cardErr(c) {
   if (!KIND[c.k]) e.push('種類が H か W ではありません'); if (!COLN[c.c]) e.push('色が R・G・B ではありません'); if (!(c.cost >= 0 && c.cost <= 20)) e.push('コストが0〜20ではありません'); if (!(c.pow >= 0 && c.pow <= 50000)) e.push('パワーが0〜50000ではありません');
   if (c.tr && !TRN[c.tr]) e.push('トリガーが正しくありません'); if (c.r && !RACES[c.r]) e.push(`種族「${c.r}」がありません`); return e;
 }
-function putCard(c, more = { ok: 1, miss: undefined }) { setEnt(c.id, { ...ENT[c.id], l: cardLine(c), ...more }); }
 function editCard(id) {
   const c = id ? { ...BY[id] } : { id: 'HB02-001', n: '', k: 'H', c: 'B', cost: 2, pow: 3000, b: 0, r: 'ジャスティス', tr: 'E', fx: '' }, base = !!MA.cards[id], E = ENT[id] || {};
   const s = (k, l, o) => `<label>${l}<select id="e-${k}">${o.map(([v, t]) => `<option value="${esc(v)}"${String(c[k]) === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`, i = (k, l, a = '') => `<label>${l}<input id="e-${k}" value="${esc(c[k])}" ${a}></label>`;
@@ -54,7 +28,6 @@ function editCard(id) {
   if ($('#e-rs')) $('#e-rs').onclick = () => { delete DR.cards[id]; done(); loadImgs(); };
   if ($('#e-rm')) $('#e-rm').onclick = () => confirmDlg(`《${c.n}》を消しますか？公開すると、全員のアプリから消えます。`, () => { setEnt(id, null); hideImg(id); saveDR(); buildDB(); adminDraw(); });
 }
-async function shrinkImg(f) { const b = await createImageBitmap(f), c = document.createElement('canvas'), s = Math.min(1, 480 / b.width); c.width = b.width * s; c.height = b.height * s; c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); return new Promise(r => c.toBlob(r, 'image/jpeg', 0.85)); }
 
 /* ========== 取り込み / 書き出し ========== */
 function ioDlg() {
@@ -75,41 +48,6 @@ function ioDlg() {
 
 /* 引っ越しファイル：{ app, v, cards: { 番号: 情報 }, decks, imgs: { 画像の名前: base64 } }。外から来たデータなので、形と画像の中身（sha256）を確かめたものだけ下書きに入れる */
 const MOVE_APP = 'hororoom-move', MOVE_KEYS = ['l', 'img', 'kana', 'rar', 'set', 'il', 'rc', 'tx', 'miss', 'ok'], imgType = k => ({ jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' })[k.split('.')[1]];
-const moveMsg = t => { openDlg(`<p role="status">${esc(t)}</p><button value="x" class="pri">閉じる</button>`); };
-async function moveOut() {
-  const names = [...new Set(Object.values(ENT).map(e => e.img).filter(okImgName))], imgs = {}; let i = 0;
-  try {
-    for (const k of names) {
-      if (i++ % 10 === 0) moveMsg(`画像を集めています… ${i} / ${names.length}`);
-      const b = (await idb('readonly', s => s.get(k)).catch(() => null)) || (await SB.download('horo/img/' + k));
-      imgs[k] = await new Promise((ok, ng) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = () => ng(r.error); r.readAsDataURL(b); });
-    }
-    const cards = Object.fromEntries(Object.entries(ENT).map(([id, { up, ...e }]) => [id, e]));
-    saveFile(`horo-move-${today()}.json`, new Blob([JSON.stringify({ app: MOVE_APP, v: 1, cards, decks: PRESETS, imgs })], { type: 'application/json' }));
-    moveMsg(`カード${DB.length}種類・画像${names.length}枚・はじめのデッキ${PRESETS.length}個を書き出しました。もう片方の管理者用アプリの「取り込み / 書き出し」で読み込んでください。`);
-  } catch (e) { moveMsg('書き出せませんでした。電波のよいところで、もう一度試してください。'); }
-}
-async function moveIn(f) {
-  if (f.size > 80 * 1024 * 1024) return moveMsg('ファイルが大きすぎます。');
-  moveMsg('読み込んでいます…'); let D;
-  try { D = JSON.parse(await f.text()); if (D.app !== MOVE_APP || !D.cards || typeof D.cards !== 'object' || !D.imgs || typeof D.imgs !== 'object') throw 0; } catch { return moveMsg('ほろるーむの引っ越しファイルではありません。'); }
-  let n = 0, m = 0; const bad = [], L = Object.entries(D.cards).slice(0, 3000);
-  for (const [id, x] of L) {
-    if (!okEnt(id, x)) { bad.push(id.slice(0, 20)); continue; }
-    const e = Object.fromEntries(MOVE_KEYS.filter(k => x[k] !== undefined).map(k => [k, x[k]]));
-    if (e.img && !(MA.cards[id]?.img === e.img)) {
-      try {
-        const s = atob(String(Object.hasOwn(D.imgs, e.img) ? D.imgs[e.img] : '')), buf = Uint8Array.from(s, c => c.charCodeAt(0)); if (await sha256Hex(buf) !== e.img.slice(0, 64)) throw 0;
-        const b = new Blob([buf], { type: imgType(e.img) }); await idb('readwrite', s => { s.put(b, e.img); }); showImg(id, e.img, b); e.up = 1; m++;
-      } catch { bad.push(id + ' の画像'); if (ENT[id]?.img) { e.img = ENT[id].img; if (ENT[id].up) e.up = 1; } else delete e.img; }
-    }
-    setEnt(id, e); n++;
-  }
-  const decks = (Array.isArray(D.decks) ? D.decks : []).filter(okPreset).slice(0, 50).map(d => ({ id: d.id.slice(0, 40), n: d.n.slice(0, 40), cards: d.cards }));
-  if (decks.length) DR.decks = canon(decks) === canon(MA.decks) ? undefined : decks;
-  saveDR(); buildDB(); adminDraw();
-  moveMsg(`カード${n}種類・画像${m}枚・はじめのデッキ${decks.length}個を下書きに入れました。「公開」タブの「マスタに公開」で全員に届きます。${bad.length ? `読み込めなかったもの（${bad.length}）：${bad.slice(0, 10).join('、')}` : ''}`);
-}
 
 /* ========== 点検・自己テスト ========== */
 function renderCheck() {
@@ -121,7 +59,6 @@ ${it(!noImg.length, noImg.length ? `画像のないカード ${noImg.length}種�
 ${it(!pd.length, pd.length ? `調整が必要なはじめのデッキ：${pd.map(d => esc(d.n)).join('、')}` : 'はじめのデッキに問題はありません')}
 ${it(!ERRLOG.length, ERRLOG.length ? `この端末で起きたエラー ${ERRLOG.length}件` : 'エラーは起きていません', ERRLOG.length ? `<p class="mute fs13 m0">${ERRLOG.slice(-10).map(esc).join('<br>')}</p>` : '')}</div>`;
 }
-let stId = 0;
 function renderSelfTest() {
   const L = [...PRESETS.map(d => ({ id: d.id, name: d.n, cards: d.cards })), ...DECKS.filter(d => !PRESETS.some(p => p.id === d.id))].filter(d => !deckCheck(d).errs.length), o = k => L.map((d, i) => `<option value="${i}"${i === k ? ' selected' : ''}>${esc(d.name)}</option>`).join('');
   $('#atest').innerHTML = `<div class="box"><h3 class="mb6">自己テスト（CPU同士）</h3><p class="mute fs14">CPU同士で何試合も戦わせて、効果の動きにエラーがないかと、デッキの勝率を見ます。</p><div class="cols2"><label>デッキA<select id="t-a">${o(0)}</select></label><label>デッキB<select id="t-b">${o(1)}</select></label><label>試合数<select id="t-n"><option>50</option><option>200</option><option>500</option></select></label></div><button type="button" class="hot mt6" id="t-go"${L.length ? '' : ' disabled'}>テストする</button><div id="tout" aria-live="polite" class="mt6"></div></div>`;
@@ -136,29 +73,10 @@ function renderSelfTest() {
     out.innerHTML = [[A.name, w], [B.name, done - w], ['先手', f]].map(([n, v]) => bar(n, pc(v), pc(v) + '%')).join('') + `<p>平均${(r / Math.max(1, done)).toFixed(1)}ラウンド・エラー${er.length}件</p>${er.slice(0, 10).map(esc).join('<br>')}`;
   };
 }
-
-/* ========== プレイ学習（みんなの対戦の記録）========== 記録の中身（デッキ名・名前など）は本人が書いた文字＝データ */
-let LRN = [];
 async function renderLearn() {
   const el = $('#alearn'); el.innerHTML = '<p class="mute">読み込み中…</p>';
   try { LRN = []; for (let o = 0; o < 5000; o += 200) { const p = (await SB.rpc('horo_learn_page', { p_offset: o, p_limit: 200 })) || []; LRN.push(...p); if (p.length < 200) break; } } catch (e) { return void (el.innerHTML = loadErrHTML(e)); }
   const M3 = { cpu: '自分 vs CPU', hot: '自分 vs 自分', duo: '2人で対戦' }, cpu = LRN.filter(g => g.mode === 'cpu'), win = cpu.filter(g => g.winner === 0).length;
   el.innerHTML = `<div class="box"><h3 class="mb6">プレイ学習</h3><p class="mute fs14">CPU戦・1台での対戦の手順が、終わるたびに届きます（オンライン対戦は集めません）。書き出したファイルを渡してもらえれば、CPUを強くする材料にできます。</p><p>${LRN.length}試合${cpu.length ? `・CPU戦の人間の勝率 ${Math.round((win / cpu.length) * 100)}%（${cpu.length}試合）` : ''}</p><div class="row"><button type="button" class="pri" data-ln="out"${LRN.length ? '' : ' disabled'}>記録を書き出す</button><button type="button" class="ng" data-ln="purge"${LRN.length ? '' : ' disabled'}>全部消す</button></div></div>
 ${LRN.slice(0, 100).map((g, i) => `<div class="urow"><div><b>${esc((g.dn || [])[0])}</b> 対 <b>${esc((g.dn || [])[1])}</b><div class="mute fs13">${esc(g.byName || g.by)}・${M3[g.mode] || ''}・${+g.round || 0}ラウンド・${esc((g.names || [])[g.winner])}の勝ち・${fmtDate(g.saved)}</div></div><div class="row"><button type="button" data-ln="see" data-i="${i}">流れを見る</button></div></div>`).join('')}`;
-}
-$('#alearn').addEventListener('click', async e => {
-  const b = e.target.closest('[data-ln]'); if (!b) return; const a = b.dataset.ln;
-  if (a === 'out') saveFile(`horo-learn-${today()}.json`, new Blob([JSON.stringify({ app: 'hororoom-learn', v: 1, games: LRN })], { type: 'application/json' }));
-  if (a === 'purge') confirmDlg(`${LRN.length}試合の記録を全部消しますか？元に戻せません。`, async () => { try { await SB.rpc('horo_learn_purge', {}); toast('消しました'); } catch { toast('消せませんでした'); } renderLearn(); });
-  if (a === 'see') { // 種と手の並びから、もう一度動かしてログを作る
-    const g = LRN[b.dataset.i]; let t = [];
-    try { const L = g.log.slice(), X = new Game({ decks: g.decks, names: g.names.map(n => String(n).slice(0, 12)), seed: g.seed, first: g.first }, Object.fromEntries(g.cards.map(parseCardLine).map(c => [c.id, c])), { ask: () => (L.length ? L.shift()[0] : Promise.reject(new Error('ここまで'))) }); await X.play().catch(() => {}); t = X.log; } catch {}
-    openDlg(`<h3>${esc(g.dn[0])} 対 ${esc(g.dn[1])}</h3><div class="hlog hlb">${t.map(x => `<div class="p${+x.p}">${esc(x.t)}</div>`).join('') || '再現できませんでした'}</div><button value="x" class="pri">閉じる</button>`);
-  }
-});
-
-/* 文字をコピーする（できない時は、選んでコピーできる画面を出す） */
-async function copyText(t, done = 'コピーしました') {
-  try { await navigator.clipboard.writeText(t); toast(done); }
-  catch (e) { openDlg(`<p>コピーできなかったので、ここから選んでコピーしてください。</p><textarea rows="6" readonly>${esc(t)}</textarea><button value="x">閉じる</button>`); }
 }
