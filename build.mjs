@@ -314,7 +314,7 @@ function buildRokkoku(env) {
 // カードの一覧と画像はリポジトリに入れない（Supabase の horo_master と master/horo/img/ から読む）
 // 見た目（src/css/）と、カードゲームの中身によらない部分（対戦記録・配布・更新履歴・ログなど）は、ばぼるーむのファイルをそのまま使う。
 // 表・関数の名前や画面の言葉だけ、下の表のとおりに置きかえる（置きかえる文字が見つからなければビルドを止める）
-const HORO_VERSION = '2.5.0';
+const HORO_VERSION = '2.5.1';
 const HORO_JS = {
   head: ['=boot/00-config', '=boot/00-sb', '=shared/01-core', 'data', 'engine', 'cpu', 'base', '=shared/03-ui-common', '=shared/03b-dialog', 'filter'],
   user: ['=user/90-stubs'],
