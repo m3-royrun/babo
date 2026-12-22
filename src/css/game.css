@@ -761,21 +761,6 @@ body.ingame {
   transform: none;
   margin: 0 !important;
 }
-.toast {
-  position: fixed;
-  left: 50%;
-  top: calc(56px + env(safe-area-inset-top));
-  transform: translateX(-50%);
-  background: #111;
-  color: #fff;
-  border-left: 5px solid var(--court);
-  padding: 8px 14px;
-  border-radius: 10px;
-  z-index: 70;
-  max-width: 90vw;
-  font-weight: 700;
-  font-size: 15px;
-}
 .actbar {
   flex: none;
   background: var(--panel);

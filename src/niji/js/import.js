@@ -38,7 +38,7 @@ function njBookmarklet() {
   var part = now.length < full.length;
   var all = row('radio', 'nj-r', '全部のカード（' + full.length + '件）', !part);
   row('radio', 'nj-r', part ? 'いまの検索結果だけ（' + now.length + '件）' : 'いまの検索結果だけ（先に公式の検索で絞る）', part).disabled = !part;
-  var pic = row('checkbox', 'nj-i', 'カード画像も入れる（自分用・時間がかかります）', false);
+  var pic = row('checkbox', 'nj-i', 'カード画像も入れる（自分用・時間がかかります）', true);
   var act = el('div'); box.append(act, msg);
   var str = function (v) { if (v === null || v === undefined) { return ''; } if (Array.isArray(v)) { return v.map(str).filter(Boolean).join('|'); } if (typeof v === 'object') { return str(v.name || v.label || v.title || v.text || v.value || v.url || v.src || ''); } var s = String(v); if (/<[a-z!\/]/i.test(s)) { var d = new DOMParser().parseFromString(s.replace(/<br\s*\/?>|<\/p>|<\/li>/gi, '\n'), 'text/html'); d.querySelectorAll('rt,rp').forEach(function (r) { r.remove(); }); d.querySelectorAll('img').forEach(function (i) { i.replaceWith(i.alt || ''); }); s = d.body.textContent; } return s.trim(); };
   var keysOf = function (L) { var m = {}; L.slice(0, 400).forEach(function (c) { Object.keys(c).forEach(function (k) { m[k] = 1; }); }); return Object.keys(m); };
@@ -48,7 +48,6 @@ function njBookmarklet() {
     ['name', 'cardNo', 'rarity', 'cardType', 'level', 'power', 'illustrator', 'flavorText'].forEach(function (k) { used[k] = 1; });
     var F = {};
     F.kana = by('kana', /kana|ruby|yomi|furigana|reading/i);
-    F.img = by('img', /ima?ge?|pic|photo|thumb|src|file/i, /\.(jpe?g|png|webp|avif)(\?|$)/i);
     F.cls = by('cls', /class|attribute|zokusei|element/i, /太陽|彗星|月|星|ソル|ルナ|コメット|ステラ|sun|sol|moon|luna|comet|star|stella/i);
     F.color = by('color', /colou?r|iro/i, /^[\s|,、\/・ROYGBIV赤橙黄緑青藍紫]+$/i);
     F.tag = by('tag', /tag|feature|keyword/i);
@@ -59,8 +58,14 @@ function njBookmarklet() {
     return F;
   };
   var RANK = ['CH', 'C', 'N', 'R', 'SR', 'SDR', 'IO'], rank = function (r) { var i = RANK.indexOf(r); return i < 0 ? 50 + r.length : i; };
-  var imgUrl = function (v) { if (/^https?:|^\//.test(v)) { return new URL(v, location.href).href; } var i = Array.from(document.images).map(function (x) { return x.getAttribute('src') || ''; }), hit = i.filter(function (s) { return s.slice(-v.length) === v; })[0]; if (!hit) { var any = Array.from(document.images).filter(function (x) { return full.some(function (c) { return str(c[F0.img]) && x.src.slice(-str(c[F0.img]).length) === str(c[F0.img]); }); })[0]; if (any) { var o = full.filter(function (c) { var s = str(c[F0.img]); return s && any.src.slice(-s.length) === s; })[0]; hit = any.src.slice(0, any.src.length - str(o[F0.img]).length) + v; } } return new URL(hit || v, location.href).href; };
-  var F0 = find(full), JP = { cls: 'クラス', color: '色', tag: 'タグ', limit: '限定', text: '効果', img: '画像' };
+  /* 画像の場所：データに画像の項目はなく、公式は managementNo（パラレルは末尾に S）から thumb/番号.png を組み立てている。画面に出ている絵から前後の文字を読み取り、読めなければ今わかっている場所を使う */
+  var DIR = PATH + '/images/card/', seen = Array.from(document.images).map(function (i) { return i.getAttribute('data-src') || i.getAttribute('src') || ''; }), form = null;
+  full.slice(0, 200).some(function (c) { var n = str(c.managementNo); if (n) { seen.some(function (s) { var a = s.lastIndexOf('/' + n + '.'); if (a >= 0) { form = [s.slice(0, a + 1), s.slice(a + 1 + n.length)]; } return form; }); } return form; });
+  var urlsOf = function (c) {
+    var n = encodeURIComponent(str(c.managementNo) || str(c.cardNo)), o = (form ? [form[0] + n + form[1]] : []).concat([DIR + 'thumb/' + n + '.png', DIR + n + '.png']);
+    return o.map(function (u) { return new URL(u, location.href).href; }).filter(function (u, k, L) { return L.indexOf(u) === k; });
+  };
+  var F0 = find(full), JP = { cls: 'クラス', color: '色', tag: 'タグ', limit: '限定', text: '効果' };
   var shrink = async function (u) {
     var r = await fetch(u); if (!r.ok) { throw new Error(r.status); }
     var b = await createImageBitmap(await r.blob()), s = Math.min(1, IW / b.width), v = document.createElement('canvas');
@@ -73,18 +78,26 @@ function njBookmarklet() {
     try {
       L.forEach(function (c) {
         var raw = str(c.cardNo), m = raw.normalize('NFKC').toUpperCase().match(/NJ-[A-Z0-9]+-\d{2,3}/), type = str(c.cardType).toUpperCase(); if (!m || /COLOR|カラー/.test(type)) { skip++; return; }
-        var rar = str(c.rarity), g = function (k) { return F0[k] ? str(c[F0[k]]) : ''; }, o = map[m[0]], one = { no: m[0], name: str(c.name), kana: g('kana'), type: type, cls: g('cls'), level: str(c.level), power: str(c.power), color: g('color'), tag: g('tag'), limit: g('limit'), text: g('text'), src: g('img'), rk: rank(rar) };
+        var rar = str(c.rarity), g = function (k) { return F0[k] ? str(c[F0[k]]) : ''; }, o = map[m[0]], one = { no: m[0], name: str(c.name), kana: g('kana'), type: type, cls: g('cls'), level: str(c.level), power: str(c.power), color: g('color'), tag: g('tag'), limit: g('limit'), text: g('text'), src: c, rk: rank(rar) };
         var add = function (k, v) { String(v || '').split('|').forEach(function (x) { x = x.trim(); if (x && o[k].indexOf(x) < 0) { o[k].push(x); } }); };
         if (!o) { o = map[m[0]] = Object.assign(one, { rar: [], illust: [], set: [] }); } else if (one.rk < o.rk) { o.rk = one.rk; o.src = one.src || o.src; if (one.text) { o.text = one.text; } }
         add('rar', rar); add('illust', str(c.illustrator)); add('set', g('set') || m[0].split('-')[1]);
       });
       var A = Object.values(map); if (!A.length) { throw new Error('カードが見つかりませんでした'); }
-      if (wantPic && F0.img) { for (var i = 0; i < A.length && !stop; i++) { say('画像を入れています… ' + (i + 1) + ' / ' + A.length); try { A[i].img = await shrink(imgUrl(A[i].src)); } catch (e) { bad++; } } }
+      var why = '';
+      if (wantPic) {
+        for (var i = 0; i < A.length && !stop; i++) {
+          say('画像を入れています… ' + (i + 1) + ' / ' + A.length + (bad ? '（失敗' + bad + '）' : '')); var us = urlsOf(A[i].src);
+          for (var q = 0; q < us.length && !A[i].img; q++) { try { A[i].img = await shrink(us[q]); } catch (e) { why = e.message + ' ' + us[q]; } }
+          if (!A[i].img) { bad++; if (i > 11 && bad === i + 1) { break; } }
+        }
+      }
       if (stop) { say('やめました。'); menu(); return; }
       A.forEach(function (o) { delete o.src; delete o.rk; }); A.sort(function (a, b) { return a.no < b.no ? -1 : 1; });
-      var lost = Object.keys(JP).filter(function (k) { return !F0[k] && (k !== 'img' || wantPic); }).map(function (k) { return JP[k]; });
+      var lost = Object.keys(JP).filter(function (k) { return !F0[k]; }).map(function (k) { return JP[k]; });
       count = A.length; out = JSON.stringify({ app: 'nijiroom', v: 1, at: new Date().toISOString(), keys: keysOf(full).slice(0, 60), map: F0, cards: A });
-      say(count + '種類を集めました（' + (out.length / 1048576).toFixed(1) + 'MB' + (bad ? '・画像の失敗' + bad + '枚' : '') + '）。' + (wantPic ? 'ファイルに保存して、' : 'コピーかファイル保存をして、') + 'にじるーむで取り込んでください。' + (lost.length ? '【注意】公式ページから見つけられなかった項目：' + lost.join('・') : ''));
+      say(count + '種類を集めました（' + (out.length / 1048576).toFixed(1) + 'MB' + (wantPic ? '・画像' + A.filter(function (o) { return o.img; }).length + '枚' : '') + '）。' + (wantPic ? 'ファイルに保存して、' : 'コピーかファイル保存をして、') + 'にじるーむで取り込んでください。' + (lost.length ? '【注意】公式ページから見つけられなかった項目：' + lost.join('・') : ''));
+      if (bad) { msg.append(el('div', '画像が入らなかったカードが' + bad + '枚あります。この下の文字をスクショで送ってください：' + why, 'margin-top:8px;font-size:12px;word-break:break-all;background:#0006;padding:8px;border-radius:8px')); }
       done(wantPic);
     } catch (e) { say('うまくいきませんでした：' + e.message); menu(); }
   };
