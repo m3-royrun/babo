@@ -118,3 +118,15 @@ input,select,textarea{background:#1c1329}
 .tag{background:#44335f}.tag.kw{background:var(--court);color:var(--on-accent)}
 /* オンライン対戦の持ち時間 */
 .onclk{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--mute)}.onclk b{font-variant-numeric:tabular-nums;color:var(--ink);font-size:16px}.onclk .hurry,.onclk .hurry b{color:var(--ng)}
+/* ---- 和風のカットイン：筆の帯が左から走り、筆文字、最後に朱印をポンと押す ---- */
+.cutin{position:fixed;inset:0;z-index:60;display:grid;place-items:center;pointer-events:none;animation:cutout var(--ms) linear forwards;--cb:#120b1c;--ci:#fff7f0;--cg:#e2bd72}
+.cutin.enadraw{--cb:#f5ead3;--ci:#2a1a22;--cg:#c9a45c}.cutin.flip{rotate:180deg}
+.cband{position:relative;width:min(100vw,680px);min-height:clamp(120px,34vw,200px);display:grid;place-items:center;filter:drop-shadow(0 8px 16px #000a)}
+.cband svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;animation:cutbrush calc(var(--ms)*.24) cubic-bezier(.2,.8,.3,1) both}.cband .cb{fill:var(--cb)}.cband .cl{fill:none;stroke:var(--cg);stroke-width:1;opacity:.28;vector-effect:non-scaling-stroke}
+.ctxt{position:relative;display:grid;justify-items:center;gap:2px;color:var(--ci);font-family:"Yuji Boku","Hiragino Mincho ProN",serif;animation:cuttxt calc(var(--ms)*.26) calc(var(--ms)*.1) ease-out both;max-width:78%}
+.ctxt b{font-weight:400;font-size:clamp(38px,12vw,72px);line-height:1.1;letter-spacing:.06em;white-space:nowrap}.ct2{font-size:clamp(20px,6vw,34px);letter-spacing:.5em;margin-right:-.5em;color:var(--cg);line-height:1.2}
+.enadraw .cband{min-height:clamp(168px,46vw,250px)}.enadraw .ctxt b{font-size:clamp(30px,9vw,52px)}.cdr{display:grid;grid-template-columns:minmax(0,auto) auto;gap:0 18px;align-items:baseline;font-size:clamp(17px,4.8vw,26px);line-height:1.35}.cdr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cdr i{font-style:normal;color:#b3203f;font-size:1.35em;text-align:right}.cdr small{font-size:.6em;margin-left:.15em}
+.cband em{position:absolute;right:9%;bottom:12%;width:clamp(38px,11vw,62px);aspect-ratio:1;display:grid;place-items:center;font:400 clamp(24px,7.4vw,42px)/1 "Yuji Boku",serif;color:#fff3ea;background:#c02a3c;border-radius:7px 9px 6px 10px;box-shadow:inset 0 0 0 2px #c02a3c,inset 0 0 0 4px #fff3eacc;rotate:-7deg;animation:cutseal calc(var(--ms)*.16) calc(var(--ms)*.34) cubic-bezier(.3,1.5,.5,1) both}
+.enadraw .cband em{right:8%;bottom:auto;top:16%}
+@keyframes cutout{0%,82%{opacity:1}100%{opacity:0}}@keyframes cutbrush{from{clip-path:inset(-20% 100% -20% -5%)}to{clip-path:inset(-20% -5% -20% -5%)}}@keyframes cuttxt{from{opacity:0;transform:translateX(-26px)}}@keyframes cutseal{from{opacity:0;transform:scale(2.4)}}
+@media(prefers-reduced-motion:reduce){.cutin{animation:cutout var(--ms) linear forwards!important}}

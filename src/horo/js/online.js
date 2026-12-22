@@ -235,10 +235,17 @@ const Online = (() => {
     clearTimeout(sendT); sendT = null; if (!S || S.role !== 'host' || S.phase !== 'play' || !M.G || !G?.online) return; const now = Date.now();
     send({ t: 'state', n: ++seq, s: onEncode(M.G), f0: M.first0, ck: [Math.max(0, gameEnd - now), Math.max(0, turnEnd - now)], ask: ask && { id: ask.id, r: reqEnc(ask.r) } });
   }
+  /* カットイン（第○ラインのバトル・エナドロー）を子にも出す */
+  const sendCut = (k, d) => { if (S?.role === 'host' && S.phase === 'play') { sendState(); send({ t: 'cut', k, l: d.l, n: d.n }); } };
   /* 子 */
   function childMsg(m) {
     if (m.t === 'reject') { const w = onStr(m.why); leave(); return setErr(w); }
     if (m.t === 'draw') return end('25分たちました。引き分けです');
+    if (m.t === 'cut') {
+      const n = v => Number.isInteger(v) && v >= 0 && v <= 60;
+      if (S.phase === 'play' && ((m.k === 'battle' && n(m.l) && m.l < 5) || (m.k === 'enadraw' && Array.isArray(m.n) && m.n.length === 2 && m.n.every(n)))) cutin(m.k, { l: m.l, n: m.n });
+      return;
+    }
     if (m.t !== 'state' || !Number.isInteger(m.n) || m.n <= lastN) return;
     const X = onDecode(m.s); if (!X) return; lastN = m.n; const first = S.phase === 'join';
     if (first) { S.phase = 'play'; M.id++; Object.assign(M, { cfg: null, log: [], req: null, sel: null, curtain: false, holder: null, hideWin: false, recd: false, peek: false, hide: false, aid: 0, done: 0 }); G = { mode: 'online', over: null, online: { role: 'child', me: 1, ended: '' } }; }
@@ -250,7 +257,7 @@ const Online = (() => {
     if (X.winner !== null && !G.over) { G.over = { winner: X.winner }; M.hideWin = false; }
     if (first) { toast('対戦を始めます'); playStart('online'); show('game'); } else renderGame();
   }
-  return { active, send, create, join, leave, askRemote, asked, queueState, sendState, waitingPeer: () => (S?.role === 'host' ? !!ask : !M.req), deckId: () => S?.deck?.id || '', deckName: () => S?.deck?.name || '', get state() { return S; }, get err() { return errMsg; }, clearErr() { errMsg = ''; } };
+  return { active, send, create, join, leave, askRemote, asked, queueState, sendState, sendCut, waitingPeer: () => (S?.role === 'host' ? !!ask : !M.req), deckId: () => S?.deck?.id || '', deckName: () => S?.deck?.name || '', get state() { return S; }, get err() { return errMsg; }, clearErr() { errMsg = ''; } };
 })();
 
 /* ルームIDの入力をととのえる：全角→半角、小文字→大文字、空白や記号は取る（6文字まで） */

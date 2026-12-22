@@ -397,7 +397,9 @@ class Game {
       for (let l = 0; l < 5; l++) { const w = await this.battle(l); if (!l) w0 = w; }
       this.bl = -1; this.phase = 'エンド';
       for (const P of this.P) { const s = P.line.filter(Boolean); P.line = [0, 1, 2, 3, 4].map(i => s[i] || null); }
+      const n0 = this.P.map(P => P.hand.length);
       for (const p of this.order()) this.draw(p, this.P[p].ena.filter(e => !e.used).length);
+      await this.ev('enadraw', { n: this.P.map((P, i) => P.hand.length - n0[i]) }); // エナドロー：使わなかったエナの枚数だけ引いた
       for (const P of this.P) P.ena.forEach(e => (e.used = false));
       this.first = w0 === null ? 1 - this.first : w0;
       this.say(`次の先手は${this.names[this.first]}`); await this.ev('end');

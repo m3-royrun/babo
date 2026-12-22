@@ -70,10 +70,11 @@ function startGame(cfg, log = []) {
       if (!live()) return never;
       M.req = null; M.sel = null; M.log.push([i, cpu ? 0 : 1]); keepGame(); return i;
     },
-    async ev(k) {
+    async ev(k, d) {
       if (!live()) return never; if (rep.length) return;
       if (k === 'over') return finish();
-      renderGame(); await wait({ battle: 450, result: 900, place: 350, waza: 550, hit: 550, trigger: 700, down: 250, destroy: 350, turn: 250 }[k] || 60);
+      renderGame(); if (CUT_MS[k]) { cutin(k, d); Online.sendCut(k, d); }
+      await wait({ battle: CUT_MS.battle, enadraw: CUT_MS.enadraw, result: 900, place: 350, waza: 550, hit: 550, trigger: 700, down: 250, destroy: 350, turn: 250 }[k] || 60);
       if (!live()) return never;
     },
   };
