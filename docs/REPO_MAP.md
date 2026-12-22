@@ -137,21 +137,29 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 
 ## ほろるーむ（`src/horo/`）
 
-ホロビートカードゲームの対戦シミュレーター。土台は `index.html` と `horo.css`、スクリプトは `js/` にあります。どのアプリに何を入れるかは `build.mjs` の `buildHoro`。
+ホロビートカードゲームの対戦シミュレーター。見た目（`src/css/` 全部）と、カードゲームの中身によらない部分は、**ばぼるーむのファイルをそのまま使います**。どのアプリに何を入れるかは `build.mjs` の `HORO_JS`、表・関数の名前や言葉の置きかえは `HORO_SWAP`（置きかえる文字が見つからないとビルドが止まる）。
 
-| 機能 | 担当ファイル | 入るアプリ |
+- 共用：`00-sb`・`00-auth`・`01-core`・`03-ui-common`・`03b-dialog`・`06-records`・`16a-backup`・`16d-dist`・`16e-changelog`・`16f-playlog`、管理者用は `21-users`・`22-dist`・`23-changelog`・`24-playlog`。**ここを直すと、ほろるーむにも効きます**（逆に、ほろるーむだけの都合でここを直さない）
+- 共用ファイルが使う名前（`DB`・`card`・`DECKS`・`saveDecks`・`IMG`・`rerender` など）は `base.js`、同じ名前の関数の置きかえ（`cardInfo`・`renderWho`・`backupDlg`）は `ui.js`
+
+| 機能 | 担当ファイル（`src/horo/js/`） | 入るアプリ |
 | --- | --- | --- |
-| ログイン・ほかのスクリプトの読み込み | `cloud.js`（通信は `src/js/boot/00-sb.js` を共用） | 両方 |
 | 種族の表・カード1行の読み書き | `data.js` | 両方 |
 | ルール・進行・効果コード | `engine.js`（書き方の表は `TIMING`・`CONDN`・`STATN`・`ACTN`） | 両方 |
 | CPU の判断 | `cpu.js` | 両方 |
-| 共通の部品・カード・デッキ・対戦記録・アカウントへの保存（`sync`・`merge`） | `app.js` | 両方 |
-| マスタの受け取り・画像のキャッシュ | `master.js`（`fetchMaster`・`buildDB`・`loadImgs`） | 両方 |
-| 対戦の準備・対戦画面・1手戻す | `match.js`（盤面は `boardH`・`linesH`、手札を収めるのは `fitHand`、操作の欄は `actH`） | ユーザー用 |
-| 下書き・マスタの公開 | `publish.js`（`setEnt`・`putImg`・`publish`） | 管理者用 |
-| カード編集・画像・点検・自己テスト | `admin.js` | 管理者用 |
+| マスタの受け取り・画像のキャッシュ・デッキの保存・アカウントへの自動保存・はじめのデッキ・前の版からの引っ越し | `base.js`（`initMaster`・`loadImgs`・`sync`・`mergeIn`・`addStarters`） | 両方 |
+| カードの絞り込み・並べ替え | `filter.js`（項目は `FROWS`、並べ替えは `FSORT`） | 両方 |
+| デッキの一覧・編集・デッキ画像 | `deck.js`（ばぼるーむの `05-deck.js` が元） | 両方 |
+| カードリスト | `cardlist.js` | 両方 |
+| カードの詳細・盤面のカード1枚・保存の画面 | `ui.js` | 両方 |
+| 盤面の描き方 | `board.js`（`boardH`・`linesH`） | ユーザー用 |
+| 対戦の準備・進行・操作の欄・1手戻す・決着 | `play.js`（`startGame`・`actH`・`renderGame`・`fitHand`） | ユーザー用 |
+| オンライン対戦 | `online.js`（`onEncode`・`onDecode`・`Online`） | ユーザー用 |
+| プレイ学習の送信 | `learn.js` | ユーザー用 |
+| 下書き・マスタの公開・はじめのデッキ | `publish.js`（`setEnt`・`putImg`・`publish`） | 管理者用 |
+| カード編集・画像・点検・自己テスト・プレイ学習の一覧 | `admin.js` | 管理者用 |
 | ブックマークレット・効果文の変換・取り込み | `import.js`（`hbBookmarklet`・`text2fx`・`planImport`） | 管理者用 |
-| 起動 | `boot.js` | 両方 |
+| 起動 | `main.js` | 両方 |
 
 効果の種類を足す時に触る場所：`engine.js` の表と `cond()`・`run()`、`import.js` の `text2fx`、必要なら `cpu.js`。
 
@@ -172,4 +180,5 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | にゃんこのセーブ | `nyanko_saves` | `nyanko_save`・`nyanko_load` | `…0015_nyanko_saves` |
 | にゃんこの管理 | `nyanko_config`・`nyanko_log`・`nyanko_grants` | `nyanko_config_*`・`nyanko_log_*`・`nyanko_grant*`・`nyanko_claim`・`nyanko_stats`・`nyanko_admin_users` | `…0016_nyanko_admin` |
 | ほろるーむ（カードの一覧・公開の控え・デッキと記録） | `horo_master`・`horo_master_history`・`horo_saves` | `horo_master_get`・`horo_master_put`・`horo_save`・`horo_load` | `…0018_horo` |
+| ほろるーむ（配布デッキ・更新履歴・対戦のログ・ルーム・プレイ学習） | `horo_dist_decks`・`horo_changelog`・`horo_play_log`・`horo_rooms`・`horo_learn` | `horo_dist_*`・`horo_log_*`・`horo_play_*`・`horo_create_room`・`horo_join_room`・`horo_close_room`・`horo_learn_*`・`horo_save_times` | `…0019_horo_all` |
 | 関数の権限の整理 | ― | ― | `…0005_explicit_grants`・`…0010_revoke_rls_auto_enable_execute`・`…0014_align_function_grants` |

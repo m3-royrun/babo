@@ -314,7 +314,28 @@ function buildRokkoku(env) {
 
 // ほろるーむ（src/horo/）。ユーザー用と管理者用。開発用だけに作る
 // カードの一覧と画像はリポジトリに入れない（Supabase の horo_master と master/horo/img/ から読む）
-const HORO_VERSION = '1.1.0';
+// 見た目（src/css/）と、カードゲームの中身によらない部分（対戦記録・配布・更新履歴・ログなど）は、ばぼるーむのファイルをそのまま使う。
+// 表・関数の名前や画面の言葉だけ、下の表のとおりに置きかえる（置きかえる文字が見つからなければビルドを止める）
+const HORO_VERSION = '2.0.0';
+const HORO_JS = {
+  head: ['=boot/00-config', '=boot/00-sb', '=shared/01-core', 'data', 'engine', 'cpu', 'base', '=shared/03-ui-common', '=shared/03b-dialog', 'filter'],
+  user: ['=user/90-stubs'],
+  mid: ['deck', 'cardlist', '=shared/06-records', '=shared/16a-backup', '=shared/16d-dist', '=shared/16e-changelog'],
+  userB: ['=shared/16f-playlog', 'board', 'play', 'online', 'learn'],
+  adminB: ['publish', 'import', 'admin', '=admin/21-users', '=admin/22-dist', '=admin/23-changelog', '=admin/24-playlog'],
+  tail: ['=boot/00-auth', 'ui', 'main'],
+};
+const HORO_SWAP = {
+  '00-auth': [['バボカ!!BREAK', 'ほろるーむ']],
+  '06-records': [['先攻', '先手'], ['後攻', '後手']],
+  '16d-dist': [["'dist_decks'", "'horo_dist_decks'"]],
+  '16e-changelog': [["'changelog'", "'horo_changelog'"]],
+  '16f-playlog': [["'play_start'", "'horo_play_start'"], ["'play_end'", "'horo_play_end'"]],
+  '21-users': [["'backup_times'", "'horo_save_times'"]],
+  '22-dist': [["'dist_all'", "'horo_dist_all'"], ["'dist_set'", "'horo_dist_set'"], ["'dist_del'", "'horo_dist_del'"], ["'dist_add'", "'horo_dist_add'"]],
+  '23-changelog': [["'log_all'", "'horo_log_all'"], ["'log_add'", "'horo_log_add'"], ["'log_set'", "'horo_log_set'"], ["'log_del'", "'horo_log_del'"]],
+  '24-playlog': [["'play_stats'", "'horo_play_stats'"], ["'play_recent'", "'horo_play_recent'"]],
+};
 function buildHoro(env, app) {
   const conf = ENVS[env];
   noSecrets(env, conf);
@@ -323,42 +344,54 @@ function buildHoro(env, app) {
   const dir = join(OUT, env === 'prod' ? '' : 'dev', app);
   const ns = `babo:${env}:${app}:`;
   const files = [];
-  const cfg = configJs({ env, app, url: conf.url, key: conf.key, ns, ver: HORO_VERSION });
-  // 管理者の機能（publish・admin・import）はユーザー用に入れない。対戦画面（match）は管理者用に入れない
-  const late = ['data', 'engine', 'cpu', 'app', 'master', ...(isAdmin ? ['publish', 'admin', 'import'] : ['match']), 'boot'];
-  const read = f => readFileSync(join(N, 'js', f + '.js'), 'utf8');
+  // CFG.app は、共用ファイルの見分けに合わせて 'app'（ユーザー用）か 'admin'（管理者用）
+  const cfg = configJs({ env, app: isAdmin ? 'admin' : 'app', game: 'horo', url: conf.url, key: conf.key, ns, ver: HORO_VERSION });
+  // 管理者の機能はユーザー用に入れない。対戦画面は管理者用に入れない
+  const list = [...HORO_JS.head, ...(isAdmin ? [] : HORO_JS.user), ...HORO_JS.mid, ...(isAdmin ? HORO_JS.adminB : HORO_JS.userB), ...HORO_JS.tail];
+  const read = f => {
+    if (f === '=boot/00-config') return cfg;
+    if (f[0] !== '=') return readFileSync(join(N, 'js', f + '.js'), 'utf8');
+    let t = readFileSync(join(SRC, 'js', f.slice(1) + '.js'), 'utf8');
+    for (const [a, b] of HORO_SWAP[f.split('/')[1]] || []) {
+      if (!t.includes(a)) throw new Error(`ほろるーむ：${f} に ${a} が見つかりません`);
+      t = t.replaceAll(a, b);
+    }
+    return t;
+  };
+  const jsName = f => `js/${f.replace(/^=/, '').split('/').pop()}.js`;
   const assets = [
-    ['js/00-config.js', cfg],
-    ['js/00-sb.js', readFileSync(join(SRC, 'js/boot/00-sb.js'), 'utf8')],
-    ['js/cloud.js', read('cloud')],
-    ...late.map(f => [`js/${f}.js`, read(f)]),
-    ['horo.css', readFileSync(join(N, 'horo.css'), 'utf8')],
+    ...list.map(f => [jsName(f), read(f)]),
+    ...CSS.map(c => [`css/${c}.css`, readFileSync(join(SRC, 'css', c + '.css'), 'utf8')]),
+    ['css/horo.css', readFileSync(join(N, 'horo.css'), 'utf8')],
   ];
   const R = putAssets(dir, assets, files);
   putIcons(dir, env, join(N, 'icons'), files);
-  const tag = env === 'prod' ? '' : '（開発）';
-  const title = `ほろるーむ${isAdmin ? ' 管理者用' : ''}${tag}`;
+  const title = `ほろるーむ ${isAdmin ? '管理者用' : '対戦シミュレーター'}${env === 'prod' ? '' : '（開発）'}`;
   const short = `${isAdmin ? 'ほろ管理' : 'ほろ'}${env === 'prod' ? '' : 'dev'}`;
-  const theme = isAdmin ? '#f5c400' : '#1a1127';
-  const nav = isAdmin
-    ? '<span style="padding-left:8px">ほろるーむ 管理者用（開発用）</span>'
-    : [['play', '対戦'], ['cards', 'カード'], ['decks', 'デッキ'], ['records', '対戦記録']].map(([k, t]) => `<button data-v="${k}">${t}</button>`).join('');
-  const html = readFileSync(join(N, 'index.html'), 'utf8')
-    .replace('%HTMLATTR%', isAdmin ? ' data-app="admin"' : '')
+  const theme = isAdmin ? '#f5c400' : '#1b1b1f';
+  let html = readFileSync(join(N, 'index.html'), 'utf8');
+  html = isAdmin
+    ? html
+        .replace(/<!--USER-->[\s\S]*?<!--\/USER-->/g, '')
+        .replace(/<!--\/?ADMIN-->/g, '')
+        .replace('<button data-view="cards">', '<button data-view="cards" class="on">')
+        .replace('<section class="view on" id="v-play">', '<section class="view" id="v-play">')
+        .replace('<section class="view" id="v-cards">', '<section class="view on" id="v-cards">')
+    : html.replace(/<!--ADMIN-->[\s\S]*?<!--\/ADMIN-->/g, '').replace(/<!--\/?USER-->/g, '');
+  html = html
+    .replace('<html lang="ja">', `<html lang="ja"${isAdmin ? ' data-app="admin"' : ''}${env === 'prod' ? '' : ' data-env="dev"'}>`)
+    .replace('<meta name="theme-color" content="#1b1b1f" />', `<meta name="theme-color" content="${theme}" />`)
     .replace('%CSP%', csp(conf, null))
-    .replace('%THEME%', theme)
-    .replace('%SHORT%', short)
     .replace('%TITLE%', title)
-    .replace('%CSS%', `${R}/horo.css`)
-    .replace('%NAV%', nav)
-    .replace(
-      '%SCRIPTS%',
-      `<script src="${R}/js/00-config.js"></script>\n<script src="${R}/js/00-sb.js"></script>\n<script src="${R}/js/cloud.js" data-files="${late.map(f => `${R}/js/${f}.js`).join(' ')}"></script>`,
-    );
-  if (/%[A-Z]+%/.test(html)) throw new Error('horo/index.html に置きかえ忘れがあります');
+    .replace('%SHORT%', short)
+    .replace('%APPVER%', HORO_VERSION)
+    .replace('%L2%', isAdmin ? '管理者用' : '対戦シミュレーター')
+    .replace('%SCRIPTS%', list.map(f => `<script src="${R}/${jsName(f)}"></script>`).join('\n    '))
+    .replace(/href="css\//g, `href="${R}/css/`);
+  if (/%[A-Z0-9]+%/.test(html)) throw new Error('horo/index.html に置きかえ忘れがあります');
   writeFileSync(join(dir, 'index.html'), html);
   files.push('./', 'index.html');
-  putManifest(dir, { title, short, bg: '#251a35', theme: theme }, files);
+  putManifest(dir, { title, short, bg: isAdmin ? '#fffdf3' : '#0e0e10', theme }, files);
   // 管理者用はいつもネットから読む（service worker は置かない）
   if (!isAdmin) putSw(dir, ns, files);
   console.log(`${env}/${app}: ${files.length} files, ${R}`);

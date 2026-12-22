@@ -132,9 +132,9 @@ function planImport(text) {
     if (!o || typeof o !== 'object') continue; const x = fromOfficial(o), c = x.c;
     const e = [...(Number.isFinite(c.cost) && Number.isFinite(c.pow) ? [] : ['コストかパワーが数字ではありません']), ...cardErr(c).filter(t => !(x.rc && t.startsWith('種族')))];
     if (e.length) { P.bad.push(`${c.id} ${c.n}：${e[0]}`); continue; }
-    let ex = DB[c.id]; x.to = c.id;
+    let ex = BY[c.id]; x.to = c.id;
     if (!ex) { // 同じ中身の再録は、もとのカードにまとめる
-      ex = LIST.find(d => same(d, c)) || [...mine.values()].find(d => same(d, c) && normFx(d.fx) === normFx(c.fx));
+      ex = DB.find(d => same(d, c)) || [...mine.values()].find(d => same(d, c) && normFx(d.fx) === normFx(c.fx));
       if (ex) { x.to = ex.id; P.re++; } else { mine.set(c.id, c); P.add.push(x); if (x.miss.length) P.fx.push(x); }
     } else {
       x.dif = Object.keys(FIELD).filter(k => ex[k] !== c[k]);
@@ -149,8 +149,8 @@ async function applyImport(P, fix) {
   let pics = 0, ng = 0;
   const put = (c, x) => putCard(c, { ok: undefined, ...(x.rc ? { rc: x.rc } : {}), ...(x.miss.length || x.keep ? { tx: x.tx, miss: x.miss.length ? x.miss : ['登録ずみの効果コードと、公式の文の読み取りがちがいます'] } : { tx: undefined, miss: undefined }) });
   for (const x of P.add) put(x.c, x);
-  for (const x of P.diff) if (fix) put({ ...x.c, fx: DB[x.c.id].fx }, x);
-  for (const x of P.fx) if (x.keep && !(fix && x.dif.length)) put(DB[x.c.id], x);
+  for (const x of P.diff) if (fix) put({ ...x.c, fx: BY[x.c.id].fx }, x);
+  for (const x of P.fx) if (x.keep && !(fix && x.dif.length)) put(BY[x.c.id], x);
   for (const x of P.all) {
     const m = ENT[x.to], u = (a = [], b) => [...new Set([...a, ...b])];
     setEnt(x.to, { ...m, kana: x.meta.kana || m.kana, rar: u(m.rar, x.meta.rar), set: u(m.set, x.meta.set), il: u(m.il, x.meta.il) });
@@ -160,21 +160,18 @@ async function applyImport(P, fix) {
   saveDR(); buildDB(); return { pics, ng };
 }
 const needCheck = () => Object.entries(ENT).filter(([, v]) => v.miss?.length);
-const officialH = () => `<h3 style="margin-top:0">公式カードリストから取り込む</h3><ol style="padding-left:1.4em;margin:0 0 12px"><li>「ブックマークレットをコピー」を押し、ブラウザのブックマーク（お気に入り）のURL欄に貼り付けて保存します。名前は「ほろるーむ取り込み」など。最初の1回だけです。</li><li>公式カードリストを開いて、そのブックマークを押します。</li><li>出てきた画面でカードを集め、コピーかファイル保存をして、下の欄に入れます。</li></ol>
-<div class="row"><button class="hot" data-a="bmcopy">ブックマークレットをコピー</button><a href="https://www.takaratomy.co.jp/products/horobeat-cardgame/cardlist/" target="_blank" rel="noopener" style="color:var(--hot)">公式カードリストを開く</a></div>
-<label class="f" style="margin-top:14px">コピーした内容を貼り付け<textarea id="o-t" rows="3" spellcheck="false"></textarea></label><label class="f" style="margin-top:8px">または、保存したファイル<input type="file" id="o-f" accept=".json,application/json"></label><div class="row" style="margin-top:10px"><button class="hot" data-a="oread">中身を確認する</button></div>
-${needCheck().length ? `<h3>効果の確認が必要なカード（${needCheck().length}）</h3><p class="mute">自動で読み取れなかった効果があります。公式の文を見て効果コードを直し、保存すると一覧から消えます。</p><div class="lst">${needCheck().map(([id, v]) => `<div><div class="g"><b>${esc(id)} ${esc(DB[id].n)}</b><div class="mute">${v.miss.map(esc).join('<br>')}</div></div><button data-ec="${esc(id)}">効果を直す</button></div>`).join('')}</div>` : ''}`;
-Object.assign(ACT, {
-  bmcopy: () => copy(bmURL()),
-  async oread(b) {
-    const f = $('#o-f').files[0]; let P; b.disabled = true;
-    try { const t = f ? await f.text() : $('#o-t').value.trim(); if (!t) throw new Error('貼り付けるか、ファイルを選んでください'); P = planImport(t); } catch (e) { return toast(e instanceof SyntaxError ? 'データが途中で切れているか、形がちがいます' : e.message); } finally { b.disabled = false; }
-    const li = (h, L) => (L.length ? `<h3>${h}（${L.length}）</h3><div class="mute">${L.slice(0, 40).join('<br>')}${L.length > 40 ? '<br>ほか' : ''}</div>` : ''), nm = x => esc(`${x.c.id} ${x.c.n}`), val = (k, c) => (k === 'b' ? (c.b ? 'あり' : 'なし') : k === 'k' ? KIND[c.k] : k === 'c' ? COLN[c.c] : k === 'tr' ? TRN[c.tr] || 'なし' : c[k]), ims = P.all.filter(x => x.img).length;
-    const d = dlg(`<h3 style="margin-top:0">取り込む内容</h3><p>新しいカード<b>${P.add.length}</b>・登録ずみと同じ<b>${P.same}</b>・再録<b>${P.re}</b>・ちがいあり<b>${P.diff.length}</b>${ims ? `・画像<b>${ims}</b>枚` : ''}</p>${li('新しいカード', P.add.map(nm))}${li('登録ずみとちがうところ', P.diff.map(x => `${nm(x)}：${x.dif.map(k => esc(`${FIELD[k]} ${val(k, DB[x.c.id])}→${val(k, x.c)}`)).join('、')}`))}${P.diff.length ? '<label class="row" style="margin-top:8px"><input type="checkbox" id="o-x" checked>公式の内容に合わせる</label>' : ''}${li('効果の確認が必要', P.fx.map(nm))}${li('取り込めないカード', P.bad.map(esc))}<div class="row" style="margin-top:16px"><button class="hot" id="o-ok">取り込む</button><button data-x>やめる</button></div>`);
-    d.querySelector('#o-ok').onclick = async e => {
-      e.target.disabled = true; e.target.textContent = '取り込んでいます…'; const r = await applyImport(P, d.querySelector('#o-x')?.checked); d.close(); show();
-      dlg(`<p>この端末の下書きに取り込みました。新しいカードは${P.add.length}種類${r.pics ? `、新しい画像は${r.pics}枚` : ''}です。</p>${drN() ? '<p>公開すると、スマホやほかの人のアプリにも届きます。</p><button class="hot" data-a="publish">マスタに公開</button>' : '<p>公開中の内容と同じなので、公開しなくて大丈夫です。</p>'}${r.ng ? `<p>画像${r.ng}枚は、この端末の空きが足りないなどで保存できませんでした。</p>` : ''}${needCheck().length ? `<p>効果の確認が必要なカードが${needCheck().length}種類あります。この画面の一覧から直せます。</p>` : ''}`);
-    };
-  },
-});
-document.addEventListener('click', e => { const b = e.target.closest('[data-ec]'); if (b) editCard(b.dataset.ec); });
+/* 取り込みの画面（取り込み / 書き出し の中） */
+const officialH = () => `<div class="box"><h3 class="mb6">公式カードリストから取り込む</h3><ol class="ol"><li>「ブックマークレットをコピー」を押し、ブラウザのブックマーク（お気に入り）のURL欄に貼り付けて保存します。最初の1回だけです。</li><li><a href="https://www.takaratomy.co.jp/products/horobeat-cardgame/cardlist/" target="_blank" rel="noopener">公式カードリスト</a>を開いて、そのブックマークを押します。</li><li>出てきた画面でカードを集め、コピーかファイル保存をして、下の欄に入れます。</li></ol>
+<button type="button" id="iobm">ブックマークレットをコピー</button><label>コピーした内容を貼り付け<textarea id="o-t" rows="3" spellcheck="false"></textarea></label><label>または、保存したファイル<input type="file" id="o-f" accept=".json,application/json"></label><button type="button" class="hot" id="ioread">中身を確認する</button></div>`;
+async function readOfficial(b) {
+  const f = $('#o-f').files[0]; let P; b.disabled = true;
+  try { const t = f ? await f.text() : $('#o-t').value.trim(); if (!t) throw new Error('貼り付けるか、ファイルを選んでください'); P = planImport(t); } catch (e) { return toast(e instanceof SyntaxError ? 'データが途中で切れているか、形がちがいます' : e.message); } finally { b.disabled = false; }
+  const li = (h, L) => (L.length ? `<b>${h}（${L.length}）</b><div class="mute fs13">${L.slice(0, 40).join('<br>')}${L.length > 40 ? '<br>ほか' : ''}</div>` : ''), nm = x => esc(`${x.c.id} ${x.c.n}`), ims = P.all.filter(x => x.img).length;
+  const val = (k, c) => (k === 'b' ? (c.b ? 'あり' : 'なし') : k === 'k' ? KIND[c.k] : k === 'c' ? COLN[c.c] : k === 'tr' ? TRN[c.tr] || 'なし' : c[k]);
+  openDlg(`<h3>取り込む内容</h3><p>新しいカード<b>${P.add.length}</b>・登録ずみと同じ<b>${P.same}</b>・再録<b>${P.re}</b>・ちがいあり<b>${P.diff.length}</b>${ims ? `・画像<b>${ims}</b>枚` : ''}</p>${li('新しいカード', P.add.map(nm))}${li('登録ずみとちがうところ', P.diff.map(x => `${nm(x)}：${x.dif.map(k => esc(`${FIELD[k]} ${val(k, BY[x.c.id])}→${val(k, x.c)}`)).join('、')}`))}${P.diff.length ? '<label class="ckl"><input type="checkbox" id="o-x" checked>公式の内容に合わせる</label>' : ''}${li('効果の確認が必要', P.fx.map(nm))}${li('取り込めないカード', P.bad.map(esc))}<div class="row"><button type="button" class="hot" id="o-ok">取り込む</button><button value="x">やめる</button></div>`);
+  $('#o-ok').onclick = async e => {
+    e.target.disabled = true; e.target.textContent = '取り込んでいます…'; const r = await applyImport(P, $('#o-x')?.checked), nc = needCheck().length; adminDraw();
+    openDlg(`<p>この端末の下書きに取り込みました。新しいカードは${P.add.length}種類${r.pics ? `、新しい画像は${r.pics}枚` : ''}です。</p>${drN() ? '<p>公開すると、スマホやほかの人のアプリにも届きます。</p>' : '<p>公開中の内容と同じなので、公開しなくて大丈夫です。</p>'}${r.ng ? `<p>画像${r.ng}枚は、この端末の空きが足りないなどで保存できませんでした。</p>` : ''}${nc ? `<p>効果の確認が必要なカードが${nc}種類あります。「点検」から直せます。</p>` : ''}<div class="row">${drN() ? '<button type="button" class="hot" id="o-pub">マスタに公開</button>' : ''}<button value="x">閉じる</button></div>`);
+    if ($('#o-pub')) $('#o-pub').onclick = publish;
+  };
+}

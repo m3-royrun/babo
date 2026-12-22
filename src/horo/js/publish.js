@@ -1,8 +1,9 @@
 /* ほろるーむ — publish.js（管理者用だけ）：下書きと、マスタへの公開
  * 直した内容はまずこの端末の下書き（DR）に入る。「マスタに公開」で画像 → カードの一覧の順に Supabase に置く。
  * 書き込めるのは管理者だけ（Supabase の権限で守っている） */
-const saveDR = () => { if (!store.set('draft', DR)) toast('下書きをこの端末に保存できませんでした。先に公開してください'); };
+const saveDR = () => { store.set('draft', DR); if (canon(store.get('draft', null)) !== canon(DR)) toast('下書きをこの端末に保存できませんでした。先に公開してください'); };
 const drN = () => Object.keys(DR.cards).length + (DR.decks ? 1 : 0);
+const isDirty = () => drN() > 0; // デッキ配布（22-dist.js）が使う
 const pure = e => { const { up, ...x } = e || {}; return canon(x); };
 function setEnt(id, e) { // e = null で削除。公開中と同じ内容になったら下書きから外す
   if (e) { e = Object.fromEntries(Object.entries(e).filter(([, v]) => v !== undefined && v !== '' && !(Array.isArray(v) && !v.length))); if (ENT[id] && pure(ENT[id]) === pure(e)) return; }
@@ -12,19 +13,32 @@ function setEnt(id, e) { // e = null で削除。公開中と同じ内容にな�
 async function putImg(id, blob) { // 名前は中身の sha256。同じ画像は二度入れない
   const buf = await blob.arrayBuffer(), ext = { 'image/png': 'png', 'image/webp': 'webp' }[blob.type] || 'jpg', key = `${await sha256Hex(buf)}.${ext}`;
   if (ENT[id].img === key) return false;
-  await idb('readwrite', s => s.put(blob, key)); setEnt(id, { ...ENT[id], img: key, up: 1 }); showImg(id, key, blob); return true;
+  await idb('readwrite', s => { s.put(blob, key); }); setEnt(id, { ...ENT[id], img: key, up: 1 }); showImg(id, key, blob); return true;
 }
-function msH() {
-  const n = drN();
-  return `<div class="ms" id="ms"><div class="g"><b>${n ? 'まだ公開していない変更があります' : MA.version ? '公開ずみ' : 'まだ公開していません'}</b><div class="mute">公開中の版 ${MA.version}・カード${LIST.length}種類・画像${Object.values(ENT).filter(e => e.img).length}枚${n ? `・下書き${n}件（この端末だけにあります）` : ''}</div></div>${n ? '<button class="hot" data-a="publish">マスタに公開</button><button class="ng" data-a="drop">下書きを捨てる</button>' : ''}</div>`;
+const msHTML = () => { const n = drN(); return `<span class="tag">公開中の版 ${MA.version}</span><span class="tag">カード${DB.length}種類</span><span class="tag">画像${DB.filter(c => ENT[c.id].img).length}枚</span>${n ? `<span class="tag kw">未公開の変更 ${n}件</span>` : ''}`; };
+function renderPublish() {
+  const n = drN(), own = sortedDecks().filter(d => !deckCheck(d).errs.length);
+  $('#apub').innerHTML = `<div class="box"><h3 class="mb6">マスタに公開</h3><p class="mb6">${msHTML()}</p><p class="mute fs14">カードを直したり取り込んだりすると、まずこの端末の下書きに入ります。「マスタに公開」を押すと、カードの一覧と画像が全員のアプリに届きます。</p>
+<div class="row"><button type="button" class="hot" id="pbgo"${n ? '' : ' disabled'}>${n ? 'マスタに公開' : '公開ずみ ✓'}</button>${n ? '<button type="button" class="ng" id="pbdrop">下書きを捨てる</button>' : ''}</div></div>
+<div class="box mt6"><h3 class="mb6">はじめのデッキ</h3><p class="mute fs14">全員のアプリに、はじめから入るデッキです。ユーザーは自由に編集・削除できます（一度消したデッキは、公開し直しても勝手に戻りません）。</p>${PRESETS.map(d => `<div class="urow"><div><b>${esc(d.n)}</b> <span class="mute">${Object.values(d.cards).reduce((a, b) => a + b, 0)}枚</span></div><div class="row"><button type="button" class="ng" data-pdel="${esc(d.id)}">外す</button></div></div>`).join('') || '<p class="mute">まだありません。</p>'}
+<div class="row mt6"><select id="pbsel" class="grow" aria-label="自分のデッキ">${own.map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</select><button type="button" id="pbadd"${own.length ? '' : ' disabled'}>自分のデッキから足す</button></div></div>`;
 }
+const setPresets = L => { DR.decks = canon(L) === canon(MA.decks) ? undefined : L; saveDR(); buildDB(); renderPublish(); };
+$('#apub').addEventListener('click', e => {
+  const t = e.target, d = PRESETS.find(d => d.id === t.dataset.pdel), x = t.id === 'pbadd' && DECKS.find(d => d.id === $('#pbsel').value);
+  if (t.id === 'pbgo') publish();
+  if (t.id === 'pbdrop') confirmDlg('まだ公開していない変更を、全部捨てますか？元に戻せません。', () => { DR = { cards: {} }; saveDR(); buildDB(); loadImgs(); renderPublish(); });
+  if (d) confirmDlg(`「${d.n}」を外しますか？公開すると、新しくはじめる人には入らなくなります。`, () => setPresets(PRESETS.filter(p => p !== d)));
+  if (x) setPresets([...PRESETS.filter(p => p.n !== x.name), { id: 'p' + Date.now().toString(36), n: x.name, cards: { ...x.cards } }]);
+});
 let pubBusy = false;
 async function publish() {
   if (pubBusy) return; pubBusy = true;
-  const d = dlg('<h3 style="margin-top:0">マスタに公開</h3><p id="pbm" role="status">準備中…</p><p class="mute">終わるまで、この画面を閉じないでください。</p><span data-x hidden></span>'), step = t => { d.querySelector('#pbm').textContent = t; };
-  const stay = e => e.preventDefault(); d.addEventListener('cancel', stay); const end = t => { d.removeEventListener('cancel', stay); show(); dlg(`<p>${esc(t)}</p>`); };
+  openDlg('<h3>マスタに公開</h3><p id="pbm" role="status">準備中…</p><p class="mute">終わるまで、この画面を閉じないでください。</p>', () => false);
+  const step = t => { if ($('#pbm')) $('#pbm').textContent = t; }, stay = e => e.preventDefault(), end = t => { dlg.removeEventListener('cancel', stay); openDlg(`<p>${esc(t)}</p><button value="x" class="pri">閉じる</button>`); adminDraw(); };
+  dlg.addEventListener('cancel', stay);
   try {
-    if (!(await fetchMaster())) throw new Error('通信できません');
+    if (!(await initMaster())) throw new Error('通信できません');
     const todo = Object.entries(ENT).filter(([, e]) => e.up), all = todo.length; let i = 0; const bad = [];
     await Promise.all([0, 1, 2].map(async () => {
       while (todo.length) {
@@ -38,9 +52,10 @@ async function publish() {
     }));
     saveDR(); if (bad.length) throw new Error(`送れなかった画像があります（${bad.slice(0, 5).join('、')}${bad.length > 5 ? ' ほか' : ''}）。もう一度押すと続きから送ります`);
     step('カードの一覧を送っています…');
-    const cards = Object.fromEntries(Object.entries(ENT).filter(([id, e]) => okEnt(id, e))), decks = PRESETS, ver = await SB.rpc('horo_master_put', { p_base: MA.version, p_data: { v: 1, cards, decks } });
+    const prev = Object.keys(MA.cards), changed = Object.keys(DR.cards), cards = Object.fromEntries(Object.entries(ENT).filter(([id, e]) => okEnt(id, e))), decks = PRESETS, ver = await SB.rpc('horo_master_put', { p_base: MA.version, p_data: { v: 1, cards, decks } });
     MA = { version: +ver, cards, decks }; store.set('master', MA); DR = { cards: {} }; saveDR(); buildDB();
-    end(`公開しました（版 ${ver}・カード${LIST.length}種類${all ? `・画像${all}枚` : ''}）。スマホのほろるーむを開き直すと届きます。`);
+    logMasterPublish(prev, changed);
+    end(`公開しました（版 ${ver}・カード${DB.length}種類${all ? `・画像${all}枚` : ''}）。スマホのほろるーむを開き直すと届きます。`);
   } catch (e) {
     end(e.message === 'conflict' ? 'ちょうどほかの端末で公開されました。もう一度「マスタに公開」を押してください。' : e.status === 403 ? '公開する権限がありません。' : `公開できませんでした：${e.message}。下書きは残っています。`);
   } finally { pubBusy = false; }
