@@ -4,13 +4,15 @@
 
 ## 構成
 
+フォルダと、機能ごとの担当ファイルの一覧は `docs/REPO_MAP.md`（ファイルを足したり役割を変えたりしたら、そちらも直す）
+
 - `src/` … アプリの元。`node build.mjs` で `dist/` に4つのアプリを作る
   - `src/js/shared/` ユーザー用・管理者用の両方で使う（ゲームの進行・スキル・CPU・デッキ・対戦記録）
   - `src/js/admin/` 管理者用だけ（カード管理・点検・自己テスト・プレイ学習・マスタ公開・アカウント発行）
   - `src/js/user/` ユーザー用だけ（管理者機能の空の呼び出し口）
   - `src/js/boot/` 設定・Supabase との通信・ログイン
 - `src/nyanko/` ミニゲーム「ドロボーにゃんこ」（ユーザー用だけ。`/nyanko/`・`/dev/nyanko/`）。ばぼるーむと同じアカウントでログインし、セーブデータは `nyanko_saves` 表（1人1つ・上書き。関数 `nyanko_save` / `nyanko_load` だけを通す）。管理者の機能はなく、アカウントはばぼるーむの管理者用アプリで発行する
-- `src/rokkoku/` 2人用カードゲーム「六刻の魔宴」（ユーザー用だけ。`/rokkoku/`・`/dev/rokkoku/`）。ログインなし・Supabase は使わない（CSP の connect-src も自分だけ）。ゲームは `game.js`、カードの絵は `img/`。サーバーには何も保存しない（表・関数なし）。プレイヤー名は `cleanName()` で記号を外し16文字までにしてから画面に出す。図鑑で変えた数値（`rokkoku:edits:v1`）と自作カード（`rokkoku:custom:v1`。画像は640×400のJPEGにして保存）は端末の localStorage だけ。自作カードの名前・テキストは `esc()` してから出し、読み込む時は `okCust()` で形と長さを確かめる
+- `src/rokkoku/` 2人用カードゲーム「六刻の魔宴」（ユーザー用だけ。`/rokkoku/`・`/dev/rokkoku/`）。ログインなし・Supabase は使わない（CSP の connect-src も自分だけ）。ゲームは `game.js`、カードの絵は `img/`。サーバーには何も保存しない（表・関数なし）。プレイヤー名は `cleanName()` で記号を外し16文字までにしてから画面に出す。保存は端末の localStorage だけ：図鑑で変えた数値（`rokkoku:edits:v1`）・自作カード（`rokkoku:custom:v1`。画像は640×400のJPEGにして保存）・「調整中」タグ（`rokkoku:wip:v1`）・サプライ記録（`rokkoku:supply:v1`）・対戦履歴（`rokkoku:history:v1`。30戦まで）。自作カードの効果は `readEffect()` が全部の文を読み取れた時だけ対戦で処理する（書き方を増やす時は `CE_COND`・`CE_EFF`・`CE_TRAIT`・`CE_TAG` の表に足す）。自作カードの名前・テキストは `esc()` してから出し、読み込む時は `okCust()` で形と長さを確かめる
 - **六刻の魔宴とドロボーにゃんこは develop（開発用）だけで完結する**。直したら develop に入れて終わり。main（本番）には入れず、本番の `changelog` にも書かない。アーティファクト版（「120_ドロボーにゃんこ」「130_六刻の魔宴」）は古いコピーなので、直すのはこのリポジトリのほう
 - `supabase/migrations/` データベースの変更（SQL）。**変更はここにファイルを足してから** 開発用 → 本番用の順に当てる
 - `supabase/functions/admin-users/` アカウント発行の Edge Function

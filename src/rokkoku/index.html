@@ -372,7 +372,7 @@ body.ingame #app{padding:0;max-width:none}
 .gallery>div.ed::before{content:"編集済";position:absolute;z-index:5;top:-6px;right:-4px;font:800 11px/1 system-ui,sans-serif;padding:4px 7px;border-radius:99px;background:var(--gold);color:#1a1020}
 .gallery.editing>div{cursor:pointer;outline:1px dashed #d9b45a88;outline-offset:3px;border-radius:4px}
 .elist{display:grid;gap:6px;margin-top:8px}
-.gallery>div.cu::before{content:"自作";position:absolute;z-index:5;top:-6px;right:-4px;font:800 11px/1 system-ui,sans-serif;padding:4px 7px;border-radius:99px;background:#8e52c8;color:#fff}
+.gallery>div.cu::before{content:attr(data-mark);position:absolute;z-index:5;top:-6px;right:-4px;font:800 11px/1 system-ui,sans-serif;padding:4px 7px;border-radius:99px;background:#8e52c8;color:#fff}
 .cedit{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:12px;align-items:start;margin-top:8px}
 @media (max-width:520px){.cedit{grid-template-columns:minmax(0,1fr)}.cprev{width:min(220px,70%);margin:0 auto}}
 .cform{display:grid;gap:10px}
@@ -382,6 +382,26 @@ body.ingame #app{padding:0;max-width:none}
 .cimg{display:flex;gap:6px;flex-wrap:wrap}
 .cfile{display:inline-flex!important;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;border:1px solid var(--gold);border-radius:10px;background:linear-gradient(#2b1f38,#1a1324);color:var(--ink)!important;font-size:15px!important;cursor:pointer}
 .cfile input{position:absolute;width:1px;height:1px;opacity:0}
+.hi{color:var(--gold)}
+/* 「調整中」タグ（図鑑・サプライ選択） */
+.wip{position:absolute;z-index:5;top:-6px;left:50%;transform:translateX(-50%);font:800 11px/1 system-ui,sans-serif;padding:4px 7px;border-radius:99px;background:#d8742a;color:#fff;white-space:nowrap}
+/* 自作カードの効果チェック */
+.ccheck,.chelp{font-size:13px;color:var(--dim)}
+.ccheck ul,.chelp ul{margin:4px 0 0;padding-left:0;list-style:none;display:grid;gap:3px}
+.ccheck .ok{color:#7dffb4}.ccheck .ng{color:#ff9d9d}
+summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:#f3dc9a;font-size:14px}
+summary::before{content:"▸";margin-right:6px}details[open]>summary::before{content:"▾"}
+/* サプライ記録・検索 */
+.srow{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:8px 0;border-top:1px solid var(--line)}
+.srow>div{flex:1 1 100%}
+.srow small{display:block;font-size:12px;line-height:1.4;color:var(--dim)}
+.srow button{min-height:40px;padding:4px 12px;font-size:14px}
+.filter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.filter input{grid-column:1/-1;-webkit-user-select:text;user-select:text}
+.filter select{font:inherit;font-size:16px;min-height:44px;color:var(--ink);background:#1a1324;border:1px solid var(--line);border-radius:8px;padding:4px 6px}
+.none{grid-column:1/-1;text-align:center;padding:24px 0}
+/* 対戦履歴 */
+.hist{display:grid;gap:10px}.hist p{margin:0 0 4px}.hist .panel small{color:var(--dim)}
 .elist h4{margin:6px 0 0;color:var(--gold);font-size:14px}
 .erow{display:flex;align-items:center;gap:6px;background:#0006;border:1px solid var(--line);border-radius:10px;padding:2px 4px 2px 10px}
 .erow span{flex:1;font-size:14px}
@@ -479,6 +499,9 @@ body.ingame #app{padding:0;max-width:none}
   .sheet{width:auto;height:auto;padding:0;display:block}
   .pgrid{width:189mm;margin:0 auto}
   .pfoot{position:static;margin-top:1.5mm}
+  /* ルールブック：上で紙の高さを決めなくしたので、中身（184×271mm。画面と同じ大きさ）に高さを持たせる */
+  .rsheet{width:184mm;margin:8mm auto 0}
+  .rbp{position:static;height:271mm}
 }
 /* ===== 魔王の半霊の演出 ===== */
 #fx{position:fixed;inset:0;z-index:70;pointer-events:none;display:none;place-items:center;overflow:hidden}
@@ -527,6 +550,7 @@ body.quake #game{animation:quake .32s linear 4}
     <div class="tabs" id="tabs">
       <button data-v="play" class="on">対戦</button>
       <button data-v="cards">図鑑</button>
+      <button data-v="hist">履歴</button>
       <button data-v="rules">ルール</button>
       <button id="bgmT" class="bgmb" aria-label="BGM">♪ BGM</button>
     </div>
