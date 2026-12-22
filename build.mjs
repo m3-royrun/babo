@@ -9,9 +9,8 @@
 /*DEV*/
 //   dist/dev/nyanko/        開発だけ・ドロボーにゃんこ（ばぼるーむと同じアカウントで遊ぶミニゲーム）
 //   dist/dev/nyanko-admin/  開発だけ・ドロボーにゃんこ 管理者用（ログ・コイン調整・ガチャ金額）
-//   dist/dev/autorica/・dist/dev/autorica-admin/  開発だけ・おとるーむ（オートリカの対戦シミュレーター）
-//   dist/dev/niji/・dist/dev/niji-admin/  開発だけ・にじるーむ（にじなな の対戦シミュレーター）
 /*/DEV*/
+//   dist/autorica/・dist/niji/ など  おとるーむ（オートリカ）・にじるーむ（にじなな）。開発は dist/dev/ の下
 //   dist/index.html・dist/dev/index.html  ホーム「ちゃむげーむ」（全部のゲームの入口。ここで1回ログインする）
 // Supabase の URL と公開キー（publishable）は config/envs.json に書く。service role の鍵は絶対に入れない
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync } from 'node:fs';
@@ -332,7 +331,6 @@ const DECK_GAME_JS = {
   adminB: ['=card/d-publish', 'import', 'admin', '=card/d-admin', '=admin/22-dist', '=admin/23-changelog', '=admin/24-playlog'],
   tail: ['=boot/00-auth', 'ui', '=card/d-ui', '=card/c-main'],
 };
-/*DEV*/
 const AUTO_JS = {
   head: ['=boot/00-config', '=boot/00-sb', '=shared/01-core', 'data', 'engine', 'cpu', '=card/c-base', 'base', '=shared/03-ui-common', '=shared/03c-nav', '=shared/03b-dialog'],
   user: ['=user/90-stubs'],
@@ -341,7 +339,6 @@ const AUTO_JS = {
   adminB: ['=admin/23-changelog', '=admin/24-playlog', 'admin'],
   tail: ['=boot/00-auth', 'ui', '=card/c-main'],
 };
-/*/DEV*/
 // id … 表・関数・CFG.game の名前と、アプリの場所 / prod … 本番にも出すか / font … 書体を Zen Kaku Gothic New にするか
 // page … デッキを組むゲームの画面の土台（src/html/deck-game.html）と見た目（src/css/deck-game.css）を使う。中身は土台の %○○% に入れる言葉
 // swap … 共用ファイルの言葉や表の名前の置きかえ（置きかえる文字が見つからなければビルドを止める）
@@ -360,9 +357,8 @@ const GAMES = [
       '24-playlog': [["'play_stats'", "'horo_play_stats'"], ["'play_recent'", "'horo_play_recent'"]],
     },
   },
-/*DEV*/
   {
-    id: 'niji', dir: 'niji', name: 'にじるーむ', label: 'にじなな', maker: MAKER + '・ANYCOLOR株式会社', short: 'にじ', ver: '0.2.3', prod: false, font: true, js: DECK_GAME_JS, page: { FONT: 'Mochiy+Pop+One', EXDECK: '例：月ノ美兎', FIRST: '先攻', SECOND: '後攻' }, theme: '#0b132c', bg: '#101a3a',
+    id: 'niji', dir: 'niji', name: 'にじるーむ', label: 'にじなな', maker: MAKER + '・ANYCOLOR株式会社', short: 'にじ', ver: '0.2.3', prod: true, font: true, js: DECK_GAME_JS, page: { FONT: 'Mochiy+Pop+One', EXDECK: '例：月ノ美兎', FIRST: '先攻', SECOND: '後攻' }, theme: '#0b132c', bg: '#101a3a',
     swap: {
       '01-core': [['（オフライン）', '']],
       '16d-dist': [["'dist_decks'", "'niji_dist_decks'"]],
@@ -374,7 +370,7 @@ const GAMES = [
     },
   },
   {
-    id: 'autorica', dir: 'auto', nobk: true, name: 'おとるーむ', label: 'オートリカ', maker: 'amii games. ', short: 'おと', ver: '0.2.2', prod: false, font: false, js: AUTO_JS, theme: '#1b1b1f', bg: '#0e0e10',
+    id: 'autorica', dir: 'auto', nobk: true, name: 'おとるーむ', label: 'オートリカ', maker: 'amii games. ', short: 'おと', ver: '0.2.2', prod: true, font: false, js: AUTO_JS, theme: '#1b1b1f', bg: '#0e0e10',
     swap: {
       '06-records': [['デッキ', '機士']],
       '16g-playhist': [['デッキ', '機士']],
@@ -385,7 +381,6 @@ const GAMES = [
       '24-playlog': [["'play_stats'", "'autorica_play_stats'"], ["'play_recent'", "'autorica_play_recent'"]],
     },
   },
-/*/DEV*/
 ];
 const movedHTML = to => `<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=${to}"><title>移動しました</title><a href="${to}">新しい場所を開く</a></html>`;
 function buildGame(g, env, isAdmin) {

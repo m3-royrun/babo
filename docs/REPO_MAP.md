@@ -38,8 +38,8 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 │   ├── home/               全体のホーム「ちゃむげーむ」（ユーザー用。`ui.js` は管理者用ホームと共用）
 │   ├── admin-home/         管理者用ホーム
 │   ├── horo/               ほろるーむ（ホロビートカードゲーム。ユーザー用・管理者用）
-│   ├── niji/               にじるーむ（にじなな。ユーザー用・管理者用。いまは開発だけ）
-│   └── auto/               おとるーむ（オートリカ。ユーザー用・管理者用。いまは開発だけ）
+│   ├── niji/               にじるーむ（にじなな。ユーザー用・管理者用）
+│   └── auto/               おとるーむ（オートリカ。ユーザー用・管理者用）
 └── supabase/
     ├── migrations/         データベースの変更（SQL。番号順に当てる）
     └── functions/          Edge Function
@@ -61,10 +61,10 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | にゃんこ管理者用 | 開発だけ：`/dev/nyanko-admin/` | `src/nyanko-admin/` | Supabase |
 | ほろるーむ（ユーザー用） | `/horo/`・`/dev/horo/` | `src/horo/` | Supabase |
 | ほろるーむ（管理者用） | `/admin/horo/`・`/dev/admin/horo/` | 同上 | Supabase |
-| にじるーむ（ユーザー用） | 開発だけ：`/dev/niji/` | `src/niji/` | Supabase |
-| にじるーむ（管理者用） | 開発だけ：`/dev/admin/niji/` | 同上 | Supabase |
-| おとるーむ（ユーザー用） | 開発だけ：`/dev/autorica/` | `src/auto/` | Supabase |
-| おとるーむ（管理者用） | 開発だけ：`/dev/admin/autorica/` | 同上 | Supabase |
+| にじるーむ（ユーザー用） | `/niji/`・`/dev/niji/` | `src/niji/` | Supabase |
+| にじるーむ（管理者用） | `/admin/niji/`・`/dev/admin/niji/` | 同上 | Supabase |
+| おとるーむ（ユーザー用） | `/autorica/`・`/dev/autorica/` | `src/auto/` | Supabase |
+| おとるーむ（管理者用） | `/admin/autorica/`・`/dev/admin/autorica/` | 同上 | Supabase |
 
 ## 全部のゲームで共用する部品
 
