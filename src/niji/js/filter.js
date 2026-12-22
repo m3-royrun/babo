@@ -7,7 +7,7 @@ const RARS = ['CH', 'C', 'N', 'R', 'SR', 'SDR', 'IO', 'CH★', 'N★', 'R★', '
 const uniqOf = f => [...new Set(DB.flatMap(f))];
 const FROWS = [
   ['k', '種類', c => [c.k], () => Object.entries(KINDN)],
-  ['c', 'クラス', c => [c.c], () => Object.entries(CLSN)],
+  ['c', 'クラス', c => [...c.c], () => Object.entries(CLSN)],
   ['cl', '色', c => (c.cl ? [...c.cl] : ['-']), () => [...Object.entries(COLN), ['-', 'なし']]],
   ['cost', 'レベル', c => (c.k === 'C' ? [] : [String(c.cost)]), () => uniqOf(c => (c.k === 'C' ? [] : [c.cost])).sort((a, b) => a - b).map(n => [String(n), String(n)])],
   ['tg', 'タグ', c => c.tags, () => uniqOf(c => c.tags).sort((a, b) => a.localeCompare(b, 'ja')).map(t => [t, '#' + t])],
@@ -19,7 +19,7 @@ const FROWS = [
 const rarN = c => Math.max(-1, ...c.rars.map(r => RARS.indexOf(r)));
 const FSORT = {
   no: ['番号', byNo], name: ['名前', (a, b) => (a.pos || a.name).localeCompare(b.pos || b.name, 'ja')], cost: ['レベル', (a, b) => a.cost - b.cost], pow: ['パワー', (a, b) => a.pow - b.pow],
-  c: ['クラス', (a, b) => 'SLCT'.indexOf(a.c) - 'SLCT'.indexOf(b.c)], k: ['種類', (a, b) => 'CLES'.indexOf(a.k) - 'CLES'.indexOf(b.k)], cl: ['色の数', (a, b) => a.cl.length - b.cl.length], rar: ['レアリティ', (a, b) => rarN(a) - rarN(b)], set: ['収録', (a, b) => (a.set[0] || 'ん').localeCompare(b.set[0] || 'ん', 'ja')],
+  c: ['クラス', (a, b) => CLS_ALL.indexOf(a.c) - CLS_ALL.indexOf(b.c)], k: ['種類', (a, b) => 'CLES'.indexOf(a.k) - 'CLES'.indexOf(b.k)], cl: ['色の数', (a, b) => a.cl.length - b.cl.length], rar: ['レアリティ', (a, b) => rarN(a) - rarN(b)], set: ['収録', (a, b) => (a.set[0] || 'ん').localeCompare(b.set[0] || 'ん', 'ja')],
 };
 /* ひらがな・カタカナ、全角・半角のちがいを気にせず探す */
 const normK = s => String(s).normalize('NFKC').toLowerCase().replace(/[ぁ-ん]/g, c => String.fromCharCode(c.charCodeAt(0) + 96));

@@ -3,7 +3,7 @@
  * 一覧・保存など、ばぼるーむと同じ部分は shared/05b-deck-common.js。カードの絞り込みと並べ替えは filter.js（カードタブと共通） */
 const chanOf = d => Object.keys(d.cards).map(card).find(c => c && c.k === 'C') || null;
 /* そのデッキのチャンネルで使えるカードか（同じクラス・限定） */
-const fits = (c, ch) => !ch || c.k === 'C' || (c.c === ch.c && limOk(c, ch));
+const fits = (c, ch) => !ch || c.k === 'C' || (clsHit(c, ch) && limOk(c, ch));
 /* n は 50枚のデッキの枚数。チャンネルカード1枚は別に数える */
 function deckCheck(d) {
   let n = 0, miss = 0; const kn = { L: 0, E: 0, S: 0 }, errs = [], chs = [];
@@ -14,7 +14,7 @@ function deckCheck(d) {
   const ch = chs[0] || null;
   if (chs.length !== 1) errs.unshift(chs.length ? `チャンネルカードは1枚だけ（現在${chs.length}枚）` : 'チャンネルカードを1枚選んでください');
   if (n !== DECK_N) errs.push(`${DECK_N}枚ちょうどが必要（現在${n}枚）`);
-  if (ch) { const L = Object.keys(d.cards).map(card).filter(c => c && !fits(c, ch)); if (L.length) errs.push(`このチャンネルでは使えないカード：${L.slice(0, 4).map(c => `《${c.name}》${c.no}（${c.c !== ch.c ? 'クラス' : '限定'}）`).join('、')}${L.length > 4 ? ' ほか' : ''}`); }
+  if (ch) { const L = Object.keys(d.cards).map(card).filter(c => c && !fits(c, ch)); if (L.length) errs.push(`このチャンネルでは使えないカード：${L.slice(0, 4).map(c => `《${c.name}》${c.no}（${clsHit(c, ch) ? '限定' : 'クラス'}）`).join('、')}${L.length > 4 ? ' ほか' : ''}`); }
   if (miss) errs.push(`未登録カード${miss}枚`);
   return { n, ch, kn, c: kn.L, e: kn.E + kn.S, errs };
 }
@@ -23,7 +23,7 @@ function canAdd(d, id) {
   const c = card(id); if (!c) return false;
   if (c.k === 'C') { if (d.cards[id]) return false; for (const k of Object.keys(d.cards)) if (card(k)?.k === 'C') delete d.cards[k]; return true; }
   const m = c.io ? 1 : SAME_N, ch = chanOf(d); if ((d.cards[id] || 0) >= m) { toast(c.io ? 'IRIS ONE のカードは1枚までです' : `同じ番号のカードは${m}枚までです`); return false; }
-  if (!fits(c, ch)) { toast(c.c !== ch.c ? `チャンネル（${CLSN[ch.c]}）とクラスがちがいます` : '限定の条件が、チャンネルと合いません'); return false; } return true;
+  if (!fits(c, ch)) { toast(clsHit(c, ch) ? '限定の条件が、チャンネルと合いません' : `チャンネル（${clsN(ch.c)}）とクラスがちがいます`); return false; } return true;
 }
 /* レベルごとの枚数 */
 function curveHTML(d) {
@@ -33,7 +33,7 @@ function curveHTML(d) {
   return `<div class="curve" role="img" aria-label="レベルごとの枚数：${v.map((n, i) => `レベル${i}が${n}枚`).join('、')}">${v.map((n, i) => `<div><b>${n || ''}</b><i style="height:${(n / m) * 38}px"></i><span>${i}</span></div>`).join('')}</div>`;
 }
 /* カードの枠の色（クラス） */
-const rcVar = c => `--rc:var(--c${c.c})`;
+const rcVar = c => `--rc:var(--c${c.c[0]})`;
 function deckCards(d) {
   const cs = Object.keys(d.cards)
       .map(id => card(id))
@@ -49,7 +49,7 @@ function deckCards(d) {
 }
 function deckTabHTML(d, k) {
   $('#dctl').innerHTML =
-    `<div class="rchips">${k.ch ? `<span class="rchip hc-${k.ch.c}">${CLSN[k.ch.c]}・${esc(k.ch.name)}</span>` : '<span class="rchip out bad">チャンネルなし</span>'}${Object.entries(k.kn).map(([t, n]) => `<span class="rchip out">${KINDN[t]} ${n}</span>`).join('')}<span class="rchip out${k.n !== DECK_N ? ' bad' : ''}">デッキ ${k.n}/${DECK_N}</span></div>${curveHTML(d)}
+    `<div class="rchips">${k.ch ? `<span class="rchip hc-${k.ch.c[0]}">${clsN(k.ch.c)}・${esc(k.ch.name)}</span>` : '<span class="rchip out bad">チャンネルなし</span>'}${Object.entries(k.kn).map(([t, n]) => `<span class="rchip out">${KINDN[t]} ${n}</span>`).join('')}<span class="rchip out${k.n !== DECK_N ? ' bad' : ''}">デッキ ${k.n}/${DECK_N}</span></div>${curveHTML(d)}
 <div class="dtool"><span class="seg2"><button data-dv="grid" class="${deckView === 'grid' ? 'on' : ''}">画像</button><button data-dv="list" class="${deckView === 'list' ? 'on' : ''}">リスト</button></span><select id="dcs" aria-label="カードの並び順"><option value="cost">レベル順</option><option value="no">番号順</option><option value="name">名前順</option><option value="pow">パワーが高い順</option><option value="color">色が多い順</option><option value="count">枚数が多い順</option></select></div>`;
   if (deckCardSort === 'role') deckCardSort = 'cost';
   $('#dcs').value = deckCardSort;
@@ -103,7 +103,7 @@ function renderDecks() {
   saveBtn();
   const k = deckCheck(d);
   $('#dstat').innerHTML =
-    `<div class="dbar${k.n === DECK_N ? ' full' : ''}"><i style="width:${Math.min(100, (k.n / DECK_N) * 100)}%"></i></div><div class="dst"><span class="${k.n === DECK_N ? 'ok' : k.n > DECK_N ? 'bad' : ''}">${k.n} / ${DECK_N}枚</span><span>${k.ch ? esc(CLSN[k.ch.c]) : 'チャンネル未選択'}</span><span>ライバー ${k.kn.L}</span><span>イベント ${k.kn.E}</span><span>ステージ ${k.kn.S}</span></div>${k.errs.length ? `<div class="bad fs13">${esc(k.errs.join('、'))}</div>` : ''}`;
+    `<div class="dbar${k.n === DECK_N ? ' full' : ''}"><i style="width:${Math.min(100, (k.n / DECK_N) * 100)}%"></i></div><div class="dst"><span class="${k.n === DECK_N ? 'ok' : k.n > DECK_N ? 'bad' : ''}">${k.n} / ${DECK_N}枚</span><span>${k.ch ? esc(clsN(k.ch.c)) : 'チャンネル未選択'}</span><span>ライバー ${k.kn.L}</span><span>イベント ${k.kn.E}</span><span>ステージ ${k.kn.S}</span></div>${k.errs.length ? `<div class="bad fs13">${esc(k.errs.join('、'))}</div>` : ''}`;
   $('#dtp').classList.toggle('on', deckTab === 'pool');
   $('#dtd').classList.toggle('on', deckTab === 'deck');
   $('#dtd').textContent = `デッキの中身 ${k.n}`;
@@ -422,8 +422,9 @@ async function deckImage(d, noImg, all = false) {
       );
     }
     /* 下にカードの色の帯 */
-    x.fillStyle = colOf[c.c];
+    x.fillStyle = colOf[c.c[0]];
     x.fillRect(cx, cy + chh - (all ? 5 : 7), cw, all ? 5 : 7);
+    if (c.c[1]) { x.fillStyle = colOf[c.c[1]]; x.fillRect(cx + cw / 2, cy + chh - (all ? 5 : 7), cw / 2, all ? 5 : 7); }
     /* 上にうっすらツヤ */
     g = x.createLinearGradient(cx, cy, cx + cw * 0.6, cy + chh * 0.5);
     g.addColorStop(0, 'rgba(255,255,255,.14)');

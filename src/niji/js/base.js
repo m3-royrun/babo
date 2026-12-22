@@ -11,7 +11,7 @@ const idOk = id => /^NJ-[A-Z0-9]{1,6}-\d{2,3}$/.test(id);
 function okEnt(id, e) {
   if (!e || typeof e !== 'object' || typeof e.l !== 'string' || e.l.length > 600) return false;
   const c = parseCardLine(e.l);
-  return c.id === id && idOk(id) && !!c.n && c.n.length <= 40 && !!KINDN[c.k] && !!CLSN[c.c] && /^R?O?Y?G?B?I?V?$/.test(c.cl) && c.cost >= 0 && c.cost <= 20 && c.pow >= 0 && c.pow <= 50000 && (!e.img || okImgName(e.img));
+  return c.id === id && idOk(id) && !!c.n && c.n.length <= 40 && !!KINDN[c.k] && clsOk(c.c) && /^R?O?Y?G?B?I?V?$/.test(c.cl) && c.cost >= 0 && c.cost <= 20 && c.pow >= 0 && c.pow <= 50000 && (!e.img || okImgName(e.img));
 }
 function buildDB() {
   ENT = {};
