@@ -8,7 +8,7 @@ function cardInfo(c) {
   const t = { E: '無料で出せる', O: '無料でオーバービートできる', D: '墓地に置いて3枚引ける', L: '手札に加えて1枚引く。ハートが1枚以下なら無料でオーバービートできる' }[c.tr], m = [['収録', c.set.join('、')], ['イラスト', c.grade]].filter(x => x[1]);
   return `<div class="ci${IMG[c.id] ? ' hasimg' : ''}">${IMG[c.id] ? `<div class="cimg" style="${imgCss(c.id)}"></div>` : ''}<div class="t"><b>${esc(c.name)}</b><span class="mute">${esc(c.no)}${c.rar ? ` <span class="tag">${esc(c.rar)}</span>` : ''}</span></div>
 <div><span class="tag hc-${esc(c.c)}">${COLN[c.c]}</span><span class="tag">${KIND[c.k]}</span><span class="tag">コスト ${c.cost}</span><span class="tag">パワー ${powS(c)}</span>${c.b ? '<span class="tag">ブースト +2000</span>' : ''}${c.aff ? `<span class="tag">${esc(c.aff)}</span>` : ''}</div>
-${c.text ? `<div class="ctext">${c.text.split('\n').map(x => '・' + esc(x)).join('<br>')}</div>` : '<div class="ctext mute">効果なし</div>'}${t ? `<div class="swhere">▶ ${TRN[c.tr]}トリガー：${t}</div>` : ''}${ENT[c.id]?.miss?.length ? '<div class="bad fs13">まだ対戦で働かない効果があるかもしれません</div>' : ''}${m.length ? `<div class="mute fs13">${m.map(([k, v]) => `${k}：${esc(v)}`).join('<br>')}</div>` : ''}</div>`;
+${c.text ? `<div class="ctext">${esc(c.text).replace(/\n/g, '<br>')}${c.sum ? '<div class="mute fs13">（要約。公式の文はまだ取り込まれていません）</div>' : ''}</div>` : '<div class="ctext mute">効果なし</div>'}${t ? `<div class="swhere">▶ ${TRN[c.tr]}トリガー：${t}</div>` : ''}${ENT[c.id]?.miss?.length ? '<div class="bad fs13">まだ対戦で働かない効果があるかもしれません</div>' : ''}${m.length ? `<div class="mute fs13">${m.map(([k, v]) => `${k}：${esc(v)}`).join('<br>')}</div>` : ''}</div>`;
 }
 /* 対戦の盤面で使うカード1枚。画像があれば絵だけ、なければ種族の漢字の絵柄 */
 function cardH(d, o = {}) {

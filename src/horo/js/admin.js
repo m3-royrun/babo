@@ -37,19 +37,19 @@ function cardErr(c) {
   if (!KIND[c.k]) e.push('種類が H か W ではありません'); if (!COLN[c.c]) e.push('色が R・G・B ではありません'); if (!(c.cost >= 0 && c.cost <= 20)) e.push('コストが0〜20ではありません'); if (!(c.pow >= 0 && c.pow <= 50000)) e.push('パワーが0〜50000ではありません');
   if (c.tr && !TRN[c.tr]) e.push('トリガーが正しくありません'); if (c.r && !RACES[c.r]) e.push(`種族「${c.r}」がありません`); return e;
 }
-function putCard(c, more = { ok: 1, miss: undefined, tx: undefined }) { setEnt(c.id, { ...ENT[c.id], l: cardLine(c), ...more }); }
+function putCard(c, more = { ok: 1, miss: undefined }) { setEnt(c.id, { ...ENT[c.id], l: cardLine(c), ...more }); }
 function editCard(id) {
   const c = id ? { ...BY[id] } : { id: 'HB02-001', n: '', k: 'H', c: 'B', cost: 2, pow: 3000, b: 0, r: 'ジャスティス', tr: 'E', fx: '' }, base = !!MA.cards[id], E = ENT[id] || {};
   const s = (k, l, o) => `<label>${l}<select id="e-${k}">${o.map(([v, t]) => `<option value="${esc(v)}"${String(c[k]) === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`, i = (k, l, a = '') => `<label>${l}<input id="e-${k}" value="${esc(c[k])}" ${a}></label>`;
   openDlg(`<h3>${id ? 'カードを編集' : '新しいカード'}</h3>${id && IMG[id] ? `<div class="edimg" style="${imgCss(id)}"></div>` : ''}<div class="cols2">${i('id', '番号', (id ? 'readonly ' : '') + 'maxlength="12"')}${i('n', '名前', 'maxlength="40"')}${s('k', '種類', Object.entries(KIND))}${s('c', '色', Object.entries(COLN))}${i('cost', 'コスト', 'type="number" min="0" max="20"')}${i('pow', 'パワー', 'type="number" min="0" max="50000" step="500"')}${s('b', 'ブースト', [['0', 'なし'], ['1', 'あり（+2000）']])}${s('r', '種族', [['', 'なし'], ...Object.keys(RACES).map(r => [r, raceN(r)])])}${s('tr', 'トリガー', [['', 'なし'], ...Object.entries(TRN)])}</div>
-<label>効果コード<input id="e-fx" maxlength="300" autocapitalize="off" autocomplete="off" spellcheck="false" value="${esc(c.fx)}"></label>${E.tx ? `<p class="mute fs13 m0">公式の文：${esc(E.tx)}</p>` : ''}<div id="e-out" class="ctext"></div>${helpH()}<label>カード画像<input type="file" id="e-img" accept="image/*"></label>
+<label>効果コード<input id="e-fx" maxlength="300" autocapitalize="off" autocomplete="off" spellcheck="false" value="${esc(c.fx)}"></label><label>効果の文（公式の文。アプリにはこのまま出ます）<textarea id="e-tx" rows="4" maxlength="1500">${esc(E.tx || '')}</textarea></label><div id="e-out" class="ctext"></div>${helpH()}<label>カード画像<input type="file" id="e-img" accept="image/*"></label>
 <div class="row"><button type="button" class="hot" id="e-ok">保存</button><button value="x">やめる</button>${id && BY[id].edited ? `<button type="button" class="ng" id="e-rs">${base ? '公開中の内容に戻す' : '削除'}</button>` : ''}${id && base ? '<button type="button" class="ng" id="e-rm">削除</button>' : ''}</div>`);
   const get = () => parseCardLine(CARD_KEYS.map(k => $('#e-' + k).value.replace(/\|/g, '')).join('|')), out = $('#e-out');
   const pv = () => { const g = get(), e = cardErr(g); out.innerHTML = e.length ? `<span class="bad">${e.map(esc).join('<br>')}</span>` : descFx(g).map(t => '・' + esc(t)).join('<br>') || '効果なし'; return e; }, done = t => { saveDR(); buildDB(); dlg.close(); adminDraw(); if (t) toast(t); };
   dlgf.oninput = pv; pv();
   $('#e-ok').onclick = async () => {
     if (pv().length) return toast('赤い文字のところを直してください'); const g = get(), f = $('#e-img').files[0]; if (!id && BY[g.id]) return toast('その番号はもう使われています');
-    putCard(g); if (f) try { await putImg(g.id, await shrinkImg(f)); } catch { toast('画像を読み込めませんでした'); } done('下書きに保存しました');
+    putCard(g, { ok: 1, miss: undefined, tx: $('#e-tx').value.replace(/\s+/g, ' ').trim() }); if (f) try { await putImg(g.id, await shrinkImg(f)); } catch { toast('画像を読み込めませんでした'); } done('下書きに保存しました');
   };
   if ($('#e-rs')) $('#e-rs').onclick = () => { delete DR.cards[id]; done(); loadImgs(); };
   if ($('#e-rm')) $('#e-rm').onclick = () => confirmDlg(`《${c.n}》を消しますか？公開すると、全員のアプリから消えます。`, () => { setEnt(id, null); hideImg(id); saveDR(); buildDB(); adminDraw(); });
@@ -73,9 +73,10 @@ function ioDlg() {
 
 /* ========== 点検・自己テスト ========== */
 function renderCheck() {
-  const bad = DB.flatMap(c => cardErr(c).map(e => [c, e])), nc = needCheck(), pd = PRESETS.filter(d => deckCheck(d).errs.length), noImg = DB.filter(c => !ENT[c.id].img), it = (ok, t, x = '') => `<div class="urow"><div><b class="${ok ? 'okc' : 'bad'}">${ok ? '✓' : '！'} ${t}</b>${x}</div></div>`, ed = L => `<div class="row mt4">${L.slice(0, 60).map(([id, t]) => `<button type="button" data-edit="${esc(id)}">${esc(t)}</button>`).join('')}</div>`;
+  const noTx = DB.filter(c => c.sum), bad = DB.flatMap(c => cardErr(c).map(e => [c, e])), nc = needCheck(), pd = PRESETS.filter(d => deckCheck(d).errs.length), noImg = DB.filter(c => !ENT[c.id].img), it = (ok, t, x = '') => `<div class="urow"><div><b class="${ok ? 'okc' : 'bad'}">${ok ? '✓' : '！'} ${t}</b>${x}</div></div>`, ed = L => `<div class="row mt4">${L.slice(0, 60).map(([id, t]) => `<button type="button" data-edit="${esc(id)}">${esc(t)}</button>`).join('')}</div>`;
   $('#achk').innerHTML = `<div class="box"><p class="mute fs14">カードの情報とアプリの状態を確かめます。番号を押すと直せます。</p>${it(!bad.length, bad.length ? `直したほうがよいカード ${bad.length}件` : `カード${DB.length}種類の形に問題はありません`, bad.length ? ed(bad.map(([c, e]) => [c.id, `${c.id} ${c.n}：${e}`])) : '')}
 ${it(!nc.length, nc.length ? `効果の確認が必要なカード ${nc.length}種類` : '効果はすべて読み取れています', nc.length ? '<p class="mute fs13 m0">自動で読み取れなかった効果があります。公式の文を見て効果コードを直し、保存すると一覧から消えます。</p>' + ed(nc.map(([id, v]) => [id, `${id} ${BY[id].n}（${v.miss[0]}）`])) : '')}
+${it(!noTx.length, noTx.length ? `公式の文がまだないカード ${noTx.length}種類` : '効果の文はすべて公式の文です', noTx.length ? '<p class="mute fs13 m0">いまは要約が出ています。「取り込み / 書き出し」で公式カードリストをもう一度取り込んで公開すると、公式の文に変わります。</p>' : '')}
 ${it(!noImg.length, noImg.length ? `画像のないカード ${noImg.length}種類` : 'すべてのカードに画像があります', noImg.length ? `<p class="mute fs13 m0">${noImg.slice(0, 40).map(c => esc(c.id)).join('、')}${noImg.length > 40 ? ' ほか' : ''}</p>` : '')}
 ${it(!pd.length, pd.length ? `調整が必要なはじめのデッキ：${pd.map(d => esc(d.n)).join('、')}` : 'はじめのデッキに問題はありません')}
 ${it(!ERRLOG.length, ERRLOG.length ? `この端末で起きたエラー ${ERRLOG.length}件` : 'エラーは起きていません', ERRLOG.length ? `<p class="mute fs13 m0">${ERRLOG.slice(-10).map(esc).join('<br>')}</p>` : '')}</div>`;

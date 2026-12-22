@@ -126,7 +126,7 @@ function actH() {
   const others = pick.filter(o => !(r.show || []).includes(o.c));
   return `${sd ? '' : recentH()}<div class="q">${G.mode === 'cpu' || G.online ? '' : esc(X.names[r.p]) + '：'}${esc(r.text)}</div>
 ${(r.show || []).length || pick.length ? `<div class="picks">${(r.show || []).map(c => { const o = pick.find(o => o.c === c); return cardH(X.d(c), { cls: o && okey(o) === M.sel ? 'sel' : '', attr: o ? `data-pk="${okey(o)}"` : `data-gi="${esc(c.id)}"` }); }).join('')}${others.map(o => cardH(X.d(o.c), { cls: okey(o) === M.sel ? 'sel' : '', attr: `data-pk="${okey(o)}" title="${esc(o.label)}"` })).join('')}</div>` : ''}
-${sd ? `<div class="sdt"><b>${esc(sd.n)}</b>　${esc(descFx(sd).join('／') || '効果なし')}</div>` : tip ? `<div class="sdt mute tip">${tip}</div>` : ''}
+${sd ? `<div class="sdt"><b>${esc(sd.n)}</b>　${esc((gameCard(sd.id)?.text || '効果なし').replace(/\n/g, '　'))}</div>` : tip ? `<div class="sdt mute tip">${tip}</div>` : ''}
 <div class="btns">${canUndo() && !sd ? '<button data-g="undo" class="undo">↶ 戻る</button>' : ''}${so.map(did).join('')}${sd ? `<button data-gi="${esc(sd.id)}">ⓘ 詳細</button>` : ''}${(so.length && r.act === 'main' ? [] : btn).map((o, i) => did(o, so.length ? 1 : i)).join('')}</div>`;
 }
 const sbH = (up, bot) => {
@@ -185,7 +185,7 @@ function zoneDlg(z) {
   const [p, k] = z.split(','), X = M.G, P = X.P[p], w = +k[1], L = k[0] === 'w' ? P.zone[w].map(q => [q.c, `${q.as === 'W' ? 'ワザ' : 'ブースト'} +${X.zpow(+p, w, q)}`]) : k === 'ena' ? P.ena.map(e => [e.c, e.used ? '使用済み' : '未使用']) : P.grave.slice().reverse().map(c => [c, '']);
   openDlg(`<h3>${esc(X.names[p])}の${k[0] === 'w' ? `第${w + 1}ラインのワザゾーン` : k === 'ena' ? 'エナ' : '墓地'}（${L.length}枚）</h3><div class="zgrid">${L.map(([c, t]) => `<div>${cardH(X.d(c), { attr: `data-gi="${esc(c.id)}"` })}<span class="mute fs13">${t}</span></div>`).join('') || 'まだありません。'}</div><button value="x" class="pri">閉じる</button>`);
 }
-const gameCard = id => { const e = M.G?.db[id]; return card(id) || (e && e.id === id ? { ...e, no: id, name: e.n, rar: '', set: [], grade: '', aff: raceN(e.r), text: descFx(e).join('\n') } : null); };
+const gameCard = id => { const e = M.G?.db[id]; return card(id) || (e && e.id === id ? { ...e, no: id, name: e.n, rar: '', set: [], grade: '', aff: raceN(e.r), sum: true, text: descFx(e).map(x => '・' + x).join('\n') } : null); };
 const infoDlg = id => { const c = gameCard(id); if (c) cardDlg(c); };
 function tapLine(p, l) {
   const r = M.req?.r, X = M.G;

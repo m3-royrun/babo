@@ -261,7 +261,6 @@ function renderDeckList() {
         kc = keyCard(x);
       return `<div class="dkw" data-row="${esc(x.id)}"><span class="dh" data-dh="${esc(x.id)}" aria-label="ドラッグで並べ替え" title="ドラッグで並べ替え">≡</span><button class="dk" data-deck="${esc(x.id)}"><span class="kc" style="${kc ? imgCss(kc.id) : ''}">${kc && !IMG[kc.id] ? esc(kc.name) : kc ? '' : 'カードなし'}</span><span class="dn">${esc(x.name)}${kc ? `<span class="kn">★ ${esc(kc.name)}</span>` : ''}</span><span class="dm"><span class="${k.errs.length ? 'bad' : 'ok'}">${k.n}/${DECK_N}${k.errs.length ? '' : ' ✓'}</span>${x.updated ? '<br>' + mmdd(x.updated) : ''}</span></button></div>`;
     }).join('') || '<p class="mute">デッキがありません。右下の「＋」で作れます。</p>';
-  $('#dback0').hidden = !goneStarters().length;
 }
 /* デッキ一覧の並べ替え：左の「≡」をつかんで上下にドラッグ（並び順は「自分で並べる」になる） */
 let dkDrag = null;
@@ -541,9 +540,9 @@ async function deckImage(d, noImg, all = false) {
     head = 268,
     foot = 70;
   const H = Math.round(head + rows * chh + (rows - 1) * gap + foot);
-  const RED = '#e0242b',
-    GOLD = '#ffc400',
-    F = "'M PLUS Rounded 1c', 'Noto Sans JP', sans-serif";
+  const RED = '#d8527f', /* 帯の色（ほろるーむの桃色） */
+    GOLD = '#ffd9a0',
+    F = "'Zen Kaku Gothic New', 'Hiragino Sans', sans-serif";
   const cv = document.createElement('canvas');
   cv.width = W;
   cv.height = H;
@@ -562,11 +561,11 @@ async function deckImage(d, noImg, all = false) {
   };
 
   /* ── 背景：ほぼ黒 → 右上に赤い光、左下にうっすら白い光 ── */
-  x.fillStyle = '#0b0b0e';
+  x.fillStyle = '#1a1127';
   x.fillRect(0, 0, W, H);
   let g = x.createRadialGradient(W * 0.88, -40, 0, W * 0.88, -40, 760);
-  g.addColorStop(0, 'rgba(224,36,43,.42)');
-  g.addColorStop(1, 'rgba(224,36,43,0)');
+  g.addColorStop(0, 'rgba(216,82,127,.42)');
+  g.addColorStop(1, 'rgba(216,82,127,0)');
   x.fillStyle = g;
   x.fillRect(0, 0, W, H);
   g = x.createRadialGradient(0, H, 0, 0, H, 700);
@@ -617,7 +616,7 @@ async function deckImage(d, noImg, all = false) {
   /* 上の赤いライン */
   g = x.createLinearGradient(0, 0, W, 0);
   g.addColorStop(0, RED);
-  g.addColorStop(1, '#ff5a3c');
+  g.addColorStop(1, '#ffb0c0');
   x.fillStyle = g;
   x.fillRect(0, 0, W, 6);
 
@@ -649,7 +648,7 @@ async function deckImage(d, noImg, all = false) {
   x.save();
   x.translate(pad, 84 + fs * 0.88);
   x.transform(1, 0, -0.14, 1, 0, 0);
-  x.shadowColor = 'rgba(224,36,43,.55)';
+  x.shadowColor = 'rgba(216,82,127,.55)';
   x.shadowBlur = 24;
   x.fillStyle = '#fff';
   x.textBaseline = 'alphabetic';
@@ -892,9 +891,9 @@ async function deckImage(d, noImg, all = false) {
   x.textAlign = 'left';
   x.textBaseline = 'top';
   g = x.createLinearGradient(0, 0, W, 0);
-  g.addColorStop(0, 'rgba(224,36,43,0)');
+  g.addColorStop(0, 'rgba(216,82,127,0)');
   g.addColorStop(0.5, RED);
-  g.addColorStop(1, 'rgba(224,36,43,0)');
+  g.addColorStop(1, 'rgba(216,82,127,0)');
   x.fillStyle = g;
   x.fillRect(0, H - 4, W, 4);
   return cv;
@@ -996,26 +995,7 @@ $('#ddel').addEventListener('click', () => {
   });
 });
 
-/* ---------- デッキコード（番号*枚数 の並び）で受け渡し ---------- */
-const deckCode = d => Object.entries(d.cards).sort(([a], [b]) => (a < b ? -1 : 1)).map(([a, b]) => `${a}*${b}`).join(' ');
-function readCode(t) {
-  const m = {};
-  for (const x of String(t).matchAll(/([A-Za-z]+\d*-\d{3})\s*[*x×]\s*(\d+)/g)) { const id = x[1].toUpperCase(); if (card(id)) m[id] = Math.min(SAME_N, Math.max(1, +x[2])); }
-  return m;
-}
 async function copyText(t, done = 'コピーしました') {
   try { await navigator.clipboard.writeText(t); toast(done); }
   catch (e) { openDlg(`<p>コピーできなかったので、ここから選んでコピーしてください。</p><textarea rows="6" readonly>${esc(t)}</textarea><button value="x">閉じる</button>`); }
 }
-$('#dcode').addEventListener('click', () => draft && copyText(deckCode(draft), 'デッキコードをコピーしました'));
-$('#dimp').addEventListener('click', () => openDlg(`<h3>デッキコードから作る</h3><textarea id="dimpt" rows="5" maxlength="20000" placeholder="HB01-001*4 HB01-002*4 …"></textarea><p id="dimpe" class="bad m0"></p><div class="row"><button value="ok" class="pri">作る</button><button value="x">やめる</button></div>`, v => {
-  if (v !== 'ok') return;
-  const L = $('#dimpt').value.split(/\r?\n/).filter(l => l.startsWith('DECK|')).slice(0, 100).map(l => l.split('|')).map(a => [a[1], readCode(a[2])]);
-  const one = L.length ? L : [['読み込んだデッキ', readCode($('#dimpt').value)]], ok = one.filter(([, c]) => Object.keys(c).length);
-  if (!ok.length) { $('#dimpe').textContent = 'カード番号が読み取れませんでした'; return false; }
-  const mk = ([n, cards], i) => ({ id: 'd' + (Date.now() + i), name: String(n || '読み込んだデッキ').slice(0, 60), cards, updated: Date.now() });
-  if (ok.length === 1) { openDeck(mk(ok[0], 0), true); deckTab = 'deck'; renderDecks(); return; }
-  ok.forEach((x, i) => DECKS.push(mk(x, i))); saveDecks(); renderDecks(); toast(`${ok.length}個のデッキを作りました`);
-}));
-/* 消したはじめのデッキ（スタートデッキなど）を戻す */
-$('#dback0').addEventListener('click', () => confirmDlg(`消したはじめのデッキ（${goneStarters().map(d => d.n).join('、')}）を戻しますか？`, () => { restoreStarters(); renderDecks(); }));

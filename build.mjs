@@ -316,7 +316,7 @@ function buildRokkoku(env) {
 // カードの一覧と画像はリポジトリに入れない（Supabase の horo_master と master/horo/img/ から読む）
 // 見た目（src/css/）と、カードゲームの中身によらない部分（対戦記録・配布・更新履歴・ログなど）は、ばぼるーむのファイルをそのまま使う。
 // 表・関数の名前や画面の言葉だけ、下の表のとおりに置きかえる（置きかえる文字が見つからなければビルドを止める）
-const HORO_VERSION = '2.0.0';
+const HORO_VERSION = '2.1.0';
 const HORO_JS = {
   head: ['=boot/00-config', '=boot/00-sb', '=shared/01-core', 'data', 'engine', 'cpu', 'base', '=shared/03-ui-common', '=shared/03b-dialog', 'filter'],
   user: ['=user/90-stubs'],
@@ -361,14 +361,15 @@ function buildHoro(env, app) {
   const jsName = f => `js/${f.replace(/^=/, '').split('/').pop()}.js`;
   const assets = [
     ...list.map(f => [jsName(f), read(f)]),
-    ...CSS.map(c => [`css/${c}.css`, readFileSync(join(SRC, 'css', c + '.css'), 'utf8')]),
+    // 書体だけは、ほろるーむのものに置きかえる（色は horo.css で上書き）
+    ...CSS.map(c => [`css/${c}.css`, readFileSync(join(SRC, 'css', c + '.css'), 'utf8').replaceAll('M PLUS Rounded 1c', 'Zen Kaku Gothic New').replaceAll('Noto Sans JP', 'Zen Kaku Gothic New')]),
     ['css/horo.css', readFileSync(join(N, 'horo.css'), 'utf8')],
   ];
   const R = putAssets(dir, assets, files);
   putIcons(dir, env, join(N, 'icons'), files);
   const title = `ほろるーむ ${isAdmin ? '管理者用' : '対戦シミュレーター'}${env === 'prod' ? '' : '（開発）'}`;
   const short = `${isAdmin ? 'ほろ管理' : 'ほろ'}${env === 'prod' ? '' : 'dev'}`;
-  const theme = isAdmin ? '#f5c400' : '#1b1b1f';
+  const theme = isAdmin ? '#f5c400' : '#1a1127';
   let html = readFileSync(join(N, 'index.html'), 'utf8');
   html = isAdmin
     ? html
@@ -391,7 +392,7 @@ function buildHoro(env, app) {
   if (/%[A-Z0-9]+%/.test(html)) throw new Error('horo/index.html に置きかえ忘れがあります');
   writeFileSync(join(dir, 'index.html'), html);
   files.push('./', 'index.html');
-  putManifest(dir, { title, short, bg: isAdmin ? '#fffdf3' : '#0e0e10', theme }, files);
+  putManifest(dir, { title, short, bg: '#251a35', theme }, files);
   // 管理者用はいつもネットから読む（service worker は置かない）
   if (!isAdmin) putSw(dir, ns, files);
   console.log(`${env}/${app}: ${files.length} files, ${R}`);

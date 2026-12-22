@@ -2,35 +2,50 @@
 
 ファンメイドの非公式ツールです。株式会社タカラトミーおよび公式とは関係ありません。
 
-## 4つのアプリ
+## アプリの一覧
+
+### ばぼるーむ
 
 | | ユーザー用 | 管理者用 |
 | --- | --- | --- |
 | 本番 | `https://m3-royrun.github.io/babo/app/` | `https://m3-royrun.github.io/babo/admin/` |
 | 開発 | `https://m3-royrun.github.io/babo/dev/app/` | `https://m3-royrun.github.io/babo/dev/admin/` |
 
-ミニゲーム「ドロボーにゃんこ」：本番 `https://m3-royrun.github.io/babo/nyanko/`・開発 `https://m3-royrun.github.io/babo/dev/nyanko/`（ばぼるーむと同じIDで遊べます。セーブデータはサーバーに自動保存）
+### ほかのゲーム
 
-カードゲーム「六刻の魔宴」：開発 `https://m3-royrun.github.io/babo/dev/rokkoku/`（ログインなしで遊べます。対戦は端末の中だけで進み、どこにも通信しません）
+ドロボーにゃんこは本番にもあります（`https://m3-royrun.github.io/babo/nyanko/`・`https://m3-royrun.github.io/babo/nyanko-admin/`）。ほかは開発用だけです。
+
+| アプリ | 場所 | 説明 |
+| --- | --- | --- |
+| ドロボーにゃんこ | `https://m3-royrun.github.io/babo/dev/nyanko/` | ばぼるーむと同じIDで遊ぶミニゲーム。セーブデータはサーバーに自動保存 |
+| ドロボーにゃんこ 管理者用 | `https://m3-royrun.github.io/babo/dev/nyanko-admin/` | ログ・コインの調整・ガチャの金額 |
+| 六刻の魔宴 | `https://m3-royrun.github.io/babo/dev/rokkoku/` | 2人用カードゲーム。ログインなし。どこにも通信しません |
+| ほろるーむ | `https://m3-royrun.github.io/babo/dev/horo/` | ホロビートカードゲームの対戦シミュレーター。ばぼるーむと同じIDでログイン |
+| ほろるーむ 管理者用 | `https://m3-royrun.github.io/babo/dev/horo-admin/` | カードの取り込み・公開・デッキ配布・更新履歴・ログ・プレイ学習 |
+
+### 共通のこと
 
 - どれも PWA です。スマホのブラウザで開いて「ホーム画面に追加」すると、アプリのように使えます
 - ログインには、管理者が発行した ID とパスワードが必要です（招待制）
 - カード情報（マスタ）はサーバーから取ってきて端末にキャッシュします。版が上がったときだけ取り直します
-- デッキと対戦記録はその端末だけに保存します（別の端末とは共有しません）
+- ばぼるーむのデッキと対戦記録は端末に保存します。「バックアップ」を押すとサーバーに1つ保存でき、別の端末で読み込めます
+- ほろるーむのデッキと対戦記録は、アカウントに自動で保存します（どの端末でも同じ内容）
 - オンライン対戦：「対戦」→「オンライン対戦」で、親が「ルームを作成」してルームIDを相手に伝え、子が「ルームに参加」でIDを入れると始まります。通信が切れたりアプリを閉じたりしても、3分以内に戻れば続きから遊べます（戻るまで持ち時間は止まります。対戦記録は残りません）
+- ほろるーむのオンライン対戦は、25秒以上通信が切れるとその対戦は終わりです（途中からの復帰はまだありません）
 
 ## しくみ
 
 - Supabase：ログイン（Auth）、マスタの版（`master_meta`）、マスタ置き場（Storage の `master`、非公開）、アカウント発行（Edge Function `admin-users`）
 - 権限：`profiles` に行があり止められていない人だけがマスタを読める。書けるのは `role = admin` の人だけ
+- ほろるーむ：カードの一覧は `horo_master` 表、画像は `master` 置き場の `horo/img/`。カードの情報と画像はリポジトリに入れません
 - GitHub Pages：`main` → 本番、`develop` → 開発 を自動で置く（`.github/workflows/deploy.yml`）
 
 ## 開発
 
 ```sh
-node build.mjs        # dist/ に4つとも作る
+node build.mjs        # dist/ に全部作る
 node build.mjs dev    # 開発用だけ
 ```
 
 データベースの変更は `supabase/migrations/` に SQL を足し、開発用 → 本番用の順に当てます。
-作業ルールは `CLAUDE.md`、安全対策は `SECURITY.md` を見てください。
+ファイルの一覧と担当は `docs/REPO_MAP.md`、作業ルールは `CLAUDE.md`、安全対策は `SECURITY.md` を見てください。

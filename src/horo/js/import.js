@@ -147,13 +147,13 @@ function planImport(text) {
 }
 async function applyImport(P, fix) {
   let pics = 0, ng = 0;
-  const put = (c, x) => putCard(c, { ok: undefined, ...(x.rc ? { rc: x.rc } : {}), ...(x.miss.length || x.keep ? { tx: x.tx, miss: x.miss.length ? x.miss : ['登録ずみの効果コードと、公式の文の読み取りがちがいます'] } : { tx: undefined, miss: undefined }) });
+  const put = (c, x) => putCard(c, { ok: undefined, ...(x.rc ? { rc: x.rc } : {}), ...(x.miss.length || x.keep ? { miss: x.miss.length ? x.miss : ['登録ずみの効果コードと、公式の文の読み取りがちがいます'] } : { miss: undefined }) });
   for (const x of P.add) put(x.c, x);
   for (const x of P.diff) if (fix) put({ ...x.c, fx: BY[x.c.id].fx }, x);
   for (const x of P.fx) if (x.keep && !(fix && x.dif.length)) put(BY[x.c.id], x);
   for (const x of P.all) {
     const m = ENT[x.to], u = (a = [], b) => [...new Set([...a, ...b])];
-    setEnt(x.to, { ...m, kana: x.meta.kana || m.kana, rar: u(m.rar, x.meta.rar), set: u(m.set, x.meta.set), il: u(m.il, x.meta.il) });
+    setEnt(x.to, { ...m, tx: (x.to === x.c.id && x.tx) || m.tx || x.tx, kana: x.meta.kana || m.kana, rar: u(m.rar, x.meta.rar), set: u(m.set, x.meta.set), il: u(m.il, x.meta.il) });
     const g = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(typeof x.img === 'string' ? x.img : '');
     if (g && (x.to === x.c.id || !ENT[x.to].img)) try { if (await putImg(x.to, new Blob([Uint8Array.from(atob(g[2]), c => c.charCodeAt(0))], { type: g[1] }))) pics++; } catch { ng++; }
   }
