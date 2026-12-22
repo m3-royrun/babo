@@ -34,7 +34,8 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 │   │   └── user/           ユーザー用だけ（管理者機能の空の呼び出し口）
 │   ├── nyanko/             ドロボーにゃんこ
 │   ├── nyanko-admin/       ドロボーにゃんこの管理者用
-│   ├── home/               全体のホーム「ちゃむげーむ」
+│   ├── home/               全体のホーム「ちゃむげーむ」（ユーザー用。`ui.js` は管理者用ホームと共用）
+│   ├── admin-home/         管理者用ホーム
 │   ├── horo/               ほろるーむ（ホロビートカードゲーム。ユーザー用・管理者用）
 │   ├── niji/               にじるーむ（にじなな。ユーザー用・管理者用。いまは開発だけ）
 │   └── auto/               おとるーむ（オートリカ。ユーザー用・管理者用。いまは開発だけ）
@@ -52,8 +53,9 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | アプリ | 本番／開発の場所 | 元 | 通信 |
 | --- | --- | --- | --- |
 | **ホーム「ちゃむげーむ」** | `/`・`/dev/` | `src/home/`（`home.js`・`home.css`） | ログインだけ |
+| **管理者用ホーム** | `/admin/`・`/dev/admin/` | `src/admin-home/`（公開スイッチもここ） | Supabase |
 | ばぼるーむ（ユーザー用） | `/app/`・`/dev/app/` | `src/index.html`、`src/js/`、`src/css/` | Supabase |
-| ばぼるーむ（管理者用） | `/admin/`・`/dev/admin/` | 同上＋`src/js/admin/` | Supabase |
+| ばぼるーむ（管理者用） | `/admin/app/`・`/dev/admin/app/` | 同上＋`src/js/admin/` | Supabase |
 | ドロボーにゃんこ | 開発だけ：`/dev/nyanko/` | `src/nyanko/` | Supabase |
 | にゃんこ管理者用 | 開発だけ：`/dev/nyanko-admin/` | `src/nyanko-admin/` | Supabase |
 | ほろるーむ（ユーザー用） | `/horo/`・`/dev/horo/` | `src/horo/` | Supabase |
@@ -70,7 +72,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | 部品 | ファイル | 使うゲーム |
 | --- | --- | --- |
 | 上のタブ（アイコン）・設定の画面・ほかのアプリへの切り替え・管理者用のゲームのタブ | `shared/03c-nav.js`（見た目は `base.css` の `#nav`・`#apps`・`.setg`・`.setapps`） | 全部 |
-| 公開スイッチと「調整中」の画面 | `boot/00-auth.js`（`loadClosed`・`showClosed`・`closedTick`）・`shared/03c-nav.js`（`drawAccess`） | 全部とホーム |
+| 公開スイッチと「調整中」の画面 | `boot/00-auth.js`（`loadClosed`・`showClosed`・`closedTick`）・`admin-home/admin-home.js`（`drawAccess`。切り替えの画面） | 全部とホーム |
 | 画面の土台（HTML）・見た目の同じところ | `src/html/deck-game.html`・`src/css/deck-game.css`（言葉は `build.mjs` の `GAMES` の `page`） | ほろ・にじ |
 | ログイン（全部のゲームで共通の控え）・ログアウト・上のユーザー名 | `boot/00-sb.js`（`C.ses`・`C.old`）・`boot/00-auth.js`（`renderWho`・`logoutDlg`） | 全部とホーム |
 | オンライン対戦の通信・ルームを作る／入る画面 | `shared/16h-room.js`（`RT`・`onlineSetup`） | 全部 |

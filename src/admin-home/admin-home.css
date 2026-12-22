@@ -1,0 +1,71 @@
+/* 管理者用ホームの見た目（色は base.css の data-app="admin"：本番は青、開発は黄色） */
+.adh {
+  max-width: 640px;
+  padding-block: 20px 40px;
+}
+.adh h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+}
+#games {
+  display: grid;
+  gap: 14px;
+  margin: 14px 0 24px;
+}
+.gm {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.gm > a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.gm img {
+  width: 48px;
+  height: 48px;
+  border-radius: 11px;
+}
+.gm > a span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.gm > a b {
+  font-size: 18px;
+}
+.gm small {
+  color: var(--mute);
+}
+.gm > a > i {
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--court);
+  color: var(--on-accent);
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 700;
+}
+.gm > button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 14px;
+  text-align: left;
+}
+.gm > button b {
+  margin-left: auto;
+}

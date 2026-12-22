@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ja" data-app="admin"%DEV%>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta http-equiv="Content-Security-Policy" content="%CSP%" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="%THEME%" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="%SHORT%" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icons/icon-180.png" />
+    <link rel="icon" href="icons/icon-192.png" />
+    <title>%TITLE%</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/dialog.css" />
+    <link rel="stylesheet" href="css/utils.css" />
+    <link rel="stylesheet" href="css/auth.css" />
+    <link rel="stylesheet" href="css/admin-home.css" />
+  </head>
+  <body class="locked">
+    <header>
+      <div class="wrap">
+        <h1 class="logo"><span class="l1">ちゃむげーむ <span class="ver">Ver.%APPVER%</span></span><span class="l2">管理者用ホーム</span></h1>
+        <div id="who"></div>
+      </div>
+    </header>
+    <main>
+      <div class="wrap adh">
+        <h2>どのゲームを管理しますか？</h2>
+        <p class="mute" id="accmsg"></p>
+        <div id="games"></div>
+        <button type="button" id="logout">ログアウト</button>
+      </div>
+    </main>
+    <dialog id="dlg"><form class="dlg" id="dlgf" method="dialog"></form></dialog>
+    %SCRIPTS%
+  </body>
+</html>

@@ -64,7 +64,7 @@ async function loadProfile() {
   return rows && rows[0] ? rows[0] : null;
 }
 let appStarted = false;
-/* ---------- 各ゲームの公開スイッチ（管理者用アプリの「設定」で切り替える。app_access_get / app_access_set） ----------
+/* ---------- 各ゲームの公開スイッチ（管理者用ホームで切り替える。app_access_get / app_access_set） ----------
  * 止まっているゲームは、ユーザー用のどこからも開けず「○○は現在調整中です」と出す。確かめられない時は、前に確かめた結果を使う */
 let CLOSED = store.get('closed', []);
 const isClosed = id => CLOSED.includes(id);

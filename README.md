@@ -6,9 +6,9 @@
 
 ### ホーム「ちゃむげーむ」
 
-全部のゲームの入口です。**友達には、このURLとID・パスワードを渡せばOK**。ここで1回ログインすると、どのゲームもそのまま開けます。管理者用は1つのアプリで、上のタブでゲームを切り替えます。
+全部のゲームの入口です。**友達には、このURLとID・パスワードを渡せばOK**。ここで1回ログインすると、どのゲームもそのまま開けます。管理者用は別の「管理者用ホーム」から入ります（ここでゲームごとの公開・調整中も切り替え。ユーザー用とはつながっていません）。
 
-| | ホーム | 管理者用 |
+| | ホーム | 管理者用ホーム |
 | --- | --- | --- |
 | 本番 | `https://m3-royrun.github.io/babo/` | `https://m3-royrun.github.io/babo/admin/` |
 | 開発 | `https://m3-royrun.github.io/babo/dev/` | `https://m3-royrun.github.io/babo/dev/admin/` |
@@ -17,8 +17,8 @@
 
 | | ユーザー用 | 管理者用 |
 | --- | --- | --- |
-| 本番 | `https://m3-royrun.github.io/babo/app/` | `https://m3-royrun.github.io/babo/admin/` |
-| 開発 | `https://m3-royrun.github.io/babo/dev/app/` | `https://m3-royrun.github.io/babo/dev/admin/` |
+| 本番 | `https://m3-royrun.github.io/babo/app/` | `https://m3-royrun.github.io/babo/admin/app/` |
+| 開発 | `https://m3-royrun.github.io/babo/dev/app/` | `https://m3-royrun.github.io/babo/dev/admin/app/` |
 
 ### ほろるーむ
 

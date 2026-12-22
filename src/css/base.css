@@ -367,9 +367,6 @@ ul.fanmade li + li {
 .setg .bad {
   padding: 0 16px;
 }
-#accbox:empty {
-  display: none;
-}
 /* 公開スイッチ */
 .swt {
   position: relative;

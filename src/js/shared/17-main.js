@@ -19,7 +19,7 @@ function startApp() {
   Online.resume();
 }
 /* PWA：オフラインでも開けるように、アプリ本体をキャッシュする */
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
+if (CFG.app !== 'admin' && 'serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
 }
 authCheck();

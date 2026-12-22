@@ -60,7 +60,7 @@ async function renderUsers() {
   loadUsers();
 }
 /* 同じ環境（本番／開発）のユーザー用アプリの場所 */
-const appUrl = () => new URL(CFG.home, location.href).href; /* 渡すのはホーム（ちゃむげーむ）のURL。1つのIDで全部のゲームに入れる */
+const appUrl = () => new URL(CFG.share, location.href).href; /* 渡すのはホーム（ちゃむげーむ）のURL。1つのIDで全部のゲームに入れる */
 /* 一覧で読んだアカウント（タップしたときの詳細に使う） */
 const USERS = new Map();
 /* 最終バックアップ（user_id → { updated_at, source, bytes }）。中身は読まない（関数 backup_times は管理者だけ） */

@@ -2,29 +2,6 @@
  * ここで1回ログインすれば、どのゲームもそのまま開ける（ログインの控えは全部のゲームで共通。00-sb.js の C.ses）
  * ゲームの一覧（CFG.apps）は build.mjs が入れる。味（色）は下の TASTE */
 
-/* 共用ファイル（ダイアログ・表示名）が使う名前 */
-let G = null,
-  toastT;
-function toast(m) {
-  let t = $('.toast');
-  if (!t) {
-    t = document.createElement('div');
-    t.className = 'toast';
-    t.setAttribute('role', 'status');
-    document.body.appendChild(t);
-  }
-  t.textContent = m;
-  t.hidden = false;
-  clearTimeout(toastT);
-  toastT = setTimeout(() => (t.hidden = true), 2400);
-}
-function showDlg(D) {
-  if (!D.open) D.showModal();
-  D.tabIndex = -1;
-  D.focus({ preventScroll: true });
-}
-function backupOffer() {}
-
 /* 味：[ソースの色, 濃い色, のせるフルーツ] */
 const TASTE = {
   app: ['#ff6b81', '#d6304c', '<path d="M80 6c9-6 21 0 20 11-1 12-12 21-20 25-8-4-19-13-20-25-1-11 11-17 20-11z" fill="#f2384f"/><path d="m80 9-9-7 7 1 2-4 2 4 7-1z" fill="#5fae4a"/><g fill="#ffd9a0"><circle cx="72" cy="18" r="1.500"/><circle cx="82" cy="16" r="1.500"/><circle cx="90" cy="20" r="1.500"/><circle cx="77" cy="27" r="1.500"/><circle cx="85" cy="29" r="1.500"/></g>'],

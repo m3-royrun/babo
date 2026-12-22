@@ -2,6 +2,7 @@
  * 上のタブ（アイコン。開いているタブだけ広がって名前が出る）と、「設定」の画面
  *   ・設定：更新履歴・バックアップ（保存）・ほかのアプリに切り替え・ホームに戻る・ログアウト
  *   ・管理者用アプリは、いちばん上に「どのゲームの管理か」を選ぶタブ（#apps）も出す
+ *   ・管理者用アプリの「ホームに戻る」は管理者用ホーム（src/admin-home/）へ。ユーザー用の画面へは行かない
  * アプリの一覧（CFG.apps）とホームの場所（CFG.home）は build.mjs が入れる。本番に出していないゲームは一覧に入らない */
 const ICON = {
   play: '<path d="M3.5 3.5h3L17 14l-3 3L3.5 6.5zM12.5 18.5l6-6M16.5 16.5l4 4"/><path d="M20.5 3.5h-3l-4 4M16.6 10.4l3.9-3.9v-3M10.4 10.6 7 14l3 3 3.4-3.4M5.5 12.5l6 6M7.5 16.5l-4 4"/>',
@@ -43,43 +44,8 @@ function renderSettings() {
   el.innerHTML = `<div class="setg">${adm ? '' : setRow('setlog', 'log', '更新履歴', n ? `<span class="nbdg" aria-label="新着${n}件">${n > 99 ? '99+' : n}</span>` : '')}
 ${adm && !auto ? setRow('ldopen', 'data', 'データの書き出し・バックアップ') : adm && CFG.game === 'autorica' ? '' : setRow('bkopen', 'bk', 'バックアップ', auto ? (SY.ok ? '自動で保存中' : '保存できていません') : '', auto && !SY.ok ? 'warn' : '')}</div>
 ${CFG.apps.length > 1 && !adm ? `<h3>ほかのアプリに切り替え</h3><div class="setapps">${CFG.apps.map(a => `<a href="${esc(a.url)}" data-app="${esc(a.id)}"${a.now ? ' class="on" aria-current="page"' : ''}><img src="${esc(a.icon)}" alt=""><b>${esc(a.name)}</b><small>${a.now ? 'いまここ' : isClosed(a.id) ? '調整中' : esc(a.sub)}</small></a>`).join('')}</div>` : ''}
-<div id="accbox"></div>
-<div class="setg">${setRow('sethome', 'home', 'ホームに戻る', 'ちゃむげーむ')}${setRow('logout', 'out', 'ログアウト')}</div>`;
-  /*ADMIN*/
-  if (adm) drawAccess();
-  /*/ADMIN*/
+<div class="setg">${setRow('sethome', 'home', adm ? '管理者用ホームに戻る' : 'ホームに戻る', adm ? '' : 'ちゃむげーむ')}${setRow('logout', 'out', 'ログアウト')}</div>`;
 }
-/*ADMIN*/
-/* ゲームごとの公開スイッチ（全部のゲームで共通。本番と開発は別々） */
-let accBusy = false;
-async function drawAccess() {
-  const ok = await loadClosed(),
-    el = $('#accbox');
-  if (!el) return;
-  el.innerHTML = `<h3>アプリの公開${CFG.env === 'prod' ? '' : '（開発用）'}</h3><p class="mute fs13">止めると、ユーザー側では開けなくなり「○○は現在調整中です」と出ます。</p><div class="setg">${
-    ok
-      ? CFG.apps.map(a => `<button type="button" role="switch" aria-checked="${!isClosed(a.id)}" data-acc="${esc(a.id)}"><img src="${esc(a.icon)}" alt=""><span class="sn">${esc(a.name)}</span><span class="sv">${isClosed(a.id) ? '調整中' : '公開中'}</span><i class="swt"></i></button>`).join('')
-      : '<p class="bad">いまの状態を確認できませんでした。電波のよいところで開き直してください。</p>'
-  }</div>`;
-}
-document.addEventListener('click', e => {
-  const b = e.target.closest('[data-acc]'),
-    a = b && CFG.apps.find(x => x.id === b.dataset.acc);
-  if (!a || accBusy) return;
-  const open = isClosed(a.id);
-  confirmDlg(open ? `「${a.name}」を公開しますか？` : `「${a.name}」を止めますか？ ユーザー側には「${closedText(a)}」と表示されます。`, async () => {
-    accBusy = true;
-    try {
-      await SB.rpc('app_access_set', { p_app: a.id, p_open: open });
-      toast(open ? `${a.name}を公開しました` : `${a.name}を調整中にしました`);
-    } catch (x) {
-      toast('切り替えられませんでした');
-    }
-    accBusy = false;
-    drawAccess();
-  });
-});
-/*/ADMIN*/
 /* ほかのアプリ・ホームへ移る。オンライン対戦の途中なら確かめる */
 function goApp(url) {
   const go = () => (location.href = url);
