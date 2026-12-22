@@ -458,6 +458,15 @@
   padding: 4px 10px;
   font-size: 14px;
 }
+.plh .plhr {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+}
+.plh .plhr div {
+  flex: 1 1 130px;
+  background: var(--panel);
+}
 .plh #plhall {
   justify-self: end;
 }
