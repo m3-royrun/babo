@@ -156,3 +156,9 @@ $('#alearn').addEventListener('click', async e => {
     openDlg(`<h3>${esc(g.dn[0])} 対 ${esc(g.dn[1])}</h3><div class="hlog hlb">${t.map(x => `<div class="p${+x.p}">${esc(x.t)}</div>`).join('') || '再現できませんでした'}</div><button value="x" class="pri">閉じる</button>`);
   }
 });
+
+/* 文字をコピーする（できない時は、選んでコピーできる画面を出す） */
+async function copyText(t, done = 'コピーしました') {
+  try { await navigator.clipboard.writeText(t); toast(done); }
+  catch (e) { openDlg(`<p>コピーできなかったので、ここから選んでコピーしてください。</p><textarea rows="6" readonly>${esc(t)}</textarea><button value="x">閉じる</button>`); }
+}

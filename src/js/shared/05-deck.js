@@ -1,5 +1,5 @@
 /* バボカ!!BREAK 対戦シミュレーター — 05-deck.js
- * デッキ画面：一覧・編集・絞り込み・ラベル・デッキ画像の保存
+ * デッキ画面：編集・絞り込み・ラベル・デッキ画像（一覧・保存など、ほろるーむと同じ部分は 05b-deck-common.js）
  * ほかのファイルとは、トップレベルの変数・関数で共有しています（index.html に書いた順で読み込みます） */
 
 /* ========== デッキ画面 ========== */
@@ -26,7 +26,7 @@ function deckCheck(d) {
     if (c.type === 'event') e += k;
   }
   const errs = [];
-  if (n !== 40) errs.push(`40枚ちょうどが必要（現在${n}枚）`);
+  if (n !== DECK_N) errs.push(`${DECK_N}枚ちょうどが必要（現在${n}枚）`);
   if (e > 8) errs.push(`イベントは8枚以下（現在${e}枚）`);
   if (miss) errs.push(`未登録カード${miss}枚`);
   return { n, e, c: n - e, errs };
@@ -162,7 +162,7 @@ function deckTabHTML(d, k) {
   for (const c of deckCards(d))
     if (c.type === 'char') for (const r of rolesOf(d, c)) cnt[r] = (cnt[r] || 0) + d.cards[c.id];
   $('#dctl').innerHTML =
-    `<div class="rchips">${ROLES.map(r => `<span class="rchip" style="${rcVar(r)}">${RN[r]} ${cnt[r] || 0}</span>`).join('')}<span class="rchip out${k.e > 8 ? ' bad' : ''}">イベント ${k.e}/8</span><span class="rchip out${k.n !== 40 ? ' bad' : ''}">デッキ ${k.n}/40</span></div>
+    `<div class="rchips">${ROLES.map(r => `<span class="rchip" style="${rcVar(r)}">${RN[r]} ${cnt[r] || 0}</span>`).join('')}<span class="rchip out${k.e > 8 ? ' bad' : ''}">イベント ${k.e}/8</span><span class="rchip out${k.n !== DECK_N ? ' bad' : ''}">デッキ ${k.n}/${DECK_N}</span></div>
 <div class="dtool"><span class="seg2"><button data-dv="grid" class="${deckView === 'grid' ? 'on' : ''}">画像</button><button data-dv="list" class="${deckView === 'list' ? 'on' : ''}">リスト</button></span><select id="dcs" aria-label="カードの並び順"><option value="role">ラベル順</option><option value="no">番号順</option><option value="name">名前順</option><option value="count">枚数が多い順</option></select></div>`;
   $('#dcs').value = deckCardSort;
   const cs = deckCards(d),
@@ -267,7 +267,7 @@ function renderDecks() {
   saveBtn();
   const k = deckCheck(d);
   $('#dstat').innerHTML =
-    `<div class="dbar${k.n === 40 ? ' full' : ''}"><i style="width:${Math.min(100, (k.n / 40) * 100)}%"></i></div><div class="dst"><span class="${k.n === 40 ? 'ok' : k.n > 40 ? 'bad' : ''}">${k.n} / 40枚</span><span>キャラ ${k.c}</span><span class="${k.e > 8 ? 'bad' : ''}">イベント ${k.e} / 8</span></div>${k.errs.length ? `<div class="bad fs13">${esc(k.errs.join('、'))}</div>` : ''}`;
+    `<div class="dbar${k.n === DECK_N ? ' full' : ''}"><i style="width:${Math.min(100, (k.n / DECK_N) * 100)}%"></i></div><div class="dst"><span class="${k.n === DECK_N ? 'ok' : k.n > DECK_N ? 'bad' : ''}">${k.n} / ${DECK_N}枚</span><span>キャラ ${k.c}</span><span class="${k.e > 8 ? 'bad' : ''}">イベント ${k.e} / 8</span></div>${k.errs.length ? `<div class="bad fs13">${esc(k.errs.join('、'))}</div>` : ''}`;
   $('#dtp').classList.toggle('on', deckTab === 'pool');
   $('#dtd').classList.toggle('on', deckTab === 'deck');
   $('#dtd').textContent = `デッキの中身 ${k.n}`;
@@ -536,7 +536,7 @@ async function deckImage(d, noImg, all = false) {
   x.textAlign = 'left';
   /* 「DECK LIST」の赤い斜めタグ */
   x.font = `800 italic 18px ${F}`;
-  const tag = all ? 'DECK LIST · 40' : 'DECK LIST';
+  const tag = all ? `DECK LIST · ${DECK_N}` : 'DECK LIST';
   const tw = x.measureText(tag).width + 34;
   x.fillStyle = RED;
   poly([
@@ -825,7 +825,7 @@ async function showDeckImage() {
     (deckImgAll ? '' : '_まとめ') +
     '.png';
   openDlg(
-    `<h3>デッキ画像</h3><div class="seg dimgmode"><label><input type="radio" name="dimgm" value="0"${deckImgAll ? '' : ' checked'}>まとめて表示</label><label><input type="radio" name="dimgm" value="1"${deckImgAll ? ' checked' : ''}>通常表示（40枚）</label></div><img src="${url}" alt="${esc(d.name)}" style="width:100%;border-radius:8px"><p class="mute m0">うまく保存できない時は、画像を長押しして「写真に追加」（「画像を保存」）を選んでください</p><div class="row"><button type="button" id="dimgsave" class="hot">写真に保存</button><button value="x">閉じる</button></div>`,
+    `<h3>デッキ画像</h3><div class="seg dimgmode"><label><input type="radio" name="dimgm" value="0"${deckImgAll ? '' : ' checked'}>まとめて表示</label><label><input type="radio" name="dimgm" value="1"${deckImgAll ? ' checked' : ''}>通常表示（${DECK_N}枚）</label></div><img src="${url}" alt="${esc(d.name)}" style="width:100%;border-radius:8px"><p class="mute m0">うまく保存できない時は、画像を長押しして「写真に追加」（「画像を保存」）を選んでください</p><div class="row"><button type="button" id="dimgsave" class="hot">写真に保存</button><button value="x">閉じる</button></div>`,
   );
   for (const r of document.querySelectorAll('input[name=dimgm]'))
     r.onchange = () => {

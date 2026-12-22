@@ -1,6 +1,6 @@
 /* ほろるーむ — deck.js：デッキ画面（一覧・編集・絞り込み・デッキ画像の保存）
  * ばぼるーむの shared/05-deck.js を、ホロビート（50枚・同じ名前は4枚まで・色やコストなど）に合わせたもの
- * 絞り込みと並べ替えは filter.js（カードタブと共通） */
+ * 一覧・保存など、ばぼるーむと同じ部分は shared/05b-deck-common.js。カードの絞り込みと並べ替えは filter.js（カードタブと共通） */
 /* ========== デッキ画面 ========== */
 let curDeck = DECKS[0]?.id || null;
 /* 編集中のデッキは「下書き」（コピー）。「デッキを保存」を押すまで DECKS には書き込まない */
@@ -409,7 +409,7 @@ async function deckImage(d, noImg, all = false) {
   x.textAlign = 'left';
   /* 「DECK LIST」の赤い斜めタグ */
   x.font = `800 italic 18px ${F}`;
-  const tag = all ? 'DECK LIST · 50' : 'DECK LIST';
+  const tag = all ? `DECK LIST · ${DECK_N}` : 'DECK LIST';
   const tw = x.measureText(tag).width + 34;
   x.fillStyle = RED;
   poly([
@@ -691,7 +691,7 @@ async function showDeckImage() {
     (deckImgAll ? '' : '_まとめ') +
     '.png';
   openDlg(
-    `<h3>デッキ画像</h3><div class="seg dimgmode"><label><input type="radio" name="dimgm" value="0"${deckImgAll ? '' : ' checked'}>まとめて表示</label><label><input type="radio" name="dimgm" value="1"${deckImgAll ? ' checked' : ''}>通常表示（50枚）</label></div><img src="${url}" alt="${esc(d.name)}" style="width:100%;border-radius:8px"><p class="mute m0">うまく保存できない時は、画像を長押しして「写真に追加」（「画像を保存」）を選んでください</p><div class="row"><button type="button" id="dimgsave" class="hot">写真に保存</button><button value="x">閉じる</button></div>`,
+    `<h3>デッキ画像</h3><div class="seg dimgmode"><label><input type="radio" name="dimgm" value="0"${deckImgAll ? '' : ' checked'}>まとめて表示</label><label><input type="radio" name="dimgm" value="1"${deckImgAll ? ' checked' : ''}>通常表示（${DECK_N}枚）</label></div><img src="${url}" alt="${esc(d.name)}" style="width:100%;border-radius:8px"><p class="mute m0">うまく保存できない時は、画像を長押しして「写真に追加」（「画像を保存」）を選んでください</p><div class="row"><button type="button" id="dimgsave" class="hot">写真に保存</button><button value="x">閉じる</button></div>`,
   );
   for (const r of document.querySelectorAll('input[name=dimgm]'))
     r.onchange = () => {
@@ -746,8 +746,3 @@ $('#ddel').addEventListener('click', () => {
     renderDecks();
   });
 });
-
-async function copyText(t, done = 'コピーしました') {
-  try { await navigator.clipboard.writeText(t); toast(done); }
-  catch (e) { openDlg(`<p>コピーできなかったので、ここから選んでコピーしてください。</p><textarea rows="6" readonly>${esc(t)}</textarea><button value="x">閉じる</button>`); }
-}

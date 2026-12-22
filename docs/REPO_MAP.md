@@ -105,9 +105,9 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | カードのデータ・マスタのキャッシュ | `shared/02-data.js` |
 | カード表示の部品・タブの切替 | `shared/03-ui-common.js` |
 | ダイアログ | `shared/03b-dialog.js` |
-| デッキの一覧・編集 | `shared/05-deck.js` |
-| デッキ画面の共通部分（一覧・保存・画像の書き出し） | `shared/05b-deck-common.js` |
-| 一覧の並べ替え（つかんで動かす） | `shared/05a-sortable.js`（`makeSortable`） |
+| デッキの編集・絞り込み・ラベル・デッキ画像 | `shared/05-deck.js`（`deckCheck`・`deckFilter`・`renderDecks`・`deckImage`。枚数は `DECK_N`） |
+| デッキの一覧・下書きの保存・画像の書き出し（ほろるーむと共用） | `shared/05b-deck-common.js`（`renderDeckList`・`sortedDecks`・`saveDraft`・`deckImageURL`） |
+| 一覧の並べ替え（つかんで動かす。ほろるーむと共用） | `shared/05a-sortable.js`（`makeSortable`。見た目は `deck.css` の `.sorting`） |
 | カードリスト | `shared/19-cardlist.js` |
 | 対戦記録 | `shared/06-records.js` |
 | 対戦の準備 | `shared/07-setup.js` |
@@ -155,7 +155,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | CPU の判断 | `cpu.js` | 両方 |
 | マスタの受け取り・画像のキャッシュ・デッキの保存・アカウントへの自動保存・はじめのデッキ（1回だけ追加）・前の版からの引っ越し | `base.js`（`initMaster`・`loadImgs`・`sync`・`mergeIn`・`addStarters`） | 両方 |
 | カードの絞り込み・並べ替え | `filter.js`（項目は `FROWS`、並べ替えは `FSORT`） | 両方 |
-| デッキの一覧・編集・デッキ画像 | `deck.js`（ばぼるーむの `05-deck.js` が元。同じ部分は `shared/05b-deck-common.js`） | 両方 |
+| デッキの編集・デッキ画像 | `deck.js`（`deckCheck`・`canAdd`・`renderDecks`・`deckImage`）。一覧・保存・並べ替えは `shared/05b-deck-common.js`・`05a-sortable.js` | 両方 |
 | カードリスト | `cardlist.js` | 両方 |
 | カードの詳細・盤面のカード1枚・保存の画面 | `ui.js` | 両方 |
 | 盤面の描き方 | `board.js`（`boardH`・`linesH`） | ユーザー用 |
@@ -169,6 +169,16 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | 起動 | `main.js` | 両方 |
 
 効果の種類を足す時に触る場所：`engine.js` の表と `cond()`・`run()`、`import.js` の `text2fx`、必要なら `cpu.js`。
+
+### デッキ画面を直す時
+
+| 直したいこと | 直す場所 |
+| --- | --- |
+| 一覧・並び順・保存・並べ替えの動き | `shared/05b-deck-common.js`・`05a-sortable.js`（1回直せば両方に効く） |
+| 枚数の決まり・カードの見せ方・デッキ画像の絵 | ばぼるーむは `shared/05-deck.js`、ほろるーむは `horo/js/deck.js`（別々に直す） |
+| 配置・大きさ・影 | `src/css/deck.css`（両方に効く。ほろるーむの色だけは `horo.css`） |
+
+共用ファイルを足す時は、`build.mjs` の `JS`（ばぼるーむ）と `HORO_JS`（ほろるーむ）の両方に、使う側より前の順で書きます。
 
 ## サーバー側（`supabase/`）
 
