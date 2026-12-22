@@ -33,7 +33,8 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 │   │   └── user/           ユーザー用だけ（管理者機能の空の呼び出し口）
 │   ├── nyanko/             ドロボーにゃんこ
 │   ├── nyanko-admin/       ドロボーにゃんこの管理者用
-│   └── horo/               ほろるーむ（ホロビートカードゲーム。ユーザー用・管理者用）
+│   ├── horo/               ほろるーむ（ホロビートカードゲーム。ユーザー用・管理者用）
+│   └── auto/               おとるーむ（オートリカ。ユーザー用・管理者用。いまは開発だけ）
 └── supabase/
     ├── migrations/         データベースの変更（SQL。番号順に当てる）
     └── functions/          Edge Function
@@ -53,6 +54,8 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | にゃんこ管理者用 | 開発だけ：`/dev/nyanko-admin/` | `src/nyanko-admin/` | Supabase |
 | ほろるーむ（ユーザー用） | `/horo/`・`/dev/horo/` | `src/horo/` | Supabase |
 | ほろるーむ（管理者用） | `/horo-admin/`・`/dev/horo-admin/` | 同上 | Supabase |
+| おとるーむ（ユーザー用） | 開発だけ：`/dev/autorica/` | `src/auto/` | Supabase |
+| おとるーむ（管理者用） | 開発だけ：`/dev/autorica-admin/` | 同上 | Supabase |
 
 ## ばぼるーむ（`src/js/`）
 
@@ -140,6 +143,30 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 
 共用ファイルを足す時は、`build.mjs` の `JS`（ばぼるーむ）と `HORO_JS`（ほろるーむ）の両方に、使う側より前の順で書きます。
 
+## おとるーむ（`src/auto/`）
+
+カードゲーム「autorica（オートリカ）」の対戦シミュレーター。共通の山札で遊ぶゲームなので、デッキの機能はありません。見た目（`src/css/` 全部・色・書体）はばぼるーむと同じで、盤面だけ `auto.css` で足しています。**いまは開発用だけ**（`build.mjs` の `buildAuto` を env が dev の時だけ呼ぶ）。
+
+- 共用：`00-sb`・`00-auth`・`01-core`・`03-ui-common`・`03b-dialog`・`06-records`・`16a-backup`・`16e-changelog`・`16f-playlog`、管理者用は `21-users`・`23-changelog`・`24-playlog`（`build.mjs` の `AUTO_JS`・`AUTO_SWAP`）。**ここを直すと、おとるーむにも効きます**
+- カードの中身（名前・数値・効果コード）と画像はリポジトリに入れない。一覧は `autorica_master` 表、画像は `master` 置き場の `autorica/img/`
+- 共用ファイルの `DECKS` には「機士の一覧」を入れている（対戦記録の「自分の機士」になる）
+- 公式の表記は「騎士」ではなく「機士」
+
+| 機能 | 担当ファイル（`src/auto/js/`） | 入るアプリ |
+| --- | --- | --- |
+| カード1枚の形・効果コードの表・説明文 | `data.js`（`CONDS`・`ACTS`・`AWAKE`・`cardErr`・`descFx`） | 両方 |
+| ルール・進行（役の判定・共鳴召喚・ゆらぎ・覚醒） | `engine.js`（`roles`・`run`・`place`・`awaken`・`play`） | 両方 |
+| CPU の判断 | `cpu.js` | 両方 |
+| マスタ・画像のキャッシュ・対戦記録の自動保存 | `base.js` | 両方 |
+| 機士・オートリカ一覧 | `cardlist.js` | 両方（管理者用は1行の見せ方だけ） |
+| 対戦の準備・盤面・操作・1手戻す・決着 | `play.js` | ユーザー用 |
+| オンライン対戦 | `online.js` | ユーザー用 |
+| カードの編集・公開・引っ越し・点検・自己テスト | `admin.js` | 管理者用 |
+| カードの見せ方・共用の関数の置きかえ | `ui.js`（いちばん後ろのほうで読む） | 両方 |
+| 起動 | `main.js` | 両方 |
+
+効果の種類を足す時に触る場所：`data.js` の `ACTS`・`SHORT`、`engine.js` の `can()`・`run()`、`cpu.js` の `W`。
+
 ## サーバー側（`supabase/`）
 
 `functions/admin-users/index.ts` はアカウントの発行・停止・削除をする Edge Function です。表は直接さわらせず、下の関数を通します。
@@ -158,4 +185,5 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | にゃんこの管理 | `nyanko_config`・`nyanko_log`・`nyanko_grants` | `nyanko_config_*`・`nyanko_log_*`・`nyanko_grant*`・`nyanko_claim`・`nyanko_stats`・`nyanko_admin_users` | `…0016_nyanko_admin` |
 | ほろるーむ（カードの一覧・公開の控え・デッキと記録） | `horo_master`・`horo_master_history`・`horo_saves` | `horo_master_get`・`horo_master_put`・`horo_save`・`horo_load` | `…0018_horo` |
 | ほろるーむ（配布デッキ・更新履歴・対戦のログ・ルーム・プレイ学習） | `horo_dist_decks`・`horo_changelog`・`horo_play_log`・`horo_rooms`・`horo_learn` | `horo_dist_*`・`horo_log_*`・`horo_play_*`・`horo_create_room`・`horo_join_room`・`horo_close_room`・`horo_learn_*`・`horo_save_times` | `…0019_horo_all` |
+| おとるーむ（開発だけ） | `autorica_master`・`autorica_master_history`・`autorica_saves`・`autorica_changelog`・`autorica_play_log`・`autorica_rooms` | `autorica_master_*`・`autorica_save`・`autorica_load`・`autorica_save_times`・`autorica_log_*`・`autorica_play_*`・`autorica_create_room`・`autorica_join_room`・`autorica_close_room` | `…0020_autorica` |
 | 関数の権限の整理 | ― | ― | `…0005_explicit_grants`・`…0010_revoke_rls_auto_enable_execute`・`…0014_align_function_grants` |
