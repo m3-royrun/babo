@@ -1,4 +1,4 @@
-/* ばぼるーむ — 21-users.js（管理者用アプリだけ）
+/* ちゃむげーむ 管理者用ホーム — users.js：アカウント管理（IDは全部のゲームで共通なので、ここ1か所だけ）
  * アカウントの発行：友達のIDと初期パスワードを作って渡す。止める・パスワードを変える・消す
  * 実際の作成は Supabase の Edge Function（admin-users）が行い、そこで管理者かどうかを確かめる */
 
@@ -63,18 +63,20 @@ async function renderUsers() {
 const appUrl = () => new URL(CFG.share, location.href).href; /* 渡すのはホーム（ちゃむげーむ）のURL。1つのIDで全部のゲームに入れる */
 /* 一覧で読んだアカウント（タップしたときの詳細に使う） */
 const USERS = new Map();
-/* 最終バックアップ（user_id → { updated_at, source, bytes }）。中身は読まない（関数 backup_times は管理者だけ） */
+/* ゲームごとの最後の保存（ゲームのid → user_id → { updated_at, source, bytes }。読めなかったゲームは null）
+   中身は読まない（関数 backup_times・horo_save_times などは管理者だけ） */
 const UBACK = new Map();
-async function loadBackupTimes() {
-  UBACK.clear();
-  try {
-    const rows = await SB.rpc('backup_times', {});
-    for (const r of rows || []) if (r && /^[0-9a-f-]{36}$/.test(String(r.user_id))) UBACK.set(r.user_id, r);
-    return true;
-  } catch (e) {
-    return false;
-  }
-}
+const loadBackupTimes = () =>
+  Promise.all(
+    CFG.apps.map(async a => {
+      try {
+        const rows = await SB.rpc(a.id === 'app' ? 'backup_times' : a.id + '_save_times', {});
+        UBACK.set(a.id, new Map((Array.isArray(rows) ? rows : []).filter(r => r && /^[0-9a-f-]{36}$/.test(String(r.user_id))).map(r => [r.user_id, r])));
+      } catch (e) {
+        UBACK.set(a.id, null);
+      }
+    }),
+  );
 /* 日時を「2026/12/20 12:34（3日前）」の形に */
 function fmtWhen(t) {
   const d = new Date(t);
@@ -88,8 +90,7 @@ async function loadUsers() {
   const el = $('#ulist');
   let list;
   try {
-    const [r, okB] = await Promise.all([usersCall({ action: 'list' }), loadBackupTimes()]);
-    UBACK.ok = okB;
+    const [r] = await Promise.all([usersCall({ action: 'list' }), loadBackupTimes()]);
     if (r.error) throw new Error(r.error);
     list = r.users || [];
     USERS.clear();
@@ -159,10 +160,11 @@ function loginInfoDlg(login_id, pw) {
 /* アカウントをタップしたときの詳細。
    パスワードはサーバーにも元の文字のままでは残していない（暗号化した形だけ）ので、あとから表示はできない。
    わからなくなったら「再発行」で新しいものを作り、その場で見せる */
-function backupText(id) {
-  if (!UBACK.ok) return '<span class="mute">読み込めませんでした</span>';
-  const b = UBACK.get(id);
-  if (!b) return 'まだバックアップしていません';
+function backupText(app, id) {
+  const m = UBACK.get(app);
+  if (!m) return '<span class="mute">読み込めませんでした</span>';
+  const b = m.get(id);
+  if (!b) return '<span class="mute">まだありません</span>';
   const kb = Math.max(1, Math.round((+b.bytes || 0) / 1024));
   return `${esc(fmtWhen(b.updated_at))}<br><span class="mute fs13">${b.source === 'admin' ? '管理者用アプリ' : 'ユーザー用アプリ'}から・${kb}KB</span>`;
 }
@@ -175,11 +177,12 @@ function userInfoDlg(u) {
 <dl class="uinfo">
 <dt>ID</dt><dd><b>${esc(u.login_id)}</b> <button type="button" id="uicopy">コピー</button></dd>
 <dt>パスワード</dt><dd>安全のため、パスワードは保存していないので表示できません。${me ? '' : '<br>わからなくなったときは「再発行」で新しいパスワードを作ると、ここに表示します。'}</dd>
-<dt>役割</dt><dd>${u.role === 'admin' ? '管理者（ユーザー用アプリも使えます）' : 'ユーザー'}</dd>
+<dt>役割</dt><dd>${u.role === 'admin' ? '管理者（ユーザー用でも遊べます）' : 'ユーザー'}</dd>
 <dt>状態</dt><dd>${u.disabled ? '停止中' : '使えます'}</dd>
 ${made && !isNaN(made) ? `<dt>作成日</dt><dd>${made.getFullYear()}/${made.getMonth() + 1}/${made.getDate()}</dd>` : ''}
-<dt>最終バックアップ</dt><dd>${backupText(u.user_id)}</dd>
 </dl>
+<h4 class="mb6">最後にデータを保存した日時</h4>
+<dl class="uinfo">${CFG.apps.map(a => `<dt>${esc(a.name)}</dt><dd>${backupText(a.id, u.user_id)}</dd>`).join('')}</dl>
 <div class="row">${me ? '' : `<button type="button" id="uipw" class="pri">パスワード再発行</button>`}<button value="ok">閉じる</button></div>`,
     () => {},
   );

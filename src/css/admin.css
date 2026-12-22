@@ -181,35 +181,6 @@ dialog .cimg {
   color: var(--court, #e0242b);
 }
 
-/* アカウント一覧：名前の行をタップすると詳細 */
-.urow .uhead {
-  display: block;
-  width: 100%;
-  text-align: left;
-  background: none;
-  box-shadow: none;
-  padding: 4px 0;
-  min-height: 0;
-}
-.uinfo {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 6px 12px;
-  margin: 8px 0 12px;
-}
-.uinfo dt {
-  color: var(--mute);
-  font-size: 14px;
-}
-.uinfo dd {
-  margin: 0;
-}
-.uinfo dd button {
-  font-size: 12px;
-  padding: 2px 8px;
-  min-height: 0;
-}
-
 /* プレイ学習：試合の行をタップすると、くわしい内容 */
 .lrow[data-lg] {
   cursor: pointer;

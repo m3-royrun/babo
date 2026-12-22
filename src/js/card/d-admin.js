@@ -1,7 +1,7 @@
 /* ほろるーむ・にじるーむの共通部分 — d-admin.js：カード管理の一覧・引っ越しファイル・プレイ学習 */
 let adminTab = 'cards', cardMax = 60, acView = store.get('acView', 'grid'), acCols = store.get('acCols', 4);
 const acF = makeFilter('admin', () => { cardMax = 60; renderCards(); });
-const ATABS = { cards: ['acards', () => renderCards()], pub: ['apub', () => renderPublish()], users: ['ausers', () => renderUsers()], dist: ['adist', () => renderDist()], log: ['alog', () => renderLogAdmin()], plog: ['aplog', () => renderPlayLog()], check: ['achk', () => renderCheck()], test: ['atest', () => renderSelfTest()], learn: ['alearn', () => renderLearn()] };
+const ATABS = { cards: ['acards', () => renderCards()], pub: ['apub', () => renderPublish()], dist: ['adist', () => renderDist()], log: ['alog', () => renderLogAdmin()], plog: ['aplog', () => renderPlayLog()], check: ['achk', () => renderCheck()], test: ['atest', () => renderSelfTest()], learn: ['alearn', () => renderLearn()] };
 const adminDraw = () => ATABS[adminTab][1]();
 $('#atabs').addEventListener('click', e => {
   const b = e.target.closest('[data-at]'); if (!b) return; adminTab = b.dataset.at;

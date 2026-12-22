@@ -28,14 +28,20 @@
       <div id="who"></div>
       <div class="ytop">
         <h1><span class="adm">管理者用</span>ちゃむげーむ</h1>
-        <p>どのゲームを管理しますか？</p>
         <svg viewBox="0 0 400 90" preserveAspectRatio="none" aria-hidden="true">
           <path d="M0 0H400V26C388 26 386 60 370 60S352 30 336 30 318 78 298 78 280 34 262 34 244 52 228 52 210 26 192 26 172 86 150 86 128 32 110 32 92 58 74 58 56 28 40 28 22 66 10 66 0 40 0 40Z" />
         </svg>
       </div>
       <div class="wrap adh">
-        <div id="games"></div>
-        <p class="mute" id="accmsg"></p>
+        <div id="htabs" role="group" aria-label="画面の切り替え">
+          <button type="button" data-h="games" aria-pressed="true">ゲーム</button>
+          <button type="button" data-h="users" aria-pressed="false">アカウント管理</button>
+        </div>
+        <div id="hgames">
+          <div id="games"></div>
+          <p class="mute" id="accmsg"></p>
+        </div>
+        <div id="ausers" hidden></div>
       </div>
       <div class="yfoot">
         <button type="button" id="logout">ログアウト</button>

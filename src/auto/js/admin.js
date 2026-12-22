@@ -1,7 +1,7 @@
 /* おとるーむ — admin.js（管理者用だけ）：カードの編集・画像・公開・引っ越しファイル・点検・自己テスト
  * 直した内容はまずこの端末の下書き（DR）に入り、「マスタに公開」で全員に届く。書き込めるのは管理者だけ（Supabase の関数で守っている） */
 let adminTab = 'cards';
-const ATABS = { cards: ['acards', () => renderCards()], pub: ['apub', () => renderPublish()], users: ['ausers', () => renderUsers()], log: ['alog', () => renderLogAdmin()], plog: ['aplog', () => renderPlayLog()], check: ['achk', () => renderCheck()], test: ['atest', () => renderSelfTest()] };
+const ATABS = { cards: ['acards', () => renderCards()], pub: ['apub', () => renderPublish()], log: ['alog', () => renderLogAdmin()], plog: ['aplog', () => renderPlayLog()], check: ['achk', () => renderCheck()], test: ['atest', () => renderSelfTest()] };
 const adminDraw = () => ATABS[adminTab][1]();
 $('#atabs').addEventListener('click', e => { const b = e.target.closest('[data-at]'); if (!b) return; adminTab = b.dataset.at; document.querySelectorAll('#atabs [data-at]').forEach(x => x.classList.toggle('on', x === b)); for (const [k, [id]] of Object.entries(ATABS)) $('#' + id).hidden = k !== adminTab; adminDraw(); });
 
