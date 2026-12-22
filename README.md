@@ -26,7 +26,6 @@
 | --- | --- | --- |
 | ドロボーにゃんこ | `https://m3-royrun.github.io/babo/dev/nyanko/` | ばぼるーむと同じIDで遊ぶミニゲーム。セーブデータはサーバーに自動保存 |
 | ドロボーにゃんこ 管理者用 | `https://m3-royrun.github.io/babo/dev/nyanko-admin/` | ログ・コインの調整・ガチャの金額 |
-| 六刻の魔宴 | `https://m3-royrun.github.io/babo/dev/rokkoku/` | 2人用カードゲーム。ログインなし。どこにも通信しません |
 
 ### 共通のこと
 

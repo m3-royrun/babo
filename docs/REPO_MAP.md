@@ -31,7 +31,6 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 │   │   ├── shared/         ユーザー用・管理者用で共通
 │   │   ├── admin/          管理者用だけ
 │   │   └── user/           ユーザー用だけ（管理者機能の空の呼び出し口）
-│   ├── rokkoku/            六刻の魔宴
 │   ├── nyanko/             ドロボーにゃんこ
 │   ├── nyanko-admin/       ドロボーにゃんこの管理者用
 │   └── horo/               ほろるーむ（ホロビートカードゲーム。ユーザー用・管理者用）
@@ -40,7 +39,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
     └── functions/          Edge Function
 ```
 
-ドロボーにゃんこ・六刻の魔宴（`src/nyanko/`・`src/nyanko-admin/`・`src/rokkoku/`・`…0015`・`…0016` の SQL）は develop ブランチだけにあり、main にはありません。
+ドロボーにゃんこ（`src/nyanko/`・`src/nyanko-admin/`・`…0015`・`…0016` の SQL）は develop ブランチだけにあり、main にはありません。
 
 `dist/` はビルドで作られるので、手で直しません（Git にも入りません）。
 
@@ -52,48 +51,8 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | ばぼるーむ（管理者用） | `/admin/`・`/dev/admin/` | 同上＋`src/js/admin/` | Supabase |
 | ドロボーにゃんこ | 開発だけ：`/dev/nyanko/` | `src/nyanko/` | Supabase |
 | にゃんこ管理者用 | 開発だけ：`/dev/nyanko-admin/` | `src/nyanko-admin/` | Supabase |
-| 六刻の魔宴 | 開発だけ：`/dev/rokkoku/` | `src/rokkoku/` | なし |
 | ほろるーむ（ユーザー用） | `/horo/`・`/dev/horo/` | `src/horo/` | Supabase |
 | ほろるーむ（管理者用） | `/horo-admin/`・`/dev/horo-admin/` | 同上 | Supabase |
-
-## 六刻の魔宴（`src/rokkoku/`）
-
-| ファイル | 担当 |
-| --- | --- |
-| `game.js` | ゲーム本体（データ・進行・効果・CPU・画面・保存の全部） |
-| `index.html` | 画面の土台と、カード・盤面・印刷・演出の CSS |
-| `auth.css` | 「開発用」バッジなどの小さな CSS |
-| `img/` | カードの絵（`カードのキー.jpg`）と紋章 `emblem.svg` |
-| `icons/` | アプリのアイコン（本番・開発） |
-
-### `game.js` の中の担当
-
-| 機能 | 探す名前 |
-| --- | --- |
-| 端末への保存・値の確かめ | `store`・`listOf`・`esc`・`plain` |
-| カードのデータ・テキスト | `CARDS`（変えられる数値の名前は `LB`） |
-| 図鑑で変えた数値 | `BASE`・`saveEdits`・`resetCard`・`editCard` |
-| 自作カード | `okCust`・`custDef`・`custEdit` |
-| 自作カードの処理チェック | `readEffect`（表は `CE_COND`・`CE_EFF`・`CE_TRAIT`・`CE_TAG`、例は `CE_HELP`） |
-| 「調整中」タグ | `WIP`・`toggleWip` |
-| 固定の枚数・MP勝利の選択肢 | `START_ASH`・`HAND`・`AREA`・`COPIES`・`MP_WINS`・`MP_WIN` |
-| カードを描く | `cardFull`・`cardMid`・`cardBack` |
-| 選択画面・確認 | `modal`・`ask`・`confirmBox` |
-| ターンの進行 | `run` → `mainPhase` → `actionPhase` → `acquirePhase` → `refresh` |
-| カードの効果 | `EFFECT`・`runCard`（共通の部品は `discardHand`・`addBonus` など） |
-| 勝敗 | `mpWinCheck`・`judgeLast`・`finish`・`winText` |
-| CPU の判断 | `cpuPlay`・`ccTarget`・`acquirePhase` の中 |
-| 1手戻る | `pushHist`・`undo` |
-| 対戦履歴 | `HIST`・`saveHist`・`renderHist` |
-| 準備画面・サプライ選択 | `renderSetup`・`renderSupply`・`fillRandom` |
-| サプライの検索・絞り込み | `filtered`・`filterBar`・`F_STATE` |
-| サプライ記録 | `SETS`・`setsHTML`・`onSet`・`DEFAULT_SUPPLY`（おすすめ） |
-| 図鑑・対戦画面 | `renderCards`・`renderGame` |
-| 印刷 | `printSheets`（共通）・`printView`（カード）・`rulesPrint`（ルール） |
-| ルールの文章 | `rulesHTML` |
-| BGM・効果音・演出 | `BGM`・`sfx`・`fxSummon`・`fxAwake`・`fxFinale` |
-
-カードを1種類足す時に触る場所：`CARDS`・`LB`（数値の名前）・`EFFECT`・`cpuPlay`・`img/`。サプライの一覧や枚数は `CARDS` から自動で決まります。
 
 ## ばぼるーむ（`src/js/`）
 

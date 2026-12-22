@@ -8,10 +8,9 @@
 //   dist/dev/horo/・dist/dev/horo-admin/  開発・ほろるーむ
 //   dist/dev/nyanko/        開発だけ・ドロボーにゃんこ（ばぼるーむと同じアカウントで遊ぶミニゲーム）
 //   dist/dev/nyanko-admin/  開発だけ・ドロボーにゃんこ 管理者用（ログ・コイン調整・ガチャ金額）
-//   dist/dev/rokkoku/       開発だけ・六刻の魔宴（2人用カードゲーム。ログインなし・通信なし）
 //   dist/index.html    入口（ユーザー用へ案内するだけ）
 // Supabase の URL と公開キー（publishable）は config/envs.json に書く。service role の鍵は絶対に入れない
-import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -274,45 +273,6 @@ function buildNyankoAdmin(env) {
   console.log(`${env}/nyanko-admin: ${R}`);
 }
 
-// 六刻の魔宴（src/rokkoku/）。ログインなし・Supabase は使わない（どこにも通信しない）。サーバーには何も保存しない
-const ROKKOKU_VERSION = '1.3.0';
-function buildRokkoku(env) {
-  const K = join(SRC, 'rokkoku');
-  const dir = join(OUT, env === 'prod' ? '' : 'dev', 'rokkoku');
-  mkdirSync(join(dir, 'img'), { recursive: true });
-  const ns = `babo:${env}:rokkoku:`;
-  const files = [];
-  const assets = [['js/game.js', readFileSync(join(K, 'game.js'), 'utf8')]];
-  const R = putAssets(dir, assets, files);
-  // カードのイラストと裏面の紋章（ゲームは img/XX.jpg・img/emblem.svg で読む）
-  for (const f of readdirSync(join(K, 'img')).filter(f => /^([A-Z]{2}\.jpg|emblem\.svg)$/.test(f)).sort()) {
-    cpSync(join(K, 'img', f), join(dir, 'img', f));
-    files.push(`img/${f}`);
-  }
-  putIcons(dir, env, join(K, 'icons'), files);
-  const title = `六刻の魔宴${env === 'prod' ? '' : '（開発）'}`;
-  const short = `六刻${env === 'prod' ? '' : 'dev'}`;
-  let html = readFileSync(join(K, 'index.html'), 'utf8')
-    // 通信先なし：ばぼるーむの CSP から Supabase への接続を外したもの
-    .replace('%CSP%', csp(ENVS[env], null).replace(/connect-src [^;]+/, "connect-src 'self'"))
-    .replace('%TITLE%', title)
-    .replace('%SHORT%', short)
-    .replace('%AUTHCSS%', readFileSync(join(K, 'auth.css'), 'utf8'))
-    .replace(
-      '%SCRIPTS%',
-      [
-        ...(env === 'prod' ? [] : ['<div class="envbadge">開発用 v' + ROKKOKU_VERSION + '</div>']),
-        `<script src="${R}/js/game.js"></script>`,
-      ].join('\n'),
-    );
-  if (/%[A-Z]+%/.test(html)) throw new Error('rokkoku/index.html に置きかえ忘れがあります');
-  writeFileSync(join(dir, 'index.html'), html);
-  files.push('./', 'index.html');
-  putManifest(dir, { title, short, bg: '#0c0911', theme: '#0c0911', portrait: true }, files);
-  const ver = putSw(dir, ns, files);
-  console.log(`${env}/rokkoku: ${files.length} files, v${ver}`);
-}
-
 // ほろるーむ（src/horo/）。ユーザー用と管理者用
 // カードの一覧と画像はリポジトリに入れない（Supabase の horo_master と master/horo/img/ から読む）
 // 見た目（src/css/）と、カードゲームの中身によらない部分（対戦記録・配布・更新履歴・ログなど）は、ばぼるーむのファイルをそのまま使う。
@@ -405,11 +365,10 @@ const only = process.argv[2]; // node build.mjs dev ／ prod （なしなら両�
 for (const env of only ? [only] : ['prod', 'dev']) {
   for (const app of ['app', 'admin']) build(env, app);
   for (const app of ['horo', 'horo-admin']) buildHoro(env, app);
-  // ドロボーにゃんこ・六刻の魔宴は開発用だけ（main ブランチには元のファイルも置かない）
+  // ドロボーにゃんこは開発用だけ（main ブランチには元のファイルも置かない）
   if (env === 'dev') {
     if (existsSync(join(SRC, 'nyanko'))) buildNyanko(env);
     if (existsSync(join(SRC, 'nyanko-admin'))) buildNyankoAdmin(env);
-    if (existsSync(join(SRC, 'rokkoku'))) buildRokkoku(env);
   }
 }
 writeFileSync(
