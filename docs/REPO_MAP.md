@@ -34,6 +34,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 │   ├── nyanko/             ドロボーにゃんこ
 │   ├── nyanko-admin/       ドロボーにゃんこの管理者用
 │   ├── horo/               ほろるーむ（ホロビートカードゲーム。ユーザー用・管理者用）
+│   ├── niji/               にじるーむ（にじなな。ユーザー用・管理者用。いまは開発だけ）
 │   └── auto/               おとるーむ（オートリカ。ユーザー用・管理者用。いまは開発だけ）
 └── supabase/
     ├── migrations/         データベースの変更（SQL。番号順に当てる）
@@ -54,6 +55,8 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | にゃんこ管理者用 | 開発だけ：`/dev/nyanko-admin/` | `src/nyanko-admin/` | Supabase |
 | ほろるーむ（ユーザー用） | `/horo/`・`/dev/horo/` | `src/horo/` | Supabase |
 | ほろるーむ（管理者用） | `/horo-admin/`・`/dev/horo-admin/` | 同上 | Supabase |
+| にじるーむ（ユーザー用） | 開発だけ：`/dev/niji/` | `src/niji/` | Supabase |
+| にじるーむ（管理者用） | 開発だけ：`/dev/niji-admin/` | 同上 | Supabase |
 | おとるーむ（ユーザー用） | 開発だけ：`/dev/autorica/` | `src/auto/` | Supabase |
 | おとるーむ（管理者用） | 開発だけ：`/dev/autorica-admin/` | 同上 | Supabase |
 
@@ -167,6 +170,29 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 
 効果の種類を足す時に触る場所：`data.js` の `ACTS`・`SHORT`、`engine.js` の `can()`・`run()`、`cpu.js` の `W`。
 
+## にじるーむ（`src/niji/`）
+
+カードゲーム「NIJISANJI 7 Colors Card Game（にじなな）」の対戦シミュレーター。ファイルの分け方・共用ファイルの使い方は**ほろるーむと同じ**（`build.mjs` の `NIJI_JS`・`NIJI_SWAP`・`buildNiji`）。共用ファイルを直すと、にじるーむにも効きます。**いまは開発用だけ**。
+
+| 機能 | 担当ファイル（`src/niji/js/`） | 入るアプリ |
+| --- | --- | --- |
+| クラス・色の表、カード1行の読み書き、限定の判定 | `data.js`（`CLSN`・`COLN`・`CARD_KEYS`・`limOk`） | 両方 |
+| ルール・進行・効果コード・手動で動かす | `engine.js`（表は `TIMING`・`FILT`・`CONDN`・`STATN`・`ACTN`。`step`・`respond`・`hitColor`・`manual`・`turn1`） | 両方 |
+| CPU の判断 | `cpu.js` | 両方 |
+| マスタ・画像・デッキの保存 | `base.js` | 両方 |
+| 絞り込み・並べ替え | `filter.js` | 両方 |
+| デッキの編集・構築条件・デッキ画像 | `deck.js`（`deckCheck`・`fits`・`canAdd`） | 両方 |
+| カードリスト・カードの見せ方 | `cardlist.js`・`ui.js`（`cardInfo`・`cardH`・`dots`） | 両方 |
+| 盤面 | `board.js`（`boardH`・`linesH`） | ユーザー用 |
+| 大きな表示（ターン・バトル・カラーコール） | `cutin.js` | ユーザー用 |
+| 対戦の準備・操作・1手戻す・決着 | `play.js` | ユーザー用 |
+| オンライン対戦・プレイ学習の送信 | `online.js`・`learn.js` | ユーザー用 |
+| 下書き・公開 | `publish.js` | 管理者用 |
+| カード編集・点検・自己テスト・プレイ学習の一覧 | `admin.js` | 管理者用 |
+| ブックマークレット・効果文の変換・取り込み | `import.js`（`njBookmarklet`・`text2fx`・`planImport`） | 管理者用 |
+
+効果の種類を足す時に触る場所：`engine.js` の表と `cond()`・`step()`、`import.js` の `text2fx`、必要なら `cpu.js`。
+
 ## サーバー側（`supabase/`）
 
 `functions/admin-users/index.ts` はアカウントの発行・停止・削除をする Edge Function です。表は直接さわらせず、下の関数を通します。
@@ -186,4 +212,5 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | ほろるーむ（カードの一覧・公開の控え・デッキと記録） | `horo_master`・`horo_master_history`・`horo_saves` | `horo_master_get`・`horo_master_put`・`horo_save`・`horo_load` | `…0018_horo` |
 | ほろるーむ（配布デッキ・更新履歴・対戦のログ・ルーム・プレイ学習） | `horo_dist_decks`・`horo_changelog`・`horo_play_log`・`horo_rooms`・`horo_learn` | `horo_dist_*`・`horo_log_*`・`horo_play_*`・`horo_create_room`・`horo_join_room`・`horo_close_room`・`horo_learn_*`・`horo_save_times` | `…0019_horo_all` |
 | おとるーむ（開発だけ） | `autorica_master`・`autorica_master_history`・`autorica_saves`・`autorica_changelog`・`autorica_play_log`・`autorica_rooms` | `autorica_master_*`・`autorica_save`・`autorica_load`・`autorica_save_times`・`autorica_log_*`・`autorica_play_*`・`autorica_create_room`・`autorica_join_room`・`autorica_close_room` | `…0020_autorica` |
+| にじるーむ（開発だけ） | `niji_master`・`niji_master_history`・`niji_saves`・`niji_dist_decks`・`niji_changelog`・`niji_play_log`・`niji_rooms`・`niji_learn` | ほろるーむの `horo_*` と同じ役割の `niji_*` | `…0021_niji` |
 | 関数の権限の整理 | ― | ― | `…0005_explicit_grants`・`…0010_revoke_rls_auto_enable_execute`・`…0014_align_function_grants` |
