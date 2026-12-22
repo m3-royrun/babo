@@ -371,9 +371,16 @@ function newDropName(p, c) {
   const g = dropGoal(p);
   return !!g && c.type === 'char' && fMatch(c, g.f) && !g.have.has(nameKey(c.name)) && !rallyIds(p).has(c.id);
 }
+/* 手札に、このカードのほかにも同じ名前のキャラカードがあるか（dropDup） */
+function dupInHand(p, c) {
+  const k = p.hand.findIndex(i => i.c.id === c.id); // このカード自身の1枚は数えない
+  return p.hand.some((i, n) => n !== k && i.c.type === 'char' && sameName(i.c.name, c.name));
+}
 function cval(c, p) {
   if (c.type !== 'event') {
-    const v = P.reduce((s, k) => s + (c[k] || 0), 0) + (hasSkill(c) ? 2 : 0);
+    let v = P.reduce((s, k) => s + (c[k] || 0), 0) + (hasSkill(c) ? 2 : 0);
+    /* 同じ名前は同時に並べられないので、手札で重なっているキャラから捨てる（みんなのプレイ） */
+    if (p && cpuW(p).dropDup && dupInHand(p, c)) v -= cpuW(p).dropDup;
     /* 種類を貯めるデッキ：このラリーで使わない、ドロップエリアにまだない名前のキャラは捨てる候補にしやすく */
     return p && cpuW(p).dropSafe && newDropName(p, c) ? v - cpuW(p).dropSafeW : v;
   }
