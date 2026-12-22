@@ -18,7 +18,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // アプリの版（直したら上げる。画面の左上に「Ver.」で出る）
-const APP_VERSION = '1.2.34';
+const APP_VERSION = '1.2.35';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ROOT, 'src');
@@ -42,11 +42,13 @@ const JS = {
     'shared/11-skill-effects.js',
     'shared/12-skill-trigger.js',
     'shared/13-cpu.js',
+    'shared/16i-clock.js',
     'shared/14-render.js',
     'shared/15-input.js',
     'shared/16a-backup.js',
     'shared/16b-deck-lock.js',
     'shared/16c-online.js',
+    'shared/16h-room.js',
     'shared/16d-dist.js',
     'shared/16e-changelog.js',
     'shared/16f-playlog.js',
@@ -276,231 +278,110 @@ function buildNyankoAdmin(env) {
   console.log(`${env}/nyanko-admin: ${R}`);
 }
 
-// ほろるーむ（src/horo/）。ユーザー用と管理者用
-// カードの一覧と画像はリポジトリに入れない（Supabase の horo_master と master/horo/img/ から読む）
-// 見た目（src/css/）と、カードゲームの中身によらない部分（対戦記録・配布・更新履歴・ログなど）は、ばぼるーむのファイルをそのまま使う。
-// 表・関数の名前や画面の言葉だけ、下の表のとおりに置きかえる（置きかえる文字が見つからなければビルドを止める）
-const HORO_VERSION = '2.5.7';
-const HORO_JS = {
-  head: ['=boot/00-config', '=boot/00-sb', '=shared/01-core', 'data', 'engine', 'cpu', 'base', '=shared/03-ui-common', '=shared/03b-dialog', 'filter'],
+// カードゲーム（ほろるーむ・にじるーむ・おとるーむ）。それぞれユーザー用と管理者用を作る
+// カードの一覧と画像はリポジトリに入れない（Supabase の ○○_master と master/○○/img/ から読む）
+// 見た目（src/css/）と、ゲームの中身によらない部分は共用のファイルを使う。このフォルダ（src/<dir>/）が無いブランチでは作らない
+// 読み込む順。'=' … src/js/ の中（ばぼるーむと共用の shared・admin・boot と、カードゲーム共通の card）／なし … src/<ゲーム>/js/ の中
+// card/c- … ほろるーむ・にじるーむ・おとるーむの共通、card/d- … ほろるーむ・にじるーむ（デッキを組むゲーム）の共通
+const DECK_GAME_JS = {
+  head: ['=boot/00-config', '=boot/00-sb', '=shared/01-core', 'data', 'engine', 'cpu', '=card/c-base', 'base', '=card/d-base', '=shared/03-ui-common', '=shared/03b-dialog', 'filter'],
   user: ['=user/90-stubs'],
-  mid: ['=shared/05a-sortable', '=shared/05b-deck-common', 'deck', 'cardlist', '=shared/06-records', '=shared/16a-backup', '=shared/16d-dist', '=shared/16e-changelog'],
-  userB: ['=shared/16f-playlog', 'board', 'cutin', 'play', '=shared/16g-playhist', '=shared/16b-deck-lock', 'online', 'learn'],
-  adminB: ['publish', 'import', 'admin', '=admin/21-users', '=admin/22-dist', '=admin/23-changelog', '=admin/24-playlog'],
-  tail: ['=boot/00-auth', 'ui', 'main'],
+  mid: ['=shared/05a-sortable', '=shared/05b-deck-common', 'deck', '=card/d-deck', '=card/d-cardlist', '=shared/06-records', '=shared/16a-backup', '=shared/16d-dist', '=shared/16e-changelog'],
+  userB: ['=shared/16f-playlog', '=shared/16i-clock', 'board', 'cutin', '=card/c-play', 'play', '=card/d-play', '=shared/16g-playhist', '=shared/16b-deck-lock', '=card/d-online', 'online', '=card/c-online', '=shared/16h-room', '=card/d-learn'],
+  adminB: ['=card/d-publish', 'import', 'admin', '=card/d-admin', '=admin/21-users', '=admin/22-dist', '=admin/23-changelog', '=admin/24-playlog'],
+  tail: ['=boot/00-auth', 'ui', '=card/d-ui', '=card/c-main'],
 };
-const HORO_SWAP = {
-  '01-core': [['（オフライン）', '']],
-  '00-auth': [['バボカ!!BREAK', 'ほろるーむ']],
-  '06-records': [['先攻', '先手'], ['後攻', '後手']],
-  '16g-playhist': [['先攻', '先手'], ['後攻', '後手']],
-  '16d-dist': [["'dist_decks'", "'horo_dist_decks'"]],
-  '16e-changelog': [["'changelog'", "'horo_changelog'"]],
-  '16f-playlog': [["'play_start'", "'horo_play_start'"], ["'play_end'", "'horo_play_end'"]],
-  '21-users': [["'backup_times'", "'horo_save_times'"]],
-  '22-dist': [["'dist_all'", "'horo_dist_all'"], ["'dist_set'", "'horo_dist_set'"], ["'dist_del'", "'horo_dist_del'"], ["'dist_add'", "'horo_dist_add'"]],
-  '23-changelog': [["'log_all'", "'horo_log_all'"], ["'log_add'", "'horo_log_add'"], ["'log_set'", "'horo_log_set'"], ["'log_del'", "'horo_log_del'"]],
-  '24-playlog': [["'play_stats'", "'horo_play_stats'"], ["'play_recent'", "'horo_play_recent'"]],
-};
-function buildHoro(env, app) {
-  const conf = ENVS[env];
-  noSecrets(env, conf);
-  const N = join(SRC, 'horo');
-  const isAdmin = app === 'horo-admin';
-  const dir = join(OUT, env === 'prod' ? '' : 'dev', app);
-  const ns = `babo:${env}:${app}:`;
-  const files = [];
-  // CFG.app は、共用ファイルの見分けに合わせて 'app'（ユーザー用）か 'admin'（管理者用）
-  const cfg = configJs({ env, app: isAdmin ? 'admin' : 'app', game: 'horo', url: conf.url, key: conf.key, ns, ver: HORO_VERSION });
-  // 管理者の機能はユーザー用に入れない。対戦画面は管理者用に入れない
-  const list = [...HORO_JS.head, ...(isAdmin ? [] : HORO_JS.user), ...HORO_JS.mid, ...(isAdmin ? HORO_JS.adminB : HORO_JS.userB), ...HORO_JS.tail];
-  const read = f => {
-    if (f === '=boot/00-config') return cfg;
-    if (f[0] !== '=') return readFileSync(join(N, 'js', f + '.js'), 'utf8');
-    let t = readFileSync(join(SRC, 'js', f.slice(1) + '.js'), 'utf8');
-    for (const [a, b] of HORO_SWAP[f.split('/')[1]] || []) {
-      if (!t.includes(a)) throw new Error(`ほろるーむ：${f} に ${a} が見つかりません`);
-      t = t.replaceAll(a, b);
-    }
-    return t;
-  };
-  const jsName = f => `js/${f.replace(/^=/, '').split('/').pop()}.js`;
-  const assets = [
-    ...list.map(f => [jsName(f), read(f)]),
-    // 書体だけは、ほろるーむのものに置きかえる（色は horo.css で上書き）
-    ...CSS.map(c => [`css/${c}.css`, readFileSync(join(SRC, 'css', c + '.css'), 'utf8').replaceAll('M PLUS Rounded 1c', 'Zen Kaku Gothic New').replaceAll('Noto Sans JP', 'Zen Kaku Gothic New')]),
-    ['css/horo.css', readFileSync(join(N, 'horo.css'), 'utf8')],
-  ];
-  const R = putAssets(dir, assets, files);
-  putIcons(dir, env, join(N, 'icons'), files);
-  const title = `ほろるーむ ${isAdmin ? '管理者用' : '対戦シミュレーター'}${env === 'prod' ? '' : '（開発）'}`;
-  const short = `${isAdmin ? 'ほろ管理' : 'ほろ'}${env === 'prod' ? '' : 'dev'}`;
-  const theme = isAdmin ? (env === 'prod' ? '#1f5fd6' : '#f5c400') : '#1a1127';
-  let html = readFileSync(join(N, 'index.html'), 'utf8');
-  html = isAdmin
-    ? html
-        .replace(/<!--USER-->[\s\S]*?<!--\/USER-->/g, '')
-        .replace(/<!--\/?ADMIN-->/g, '')
-        .replace('<button data-view="cards">', '<button data-view="cards" class="on">')
-        .replace('<section class="view on" id="v-play">', '<section class="view" id="v-play">')
-        .replace('<section class="view" id="v-cards">', '<section class="view on" id="v-cards">')
-    : html.replace(/<!--ADMIN-->[\s\S]*?<!--\/ADMIN-->/g, '').replace(/<!--\/?USER-->/g, '');
-  html = html
-    .replace('<html lang="ja">', `<html lang="ja"${isAdmin ? ' data-app="admin"' : ''}${env === 'prod' ? '' : ' data-env="dev"'}>`)
-    .replace('<meta name="theme-color" content="#1b1b1f" />', `<meta name="theme-color" content="${theme}" />`)
-    .replace('%CSP%', csp(conf, null))
-    .replace('%TITLE%', title)
-    .replace('%SHORT%', short)
-    .replace('%APPVER%', HORO_VERSION)
-    .replace('%L2%', isAdmin ? '管理者用' : '対戦シミュレーター')
-    .replace('%SCRIPTS%', list.map(f => `<script src="${R}/${jsName(f)}"></script>`).join('\n    '))
-    .replace(/href="css\//g, `href="${R}/css/`);
-  if (/%[A-Z0-9]+%/.test(html)) throw new Error('horo/index.html に置きかえ忘れがあります');
-  writeFileSync(join(dir, 'index.html'), html);
-  files.push('./', 'index.html');
-  putManifest(dir, { title, short, bg: '#251a35', theme }, files);
-  // 管理者用はいつもネットから読む（service worker は置かない）
-  if (!isAdmin) putSw(dir, ns, files);
-  console.log(`${env}/${app}: ${files.length} files, ${R}`);
-}
-
-// にじるーむ（src/niji/）。NIJISANJI 7 Colors Card Game。ユーザー用と管理者用。いまは開発用だけ
-// カードの一覧と画像はリポジトリに入れない（Supabase の niji_master と master/niji/img/ から読む）
-// 見た目（src/css/）と、カードゲームの中身によらない部分（対戦記録・配布・更新履歴・ログなど）は、ばぼるーむのファイルをそのまま使う。
-// 表・関数の名前や画面の言葉だけ、下の表のとおりに置きかえる（置きかえる文字が見つからなければビルドを止める）
-const NIJI_VERSION = '0.1.2';
-const NIJI_JS = {
-  head: ['=boot/00-config', '=boot/00-sb', '=shared/01-core', 'data', 'engine', 'cpu', 'base', '=shared/03-ui-common', '=shared/03b-dialog', 'filter'],
-  user: ['=user/90-stubs'],
-  mid: ['=shared/05a-sortable', '=shared/05b-deck-common', 'deck', 'cardlist', '=shared/06-records', '=shared/16a-backup', '=shared/16d-dist', '=shared/16e-changelog'],
-  userB: ['=shared/16f-playlog', 'board', 'cutin', 'play', '=shared/16g-playhist', '=shared/16b-deck-lock', 'online', 'learn'],
-  adminB: ['publish', 'import', 'admin', '=admin/21-users', '=admin/22-dist', '=admin/23-changelog', '=admin/24-playlog'],
-  tail: ['=boot/00-auth', 'ui', 'main'],
-};
-const NIJI_SWAP = {
-  '01-core': [['（オフライン）', '']],
-  '00-auth': [['バボカ!!BREAK', 'にじるーむ'], ['株式会社タカラトミー', '株式会社タカラトミー・ANYCOLOR株式会社']],
-  '16d-dist': [["'dist_decks'", "'niji_dist_decks'"]],
-  '16e-changelog': [["'changelog'", "'niji_changelog'"]],
-  '16f-playlog': [["'play_start'", "'niji_play_start'"], ["'play_end'", "'niji_play_end'"]],
-  '21-users': [["'backup_times'", "'niji_save_times'"]],
-  '22-dist': [["'dist_all'", "'niji_dist_all'"], ["'dist_set'", "'niji_dist_set'"], ["'dist_del'", "'niji_dist_del'"], ["'dist_add'", "'niji_dist_add'"]],
-  '23-changelog': [["'log_all'", "'niji_log_all'"], ["'log_add'", "'niji_log_add'"], ["'log_set'", "'niji_log_set'"], ["'log_del'", "'niji_log_del'"]],
-  '24-playlog': [["'play_stats'", "'niji_play_stats'"], ["'play_recent'", "'niji_play_recent'"]],
-};
-function buildNiji(env, app) {
-  const conf = ENVS[env];
-  noSecrets(env, conf);
-  const N = join(SRC, 'niji');
-  const isAdmin = app === 'niji-admin';
-  const dir = join(OUT, env === 'prod' ? '' : 'dev', app);
-  const ns = `babo:${env}:${app}:`;
-  const files = [];
-  // CFG.app は、共用ファイルの見分けに合わせて 'app'（ユーザー用）か 'admin'（管理者用）
-  const cfg = configJs({ env, app: isAdmin ? 'admin' : 'app', game: 'niji', url: conf.url, key: conf.key, ns, ver: NIJI_VERSION });
-  // 管理者の機能はユーザー用に入れない。対戦画面は管理者用に入れない
-  const list = [...NIJI_JS.head, ...(isAdmin ? [] : NIJI_JS.user), ...NIJI_JS.mid, ...(isAdmin ? NIJI_JS.adminB : NIJI_JS.userB), ...NIJI_JS.tail];
-  const read = f => {
-    if (f === '=boot/00-config') return cfg;
-    if (f[0] !== '=') return readFileSync(join(N, 'js', f + '.js'), 'utf8');
-    let t = readFileSync(join(SRC, 'js', f.slice(1) + '.js'), 'utf8');
-    for (const [a, b] of NIJI_SWAP[f.split('/')[1]] || []) {
-      if (!t.includes(a)) throw new Error(`にじるーむ：${f} に ${a} が見つかりません`);
-      t = t.replaceAll(a, b);
-    }
-    return t;
-  };
-  const jsName = f => `js/${f.replace(/^=/, '').split('/').pop()}.js`;
-  const assets = [
-    ...list.map(f => [jsName(f), read(f)]),
-    // 書体だけは、にじるーむのものに置きかえる（色は niji.css で上書き）
-    ...CSS.map(c => [`css/${c}.css`, readFileSync(join(SRC, 'css', c + '.css'), 'utf8').replaceAll('M PLUS Rounded 1c', 'Zen Kaku Gothic New').replaceAll('Noto Sans JP', 'Zen Kaku Gothic New')]),
-    ['css/niji.css', readFileSync(join(N, 'niji.css'), 'utf8')],
-  ];
-  const R = putAssets(dir, assets, files);
-  putIcons(dir, env, join(N, 'icons'), files);
-  const title = `にじるーむ ${isAdmin ? '管理者用' : '対戦シミュレーター'}${env === 'prod' ? '' : '（開発）'}`;
-  const short = `${isAdmin ? 'にじ管理' : 'にじ'}${env === 'prod' ? '' : 'dev'}`;
-  const theme = isAdmin ? (env === 'prod' ? '#1f5fd6' : '#f5c400') : '#0b132c';
-  let html = readFileSync(join(N, 'index.html'), 'utf8');
-  html = isAdmin
-    ? html
-        .replace(/<!--USER-->[\s\S]*?<!--\/USER-->/g, '')
-        .replace(/<!--\/?ADMIN-->/g, '')
-        .replace('<button data-view="cards">', '<button data-view="cards" class="on">')
-        .replace('<section class="view on" id="v-play">', '<section class="view" id="v-play">')
-        .replace('<section class="view" id="v-cards">', '<section class="view on" id="v-cards">')
-    : html.replace(/<!--ADMIN-->[\s\S]*?<!--\/ADMIN-->/g, '').replace(/<!--\/?USER-->/g, '');
-  html = html
-    .replace('<html lang="ja">', `<html lang="ja"${isAdmin ? ' data-app="admin"' : ''}${env === 'prod' ? '' : ' data-env="dev"'}>`)
-    .replace('<meta name="theme-color" content="#1b1b1f" />', `<meta name="theme-color" content="${theme}" />`)
-    .replace('%CSP%', csp(conf, null))
-    .replace('%TITLE%', title)
-    .replace('%SHORT%', short)
-    .replace('%APPVER%', NIJI_VERSION)
-    .replace('%L2%', isAdmin ? '管理者用' : '対戦シミュレーター')
-    .replace('%SCRIPTS%', list.map(f => `<script src="${R}/${jsName(f)}"></script>`).join('\n    '))
-    .replace(/href="css\//g, `href="${R}/css/`);
-  if (/%[A-Z0-9]+%/.test(html)) throw new Error('niji/index.html に置きかえ忘れがあります');
-  writeFileSync(join(dir, 'index.html'), html);
-  files.push('./', 'index.html');
-  putManifest(dir, { title, short, bg: '#101a3a', theme }, files);
-  // 管理者用はいつもネットから読む（service worker は置かない）
-  if (!isAdmin) putSw(dir, ns, files);
-  console.log(`${env}/${app}: ${files.length} files, ${R}`);
-}
-
-// おとるーむ（src/auto/。オートリカの対戦シミュレーター）。いまは開発用だけ
-// カードの一覧と画像はリポジトリに入れない（Supabase の autorica_master と master/autorica/img/ から読む）。色と書体はばぼるーむと同じ
-// 共用ファイルの使い方は、ほろるーむと同じ（下の表のとおりに置きかえる。見つからなければビルドを止める）
-const AUTO_VERSION = '0.1.2';
 const AUTO_JS = {
-  head: ['=boot/00-config', '=boot/00-sb', '=shared/01-core', 'data', 'engine', 'cpu', 'base', '=shared/03-ui-common', '=shared/03b-dialog'],
+  head: ['=boot/00-config', '=boot/00-sb', '=shared/01-core', 'data', 'engine', 'cpu', '=card/c-base', 'base', '=shared/03-ui-common', '=shared/03b-dialog'],
   user: ['=user/90-stubs'],
   mid: ['cardlist', '=shared/06-records', '=shared/16a-backup', '=shared/16e-changelog'],
-  userB: ['=shared/16f-playlog', 'play', '=shared/16g-playhist', 'online'],
+  userB: ['=shared/16f-playlog', '=shared/16i-clock', '=card/c-play', 'play', '=shared/16g-playhist', 'online', '=card/c-online', '=shared/16h-room'],
   adminB: ['=admin/21-users', '=admin/23-changelog', '=admin/24-playlog', 'admin'],
-  tail: ['=boot/00-auth', 'ui', 'main'],
+  tail: ['=boot/00-auth', 'ui', '=card/c-main'],
 };
-const AUTO_SWAP = {
-  '00-auth': [['バボカ!!BREAK', 'おとるーむ'], ['株式会社タカラトミー', 'amii games. ']],
-  '06-records': [['デッキ', '機士']],
-  '16g-playhist': [['デッキ', '機士']],
-  '16e-changelog': [["'changelog'", "'autorica_changelog'"]],
-  // このゲームには引き分け（winner = 2）がある
-  '16f-playlog': [["'play_start'", "'autorica_play_start'"], ["'play_end'", "'autorica_play_end'"], ['if (!G.over) return null;', "if (!G.over) return null;\n  if (G.over.winner === 2) return 'draw';"]],
-  '21-users': [["'backup_times'", "'autorica_save_times'"], ['バボカ!!BREAK', 'おとるーむ'], ["'../app/'", "'../autorica/'"]],
-  '23-changelog': [["'log_all'", "'autorica_log_all'"], ["'log_add'", "'autorica_log_add'"], ["'log_set'", "'autorica_log_set'"], ["'log_del'", "'autorica_log_del'"]],
-  '24-playlog': [["'play_stats'", "'autorica_play_stats'"], ["'play_recent'", "'autorica_play_recent'"]],
-};
-function buildAuto(env, app) {
+// id … 表・関数・CFG.game の名前と、アプリの場所 / prod … 本番にも出すか / font … 書体を Zen Kaku Gothic New にするか
+// swap … 共用ファイルの言葉や表の名前の置きかえ（置きかえる文字が見つからなければビルドを止める）
+const GAMES = [
+  {
+    id: 'horo', dir: 'horo', name: 'ほろるーむ', short: 'ほろ', ver: '2.6.0', prod: true, font: true, js: DECK_GAME_JS, theme: '#1a1127', bg: '#251a35', adminBg: '#251a35',
+    swap: {
+      '01-core': [['（オフライン）', '']],
+      '00-auth': [['バボカ!!BREAK', 'ほろるーむ']],
+      '06-records': [['先攻', '先手'], ['後攻', '後手']],
+      '16g-playhist': [['先攻', '先手'], ['後攻', '後手']],
+      '16d-dist': [["'dist_decks'", "'horo_dist_decks'"]],
+      '16e-changelog': [["'changelog'", "'horo_changelog'"]],
+      '16f-playlog': [["'play_start'", "'horo_play_start'"], ["'play_end'", "'horo_play_end'"]],
+      '21-users': [["'backup_times'", "'horo_save_times'"]],
+      '22-dist': [["'dist_all'", "'horo_dist_all'"], ["'dist_set'", "'horo_dist_set'"], ["'dist_del'", "'horo_dist_del'"], ["'dist_add'", "'horo_dist_add'"]],
+      '23-changelog': [["'log_all'", "'horo_log_all'"], ["'log_add'", "'horo_log_add'"], ["'log_set'", "'horo_log_set'"], ["'log_del'", "'horo_log_del'"]],
+      '24-playlog': [["'play_stats'", "'horo_play_stats'"], ["'play_recent'", "'horo_play_recent'"]],
+    },
+  },
+  {
+    id: 'niji', dir: 'niji', name: 'にじるーむ', short: 'にじ', ver: '0.2.0', prod: false, font: true, js: DECK_GAME_JS, theme: '#0b132c', bg: '#101a3a', adminBg: '#101a3a',
+    swap: {
+      '01-core': [['（オフライン）', '']],
+      '00-auth': [['バボカ!!BREAK', 'にじるーむ'], ['株式会社タカラトミー', '株式会社タカラトミー・ANYCOLOR株式会社']],
+      '16d-dist': [["'dist_decks'", "'niji_dist_decks'"]],
+      '16e-changelog': [["'changelog'", "'niji_changelog'"]],
+      '16f-playlog': [["'play_start'", "'niji_play_start'"], ["'play_end'", "'niji_play_end'"]],
+      '21-users': [["'backup_times'", "'niji_save_times'"]],
+      '22-dist': [["'dist_all'", "'niji_dist_all'"], ["'dist_set'", "'niji_dist_set'"], ["'dist_del'", "'niji_dist_del'"], ["'dist_add'", "'niji_dist_add'"]],
+      '23-changelog': [["'log_all'", "'niji_log_all'"], ["'log_add'", "'niji_log_add'"], ["'log_set'", "'niji_log_set'"], ["'log_del'", "'niji_log_del'"]],
+      '24-playlog': [["'play_stats'", "'niji_play_stats'"], ["'play_recent'", "'niji_play_recent'"]],
+    },
+  },
+  {
+    id: 'autorica', dir: 'auto', name: 'おとるーむ', short: 'おと', ver: '0.2.0', prod: false, font: false, js: AUTO_JS, theme: '#1b1b1f', bg: '#0e0e10', adminBg: '#fffdf3',
+    swap: {
+      '00-auth': [['バボカ!!BREAK', 'おとるーむ'], ['株式会社タカラトミー', 'amii games. ']],
+      '06-records': [['デッキ', '機士']],
+      '16g-playhist': [['デッキ', '機士']],
+      '16e-changelog': [["'changelog'", "'autorica_changelog'"]],
+      // このゲームには引き分け（winner = 2）がある
+      '16f-playlog': [["'play_start'", "'autorica_play_start'"], ["'play_end'", "'autorica_play_end'"], ['if (!G.over) return null;', "if (!G.over) return null;\n  if (G.over.winner === 2) return 'draw';"]],
+      '21-users': [["'backup_times'", "'autorica_save_times'"], ['バボカ!!BREAK', 'おとるーむ'], ["'../app/'", "'../autorica/'"]],
+      '23-changelog': [["'log_all'", "'autorica_log_all'"], ["'log_add'", "'autorica_log_add'"], ["'log_set'", "'autorica_log_set'"], ["'log_del'", "'autorica_log_del'"]],
+      '24-playlog': [["'play_stats'", "'autorica_play_stats'"], ["'play_recent'", "'autorica_play_recent'"]],
+    },
+  },
+];
+function buildGame(g, env, isAdmin) {
+  const app = g.id + (isAdmin ? '-admin' : '');
   const conf = ENVS[env];
   noSecrets(env, conf);
-  const N = join(SRC, 'auto');
-  const isAdmin = app === 'autorica-admin';
+  const N = join(SRC, g.dir);
   const dir = join(OUT, env === 'prod' ? '' : 'dev', app);
   const ns = `babo:${env}:${app}:`;
   const files = [];
-  const cfg = configJs({ env, app: isAdmin ? 'admin' : 'app', game: 'autorica', url: conf.url, key: conf.key, ns, ver: AUTO_VERSION });
-  // 管理者の機能はユーザー用に入れない。対戦画面は管理者用に入れない（cardlist は一覧の1行の見せ方だけを管理者用でも使う）
-  const list = [...AUTO_JS.head, ...(isAdmin ? [] : AUTO_JS.user), ...AUTO_JS.mid, ...(isAdmin ? AUTO_JS.adminB : AUTO_JS.userB), ...AUTO_JS.tail];
+  // CFG.app は、共用ファイルの見分けに合わせて 'app'（ユーザー用）か 'admin'（管理者用）
+  const cfg = configJs({ env, app: isAdmin ? 'admin' : 'app', game: g.id, name: g.name, url: conf.url, key: conf.key, ns, ver: g.ver });
+  // 管理者の機能はユーザー用に入れない。対戦画面は管理者用に入れない
+  const list = [...g.js.head, ...(isAdmin ? [] : g.js.user), ...g.js.mid, ...(isAdmin ? g.js.adminB : g.js.userB), ...g.js.tail];
   const read = f => {
     if (f === '=boot/00-config') return cfg;
     if (f[0] !== '=') return readFileSync(join(N, 'js', f + '.js'), 'utf8');
     let t = readFileSync(join(SRC, 'js', f.slice(1) + '.js'), 'utf8');
-    for (const [a, b] of AUTO_SWAP[f.split('/')[1]] || []) {
-      if (!t.includes(a)) throw new Error(`おとるーむ：${f} に ${a} が見つかりません`);
+    for (const [a, b] of g.swap[f.split('/')[1]] || []) {
+      if (!t.includes(a)) throw new Error(`${g.name}：${f} に ${a} が見つかりません`);
       t = t.replaceAll(a, b);
     }
     return t;
   };
   const jsName = f => `js/${f.replace(/^=/, '').split('/').pop()}.js`;
-  const assets = [...list.map(f => [jsName(f), read(f)]), ...CSS.map(c => [`css/${c}.css`, readFileSync(join(SRC, 'css', c + '.css'), 'utf8')]), ['css/auto.css', readFileSync(join(N, 'auto.css'), 'utf8')]];
+  const font = t => (g.font ? t.replaceAll('M PLUS Rounded 1c', 'Zen Kaku Gothic New').replaceAll('Noto Sans JP', 'Zen Kaku Gothic New') : t);
+  const assets = [
+    ...list.map(f => [jsName(f), read(f)]),
+    // 色は <dir>.css で上書き、書体はここで置きかえる
+    ...CSS.map(c => [`css/${c}.css`, font(readFileSync(join(SRC, 'css', c + '.css'), 'utf8'))]),
+    [`css/${g.dir}.css`, readFileSync(join(N, g.dir + '.css'), 'utf8')],
+  ];
   const R = putAssets(dir, assets, files);
   putIcons(dir, env, join(N, 'icons'), files);
-  const title = `おとるーむ ${isAdmin ? '管理者用' : '対戦シミュレーター'}${env === 'prod' ? '' : '（開発）'}`;
-  const short = `${isAdmin ? 'おと管理' : 'おと'}${env === 'prod' ? '' : 'dev'}`;
-  const theme = isAdmin ? (env === 'prod' ? '#1f5fd6' : '#f5c400') : '#1b1b1f';
+  const title = `${g.name} ${isAdmin ? '管理者用' : '対戦シミュレーター'}${env === 'prod' ? '' : '（開発）'}`;
+  const short = `${isAdmin ? g.short + '管理' : g.short}${env === 'prod' ? '' : 'dev'}`;
+  const theme = isAdmin ? (env === 'prod' ? '#1f5fd6' : '#f5c400') : g.theme;
   let html = readFileSync(join(N, 'index.html'), 'utf8');
   html = isAdmin
     ? html
@@ -516,15 +397,16 @@ function buildAuto(env, app) {
     .replace('%CSP%', csp(conf, null))
     .replace('%TITLE%', title)
     .replace('%SHORT%', short)
-    .replace('%APPVER%', AUTO_VERSION)
+    .replace('%APPVER%', g.ver)
     .replace('%L2%', isAdmin ? '管理者用' : '対戦シミュレーター')
     .replace('%SCRIPTS%', list.map(f => `<script src="${R}/${jsName(f)}"></script>`).join('\n    '))
     .replace(/href="css\//g, `href="${R}/css/`);
-  if (/%[A-Z0-9]+%/.test(html)) throw new Error('auto/index.html に置きかえ忘れがあります');
+  if (/%[A-Z0-9]+%/.test(html)) throw new Error(`${g.dir}/index.html に置きかえ忘れがあります`);
   writeFileSync(join(dir, 'index.html'), html);
   files.push('./', 'index.html');
-  putManifest(dir, { title, short, bg: isAdmin ? '#fffdf3' : '#0e0e10', theme }, files);
-  if (!isAdmin) putSw(dir, ns, files); // 管理者用はいつもネットから読む
+  putManifest(dir, { title, short, bg: isAdmin ? g.adminBg : g.bg, theme }, files);
+  // 管理者用はいつもネットから読む（service worker は置かない）
+  if (!isAdmin) putSw(dir, ns, files);
   console.log(`${env}/${app}: ${files.length} files, ${R}`);
 }
 
@@ -532,15 +414,11 @@ rmSync(OUT, { recursive: true, force: true });
 const only = process.argv[2]; // node build.mjs dev ／ prod （なしなら両方）
 for (const env of only ? [only] : ['prod', 'dev']) {
   for (const app of ['app', 'admin']) build(env, app);
-  for (const app of ['horo', 'horo-admin']) buildHoro(env, app);
+  for (const g of GAMES) if ((g.prod || env === 'dev') && existsSync(join(SRC, g.dir))) for (const isAdmin of [false, true]) buildGame(g, env, isAdmin);
   // ドロボーにゃんこは開発用だけ（main ブランチには元のファイルも置かない）
   if (env === 'dev') {
     if (existsSync(join(SRC, 'nyanko'))) buildNyanko(env);
     if (existsSync(join(SRC, 'nyanko-admin'))) buildNyankoAdmin(env);
-    // おとるーむも、いまは開発用だけ（本番に出すと決まったら、上の ほろるーむ と同じ並びに移す）
-    if (existsSync(join(SRC, 'auto'))) for (const app of ['autorica', 'autorica-admin']) buildAuto(env, app);
-    // にじるーむも、いまは開発用だけ
-    if (existsSync(join(SRC, 'niji'))) for (const app of ['niji', 'niji-admin']) buildNiji(env, app);
   }
 }
 writeFileSync(

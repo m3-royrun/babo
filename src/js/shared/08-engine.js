@@ -364,6 +364,7 @@ function passFree() {
     if (G.cur.feint != null) {
       o = G.cur.feint;
       x.noBlock = true;
+      x.via = 'フェイント';
       log(`フェイント：オフェンス ${o}、相手は次のターンブロック不可`);
     }
     if (G.cur.blockout != null) x.blockout = G.cur.blockout;
@@ -404,14 +405,15 @@ function blockReturn(o, d) {
     log(`ドシャット${d.src ? '（' + d.src + '）' : ''}：ブロックのオフェンスが ${o} に`);
   }
   log('ブロックで返したボールは、相手はブロックできません');
-  return endTurn(o, { noBlock: true, src: 'block' });
+  return endTurn(o, { noBlock: true, src: 'block', via: d ? 'ドシャット' : null });
 }
 function endTurn(o, x) {
   const lock = !!G.cur.offLock;
   clearMods();
   /* src：受けるボールがどこから来たか（serve：サーブ／attack：アタック（ツーアタック・フェイントも）／block：ブロックで返したボール）。
-     「相手のサーブの〜」はサーブを受けるターンだけ、「相手のアタックの〜」はサーブを受けるターンでは使わない */
-  G.inc = { off: o, noBlock: !!x.noBlock, blockout: x.blockout ?? null, lock, src: x.src || null };
+     「相手のサーブの〜」はサーブを受けるターンだけ、「相手のアタックの〜」はサーブを受けるターンでは使わない。
+     via：特別な返し方（フェイント・ツーアタック・ドシャット）。画面の「〇〇が受ける」の横に出すだけ */
+  G.inc = { off: o, noBlock: !!x.noBlock, blockout: x.blockout ?? null, lock, src: x.src || null, via: x.via || null };
   G.turn ^= 1;
   beginTurn(false);
 }

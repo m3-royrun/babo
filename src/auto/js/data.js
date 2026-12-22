@@ -62,7 +62,6 @@ const shortFx = s => parseFx(s).acts.map(o => (o && SHORT[o.a] ? SHORT[o.a](o.n)
 
 const CARD_KEYS = ['t', 'n', 'at', 'no', 'q', 'c1', 'f1', 'x1', 'c2', 'f2', 'x2', 'sp', 'lv', 'aw', 'ax', 'p1', 'p2', 'n2', 'img', 'img2', 'ok'];
 const idOk = id => /^[a-z][a-z0-9-]{0,19}$/.test(id);
-const okImgName = k => typeof k === 'string' && /^[0-9a-f]{64}\.(jpg|png|webp)$/.test(k);
 /* 直したほうがよいところ（空なら問題なし） */
 function cardErr(id, c) {
   const e = [], int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, str = (v, n) => v === undefined || (typeof v === 'string' && v.length <= n);

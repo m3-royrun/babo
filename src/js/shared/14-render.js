@@ -298,6 +298,7 @@ function netHTML() {
   if (G.inc && ['start', 'block', 'draw', 'receive'].includes(ph)) {
     /* 相手のボールを受けている：受けるオフェンスと、いまのディフェンス */
     L.push(big('hot', `${esc(p.name)}が受ける`, G.inc.off, G.inc.lock ? '－されない' : ''));
+    if (G.inc.via) L.push(`<span class="pill via">${esc(G.inc.via)}</span>`);
     /* キャラを出す前は、ディフェンスを出さない */
     const d = G.wait && G.wait.kind === 'appear' ? null : curDef();
     if (d != null)
@@ -449,11 +450,6 @@ function actBarInner() {
     ? h.replace('<div class="btns">', '<div class="btns"><button data-g="undo" class="undo">↶ 戻る</button>')
     : h;
 }
-/* オンライン対戦の持ち時間：手札と操作欄の間に大きく出す（数字・色・バーは 16c-online.js の paint() が書きかえる） */
-const clockHTML = () =>
-  G.online && !G.over && !G.online.ended
-    ? `<div class="tclk" id="tclk" role="timer"><span class="tl"></span><span class="tg">試合 残り <b></b></span><span class="ts"><b class="tn"></b>秒</span><span class="tbar"><i></i></span></div>`
-    : '';
 function renderGame() {
   const el = $('#game');
   if (!G) {

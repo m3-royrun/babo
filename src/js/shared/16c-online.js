@@ -16,140 +16,6 @@ const onlineChild = () => !!(G && G.online && G.online.role === 'child');
 /* who がこの端末で操作しない側（オンライン対戦の相手）か */
 const onlineRemote = who => !!(G && G.online && who !== G.online.me);
 
-/* ========== Realtime（Phoenix の WebSocket を fetch 版の SB と同じく、ライブラリなしで） ========== */
-const RT = (() => {
-  function open(topic, on) {
-    const T = 'realtime:' + topic;
-    const url =
-      CFG.url.replace(/\/+$/, '').replace(/^https:/, 'wss:') +
-      '/realtime/v1/websocket?apikey=' +
-      encodeURIComponent(CFG.key) +
-      '&vsn=1.0.0';
-    let ws = null,
-      ref = 0,
-      joinRef = null,
-      hb = null,
-      tk = null,
-      ck = null,
-      wait = false,
-      up = false,
-      gone = false;
-    const raw = o => {
-      if (ws && ws.readyState === 1) ws.send(JSON.stringify(o));
-    };
-    const stop = () => {
-      clearInterval(hb);
-      clearInterval(tk);
-      clearTimeout(ck);
-      ck = null;
-      if (ws) {
-        ws.onclose = ws.onmessage = ws.onerror = null;
-        try {
-          ws.close();
-        } catch (e) {}
-      }
-    };
-    const api = {
-      send(obj) {
-        if (!up) return false;
-        raw({ topic: T, event: 'broadcast', payload: { type: 'broadcast', event: 'm', payload: obj }, ref: String(++ref), join_ref: joinRef });
-        return true;
-      },
-      close() {
-        gone = true;
-        up = false;
-        stop();
-      },
-      /* 本当につながっているか、すぐに確かめる（4秒返事がなければ切れたとみなす） */
-      check: () => {},
-    };
-    return new Promise((res, rej) => {
-      const fail = (why, denied) => {
-        if (gone) return;
-        gone = true;
-        const was = up;
-        up = false;
-        stop();
-        if (was) on.down(why);
-        else rej(Object.assign(new Error(why), { denied: !!denied }));
-      };
-      const beat = () => {
-        wait = true;
-        raw({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(++ref) });
-      };
-      api.check = () => {
-        if (gone || !up || ck) return;
-        beat();
-        ck = setTimeout(() => {
-          ck = null;
-          if (wait) fail('通信が切れました');
-        }, 4000);
-      };
-      /* つながるまでの時間切れ */
-      setTimeout(() => {
-        if (!up) fail('通信できません');
-      }, 12000);
-      SB.token()
-        .then(tok => {
-          if (gone) return;
-          if (!tok) return fail('ログインし直してください');
-          try {
-            ws = new WebSocket(url);
-          } catch (e) {
-            return fail('通信できません');
-          }
-          ws.onopen = () => {
-            joinRef = String(++ref);
-            raw({
-              topic: T,
-              event: 'phx_join',
-              payload: {
-                config: { broadcast: { self: false, ack: false }, presence: { key: '', enabled: false }, postgres_changes: [], private: true },
-                access_token: tok,
-              },
-              ref: joinRef,
-              join_ref: joinRef,
-            });
-            /* 前の確認に返事がないままなら、切れている */
-            hb = setInterval(() => (wait ? fail('通信が切れました') : beat()), 25000);
-            /* トークンの期限が切れる前に、新しいトークンを渡す */
-            tk = setInterval(async () => {
-              try {
-                const t = await SB.token();
-                if (t) raw({ topic: T, event: 'access_token', payload: { access_token: t }, ref: String(++ref), join_ref: joinRef });
-              } catch (e) {}
-            }, 4 * 60 * 1000);
-          };
-          ws.onmessage = e => {
-            wait = false;
-            let m;
-            try {
-              m = JSON.parse(e.data);
-            } catch (x) {
-              return;
-            }
-            if (!m || m.topic !== T) return;
-            if (m.event === 'phx_reply' && m.ref === joinRef) {
-              if (m.payload && m.payload.status === 'ok') {
-                up = true;
-                res(api);
-              } else fail('ルームに入れませんでした', true);
-              return;
-            }
-            if (m.event === 'broadcast' && m.payload && m.payload.event === 'm' && m.payload.payload && typeof m.payload.payload === 'object')
-              return on.msg(m.payload.payload);
-            if (m.event === 'phx_error' || m.event === 'phx_close') return fail('通信が切れました');
-            if (m.event === 'system' && m.payload && m.payload.status === 'error') return fail('通信が切れました');
-          };
-          ws.onerror = () => fail('通信できません');
-          ws.onclose = () => fail('通信が切れました');
-        })
-        .catch(() => fail('通信できません'));
-    });
-  }
-  return { open };
-})();
-
 /* ========== 盤面を送る形にする（親）・もどす（子） ========== */
 /* 見えないカード（裏向き）の代わり */
 const HIDDEN_C = Object.freeze({ id: '?', no: '', name: '？', type: 'char', aff: '', grade: '', pos: '', text: '', ph: [], sv: null, bl: null, rc: null, ts: null, at: null });
@@ -257,10 +123,9 @@ function onDecode(s) {
 }
 
 /* ========== オンライン対戦 ========== */
-const ON_VER = 3; /* やりとりの形の版（親と子でちがえばつながない） */
-/* 持ち時間：試合全体25分・1手30秒（親の端末の時計で数える。時間切れの手はCPUと同じ考え方で自動で選ぶ） */
-const ON_GAME_MS = 25 * 60 * 1000,
-  ON_TURN_MS = 30 * 1000;
+const ON_VER = 4; /* やりとりの形の版（親と子でちがえばつながない） */
+/* 持ち時間：試合全体25分（1手の時間は 16i-clock.js の ON_TURN_MS。親の端末の時計で数え、時間切れの手はCPUと同じ考え方で自動で選ぶ） */
+const ON_GAME_MS = 25 * 60 * 1000;
 /* 切断：ON_QUIET_MS なにも届かなければ「相手の通信が切れた」とみなし、ON_BACK_MS まで戻るのを待つ */
 const ON_QUIET_MS = 8 * 1000,
   ON_BACK_MS = 3 * 60 * 1000;
@@ -516,7 +381,7 @@ const Online = (() => {
     const now = Date.now();
     if (now >= gameEnd) return timeUp();
     const w = G.wait;
-    /* スキルの処理中・選ぶ画面の間は、手の時計を止める（選ぶ画面にはそれぞれ30秒の時計がある） */
+    /* スキルの処理中・選ぶ画面の間は、手の時計を止める（選ぶ画面にはそれぞれ時計がある） */
     if (!w || G.busy || G.picking) {
       turnSig = '';
       turnEnd = now + ON_TURN_MS;
@@ -558,7 +423,7 @@ const Online = (() => {
     sendState();
     if (G.online.ended) send({ t: 'draw' });
   }
-  /* ---- 選ぶ画面の30秒（通信が切れている間は止まる）。時間切れで cb を呼ぶ。返り値は時計を止める関数 ---- */
+  /* ---- 選ぶ画面の持ち時間（通信が切れている間は止まる）。時間切れで cb を呼ぶ。返り値は時計を止める関数 ---- */
   let pk = null;
   function pickClock(cb) {
     const me = (pk = { left: ON_TURN_MS, cb });
@@ -566,49 +431,13 @@ const Online = (() => {
       if (pk === me) pk = null;
     };
   }
-  /* 画面の時計（0.25秒ごとに、文字とバーだけ書きかえる） */
+  /* 画面の時計（0.25秒ごと。描くのは 16i-clock.js） */
   function paint() {
-    const el = document.getElementById('tclk'),
-      pc = document.getElementById('pkclk'),
-      stop = paused();
     const now = Date.now(),
-      sec = ms => Math.min(30, Math.max(0, Math.ceil(ms / 1000))),
-      bar = (n, ms) => n && (n.style.transform = `scaleX(${Math.min(1, Math.max(0, ms / ON_TURN_MS))})`);
-    let big = '';
-    if (el && G && G.online) {
-      const gl = Math.max(0, gameEnd - now),
-        busy = G.busy || G.picking || !G.wait,
-        mine = !busy && G.wait.who === G.online.me,
-        tl = sec(turnEnd - now);
-      el.classList.toggle('mine', mine);
-      el.classList.toggle('hurry', mine && !stop && tl <= 10);
-      el.querySelector('.tl').textContent = stop ? '時計は止まっています' : busy ? '処理中' : mine ? 'あなたの番' : '相手の番';
-      el.querySelector('.tn').textContent = busy ? '－' : tl;
-      el.querySelector('.tg b').textContent = `${Math.floor(gl / 60000)}:${String(Math.floor(gl / 1000) % 60).padStart(2, '0')}`;
-      bar(el.querySelector('.tbar i'), busy ? ON_TURN_MS : turnEnd - now);
-      if (mine && !stop && tl <= 5) big = String(tl);
-    }
-    if (pc && pk) {
-      const tl = sec(pk.left);
-      pc.classList.toggle('hurry', !stop && tl <= 10);
-      pc.querySelector('.tn').textContent = tl;
-      bar(pc.querySelector('.tbar i'), pk.left);
-    }
-    /* 残り5秒からは、画面の真ん中にも大きく出す */
-    let bg = document.getElementById('tbig');
-    if (!big || view !== 'game' || dlg.open) return void (bg && bg.remove());
-    if (!bg) {
-      bg = document.createElement('div');
-      bg.id = 'tbig';
-      bg.setAttribute('aria-hidden', 'true');
-      document.body.appendChild(bg);
-    }
-    if (bg.textContent !== big) {
-      bg.textContent = big;
-      bg.classList.remove('pop');
-      void bg.offsetWidth;
-      bg.classList.add('pop');
-    }
+      stop = paused(),
+      busy = !G || G.busy || G.picking || !G.wait;
+    clockPaint({ stop, busy, mine: !busy && !!G.online && G.wait.who === G.online.me, turn: turnEnd - now, game: gameEnd - now });
+    if (pk) clockPick(pk.left, stop);
   }
   let lastTick = Date.now();
   setInterval(() => {
@@ -959,7 +788,7 @@ const Online = (() => {
       const mo = typeof mode === 'object' && mode ? mode : {};
       const lite = { uniq: mode === 'uniq' || !!mo.uniq, back: !!mo.back, order: !!mo.order, sort: !!mo.sort };
       const msg = { t: 'pick', id, title: String(title).slice(0, 300), min, max, mode: lite, items: items.map(serItem) };
-      /* 相手が選ばないまま時間が過ぎたら、CPUと同じ考え方で選ぶ（相手の端末も30秒で自動で選ぶので、少し長めに待つ） */
+      /* 相手が選ばないまま時間が過ぎたら、CPUと同じ考え方で選ぶ（相手の端末も時間切れで自動で選ぶので、少し長めに待つ） */
       waits.set(id, { who, msg, left: ON_TURN_MS + 3000, items, min, max, back: lite.back, res: v => res(v == null ? cpuPickVals(items, min, max, mode) : v) });
       sendState();
       send(msg);
@@ -1165,76 +994,10 @@ const Online = (() => {
   };
 })();
 
-/* ルームIDの入力をととのえる：全角→半角、小文字→大文字、空白や記号は取る（6文字まで） */
-const onCodeNorm = v =>
-  String(v || '')
-    .normalize('NFKC')
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, '')
-    .slice(0, 6);
-
-/* ========== 対戦準備の画面（オンライン対戦を選んだ時） ========== */
-function onlineSetup() {
-  const box = $('#onl');
-  if (!box) return;
-  const on = document.querySelector('[name=mode]:checked')?.value === 'online';
-  box.hidden = !on;
-  $('#pside1').hidden = on;
-  $('#sgo').hidden = on;
-  /* ルームを作った・参加したあとは、押した時のデッキと名前で決まり（16b-deck-lock.js） */
-  deckLock(on && Online.active() ? Online.state : null);
-  if (!on) return;
-  $('#sd0l').textContent = 'あなたのデッキ';
-  if (typeof ME !== 'undefined' && ME) $('#sn0').placeholder = (ME.display_name || ME.login_id || 'あなた').slice(0, 12);
-  const S = Online.state,
-    err = Online.err ? `<p class="bad m0">${esc(Online.err)}</p>` : '';
-  let h;
-  if (!S || S.phase === 'end') {
-    h = `<div class="onrow"><button type="button" class="hot" id="oncreate">ルームを作成</button><span class="mute fs13">ルームIDが出るので、相手に伝えてください</span></div>
-<div class="onrow"><input id="oncode" type="text" maxlength="12" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="ルームID（6文字）" inputmode="text" /><button type="button" class="pri" id="onjoin">ルームに参加</button></div>`;
-  } else if (S.phase === 'creating') {
-    h = `<p class="m0">${S.role === 'host' ? 'ルームを作っています…' : 'ルームに参加しています…'}</p><div class="onrow"><button type="button" id="oncancel">やめる</button></div>`;
-  } else if (S.phase === 'wait') {
-    h = `<p class="m0">ルームID</p><p class="oncode" aria-label="ルームID">${esc(S.code)}</p><p class="mute m0">このIDを相手に伝えてください。相手が参加すると対戦が始まります。ほかのアプリに切りかえても、戻ればそのまま待てます。</p><div class="onrow"><button type="button" id="oncancel">ルームを閉じる</button></div>`;
-  } else if (S.phase === 'join') {
-    h = `<p class="m0">ルーム ${esc(S.code)} の親を待っています…</p><div class="onrow"><button type="button" id="oncancel">やめる</button></div>`;
-  } else if (!G || !G.online) {
-    h = `<p class="m0">とちゅうの対戦に戻っています…</p><div class="onrow"><button type="button" id="oncancel">退出する</button></div>`;
-  } else {
-    $('#resume').innerHTML = '';
-    h = `<p class="m0">オンライン対戦中：${esc(S.peer || 'ルーム ' + (S.code || ''))}</p><div class="onrow"><button type="button" class="hot" data-view="game">対戦に戻る</button><button type="button" id="oncancel">退出する</button></div>`;
-  }
-  /* 中身が前と同じなら作り直さない（入力中のルームIDが消えたり、キーボードが閉じたりしないように）
-     画面の再描画（画像の読み込み・アプリに戻った時など）のたびにここが呼ばれるため */
-  if (box.dataset.h === h + err && box.firstChild) return;
-  const keep = $('#oncode') ? $('#oncode').value : '';
-  box.innerHTML = h + err;
-  box.dataset.h = h + err;
-  if ($('#oncode') && keep) $('#oncode').value = keep;
-  const b = id => $('#' + id);
-  if (b('oncreate')) b('oncreate').onclick = () => Online.create();
-  if (b('onjoin')) b('onjoin').onclick = () => Online.join();
-  if (b('oncode')) {
-    /* 日本語キーボードで打っている途中（変換中）は書きかえない。全角の英数字は半角にする */
-    const tidy = el => (el.value = onCodeNorm(el.value));
-    b('oncode').oninput = e => {
-      if (!e.isComposing) tidy(e.target);
-    };
-    b('oncode').addEventListener('compositionend', e => tidy(e.target));
-    b('oncode').onkeydown = e => {
-      if (e.key === 'Enter' && !e.isComposing) Online.join();
-    };
-  }
-  if (b('oncancel'))
-    b('oncancel').onclick = () => {
-      Online.clearErr();
-      const S = Online.state; /* 押した時点の状態で判断する（画面は作り直さないことがあるため） */
-      if (S && S.phase === 'play' && G && G.online && !G.over && !G.online.ended)
-        return confirmDlg('退出すると、この対戦は終わります。よろしいですか？', () => {
-          Online.leave();
-          G.online.ended = 'あなたが退出しました';
-          renderSetup();
-        });
-      Online.leave();
-    };
+/* ---- ルームの画面（16h-room.js）に渡すもの ---- */
+const ON_WHAT = 'デッキ',
+  ON_NOTE = 'ほかのアプリに切りかえても、戻ればそのまま待てます。',
+  onLock = S => deckLock(S); /* 16b-deck-lock.js */
+function onLeft() {
+  G.online.ended = 'あなたが退出しました';
 }

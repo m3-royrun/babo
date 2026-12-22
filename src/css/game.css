@@ -436,6 +436,11 @@ body.ingame {
   font-size: 12px;
   opacity: 0.9;
 }
+.pill.via {
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 13px;
+}
 .pill.win {
   background: var(--ok);
   border-color: var(--ok);
@@ -1396,7 +1401,7 @@ body.ingame {
   }
 }
 
-/* オンライン対戦の持ち時間（試合25分・1手30秒）：自分の番は色つきで大きく、残り10秒から点滅 */
+/* オンライン対戦の残り時間（全部のゲームで共用。16i-clock.js）：自分の番は色つきで大きく、残り10秒から点滅 */
 .tclk {
   position: relative;
   flex: none;
@@ -1469,6 +1474,13 @@ body.ingame {
     background: #ff3b30;
     box-shadow: 0 0 0 3px #ff3b3088;
   }
+}
+/* カードゲーム（.tb）では操作欄の中に入る。そのぶん（--ck）だけ盤面のカードを小さくする */
+.tb:has(.actbar .tclk) {
+  --ck: 42px;
+}
+.actbar > .tclk {
+  grid-column: 1/-1;
 }
 /* 残り5秒からの大きな数字（さわれない表示だけ） */
 #tbig {

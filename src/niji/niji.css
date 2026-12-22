@@ -83,7 +83,7 @@ input,select,textarea{background:#0b132c}
 
 /* ---- 対戦画面の割り付け。--cw＝ラインのカードの幅：横幅と高さの、きついほうに合わせる ---- */
 #v-game #game.hbg{display:block;max-width:none;padding:4px 0 6px;height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));container-type:size;color:var(--ink)}
-.tb{--fx:492px;--hw:74px;--act:128px;--side:0px;--cw:clamp(30px,min((100cqw - var(--side) - 124px)/5,(100cqw - var(--side) - 58px)/6.36,(100cqh - var(--fx))/5.1),150px);--sw:max(36px,calc(var(--cw)*.68));--ew:calc(var(--cw)*.82);height:100%;max-width:1240px;margin:auto;display:grid;grid-template-rows:repeat(5,auto) auto minmax(var(--act),1fr);gap:4px;padding:0 6px}
+.tb{--fx:492px;--hw:74px;--act:128px;--side:0px;--cw:clamp(30px,min((100cqw - var(--side) - 124px)/5,(100cqw - var(--side) - 58px)/6.36,(100cqh - var(--fx) - var(--ck,0px))/5.1),150px);--sw:max(36px,calc(var(--cw)*.68));--ew:calc(var(--cw)*.82);height:100%;max-width:1240px;margin:auto;display:grid;grid-template-rows:repeat(5,auto) auto minmax(var(--act),1fr);gap:4px;padding:0 6px}
 @container (max-height:740px){.tb{--fx:436px;--hw:58px;--act:108px}.tb .tip,.tb .recent div:first-child:not(:last-child){display:none}}
 @container (min-height:800px){.tb{--fx:512px;--hw:92px}.tb .recent div:first-child:not(:last-child){display:block}}
 .tb>*{min-width:0}/* 操作欄：スクロールさせない。中身が多い時は上（手札のほう）へのびる。決定のボタンはいつも見える */
@@ -104,7 +104,7 @@ input,select,textarea{background:#0b132c}
 /* 1台で2人対戦・向かい合って座る時：P2の番は画面を上下逆に */
 .tb.face{rotate:180deg}
 /* 横長で背の低い画面（スマホ横）：左に盤面、右に手札と操作 */
-@container (min-aspect-ratio:1.35) and (max-height:520px){.tb{--side:0px;--fx:118px;--hw:58px;--cw:clamp(26px,min((62cqw - 100px)/5,(100cqh - var(--fx))/5.1),90px);grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr);column-gap:10px}.tb>*{grid-column:2}.tb>.bd.op{grid-column:1;grid-row:1/5;align-self:start}.tb>.mid5{display:none}.tb>.bd.me{grid-column:1;grid-row:1/5;align-self:end}.tb>.sb{grid-row:1}.tb>.ophand{grid-row:2}.tb>.hh{grid-row:3;align-self:start}.tb>.actbar{grid-row:4}.tb>.side{display:none}}
+@container (min-aspect-ratio:1.35) and (max-height:520px){.tb{--side:0px;--fx:118px;--hw:58px;--cw:clamp(26px,min((62cqw - 100px)/5,(100cqh - var(--fx) - var(--ck,0px))/5.1),90px);grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr);column-gap:10px}.tb>*{grid-column:2}.tb>.bd.op{grid-column:1;grid-row:1/5;align-self:start}.tb>.mid5{display:none}.tb>.bd.me{grid-column:1;grid-row:1/5;align-self:end}.tb>.sb{grid-row:1}.tb>.ophand{grid-row:2}.tb>.hh{grid-row:3;align-self:start}.tb>.actbar{grid-row:4}.tb>.side{display:none}}
 
 /* 管理者用 */
 .ol{padding-left:1.4em;margin:0 0 8px}.okc{color:var(--ok)}.fxh summary{cursor:pointer;min-height:40px;font-weight:700}.fxh .tl{text-align:left;white-space:normal}
@@ -122,8 +122,6 @@ input,select,textarea{background:#0b132c}
 .actbar:has(.picks){grid-template-columns:minmax(0,auto) minmax(0,1fr);column-gap:10px}.actbar:has(.picks)>*{grid-column:1/-1}.actbar:has(.picks)>.picks{grid-column:1}.actbar:has(.picks)>.btns{grid-column:2;align-items:center;align-content:center}.actbar:has(.picks) .recent{display:none}
 .actbar .picks{width:min(calc(var(--n)*48px + 8px),50cqw);gap:0;overflow:visible;min-height:66px;align-items:center}.actbar .picks .cd{width:42px}
 .tag{background:#2c3d74}.tag.kw{background:var(--court);color:var(--on-accent)}
-/* オンライン対戦の持ち時間 */
-.onclk{display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:var(--mute)}.onclk b{font-variant-numeric:tabular-nums;color:var(--ink);font-size:16px}.onclk .hurry,.onclk .hurry b{color:var(--ng)}
 /* ---- カットイン：虹のふちの帯が左から走る ---- */
 .cutin{position:fixed;inset:0;z-index:60;display:grid;place-items:center;pointer-events:none;animation:cutout var(--ms) linear forwards}.cutin.flip{rotate:180deg}
 .cband{width:100vw;min-height:clamp(112px,30vw,170px);display:grid;place-items:center;padding:14px;background:linear-gradient(90deg,#e5383b,#f77f00,#f2c200,#2b9f4b,#1e88e5,#3b46b5,#8e3fc2) top/100% 7px no-repeat,linear-gradient(90deg,#e5383b,#f77f00,#f2c200,#2b9f4b,#1e88e5,#3b46b5,#8e3fc2) bottom/100% 7px no-repeat,#0b132cf0;transform:skewY(-3deg);animation:cutin calc(var(--ms)*.25) cubic-bezier(.2,.8,.3,1) both}
@@ -134,7 +132,7 @@ input,select,textarea{background:#0b132c}
 @keyframes cutout{0%,82%{opacity:1}100%{opacity:0}}@keyframes cutin{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}@keyframes cutflip{from{transform:rotateY(180deg)}}
 @media(prefers-reduced-motion:reduce){.cutin *{animation:none!important}}
 /* ---- 山札などからカードを選ぶ大きな画面 ---- */
-.pkov{padding:10px}.pkcard{width:min(100%,640px);max-height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:10px;padding:14px 12px;background:var(--panel);border-radius:16px;border-bottom:6px solid var(--court);box-shadow:0 14px 40px #000a}.pkcard:has(.onclk){grid-template-rows:auto auto minmax(0,1fr) auto auto}
+.pkov{padding:10px}.pkcard{width:min(100%,640px);max-height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:10px;padding:14px 12px;background:var(--panel);border-radius:16px;border-bottom:6px solid var(--court);box-shadow:0 14px 40px #000a}.pkcard:has(.tclk){grid-template-rows:auto auto minmax(0,1fr) auto auto}
 .pkcard h3{margin:0;font-size:18px;line-height:1.4}.pkgrid{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 10px;overflow-y:auto;padding:5px}.pkgrid>div{width:clamp(88px,29%,150px);text-align:center}.pkgrid .cd{width:100%}.pkgrid span:not(.cd *){display:block;font-size:13px;font-weight:700;line-height:1.3;margin-top:4px}
 .pkgrid .cd.sel{outline:5px solid var(--court)}.pkgrid .cd.no{filter:brightness(.5)}.pktx{font-size:15px;line-height:1.5;height:4.5em;overflow-y:auto}.pkcard .btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.pkcard .btns button{min-height:48px;font-size:16px}
 @media(max-height:520px){.pkgrid>div{width:88px}.pktx{height:3em}.pkcard{width:min(100%,860px);gap:6px;padding:8px 12px}}
