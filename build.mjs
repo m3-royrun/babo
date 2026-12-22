@@ -85,11 +85,63 @@ function csp(conf, mirror) {
   ].join('; ');
 }
 
+/* ---------- どのアプリでも使う書き出し（files を渡すと、service worker がキャッシュする一覧に足す） ---------- */
+// 設定（00-config.js）はビルドで作る
+const configJs = o => `/* ビルドで作られるファイル（手で直さない） */\nconst CFG = Object.freeze(${JSON.stringify(o)});\n`;
+// スクリプトと見た目のファイルは、中身から作った名前のフォルダ（r + 8文字）に置く。
+// 版が変わるとフォルダ名も変わるので、古い service worker のキャッシュから古いファイルが混ざらない
+// （混ざると「同じ名前の変数が2つ」などのエラーになる）
+function putAssets(dir, assets, files = []) {
+  const h = createHash('sha256');
+  for (const [p, b] of assets) h.update(p).update(b);
+  const R = 'r' + h.digest('hex').slice(0, 8);
+  for (const [p, b] of assets) {
+    mkdirSync(dirname(join(dir, R, p)), { recursive: true });
+    writeFileSync(join(dir, R, p), b);
+    files.push(`${R}/${p}`);
+  }
+  return R;
+}
+function putIcons(dir, env, from, files = []) {
+  mkdirSync(join(dir, 'icons'), { recursive: true });
+  for (const sz of [180, 192, 512]) {
+    cpSync(join(from, `${env}-${sz}.png`), join(dir, 'icons', `icon-${sz}.png`));
+    files.push(`icons/icon-${sz}.png`);
+  }
+}
+function putManifest(dir, { title, short, bg, theme, portrait }, files = []) {
+  const manifest = {
+    name: title,
+    short_name: short,
+    start_url: './',
+    scope: './',
+    display: 'standalone',
+    ...(portrait ? { orientation: 'portrait' } : {}),
+    background_color: bg,
+    theme_color: theme,
+    lang: 'ja',
+    icons: [
+      { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+    ],
+  };
+  writeFileSync(join(dir, 'manifest.webmanifest'), JSON.stringify(manifest, null, 1));
+  files.push('manifest.webmanifest');
+}
+// service worker：中身が変わるとキャッシュ名（版）も変わる。版を返す
+function putSw(dir, ns, files) {
+  const h = createHash('sha256');
+  for (const f of files.filter(f => f !== './')) h.update(f).update(readFileSync(join(dir, f)));
+  const ver = h.digest('hex').slice(0, 12);
+  const sw = readFileSync(join(SRC, 'sw.js'), 'utf8').replace('%VERSION%', `${ns}${ver}`).replace('%FILES%', JSON.stringify(files));
+  writeFileSync(join(dir, 'sw.js'), sw);
+  return ver;
+}
+
 function build(env, app) {
   const conf = ENVS[env];
   noSecrets(env, conf);
   const dir = join(OUT, env === 'prod' ? '' : 'dev', app);
-  mkdirSync(join(dir, 'icons'), { recursive: true });
   const isAdmin = app === 'admin';
   const ns = `babo:${env}:${app}:`;
   const files = [];
@@ -100,28 +152,13 @@ function build(env, app) {
     mirror = { url: ENVS.dev.url, key: ENVS.dev.key, ns: 'babo:dev:admin:' };
   }
 
-  // 設定（00-config.js）はビルドで作る
-  const cfg = `/* ビルドで作られるファイル（手で直さない） */\nconst CFG = Object.freeze(${JSON.stringify({ env, app, url: conf.url, key: conf.key, ns, ...(mirror ? { mirror } : {}) })});\n`;
+  const cfg = configJs({ env, app, url: conf.url, key: conf.key, ns, ...(mirror ? { mirror } : {}) });
   const list = [...JS.head, ...(isAdmin ? JS.adminA : []), ...JS.mid, ...(isAdmin ? JS.adminB : JS.user), ...JS.tail];
-  // スクリプトと見た目のファイルは、中身から作った名前のフォルダ（r + 8文字）に置く。
-  // 版が変わるとフォルダ名も変わるので、古い service worker のキャッシュから古いファイルが混ざらない
-  // （混ざると「同じ名前の変数が2つ」などのエラーになる）
   const assets = [];
   for (const f of list) assets.push(['js/' + f.split('/').pop(), f === 'boot/00-config.js' ? cfg : readFileSync(join(SRC, 'js', f), 'utf8')]);
   for (const c of CSS) assets.push([`css/${c}.css`, readFileSync(join(SRC, 'css', c + '.css'), 'utf8')]);
-  const ah = createHash('sha256');
-  for (const [p, b] of assets) ah.update(p).update(b);
-  const R = 'r' + ah.digest('hex').slice(0, 8);
-  mkdirSync(join(dir, R, 'js'), { recursive: true });
-  mkdirSync(join(dir, R, 'css'), { recursive: true });
-  for (const [p, b] of assets) {
-    writeFileSync(join(dir, R, p), b);
-    files.push(`${R}/${p}`);
-  }
-  for (const sz of [180, 192, 512]) {
-    cpSync(join(SRC, 'icons', `${env}-${sz}.png`), join(dir, 'icons', `icon-${sz}.png`));
-    files.push(`icons/icon-${sz}.png`);
-  }
+  const R = putAssets(dir, assets, files);
+  putIcons(dir, env, join(SRC, 'icons'), files);
 
   // index.html：管理者だけの部分（<!--ADMIN-->〜<!--/ADMIN-->）はユーザー用から取り除く
   let html = readFileSync(join(SRC, 'index.html'), 'utf8');
@@ -155,31 +192,9 @@ function build(env, app) {
   writeFileSync(join(dir, 'index.html'), html);
   files.push('./', 'index.html');
 
-  const manifest = {
-    name: title,
-    short_name: short,
-    start_url: './',
-    scope: './',
-    display: 'standalone',
-    background_color: isAdmin ? (env === 'prod' ? '#f4f7fd' : '#fffdf3') : '#0e0e10',
-    theme_color: themeColor,
-    lang: 'ja',
-    icons: [
-      { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-      { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
-    ],
-  };
-  writeFileSync(join(dir, 'manifest.webmanifest'), JSON.stringify(manifest, null, 1));
-  files.push('manifest.webmanifest');
+  putManifest(dir, { title, short, bg: isAdmin ? (env === 'prod' ? '#f4f7fd' : '#fffdf3') : '#0e0e10', theme: themeColor }, files);
 
-  // service worker：中身が変わるとキャッシュ名（版）も変わる
-  const h = createHash('sha256');
-  for (const f of files.filter(f => f !== './')) h.update(f).update(readFileSync(join(dir, f)));
-  const ver = h.digest('hex').slice(0, 12);
-  const sw = readFileSync(join(SRC, 'sw.js'), 'utf8')
-    .replace('%VERSION%', `${ns}${ver}`)
-    .replace('%FILES%', JSON.stringify(files));
-  writeFileSync(join(dir, 'sw.js'), sw);
+  const ver = putSw(dir, ns, files);
   console.log(`${env}/${app}: ${files.length} files, v${ver}`);
 }
 
@@ -191,28 +206,17 @@ function buildNyanko(env) {
   noSecrets(env, conf);
   const N = join(SRC, 'nyanko');
   const dir = join(OUT, env === 'prod' ? '' : 'dev', 'nyanko');
-  mkdirSync(join(dir, 'icons'), { recursive: true });
   const ns = `babo:${env}:nyanko:`;
   const files = [];
-  const cfg = `/* ビルドで作られるファイル（手で直さない） */\nconst CFG = Object.freeze(${JSON.stringify({ env, app: 'nyanko', url: conf.url, key: conf.key, ns })});\n`;
+  const cfg = configJs({ env, app: 'nyanko', url: conf.url, key: conf.key, ns });
   const assets = [
     ['js/00-config.js', cfg],
     ['js/00-sb.js', readFileSync(join(SRC, 'js/boot/00-sb.js'), 'utf8')],
     ['js/cloud.js', readFileSync(join(N, 'cloud.js'), 'utf8')],
     ['js/game.js', readFileSync(join(N, 'game.js'), 'utf8')],
   ];
-  const ah = createHash('sha256');
-  for (const [p, b] of assets) ah.update(p).update(b);
-  const R = 'r' + ah.digest('hex').slice(0, 8);
-  mkdirSync(join(dir, R, 'js'), { recursive: true });
-  for (const [p, b] of assets) {
-    writeFileSync(join(dir, R, p), b);
-    files.push(`${R}/${p}`);
-  }
-  for (const sz of [180, 192, 512]) {
-    cpSync(join(N, 'icons', `${env}-${sz}.png`), join(dir, 'icons', `icon-${sz}.png`));
-    files.push(`icons/icon-${sz}.png`);
-  }
+  const R = putAssets(dir, assets, files);
+  putIcons(dir, env, join(N, 'icons'), files);
   const title = `ドロボーにゃんこ${env === 'prod' ? '' : '（開発）'}`;
   const short = `にゃんこ${env === 'prod' ? '' : 'dev'}`;
   let html = readFileSync(join(N, 'index.html'), 'utf8')
@@ -232,27 +236,8 @@ function buildNyanko(env) {
   if (/%[A-Z]+%/.test(html)) throw new Error('nyanko/index.html に置きかえ忘れがあります');
   writeFileSync(join(dir, 'index.html'), html);
   files.push('./', 'index.html');
-  const manifest = {
-    name: title,
-    short_name: short,
-    start_url: './',
-    scope: './',
-    display: 'standalone',
-    orientation: 'portrait',
-    background_color: '#0e1a21',
-    theme_color: '#0e1a21',
-    lang: 'ja',
-    icons: [
-      { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-      { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
-    ],
-  };
-  writeFileSync(join(dir, 'manifest.webmanifest'), JSON.stringify(manifest, null, 1));
-  files.push('manifest.webmanifest');
-  const h = createHash('sha256');
-  for (const f of files.filter(f => f !== './')) h.update(f).update(readFileSync(join(dir, f)));
-  const ver = h.digest('hex').slice(0, 12);
-  writeFileSync(join(dir, 'sw.js'), readFileSync(join(SRC, 'sw.js'), 'utf8').replace('%VERSION%', `${ns}${ver}`).replace('%FILES%', JSON.stringify(files)));
+  putManifest(dir, { title, short, bg: '#0e1a21', theme: '#0e1a21', portrait: true }, files);
+  const ver = putSw(dir, ns, files);
   console.log(`${env}/nyanko: ${files.length} files, v${ver}`);
 }
 
@@ -263,20 +248,15 @@ function buildNyankoAdmin(env) {
   noSecrets(env, conf);
   const N = join(SRC, 'nyanko-admin');
   const dir = join(OUT, env === 'prod' ? '' : 'dev', 'nyanko-admin');
-  mkdirSync(join(dir, 'icons'), { recursive: true });
   const ns = `babo:${env}:nyanko-admin:`;
-  const cfg = `/* ビルドで作られるファイル（手で直さない） */\nconst CFG = Object.freeze(${JSON.stringify({ env, app: 'nyanko-admin', url: conf.url, key: conf.key, ns })});\n`;
+  const cfg = configJs({ env, app: 'nyanko-admin', url: conf.url, key: conf.key, ns });
   const assets = [
     ['js/00-config.js', cfg],
     ['js/00-sb.js', readFileSync(join(SRC, 'js/boot/00-sb.js'), 'utf8')],
     ['js/admin.js', readFileSync(join(N, 'admin.js'), 'utf8')],
   ];
-  const ah = createHash('sha256');
-  for (const [p, b] of assets) ah.update(p).update(b);
-  const R = 'r' + ah.digest('hex').slice(0, 8);
-  mkdirSync(join(dir, R, 'js'), { recursive: true });
-  for (const [p, b] of assets) writeFileSync(join(dir, R, p), b);
-  for (const sz of [180, 192, 512]) cpSync(join(SRC, 'nyanko', 'icons', `${env}-${sz}.png`), join(dir, 'icons', `icon-${sz}.png`));
+  const R = putAssets(dir, assets);
+  putIcons(dir, env, join(SRC, 'nyanko', 'icons'));
   const title = `にゃんこ管理者用${env === 'prod' ? '' : '（開発）'}`;
   const short = `にゃんこ管理${env === 'prod' ? '' : 'dev'}`;
   const theme = env === 'prod' ? '#1f5fd6' : '#f5c400';
@@ -289,21 +269,7 @@ function buildNyankoAdmin(env) {
     .replace('%SCRIPTS%', ['00-config.js', '00-sb.js', 'admin.js'].map(f => `<script src="${R}/js/${f}"></script>`).join('\n'));
   if (/%[A-Z]+%/.test(html)) throw new Error('nyanko-admin/index.html に置きかえ忘れがあります');
   writeFileSync(join(dir, 'index.html'), html);
-  const manifest = {
-    name: title,
-    short_name: short,
-    start_url: './',
-    scope: './',
-    display: 'standalone',
-    background_color: env === 'prod' ? '#f4f7fd' : '#fffdf3',
-    theme_color: theme,
-    lang: 'ja',
-    icons: [
-      { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-      { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
-    ],
-  };
-  writeFileSync(join(dir, 'manifest.webmanifest'), JSON.stringify(manifest, null, 1));
+  putManifest(dir, { title, short, bg: env === 'prod' ? '#f4f7fd' : '#fffdf3', theme: theme });
   console.log(`${env}/nyanko-admin: ${R}`);
 }
 
@@ -312,28 +278,17 @@ const ROKKOKU_VERSION = '1.3.0';
 function buildRokkoku(env) {
   const K = join(SRC, 'rokkoku');
   const dir = join(OUT, env === 'prod' ? '' : 'dev', 'rokkoku');
-  mkdirSync(join(dir, 'icons'), { recursive: true });
   mkdirSync(join(dir, 'img'), { recursive: true });
   const ns = `babo:${env}:rokkoku:`;
   const files = [];
   const assets = [['js/game.js', readFileSync(join(K, 'game.js'), 'utf8')]];
-  const ah = createHash('sha256');
-  for (const [p, b] of assets) ah.update(p).update(b);
-  const R = 'r' + ah.digest('hex').slice(0, 8);
-  mkdirSync(join(dir, R, 'js'), { recursive: true });
-  for (const [p, b] of assets) {
-    writeFileSync(join(dir, R, p), b);
-    files.push(`${R}/${p}`);
-  }
+  const R = putAssets(dir, assets, files);
   // カードのイラストと裏面の紋章（ゲームは img/XX.jpg・img/emblem.svg で読む）
   for (const f of readdirSync(join(K, 'img')).filter(f => /^([A-Z]{2}\.jpg|emblem\.svg)$/.test(f)).sort()) {
     cpSync(join(K, 'img', f), join(dir, 'img', f));
     files.push(`img/${f}`);
   }
-  for (const sz of [180, 192, 512]) {
-    cpSync(join(K, 'icons', `${env}-${sz}.png`), join(dir, 'icons', `icon-${sz}.png`));
-    files.push(`icons/icon-${sz}.png`);
-  }
+  putIcons(dir, env, join(K, 'icons'), files);
   const title = `六刻の魔宴${env === 'prod' ? '' : '（開発）'}`;
   const short = `六刻${env === 'prod' ? '' : 'dev'}`;
   let html = readFileSync(join(K, 'index.html'), 'utf8')
@@ -352,27 +307,8 @@ function buildRokkoku(env) {
   if (/%[A-Z]+%/.test(html)) throw new Error('rokkoku/index.html に置きかえ忘れがあります');
   writeFileSync(join(dir, 'index.html'), html);
   files.push('./', 'index.html');
-  const manifest = {
-    name: title,
-    short_name: short,
-    start_url: './',
-    scope: './',
-    display: 'standalone',
-    orientation: 'portrait',
-    background_color: '#0c0911',
-    theme_color: '#0c0911',
-    lang: 'ja',
-    icons: [
-      { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-      { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
-    ],
-  };
-  writeFileSync(join(dir, 'manifest.webmanifest'), JSON.stringify(manifest, null, 1));
-  files.push('manifest.webmanifest');
-  const h = createHash('sha256');
-  for (const f of files.filter(f => f !== './')) h.update(f).update(readFileSync(join(dir, f)));
-  const ver = h.digest('hex').slice(0, 12);
-  writeFileSync(join(dir, 'sw.js'), readFileSync(join(SRC, 'sw.js'), 'utf8').replace('%VERSION%', `${ns}${ver}`).replace('%FILES%', JSON.stringify(files)));
+  putManifest(dir, { title, short, bg: '#0c0911', theme: '#0c0911', portrait: true }, files);
+  const ver = putSw(dir, ns, files);
   console.log(`${env}/rokkoku: ${files.length} files, v${ver}`);
 }
 
@@ -385,10 +321,9 @@ function buildHoro(env, app) {
   const N = join(SRC, 'horo');
   const isAdmin = app === 'horo-admin';
   const dir = join(OUT, env === 'prod' ? '' : 'dev', app);
-  mkdirSync(join(dir, 'icons'), { recursive: true });
   const ns = `babo:${env}:${app}:`;
   const files = [];
-  const cfg = `/* ビルドで作られるファイル（手で直さない） */\nconst CFG = Object.freeze(${JSON.stringify({ env, app, url: conf.url, key: conf.key, ns, ver: HORO_VERSION })});\n`;
+  const cfg = configJs({ env, app, url: conf.url, key: conf.key, ns, ver: HORO_VERSION });
   // 管理者の機能（publish・admin・import）はユーザー用に入れない。対戦画面（match）は管理者用に入れない
   const late = ['data', 'engine', 'cpu', 'app', 'master', ...(isAdmin ? ['publish', 'admin', 'import'] : ['match']), 'boot'];
   const read = f => readFileSync(join(N, 'js', f + '.js'), 'utf8');
@@ -399,18 +334,8 @@ function buildHoro(env, app) {
     ...late.map(f => [`js/${f}.js`, read(f)]),
     ['horo.css', readFileSync(join(N, 'horo.css'), 'utf8')],
   ];
-  const ah = createHash('sha256');
-  for (const [p, b] of assets) ah.update(p).update(b);
-  const R = 'r' + ah.digest('hex').slice(0, 8);
-  mkdirSync(join(dir, R, 'js'), { recursive: true });
-  for (const [p, b] of assets) {
-    writeFileSync(join(dir, R, p), b);
-    files.push(`${R}/${p}`);
-  }
-  for (const sz of [180, 192, 512]) {
-    cpSync(join(N, 'icons', `${env}-${sz}.png`), join(dir, 'icons', `icon-${sz}.png`));
-    files.push(`icons/icon-${sz}.png`);
-  }
+  const R = putAssets(dir, assets, files);
+  putIcons(dir, env, join(N, 'icons'), files);
   const tag = env === 'prod' ? '' : '（開発）';
   const title = `ほろるーむ${isAdmin ? ' 管理者用' : ''}${tag}`;
   const short = `${isAdmin ? 'ほろ管理' : 'ほろ'}${env === 'prod' ? '' : 'dev'}`;
@@ -433,28 +358,9 @@ function buildHoro(env, app) {
   if (/%[A-Z]+%/.test(html)) throw new Error('horo/index.html に置きかえ忘れがあります');
   writeFileSync(join(dir, 'index.html'), html);
   files.push('./', 'index.html');
-  const manifest = {
-    name: title,
-    short_name: short,
-    start_url: './',
-    scope: './',
-    display: 'standalone',
-    background_color: '#251a35',
-    theme_color: theme,
-    lang: 'ja',
-    icons: [
-      { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-      { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
-    ],
-  };
-  writeFileSync(join(dir, 'manifest.webmanifest'), JSON.stringify(manifest, null, 1));
-  files.push('manifest.webmanifest');
+  putManifest(dir, { title, short, bg: '#251a35', theme: theme }, files);
   // 管理者用はいつもネットから読む（service worker は置かない）
-  if (!isAdmin) {
-    const h = createHash('sha256');
-    for (const f of files.filter(f => f !== './')) h.update(f).update(readFileSync(join(dir, f)));
-    writeFileSync(join(dir, 'sw.js'), readFileSync(join(SRC, 'sw.js'), 'utf8').replace('%VERSION%', `${ns}${h.digest('hex').slice(0, 12)}`).replace('%FILES%', JSON.stringify(files)));
-  }
+  if (!isAdmin) putSw(dir, ns, files);
   console.log(`${env}/${app}: ${files.length} files, ${R}`);
 }
 

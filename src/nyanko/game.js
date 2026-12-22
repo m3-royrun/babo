@@ -363,7 +363,7 @@ function gen(stage,seed){
 }
 
 // ---------- 状態 ----------
-let L=null,map=null,P=null,G=[],CAMS=[],CHIPS=[],FX=[],STONES=[],BELLS=[],PARTS=[],LASERS=[],INV={},TH=THEMES[0],SKN=SKINS[0];
+let L=null,map=null,P=null,G=[],CAMS=[],CHIPS=[],FX=[],STONES=[],BELLS=[],PARTS=[],LASERS=[],TH=THEMES[0],SKN=SKINS[0];
 let TEXTS=[],BAN=null,FLASH=null,SHK=0,SHA=0,SLOW=0,dustT=0;
 let DFc=DIF(1),susBeep=0,maxM=0,hudS='',stage=1,state='title',scr='home',camY=0,stT=0,spotted=0,noiseT=0,gotChips=0,gotRare=0,dying=null,LIMIT=60,lastSec=-1;
 const tile=(x,y)=>{const r=map[Math.floor(y)];return r?r[Math.floor(x)]:undefined};
@@ -422,7 +422,7 @@ function buildItems(){
       if(!ITM[RIT.id].thr){useItem();return}
       if(AIM.on){aimMode(false);return}
       clearTimeout(HOLD);HOLD=setTimeout(()=>{HOLD=null;aimMode(true,RIT.id);snd(700,.06,'sine',.04)},380)});
-    const up=quick=>e=>{if(b.dataset.slot!=='it'||!HOLD)return;clearTimeout(HOLD);HOLD=null;if(quick)autoThrow()};
+    const up=quick=>()=>{if(b.dataset.slot!=='it'||!HOLD)return;clearTimeout(HOLD);HOLD=null;if(quick)autoThrow()};
     b.addEventListener('pointerup',up(true));b.addEventListener('pointercancel',up(false));
   }
 }

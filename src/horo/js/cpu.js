@@ -88,7 +88,7 @@ const Cpu = {
       }
       case 'move': { const L = P.line, base = Cpu.board(G, p); const [i, v] = bestBy(o => { L[o.l] = L[r.from]; L[r.from] = null; const v = Cpu.board(G, p); L[r.from] = L[o.l]; L[o.l] = null; return v; }); return v > base + 0.2 ? i : no; }
       case 'heal': return bestBy(o => (P.line[o.l].down ? 10 + G.cost(p, o.l) : 0))[0];
-      case 'discard': case 'tuck': { const [i, v] = bestBy(o => -Cpu.keep(G, p, o.c)); return i; }
+      case 'discard': case 'tuck': return bestBy(o => -Cpu.keep(G, p, o.c))[0];
       case 'tuckto': return bestBy(o => G.cost(p, o.l))[0];
       case 'playfree': return bestBy(o => G.d(o.c).pow + Cpu.bonus(G, o.c) * 1000)[0];
       case 'peek': return Cpu.keep(G, p, r.show[0]) < 0.8 ? 1 : 0;
