@@ -116,10 +116,22 @@ function handH(p, open) {
 }
 const recentH = () => { const L = M.G.log.slice(-2); return L.length ? `<button type="button" class="recent" data-g="log" aria-label="直近のできごと（タップでログを開く）">${L.map(x => `<div>${esc(x.t)}</div>`).join('')}</button>` : ''; };
 const clockH = () => (G.online && !G.over && !G.online.ended ? '<div class="onclk"><span>残り <b id="gclk">--:--</b></span><span class="tc">この手 <b id="tclk">30</b>秒</span></div>' : '');
-/* 山札・墓地・エナなどからカードを選ぶ場面は、盤面の上に大きく出す（トリガーはラインも見て決めるので、操作の欄のまま） */
-const bigPick = () => { const r = M.curtain || G.over || G.online?.ended ? null : M.req?.r; return r && r.act !== 'trigger' && ((r.show || []).length || r.opts.some(o => o.k === 'ena' || o.k === 'card')) ? r : null; };
+/* 山札・墓地・エナなどからカードを選ぶ場面は、盤面の上に大きく出す（トリガーは、出せる場所が2つ以上ある時だけ） */
+const spotOpts = r => (r?.act === 'trigger' ? r.opts.filter(o => o.k === 'play') : []); // トリガーで出せる場所
+const bigPick = () => { const r = M.curtain || G.over || G.online?.ended ? null : M.req?.r; return r && (r.act === 'trigger' ? spotOpts(r).length > 1 : (r.show || []).length || r.opts.some(o => o.k === 'ena' || o.k === 'card')) ? r : null; };
+/* トリガーで出す場所を選ぶ画面。どのラインも同じ見た目で並べる（1つだけ目立たせない） */
+function spotH(r) {
+  const X = M.G, c = r.show?.[0], w = o => { const c = X.top(r.p, o.l); return /ダブルオーバービート/.test(o.label) ? o.label.replace(/^.*?(第\d・\d)ラインを重ねて.*$/, '$1ラインを重ねる（ダブル）') : c ? X.d(c).n : '空いているラインに新しく出す'; };
+  const im = o => { // いまそのラインにいるカード（ダブルは2枚、空きは枠だけ）
+    const m = /第(\d)・(\d)ラインを重ねて/.exec(o.label), L = (m ? [m[1] - 1, m[2] - 1] : [o.l]).map(l => X.top(r.p, l)).filter(Boolean);
+    return `<i class="spim">${L.map(c => cardH(X.d(c), { tag: 'div' })).join('') || '<em></em>'}</i>`;
+  };
+  return `<div class="winov pkov" role="dialog" aria-label="出す場所を選ぶ"${isDuo() && OPT.face && r.p === 1 ? ' style="rotate:180deg"' : ''}><div class="pkcard spcard">${clockH()}<div class="sphd">${c ? cardH(X.d(c), { attr: `data-gi="${esc(c.id)}"` }) : ''}<h3>${G.mode === 'cpu' || G.online ? '' : esc(X.names[r.p]) + '：'}${esc(r.text)}<br>どこに出しますか？</h3></div>
+<div class="splist">${spotOpts(r).sort((a, b) => /ダブル/.test(a.label) - /ダブル/.test(b.label) || a.l - b.l).map(o => `<button data-o="${r.opts.indexOf(o)}">${im(o)}<b>第${o.l + 1}ライン</b><span>${esc(w(o))}</span></button>`).join('')}</div>
+<div class="btns">${r.opts.filter(o => o.k !== 'play').map(o => `<button data-o="${r.opts.indexOf(o)}">${esc(o.label)}</button>`).join('')}<button data-g="board">盤面を確認</button>${canUndo() ? '<button data-g="undo" class="undo">↶ 戻る</button>' : ''}</div></div></div>`;
+}
 function pickH() {
-  const r = bigPick(); if (!r || M.board) return '';
+  const r = bigPick(); if (!r || M.board) return ''; if (r.act === 'trigger') return spotH(r);
   const X = M.G, can = r.opts.filter(o => o.k === 'ena' || o.k === 'card'), so = selOpts()[0], sd = so?.c && X.d(so.c), show = r.show || [];
   const it = (c, o) => `<div>${cardH(X.d(c), { cls: o ? (okey(o) === M.sel ? 'sel' : '') : can.length ? 'no' : '', attr: o ? `data-pk="${okey(o)}"` : `data-gi="${esc(c.id)}"` })}<span>${esc(o?.k === 'ena' ? (o.e ? (o.e.used ? '使用済み' : '未使用') : (/（(使用済み|未使用)）$/.exec(o.label) || [])[1] || '') : X.d(c).n)}</span></div>`;
   const L = [...show.map(c => it(c, can.find(o => o.c === c))), ...can.filter(o => !show.includes(o.c)).sort((a, b) => cardOrd(X.d(a.c), X.d(b.c))).map(o => it(o.c, o))];
@@ -170,13 +182,13 @@ function renderGame() {
   playTick(); if (G.online?.role === 'host') Online.queueState();
   const me = viewer(), op = 1 - me, shut = isDuo() && M.curtain, r = M.req?.r;
   const opn = G.over || (G.mode === 'cpu' && M.peek) || (G.mode === 'hot' && !M.hide);
-  const pk = pickH(), pg = root.querySelector('.pkgrid'), py = pg?.scrollTop || 0;
+  const pk = pickH(), pg = root.querySelector('.pkgrid,.splist'), py = pg?.scrollTop || 0;
   if (pk && !pg && $('.toast')) $('.toast').hidden = true; // 見出しに重ねない
   root.innerHTML = `<div class="tb ${isDuo() && OPT.face && me === 1 ? 'face' : ''}">${sbH(op, me)}<div class="ophand"><b>${esc(X.names[op])}の手札 ${X.P[op].hand.length}</b><div>${X.P[op].hand.slice().sort((a, b) => (opn ? cardOrd(X.d(a), X.d(b)) : 0)).map(c => (opn && c.id !== '?' ? `<button data-gi="${esc(c.id)}">${esc(X.d(c).n)}</button>` : '<i></i>')).join('')}</div></div>
 ${boardH(op, true)}<div class="mid5">${LN.map(l => `<div class="${X.bl === l ? 'on' : ''}">${X.bl === l ? 'バトル' : `第${l + 1}ライン`}</div>`).join('')}</div>${boardH(me, false)}
 <div class="hh" aria-label="${esc(X.names[me])}の手札">${handH(me, !shut)}</div><div class="actbar ${r?.act === 'main' && !shut ? 'mainp' : ''}" aria-live="polite">${pk ? '' : clockH()}${actH()}</div>
 <aside class="side"><b>ログ</b><div class="hlog">${logH(120)}</div></aside></div>${pk}${winH()}${switchH()}`;
-  if (pk) root.querySelector('.pkgrid').scrollTop = py;
+  if (pk) root.querySelector('.pkgrid,.splist').scrollTop = py;
   fitHand(); const sd = root.querySelector('.side'); if (sd) sd.scrollTop = sd.scrollHeight; X.fresh = null; logFill();
 }
 /* 対戦中のログ（右上の「ログ」）。開いたまま試合が進んだら、中身も新しくする */
