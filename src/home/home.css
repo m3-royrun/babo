@@ -116,6 +116,21 @@ body.locked {
   translate: -50% 0;
   border-radius: 24%;
 }
+.cup.off {
+  cursor: default;
+}
+.cup.off svg,
+.cup.off img {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+.cup.off small {
+  padding: 1px 12px;
+  border-radius: 99px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+}
 .cup b {
   margin-top: 8px;
   font-family: 'M PLUS Rounded 1c', sans-serif;
@@ -141,8 +156,7 @@ body.locked {
   margin: 0;
   text-align: center;
 }
-.yfoot button,
-.yfoot a {
+.yfoot button {
   display: inline-grid;
   place-items: center;
   min-height: 44px;
@@ -152,11 +166,7 @@ body.locked {
   color: var(--ink);
   font-size: 14px;
   font-weight: 700;
-  text-decoration: none;
   box-shadow: 0 3px 0 #f7b3bf;
-}
-.yfoot a[hidden] {
-  display: none;
 }
 @media (min-width: 760px) {
   .cups {

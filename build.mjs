@@ -101,16 +101,17 @@ const adminPath = id => (id === 'app' ? 'admin/' : `admin/${id}/`);
 function site(env, at, now, isAdmin) {
   const up = '../'.repeat(at.split('/').length - 1) || './';
   const apps = allApps(env);
+  const own = isAdmin ? (now === 'app' ? 'admin' : now + '-admin') : now;
   return {
     home: up,
-    admin: up + 'admin/',
     apps: apps.map(a => {
       const p = isAdmin ? adminPath(a.id) : a.id + '/';
       return { ...a, url: up + p, icon: `${up}${p}icons/icon-192.png`, ...(a.id === now ? { now: true } : {}) };
     }),
-    // ログインの控えは、同じ環境の全部のアプリで共通。old：ゲームごとに別々だった時の場所（1回だけ引きつぐ）
-    ses: `babo:${env}:`,
-    old: [...new Set([isAdmin ? (now === 'app' ? 'admin' : now + '-admin') : now, 'admin', 'app', ...GAMES.flatMap(g => [g.id, g.id + '-admin'])])].filter(k => k !== 'home').map(k => `babo:${env}:${k}:`),
+    // ログインの控え：ユーザー用（ホームと全部のゲーム）で1つ、管理者用で1つ。2つは別々（ユーザー用でログインしていても、管理者用には入れない）
+    // old：アプリごとに別々だった時の場所（1回だけ引きつぐ）
+    ses: isAdmin ? `babo:${env}:admins:` : `babo:${env}:`,
+    old: ['app', ...GAMES.map(g => g.id)].map(id => (isAdmin ? (id === 'app' ? 'admin' : id + '-admin') : id)).sort((a, b) => (b === own) - (a === own)).map(k => `babo:${env}:${k}:`),
   };
 }
 
@@ -120,7 +121,15 @@ const configJs = o => `/* ビルドで作られるファイル（手で直さな
 // スクリプトと見た目のファイルは、中身から作った名前のフォルダ（r + 8文字）に置く。
 // 版が変わるとフォルダ名も変わるので、古い service worker のキャッシュから古いファイルが混ざらない
 // （混ざると「同じ名前の変数が2つ」などのエラーになる）
-function putAssets(dir, assets, files = []) {
+// ユーザー用：/*ADMIN*/〜/*/ADMIN*/ を取り除き、管理者用アプリの場所（admin/）が残っていたらビルドを止める（導線を作らない）
+const userOnly = t => {
+  const u = t.replace(/[ \t]*\/\*ADMIN\*\/[\s\S]*?\/\*\/ADMIN\*\/\n?/g, '');
+  const m = /.{0,40}\badmin\/.{0,40}/.exec(u);
+  if (m) throw new Error('ユーザー用に管理者用アプリの場所が入っています：' + m[0]);
+  return u;
+};
+function putAssets(dir, assets, files = [], isAdmin = false) {
+  if (!isAdmin) assets = assets.map(([p, b]) => [p, userOnly(b)]);
   const h = createHash('sha256');
   for (const [p, b] of assets) h.update(p).update(b);
   const R = 'r' + h.digest('hex').slice(0, 8);
@@ -179,7 +188,7 @@ function build(env, app) {
   let mirror = null;
   if (env === 'prod' && isAdmin && ENVS.dev) {
     noSecrets('dev', ENVS.dev);
-    mirror = { url: ENVS.dev.url, key: ENVS.dev.key, ns: 'babo:dev:admin:', ses: 'babo:dev:', old: ['babo:dev:admin:'] };
+    mirror = { url: ENVS.dev.url, key: ENVS.dev.key, ns: 'babo:dev:admin:', ses: 'babo:dev:admins:', old: ['babo:dev:admin:'] };
   }
 
   const cfg = configJs({ env, app, url: conf.url, key: conf.key, ns, title: 'バボカ!!BREAK', sub: isAdmin ? '管理者用' : '対戦シミュレーター', maker: MAKER, ...site(env, app + '/', 'app', isAdmin), ...(mirror ? { mirror } : {}) });
@@ -187,7 +196,7 @@ function build(env, app) {
   const assets = [];
   for (const f of list) assets.push(['js/' + f.split('/').pop(), f === 'boot/00-config.js' ? cfg : readFileSync(join(SRC, 'js', f), 'utf8')]);
   for (const c of CSS) assets.push([`css/${c}.css`, readFileSync(join(SRC, 'css', c + '.css'), 'utf8')]);
-  const R = putAssets(dir, assets, files);
+  const R = putAssets(dir, assets, files, isAdmin);
   putIcons(dir, env, join(SRC, 'icons'), files);
 
   // index.html：管理者だけの部分（<!--ADMIN-->〜<!--/ADMIN-->）はユーザー用から取り除く
@@ -284,7 +293,7 @@ function buildNyankoAdmin(env) {
     ['js/00-sb.js', readFileSync(join(SRC, 'js/boot/00-sb.js'), 'utf8')],
     ['js/admin.js', readFileSync(join(N, 'admin.js'), 'utf8')],
   ];
-  const R = putAssets(dir, assets);
+  const R = putAssets(dir, assets, [], true);
   putIcons(dir, env, join(SRC, 'nyanko', 'icons'));
   const title = `にゃんこ管理者用${env === 'prod' ? '' : '（開発）'}`;
   const short = `にゃんこ管理${env === 'prod' ? '' : 'dev'}`;
@@ -324,10 +333,11 @@ const AUTO_JS = {
   tail: ['=boot/00-auth', 'ui', '=card/c-main'],
 };
 // id … 表・関数・CFG.game の名前と、アプリの場所 / prod … 本番にも出すか / font … 書体を Zen Kaku Gothic New にするか
+// page … デッキを組むゲームの画面の土台（src/html/deck-game.html）と見た目（src/css/deck-game.css）を使う。中身は土台の %○○% に入れる言葉
 // swap … 共用ファイルの言葉や表の名前の置きかえ（置きかえる文字が見つからなければビルドを止める）
 const GAMES = [
   {
-    id: 'horo', dir: 'horo', name: 'ほろるーむ', label: 'ホロビート', maker: MAKER, short: 'ほろ', ver: '2.6.0', prod: true, font: true, js: DECK_GAME_JS, theme: '#1a1127', bg: '#251a35',
+    id: 'horo', dir: 'horo', name: 'ほろるーむ', label: 'ホロビート', maker: MAKER, short: 'ほろ', ver: '2.6.0', prod: true, font: true, js: DECK_GAME_JS, page: { FONT: 'Yuji+Boku', EXDECK: '例：赤単七尾', FIRST: '先手', SECOND: '後手' }, theme: '#1a1127', bg: '#251a35',
     swap: {
       '01-core': [['（オフライン）', '']],
       '06-records': [['先攻', '先手'], ['後攻', '後手']],
@@ -342,7 +352,7 @@ const GAMES = [
     },
   },
   {
-    id: 'niji', dir: 'niji', name: 'にじるーむ', label: 'にじなな', maker: MAKER + '・ANYCOLOR株式会社', short: 'にじ', ver: '0.2.0', prod: false, font: true, js: DECK_GAME_JS, theme: '#0b132c', bg: '#101a3a',
+    id: 'niji', dir: 'niji', name: 'にじるーむ', label: 'にじなな', maker: MAKER + '・ANYCOLOR株式会社', short: 'にじ', ver: '0.2.0', prod: false, font: true, js: DECK_GAME_JS, page: { FONT: 'Mochiy+Pop+One', EXDECK: '例：月ノ美兎', FIRST: '先攻', SECOND: '後攻' }, theme: '#0b132c', bg: '#101a3a',
     swap: {
       '01-core': [['（オフライン）', '']],
       '16d-dist': [["'dist_decks'", "'niji_dist_decks'"]],
@@ -398,14 +408,16 @@ function buildGame(g, env, isAdmin) {
     ...list.map(f => [jsName(f), read(f)]),
     // 色は <dir>.css で上書き、書体はここで置きかえる
     ...CSS.map(c => [`css/${c}.css`, font(readFileSync(join(SRC, 'css', c + '.css'), 'utf8'))]),
+    ...(g.page ? [['css/deck-game.css', readFileSync(join(SRC, 'css/deck-game.css'), 'utf8')]] : []),
     [`css/${g.dir}.css`, readFileSync(join(N, g.dir + '.css'), 'utf8')],
   ];
-  const R = putAssets(dir, assets, files);
+  const R = putAssets(dir, assets, files, isAdmin);
   putIcons(dir, env, join(N, 'icons'), files);
   const title = `${g.name} ${isAdmin ? '管理者用' : '対戦シミュレーター'}${env === 'prod' ? '' : '（開発）'}`;
   const short = `${isAdmin ? g.short + '管理' : g.short}${env === 'prod' ? '' : 'dev'}`;
   const theme = isAdmin ? (env === 'prod' ? '#1f5fd6' : '#f5c400') : g.theme;
-  let html = readFileSync(join(N, 'index.html'), 'utf8');
+  let html = readFileSync(g.page ? join(SRC, 'html/deck-game.html') : join(N, 'index.html'), 'utf8');
+  for (const [k, v] of Object.entries(g.page ? { ...g.page, DIR: g.dir, NAME: g.name, MAKER: g.maker } : {})) html = html.replaceAll(`%${k}%`, v);
   html = isAdmin
     ? html
         .replace(/<!--USER-->[\s\S]*?<!--\/USER-->/g, '')
@@ -440,7 +452,7 @@ function buildGame(g, env, isAdmin) {
 }
 
 // ホーム「ちゃむげーむ」（src/home/）：全部のゲームの入口。環境のいちばん上（/ と /dev/）に置く
-const HOME_VERSION = '1.0.0';
+const HOME_VERSION = '1.1.0';
 function buildHome(env) {
   const conf = ENVS[env];
   noSecrets(env, conf);

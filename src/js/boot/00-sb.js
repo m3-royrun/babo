@@ -173,6 +173,7 @@ function makeSB(C) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(args || {}),
     });
+    if (r.status === 204) return null; /* 返すものがない関数 */
     return r.json();
   }
 

@@ -110,3 +110,24 @@ body.locked > #mbar {
   text-underline-offset: 3px;
   padding: 2px 4px;
 }
+
+/* 調整中の画面 */
+.closedbox {
+  text-align: center;
+}
+.closedbox p {
+  margin: 0;
+}
+.closedbox p b {
+  font-size: 19px;
+}
+.btnlike {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  border-radius: 12px;
+  background: var(--court);
+  color: var(--on-accent);
+  font-weight: 700;
+  text-decoration: none;
+}

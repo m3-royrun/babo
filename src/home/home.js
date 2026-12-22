@@ -4,7 +4,6 @@
 
 /* 共用ファイル（ダイアログ・表示名）が使う名前 */
 let G = null,
-  view = 'home',
   toastT;
 function toast(m) {
   let t = $('.toast');
@@ -36,19 +35,24 @@ const TASTE = {
 /* ヨーグルトのカップ1つ */
 function cupHTML(a) {
   const [c, d, fruit] = TASTE[a.id] || TASTE.app;
-  return `<a class="cup" href="${esc(a.url)}" style="--c:${c};--d:${d}"><svg viewBox="0 -4 160 196" aria-hidden="true">
+  const off = isClosed(a.id);
+  return `<a class="cup${off ? ' off' : ''}" ${off ? 'role="link" aria-disabled="true" tabindex="0"' : `href="${esc(a.url)}"`} data-app="${esc(a.id)}" style="--c:${c};--d:${d}"><svg viewBox="0 -4 160 196" aria-hidden="true">
 <path d="M20 62c-8-14 6-26 20-24 4-14 24-20 40-14 16-6 36 0 40 14 14-2 28 10 20 24z" fill="#fff"/>
 <path d="M36 50c6-14 24-20 44-18 20-2 38 4 44 18 3 8-5 9-7 3-3-8-9-3-9 4s-9 8-10 0-9-8-11-1-10 9-12 0-9-6-11 1-10 6-11-2-7-6-9-1-11 4-8-4z" fill="${c}"/>${fruit}
 <path d="M16 66h128l-14 114a10 10 0 0 1-10 8H40a10 10 0 0 1-10-8z" fill="#fff"/><path d="M27.500 158 30 180a10 10 0 0 0 10 8h80a10 10 0 0 0 10-8l2.500-22c-12-10-22 6-35 0s-22-8-35 0-23 8-35 0z" fill="${c}"/>
 <rect x="8" y="56" width="144" height="15" rx="7.500" fill="#fff" stroke="${c}" stroke-width="2.500"/></svg>
-<img src="${esc(a.icon)}" alt=""><b>${esc(a.name)}</b><small>${esc(a.sub)}</small></a>`.replace(/\.500/g, '.5');
+<img src="${esc(a.icon)}" alt=""><b>${esc(a.name)}</b><small>${off ? '調整中' : esc(a.sub)}</small></a>`.replace(/\.500/g, '.5');
 }
 function startApp() {
   $('#cups').innerHTML = CFG.apps.map(cupHTML).join('');
-  const ad = $('#toadmin');
-  ad.hidden = ME.role !== 'admin';
-  ad.href = CFG.admin;
 }
+/* 調整中のゲームは開かず、お知らせだけ出す */
+const cupTap = e => {
+  const c = e.target.closest('.cup.off');
+  if (c && (e.type === 'click' || e.key === 'Enter')) toast(closedText(CFG.apps.find(a => a.id === c.dataset.app)));
+};
+$('#cups').addEventListener('click', cupTap);
+$('#cups').addEventListener('keydown', cupTap);
 $('#logout').addEventListener('click', logoutDlg);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
 authCheck();

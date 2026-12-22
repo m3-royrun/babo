@@ -15,7 +15,7 @@
     <title>%TITLE%</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link
-      href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap"
+      href="https://fonts.googleapis.com/css2?family=%FONT%&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="css/base.css" />
@@ -26,12 +26,13 @@
     <link rel="stylesheet" href="css/dialog.css" />
     <link rel="stylesheet" href="css/utils.css" />
     <link rel="stylesheet" href="css/auth.css" />
-    <link rel="stylesheet" href="css/niji.css" />
+    <link rel="stylesheet" href="css/deck-game.css" />
+    <link rel="stylesheet" href="css/%DIR%.css" />
   </head>
   <body>
     <header>
       <div class="wrap">
-        <h1 class="logo"><span class="l1">にじるーむ <span class="ver">Ver.%APPVER%</span></span><span class="l2">%L2%</span></h1>
+        <h1 class="logo"><span class="l1">%NAME% <span class="ver">Ver.%APPVER%</span></span><span class="l2">%L2%</span></h1>
         <div id="who"></div>
         <nav id="nav" aria-label="画面の切り替え"></nav>
         <!--ADMIN--><nav id="apps" aria-label="どのゲームの管理か"></nav><!--/ADMIN-->
@@ -211,7 +212,7 @@
                 >相手のデッキ<input
                   id="ropp"
                   list="roppl"
-                  maxlength="60" placeholder="例：月ノ美兎"
+                  maxlength="60" placeholder="%EXDECK%"
                   autocomplete="off" /><datalist id="roppl"></datalist
               ></label>
               <label
@@ -222,10 +223,10 @@
                   autocomplete="off" /><datalist id="rnamel"></datalist
               ></label>
               <div>
-                <span class="lb">先攻 / 後攻</span>
+                <span class="lb">%FIRST% / %SECOND%</span>
                 <div class="seg">
-                  <label><input type="radio" name="rfirst" value="1" />先攻</label
-                  ><label><input type="radio" name="rfirst" value="0" />後攻</label
+                  <label><input type="radio" name="rfirst" value="1" />%FIRST%</label
+                  ><label><input type="radio" name="rfirst" value="0" />%SECOND%</label
                   ><label><input type="radio" name="rfirst" value="x" />不明</label>
                 </div>
               </div>
@@ -302,13 +303,13 @@
             </div>
             <!--USER--><div id="sdlock" class="sdlock" role="status" hidden></div><!--/USER-->
             <!--USER--><div id="onl" class="onl" hidden></div><!--/USER-->
-            <div class="hopt"><label id="lvw">CPUの強さ<select id="slv"><option value="1">ふつう</option><option value="0">よわい</option></select></label><label id="fsw">先攻<select id="sfst"></select></label><label>演出の速さ<select id="ssp"><option value="1">ふつう</option><option value=".4">はやい</option><option value="0">演出なし</option></select></label></div>
+            <div class="hopt"><label id="lvw">CPUの強さ<select id="slv"><option value="1">ふつう</option><option value="0">よわい</option></select></label><label id="fsw">%FIRST%<select id="sfst"></select></label><label>演出の速さ<select id="ssp"><option value="1">ふつう</option><option value=".4">はやい</option><option value="0">演出なし</option></select></label></div>
             <p id="serr" class="bad"></p>
             <button class="hot" id="sgo">試合開始</button>
             <div id="resume"></div>
             <!--USER--><div id="plhist" class="plh"></div><!--/USER-->
             <ul class="fanmade">
-              <li>ファンメイドの非公式ツールです。株式会社タカラトミー・ANYCOLOR株式会社および公式とは関係ありません。</li>
+              <li>ファンメイドの非公式ツールです。%MAKER%および公式とは関係ありません。</li>
             </ul>
           </div>
         </div>

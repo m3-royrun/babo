@@ -64,8 +64,43 @@ async function loadProfile() {
   return rows && rows[0] ? rows[0] : null;
 }
 let appStarted = false;
+/* ---------- 各ゲームの公開スイッチ（管理者用アプリの「設定」で切り替える。app_access_get / app_access_set） ----------
+ * 止まっているゲームは、ユーザー用のどこからも開けず「○○は現在調整中です」と出す。確かめられない時は、前に確かめた結果を使う */
+let CLOSED = store.get('closed', []);
+const isClosed = id => CLOSED.includes(id);
+const closedText = a => `${a.name}は現在調整中です`;
+const myApp = () => CFG.apps.find(a => a.now);
+async function loadClosed() {
+  try {
+    const r = await SB.rpc('app_access_get', {});
+    CLOSED = (Array.isArray(r) ? r : []).filter(x => typeof x === 'string').slice(0, 20);
+    store.set('closed', CLOSED);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+let gateOn = false; /* 「調整中」の画面を出しているか */
+function showClosed() {
+  gateOn = true;
+  document.body.classList.add('locked');
+  const el = authEl();
+  el.hidden = false;
+  el.innerHTML = `<div class="authbox closedbox"><h1 class="logo"><span class="l1">${CFG.title}</span><span class="l2">調整中</span></h1><p><b>${esc(closedText(myApp()))}</b></p><p class="mute">終わるまで、しばらくお待ちください。</p><a class="btnlike" href="${esc(CFG.home)}">ホームに戻る</a></div>`;
+}
+/* 開いている間も確かめる：止まったら「調整中」に、再開したら開き直す（対戦の途中は止めず、終わって対戦画面から出たあとに） */
+async function closedTick() {
+  if (CFG.app === 'admin' || !(appStarted || gateOn) || !SB.session || !navigator.onLine || !(await loadClosed())) return;
+  if (CFG.app === 'home') return startApp();
+  const c = isClosed(myApp().id);
+  if (gateOn && !c) location.reload();
+  else if (!gateOn && c && view !== 'game') showClosed();
+}
+setInterval(closedTick, 3 * 60 * 1000);
+document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && closedTick());
 async function authCheck(fresh) {
   if (!SB.session) return showLogin();
+  const access = CFG.app === 'admin' ? null : loadClosed();
   let p = null;
   try {
     p = await loadProfile();
@@ -90,6 +125,8 @@ async function authCheck(fresh) {
   }
   ME = { login_id: String(p.login_id), display_name: String(p.display_name || ''), role: p.role === 'admin' ? 'admin' : 'user' };
   store.set(PROF_KEY, ME);
+  await access;
+  if (CFG.app === 'app' && isClosed(myApp().id)) return showClosed();
   hideLogin();
   renderWho();
   if (!appStarted) {
