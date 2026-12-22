@@ -74,7 +74,7 @@ function startGame(cfg, log = []) {
       if (!live()) return never; if (rep.length) return;
       if (k === 'over') return finish();
       renderGame(); if (CUT_MS[k]) { cutin(k, d); Online.sendCut(k, d); }
-      await wait({ battle: CUT_MS.battle, enadraw: CUT_MS.enadraw, result: 900, place: 350, waza: 550, hit: 550, trigger: 700, down: 250, destroy: 350, turn: 250 }[k] || 60);
+      await wait(CUT_MS[k] || { result: 900, place: 350, waza: 550, hit: 550, down: 250, destroy: 350, turn: 250 }[k] || 60);
       if (!live()) return never;
     },
   };

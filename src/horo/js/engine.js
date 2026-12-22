@@ -297,7 +297,7 @@ class Game {
       const o = opts.length ? await this.ask(p, 'trigger', `${TRN[T]}トリガー《${d.n}》`, [...opts, { k: 'no', label: '使わず手札に加える' }], { show: [c] }) : null;
       this.take(P.chk, c);
       if (!o || o.k === 'no') { P.hand.push(c); continue; }
-      this.say(`${TRN[T]}トリガー ${this.nm(c)}！`, p); await this.ev('trigger', { p, c });
+      this.say(`${TRN[T]}トリガー ${this.nm(c)}！`, p); await this.ev(T === 'L' ? 'lasttr' : 'trigger', { p, tr: T });
       if (o.k === 'draw') { P.grave.push(c); this.draw(p, 3); }
       else if (o.k === 'play') await this.place(p, c, o);
       else {
@@ -352,7 +352,7 @@ class Game {
       s.cs.push(c); s.down = false;
     }
     this.fresh = c.u;
-    await this.ev('place', { p, l: o.l });
+    await this.ev(o.mode === 'new' ? 'place' : 'overbeat', { p, l: o.l, dbl: o.mode === 'dbl' });
     await this.fire('enter', [{ p, l: o.l, c }]);
     if (o.mode === 'dbl') await this.fire('dbl', [{ p, l: o.l, c }]);
   }

@@ -235,15 +235,15 @@ const Online = (() => {
     clearTimeout(sendT); sendT = null; if (!S || S.role !== 'host' || S.phase !== 'play' || !M.G || !G?.online) return; const now = Date.now();
     send({ t: 'state', n: ++seq, s: onEncode(M.G), f0: M.first0, ck: [Math.max(0, gameEnd - now), Math.max(0, turnEnd - now)], ask: ask && { id: ask.id, r: reqEnc(ask.r) } });
   }
-  /* カットイン（第○ラインのバトル・エナドロー）を子にも出す */
-  const sendCut = (k, d) => { if (S?.role === 'host' && S.phase === 'play') { sendState(); send({ t: 'cut', k, l: d.l, n: d.n }); } };
+  /* カットイン（バトル・エナドロー・オーバービート・トリガー）を子にも出す */
+  const sendCut = (k, d) => { if (S?.role === 'host' && S.phase === 'play') { sendState(); send({ t: 'cut', k, l: d.l, n: d.n, dbl: d.dbl, tr: d.tr }); } };
   /* 子 */
   function childMsg(m) {
     if (m.t === 'reject') { const w = onStr(m.why); leave(); return setErr(w); }
     if (m.t === 'draw') return end('25分たちました。引き分けです');
     if (m.t === 'cut') {
       const n = v => Number.isInteger(v) && v >= 0 && v <= 60;
-      if (S.phase === 'play' && ((m.k === 'battle' && n(m.l) && m.l < 5) || (m.k === 'enadraw' && Array.isArray(m.n) && m.n.length === 2 && m.n.every(n)))) cutin(m.k, { l: m.l, n: m.n });
+      if (S.phase === 'play' && ((m.k === 'battle' && n(m.l) && m.l < 5) || (m.k === 'enadraw' && Array.isArray(m.n) && m.n.length === 2 && m.n.every(n)) || m.k === 'overbeat' || m.k === 'lasttr' || (m.k === 'trigger' && ['E', 'O', 'D'].includes(m.tr)))) cutin(m.k, { l: m.l, n: m.n, dbl: m.dbl === true, tr: m.tr });
       return;
     }
     if (m.t !== 'state' || !Number.isInteger(m.n) || m.n <= lastN) return;
