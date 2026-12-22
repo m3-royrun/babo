@@ -6,6 +6,7 @@
 //   dist/horo/         本番・ほろるーむ（ホロビートカードゲームの対戦シミュレーター）
 //   dist/horo-admin/   前の場所。dist/admin/horo/ へ案内するだけ
 //   dist/dev/horo/・dist/dev/horo-admin/  開発・ほろるーむ
+//   dist/autorica/・dist/niji/ など  おとるーむ（オートリカ）・にじるーむ（にじなな）。開発は dist/dev/ の下
 //   dist/index.html・dist/dev/index.html  ホーム「ちゃむげーむ」（全部のゲームの入口。ここで1回ログインする）
 // Supabase の URL と公開キー（publishable）は config/envs.json に書く。service role の鍵は絶対に入れない
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync } from 'node:fs';
@@ -250,6 +251,14 @@ const DECK_GAME_JS = {
   adminB: ['=card/d-publish', 'import', 'admin', '=card/d-admin', '=admin/22-dist', '=admin/23-changelog', '=admin/24-playlog'],
   tail: ['=boot/00-auth', 'ui', '=card/d-ui', '=card/c-main'],
 };
+const AUTO_JS = {
+  head: ['=boot/00-config', '=boot/00-sb', '=shared/01-core', 'data', 'engine', 'cpu', '=card/c-base', 'base', '=shared/03-ui-common', '=shared/03c-nav', '=shared/03b-dialog'],
+  user: ['=user/90-stubs'],
+  mid: ['cardlist', '=shared/06-records', '=shared/16a-backup', '=shared/16e-changelog'],
+  userB: ['=shared/16f-playlog', '=shared/16i-clock', '=card/c-play', 'play', '=shared/16g-playhist', 'online', '=card/c-online', '=shared/16h-room'],
+  adminB: ['=admin/23-changelog', '=admin/24-playlog', 'admin'],
+  tail: ['=boot/00-auth', 'ui', '=card/c-main'],
+};
 // id … 表・関数・CFG.game の名前と、アプリの場所 / prod … 本番にも出すか / font … 書体を Zen Kaku Gothic New にするか
 // page … デッキを組むゲームの画面の土台（src/html/deck-game.html）と見た目（src/css/deck-game.css）を使う。中身は土台の %○○% に入れる言葉
 // swap … 共用ファイルの言葉や表の名前の置きかえ（置きかえる文字が見つからなければビルドを止める）
@@ -266,6 +275,30 @@ const GAMES = [
       '22-dist': [["'dist_all'", "'horo_dist_all'"], ["'dist_set'", "'horo_dist_set'"], ["'dist_del'", "'horo_dist_del'"], ["'dist_add'", "'horo_dist_add'"]],
       '23-changelog': [["'log_all'", "'horo_log_all'"], ["'log_add'", "'horo_log_add'"], ["'log_set'", "'horo_log_set'"], ["'log_del'", "'horo_log_del'"]],
       '24-playlog': [["'play_stats'", "'horo_play_stats'"], ["'play_recent'", "'horo_play_recent'"]],
+    },
+  },
+  {
+    id: 'niji', dir: 'niji', name: 'にじるーむ', label: 'にじなな', maker: MAKER + '・ANYCOLOR株式会社', short: 'にじ', ver: '0.2.3', prod: true, font: true, js: DECK_GAME_JS, page: { FONT: 'Mochiy+Pop+One', EXDECK: '例：月ノ美兎', FIRST: '先攻', SECOND: '後攻' }, theme: '#0b132c', bg: '#101a3a',
+    swap: {
+      '01-core': [['（オフライン）', '']],
+      '16d-dist': [["'dist_decks'", "'niji_dist_decks'"]],
+      '16e-changelog': [["'changelog'", "'niji_changelog'"]],
+      '16f-playlog': [["'play_start'", "'niji_play_start'"], ["'play_end'", "'niji_play_end'"]],
+      '22-dist': [["'dist_all'", "'niji_dist_all'"], ["'dist_set'", "'niji_dist_set'"], ["'dist_del'", "'niji_dist_del'"], ["'dist_add'", "'niji_dist_add'"]],
+      '23-changelog': [["'log_all'", "'niji_log_all'"], ["'log_add'", "'niji_log_add'"], ["'log_set'", "'niji_log_set'"], ["'log_del'", "'niji_log_del'"]],
+      '24-playlog': [["'play_stats'", "'niji_play_stats'"], ["'play_recent'", "'niji_play_recent'"]],
+    },
+  },
+  {
+    id: 'autorica', dir: 'auto', nobk: true, name: 'おとるーむ', label: 'オートリカ', maker: 'amii games. ', short: 'おと', ver: '0.2.2', prod: true, font: false, js: AUTO_JS, theme: '#1b1b1f', bg: '#0e0e10',
+    swap: {
+      '06-records': [['デッキ', '機士']],
+      '16g-playhist': [['デッキ', '機士']],
+      '16e-changelog': [["'changelog'", "'autorica_changelog'"]],
+      // このゲームには引き分け（winner = 2）がある
+      '16f-playlog': [["'play_start'", "'autorica_play_start'"], ["'play_end'", "'autorica_play_end'"], ['if (!G.over) return null;', "if (!G.over) return null;\n  if (G.over.winner === 2) return 'draw';"]],
+      '23-changelog': [["'log_all'", "'autorica_log_all'"], ["'log_add'", "'autorica_log_add'"], ["'log_set'", "'autorica_log_set'"], ["'log_del'", "'autorica_log_del'"]],
+      '24-playlog': [["'play_stats'", "'autorica_play_stats'"], ["'play_recent'", "'autorica_play_recent'"]],
     },
   },
 ];
