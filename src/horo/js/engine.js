@@ -166,7 +166,13 @@ class Game {
     for (const p of this.order()) for (const x of list) if (x && x.p === p && x.c) L.push(x);
     for (const x of L) for (const f of x.zone ? parseFx(this.d(x.c).fx) : this.fx(x.c)) {
       const y = { ...x, ...more };
-      if (f.t === t && this.ok(f, y)) await this.run(f, y);
+      if (f.t !== t) continue;
+      const ok = this.ok(f, y);
+      if (t === 'enter' || t === 'dbl') { // 出たときの効果は、働いたか・条件が足りないかをいつも知らせる（だまって終わると、動いていないように見える）
+        const c = this.d(x.c).c, m = `${this.nm(x.c)}の出たとき効果：` + (ok ? (ACTN[f.a]?.(f.n) || '') : `条件（${f.conds.map(([k, n]) => (CONDN[k] ? CONDN[k](n, c) : k)).join('・')}）が足りません`);
+        if (!ok) this.say(m, x.p); await this.ev('note', { m });
+      }
+      if (ok) await this.run(f, y);
     }
   }
   at(p, l) { return { p, l, c: this.top(p, l) }; }
@@ -233,8 +239,9 @@ class Game {
       case 'topena': for (const r of this.order()) if (this.P[r].deck.length) { const t = this.P[r].deck.pop(); this.P[r].ena.push({ c: t, used: true }); this.say(`${this.names[r]}：山札の${this.nm(t)}がエナへ`, r); } break;
       case 'searchw': {
         const s = P.deck.splice(-n).reverse(); if (!s.length) break;
-        const o = await this.may(p, 'search', `山札の上${s.length}枚です。ワザを1枚手札に加えられます`, s.filter(t => this.d(t).k === 'W').map(t => ({ k: 'card', c: t, label: this.d(t).n })), '加えない', { show: s, force: true });
-        if (o) { P.hand.push(this.take(s, o.c)); this.say(`${this.names[p]}：${this.nm(o.c)}を手札に加えた`, p); }
+        const w = s.filter(t => this.d(t).k === 'W').map(t => ({ k: 'card', c: t, label: this.d(t).n })); // ワザが1枚もなくても、見た札は必ず見せる
+        const o = await this.ask(p, 'search', `${me}：山札の上${s.length}枚です。${w.length ? 'ワザを1枚手札に加えられます' : 'ワザはありませんでした'}`, [...w, { k: 'no', label: w.length ? '加えない' : 'OK' }], { show: s, force: true });
+        if (o.k !== 'no') { P.hand.push(this.take(s, o.c)); this.say(`${this.names[p]}：${this.nm(o.c)}を手札に加えた`, p); } else this.say(`${this.names[p]}：手札に加えなかった`, p);
         P.deck.unshift(...this.shuffle(s)); break;
       }
       case 'selfhand':

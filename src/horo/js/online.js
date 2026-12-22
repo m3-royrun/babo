@@ -236,13 +236,14 @@ const Online = (() => {
     send({ t: 'state', n: ++seq, s: onEncode(M.G), f0: M.first0, ck: [Math.max(0, gameEnd - now), Math.max(0, turnEnd - now)], ask: ask && { id: ask.id, r: reqEnc(ask.r) } });
   }
   /* カットイン（バトル・エナドロー・オーバービート・トリガー）を子にも出す */
-  const sendCut = (k, d) => { if (S?.role === 'host' && S.phase === 'play') { sendState(); send({ t: 'cut', k, l: d.l, n: d.n, dbl: d.dbl, tr: d.tr }); } };
+  const sendCut = (k, d) => { if (S?.role === 'host' && S.phase === 'play') { sendState(); send({ t: 'cut', k, l: d.l, n: d.n, dbl: d.dbl, tr: d.tr, m: d.m }); } };
   /* 子 */
   function childMsg(m) {
     if (m.t === 'reject') { const w = onStr(m.why); leave(); return setErr(w); }
     if (m.t === 'draw') return end('25分たちました。引き分けです');
     if (m.t === 'cut') {
       const n = v => Number.isInteger(v) && v >= 0 && v <= 60;
+      if (S.phase === 'play' && m.k === 'note') return toast(onStr(m.m, 120));
       if (S.phase === 'play' && ((m.k === 'battle' && n(m.l) && m.l < 5) || (m.k === 'enadraw' && Array.isArray(m.n) && m.n.length === 2 && m.n.every(n)) || m.k === 'overbeat' || m.k === 'lasttr' || (m.k === 'trigger' && ['E', 'O', 'D'].includes(m.tr)))) cutin(m.k, { l: m.l, n: m.n, dbl: m.dbl === true, tr: m.tr });
       return;
     }

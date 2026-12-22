@@ -156,7 +156,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | カードの詳細・盤面のカード1枚・保存の画面 | `ui.js` | 両方 |
 | 盤面の描き方 | `board.js`（`boardH`・`linesH`） | ユーザー用 |
 | 対戦中の大きな表示（第○ラインのバトル・エナドロー・オーバービート・トリガー） | `cutin.js` | ユーザー用 |
-| 対戦の準備・進行・操作の欄・1手戻す・決着 | `play.js`（`startGame`・`actH`・`renderGame`・`fitHand`） | ユーザー用 |
+| 対戦の準備・進行・操作の欄・1手戻す・決着 | `play.js`（`startGame`・`actH`・`pickH`＝カードを大きく出して選ぶ画面・`renderGame`・`fitHand`） | ユーザー用 |
 | オンライン対戦 | `online.js`（`onEncode`・`onDecode`・`Online`） | ユーザー用 |
 | プレイ学習の送信 | `learn.js` | ユーザー用 |
 | 下書き・マスタの公開・はじめのデッキ | `publish.js`（`setEnt`・`putImg`・`publish`） | 管理者用 |

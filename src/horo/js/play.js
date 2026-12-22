@@ -66,7 +66,7 @@ function startGame(cfg, log = []) {
       let i; const cpu = cfg.mode === 'cpu' && r.p === 1;
       if (cpu) { renderGame(); await wait(r.act === 'main' || r.act === 'battle' ? 450 : 200); if (!live()) return never; i = Cpu.pick(M.G, r, +cfg.lv); }
       else if (G.online && r.p === 1) i = await Online.askRemote(r);
-      else i = await new Promise(res => { M.req = { r, res }; M.sel = null; M.curtain = cfg.mode === 'duo' && M.holder !== r.p; keepGame(); Online.asked(); renderGame(); });
+      else i = await new Promise(res => { M.req = { r, res }; M.sel = null; M.board = false; M.curtain = cfg.mode === 'duo' && M.holder !== r.p; keepGame(); Online.asked(); renderGame(); });
       if (!live()) return never;
       M.req = null; M.sel = null; M.log.push([i, cpu ? 0 : 1]); keepGame(); return i;
     },
@@ -74,7 +74,8 @@ function startGame(cfg, log = []) {
       if (!live()) return never; if (rep.length) return;
       if (k === 'over') return finish();
       renderGame(); if (CUT_MS[k]) { cutin(k, d); Online.sendCut(k, d); }
-      await wait(CUT_MS[k] || { result: 900, place: 350, waza: 550, hit: 550, down: 250, destroy: 350, turn: 250 }[k] || 60);
+      if (k === 'note') { toast(d.m); Online.sendCut(k, d); }
+      await wait(CUT_MS[k] || { result: 900, note: 450, place: 350, waza: 550, hit: 550, down: 250, destroy: 350, turn: 250 }[k] || 60);
       if (!live()) return never;
     },
   };
@@ -115,12 +116,25 @@ function handH(p, open) {
 }
 const recentH = () => { const L = M.G.log.slice(-2); return L.length ? `<button type="button" class="recent" data-g="menu" aria-label="直近のできごと（タップでログを開く）">${L.map(x => `<div>${esc(x.t)}</div>`).join('')}</button>` : ''; };
 const clockH = () => (G.online && !G.over && !G.online.ended ? '<div class="onclk"><span>残り <b id="gclk">--:--</b></span><span class="tc">この手 <b id="tclk">30</b>秒</span></div>' : '');
+/* 山札・墓地・エナなどからカードを選ぶ場面は、盤面の上に大きく出す（トリガーはラインも見て決めるので、操作の欄のまま） */
+const bigPick = () => { const r = M.curtain || G.over || G.online?.ended ? null : M.req?.r; return r && r.act !== 'trigger' && ((r.show || []).length || r.opts.some(o => o.k === 'ena' || o.k === 'card')) ? r : null; };
+function pickH() {
+  const r = bigPick(); if (!r || M.board) return '';
+  const X = M.G, can = r.opts.filter(o => o.k === 'ena' || o.k === 'card'), so = selOpts()[0], sd = so?.c && X.d(so.c), show = r.show || [];
+  const it = (c, o) => `<div>${cardH(X.d(c), { cls: o ? (okey(o) === M.sel ? 'sel' : '') : can.length ? 'no' : '', attr: o ? `data-pk="${okey(o)}"` : `data-gi="${esc(c.id)}"` })}<span>${esc(o?.k === 'ena' ? (o.e ? (o.e.used ? '使用済み' : '未使用') : (/（(使用済み|未使用)）$/.exec(o.label) || [])[1] || '') : X.d(c).n)}</span></div>`;
+  const L = [...show.map(c => it(c, can.find(o => o.c === c))), ...can.filter(o => !show.includes(o.c)).sort((a, b) => cardOrd(X.d(a.c), X.d(b.c))).map(o => it(o.c, o))];
+  return `<div class="winov pkov" role="dialog" aria-label="カードを選ぶ"${isDuo() && OPT.face && r.p === 1 ? ' style="rotate:180deg"' : ''}><div class="pkcard">${clockH()}<h3>${G.mode === 'cpu' || G.online ? '' : esc(X.names[r.p]) + '：'}${esc(r.text)}</h3>
+<div class="pkgrid">${L.join('')}</div>
+<div class="pktx">${sd ? `<b>${esc(sd.n)}</b>　${esc((gameCard(sd.id)?.text || '効果なし').replace(/\n/g, '　'))}` : can.length ? '<span class="mute">カードをタップして選んでください</span>' : ''}</div>
+<div class="btns">${can.length ? `<button class="hot" ${so ? `data-o="${r.opts.indexOf(so)}"` : 'disabled'}>これにする</button><button ${sd ? `data-gi="${esc(sd.id)}"` : 'disabled'}>ⓘ 詳細</button>` : ''}${r.opts.filter(o => !can.includes(o)).map(o => `<button data-o="${r.opts.indexOf(o)}"${can.length ? '' : ' class="hot"'}>${esc(o.label)}</button>`).join('')}<button data-g="board">盤面を確認</button>${canUndo() ? '<button data-g="undo" class="undo">↶ 戻る</button>' : ''}</div></div></div>`;
+}
 /* 操作の欄 */
 function actH() {
   const X = M.G, r = M.req?.r;
   if (G.online?.ended) return `<div class="q">${esc(G.online.ended)}</div><div class="btns"><button class="hot" data-g="exit">ホームへ戻る</button></div>`;
   if (G.over) return `<div class="q">${esc(X.names[G.over.winner])}の勝ち（${esc(X.reason)}）</div><div class="btns"><button class="hot" data-g="seewin">結果を見る</button><button data-g="exit">ホームへ戻る</button></div>`;
   if (!r || M.curtain) return `${recentH()}<div class="q opq"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>${G.online && Online.waitingPeer() ? `${esc(X.names[1 - G.online.me])} が考えています` : X.round ? `ラウンド${X.round}・${esc(X.phase)}` : 'じゅんび中'}</div>`;
+  if (bigPick()) return `${recentH()}<div class="q">${esc(r.text)}</div><div class="btns"><button class="hot" data-g="pick">選択に戻る</button></div>`;
   const so = selOpts(), btn = r.opts.filter(o => ['no', 'yes', 'bot', 're', 'draw', 'last'].includes(o.k) || (o.k === 'play' && r.act === 'trigger')), pick = r.opts.filter(o => o.k === 'ena' || o.k === 'card');
   const sc = M.sel && (r.opts.find(o => okey(o) === M.sel)?.c || X.P[r.p].hand.find(c => 'h' + c.u === M.sel)), sd = sc && X.d(sc);
   const tip = { main: '光ったラインへスワイプ（タップでもOK）', charge: 'エナゾーンへスワイプ（1ラウンドに1枚だけ）' }[r.act];
@@ -156,10 +170,13 @@ function renderGame() {
   playTick(); if (G.online?.role === 'host') Online.queueState();
   const me = viewer(), op = 1 - me, shut = isDuo() && M.curtain, r = M.req?.r;
   const opn = G.over || (G.mode === 'cpu' && M.peek) || (G.mode === 'hot' && !M.hide);
+  const pk = pickH(), pg = root.querySelector('.pkgrid'), py = pg?.scrollTop || 0;
+  if (pk && !pg && $('.toast')) $('.toast').hidden = true; // 見出しに重ねない
   root.innerHTML = `<div class="tb ${isDuo() && OPT.face && me === 1 ? 'face' : ''}">${sbH(op, me)}<div class="ophand"><b>${esc(X.names[op])}の手札 ${X.P[op].hand.length}</b><div>${X.P[op].hand.slice().sort((a, b) => (opn ? cardOrd(X.d(a), X.d(b)) : 0)).map(c => (opn && c.id !== '?' ? `<button data-gi="${esc(c.id)}">${esc(X.d(c).n)}</button>` : '<i></i>')).join('')}</div></div>
 ${boardH(op, true)}<div class="mid5">${LN.map(l => `<div class="${X.bl === l ? 'on' : ''}">${X.bl === l ? 'バトル' : `第${l + 1}ライン`}</div>`).join('')}</div>${boardH(me, false)}
-<div class="hh" aria-label="${esc(X.names[me])}の手札">${handH(me, !shut)}</div><div class="actbar ${r?.act === 'main' && !shut ? 'mainp' : ''}" aria-live="polite">${clockH()}${actH()}</div>
-<aside class="side"><b>ログ</b><div class="hlog">${logH(120)}</div></aside></div>${winH()}${switchH()}`;
+<div class="hh" aria-label="${esc(X.names[me])}の手札">${handH(me, !shut)}</div><div class="actbar ${r?.act === 'main' && !shut ? 'mainp' : ''}" aria-live="polite">${pk ? '' : clockH()}${actH()}</div>
+<aside class="side"><b>ログ</b><div class="hlog">${logH(120)}</div></aside></div>${pk}${winH()}${switchH()}`;
+  if (pk) root.querySelector('.pkgrid').scrollTop = py;
   fitHand(); const sd = root.querySelector('.side'); if (sd) sd.scrollTop = sd.scrollHeight; X.fresh = null;
 }
 function menuDlg() {
@@ -195,6 +212,7 @@ function tapLine(p, l) {
 }
 const GACT = {
   menu: menuDlg, undo, zinfo: b => zoneDlg(b.dataset.z), rec: recThis,
+  board() { M.board = true; renderGame(); }, pick() { M.board = false; renderGame(); },
   seeboard() { M.hideWin = true; renderGame(); }, seewin() { M.hideWin = false; renderGame(); },
   swok() { if (!M.req) return; M.curtain = false; M.holder = M.req.r.p; renderGame(); },
   exit() { const fin = G.over || G.online?.ended; if (G.online && fin) Online.leave(); if (fin) { M.id++; M.G = G = null; } show('play'); },
