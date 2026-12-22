@@ -26,6 +26,8 @@
 | --- | --- | --- |
 | ドロボーにゃんこ | `https://m3-royrun.github.io/babo/dev/nyanko/` | ばぼるーむと同じIDで遊ぶミニゲーム。セーブデータはサーバーに自動保存 |
 | ドロボーにゃんこ 管理者用 | `https://m3-royrun.github.io/babo/dev/nyanko-admin/` | ログ・コインの調整・ガチャの金額 |
+| にじるーむ | `https://m3-royrun.github.io/babo/dev/niji/` | NIJISANJI 7 Colors Card Game（にじなな）の対戦シミュレーター。ばぼるーむの開発と同じIDでログイン。デッキと対戦記録はアカウントに自動保存 |
+| にじるーむ 管理者用 | `https://m3-royrun.github.io/babo/dev/niji-admin/` | カードの取り込み（ブックマークレット）・公開・デッキ配布・更新履歴・ログ・プレイ学習 |
 
 ### 共通のこと
 
