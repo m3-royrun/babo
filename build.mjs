@@ -1,4 +1,4 @@
-// ばぼるーむ — ビルド（追加のパッケージは使わない。node build.mjs で dist/ に4つのアプリを作る）
+// ばぼるーむ — ビルド（追加のパッケージは使わない。node build.mjs で dist/ に下のアプリを全部作る）
 //   dist/app/          本番・ユーザー用
 //   dist/admin/        本番・管理者用
 //   dist/dev/app/      開発・ユーザー用

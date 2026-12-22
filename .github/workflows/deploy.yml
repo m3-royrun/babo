@@ -1,6 +1,6 @@
-# GitHub Pages に4つのアプリを置く
+# GitHub Pages に全部のアプリを置く
 #   main ブランチ    → 本番（/app/・/admin/・/horo/・/horo-admin/）
-#   develop ブランチ → 開発（/dev/ の下に同じもの＋ドロボーにゃんこ）（develop が無ければ main を使う）
+#   develop ブランチ → 開発（/dev/ の下に同じもの＋開発だけのアプリ）（develop が無ければ main を使う）
 name: deploy
 on:
   push:
