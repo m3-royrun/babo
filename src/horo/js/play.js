@@ -98,7 +98,7 @@ const okey = o => (o.k === 'ena' ? 'e' + o.i : o.u ? 'h' + o.u : o.c ? 'c' + o.c
 const selOpts = () => (M.req && M.sel ? M.req.r.opts.filter(o => okey(o) === M.sel) : []);
 /* 下側に見せるプレイヤー。1台で2人分を動かす時は、いま操作する人の盤面が下に来る */
 const viewer = () => (G.online ? G.online.me : G.mode === 'cpu' ? 0 : M.curtain || !M.req ? M.holder : M.req.r.p);
-const logH = n => M.G.log.slice(-n).map(x => `<div class="p${x.p}">${esc(x.t)}</div>`).join('');
+const logH = n => M.G.log.slice(-n).map(x => `<div class="p${x.p}${/^― /.test(x.t) ? ' rd' : ''}">${esc(x.t)}</div>`).join('');
 
 /* 手札を必ず画面に収める：入りきらないときは、同じ幅ずつ重ねる */
 function fitHand() {
@@ -114,7 +114,7 @@ function handH(p, open) {
   if (!open) return X.P[p].hand.map(() => '<div class="hbk"></div>').join('');
   return X.P[p].hand.slice().sort((a, b) => cardOrd(X.d(a), X.d(b))).map(c => cardH(X.d(c), { cls: `${M.sel === 'h' + c.u ? 'sel' : ''} ${can.size && !can.has(c.u) ? 'no' : ''}`, attr: `data-h="${c.u}"` })).join('');
 }
-const recentH = () => { const L = M.G.log.slice(-2); return L.length ? `<button type="button" class="recent" data-g="menu" aria-label="直近のできごと（タップでログを開く）">${L.map(x => `<div>${esc(x.t)}</div>`).join('')}</button>` : ''; };
+const recentH = () => { const L = M.G.log.slice(-2); return L.length ? `<button type="button" class="recent" data-g="log" aria-label="直近のできごと（タップでログを開く）">${L.map(x => `<div>${esc(x.t)}</div>`).join('')}</button>` : ''; };
 const clockH = () => (G.online && !G.over && !G.online.ended ? '<div class="onclk"><span>残り <b id="gclk">--:--</b></span><span class="tc">この手 <b id="tclk">30</b>秒</span></div>' : '');
 /* 山札・墓地・エナなどからカードを選ぶ場面は、盤面の上に大きく出す（トリガーはラインも見て決めるので、操作の欄のまま） */
 const bigPick = () => { const r = M.curtain || G.over || G.online?.ended ? null : M.req?.r; return r && r.act !== 'trigger' && ((r.show || []).length || r.opts.some(o => o.k === 'ena' || o.k === 'card')) ? r : null; };
@@ -138,7 +138,7 @@ function actH() {
   const so = selOpts(), btn = r.opts.filter(o => ['no', 'yes', 'bot', 're', 'draw', 'last'].includes(o.k) || (o.k === 'play' && r.act === 'trigger')), pick = r.opts.filter(o => o.k === 'ena' || o.k === 'card');
   const sc = M.sel && (r.opts.find(o => okey(o) === M.sel)?.c || X.P[r.p].hand.find(c => 'h' + c.u === M.sel)), sd = sc && X.d(sc);
   const tip = { main: '光ったラインへスワイプ（タップでもOK）', charge: 'エナゾーンへスワイプ（1ラウンドに1枚だけ）' }[r.act];
-  const did = (o, i) => `<button data-o="${r.opts.indexOf(o)}" class="${r.act === 'main' && o.k === 'no' ? 'endm' : i === 0 && o.k !== 'no' ? 'hot' : ''}">${esc(o.k === 'sk' ? `${o.as === 'W' ? 'ワザを使う' : 'ブーストする'}（エナ${o.pay}・+${o.add}）` : ['hand', 'ena', 'card'].includes(o.k) ? 'これにする' : o.label.replace(/^第(\d)ラインの.+にオーバービート/, '第$1ラインにオーバービート'))}</button>`;
+  const did = (o, i) => `<button data-o="${r.opts.indexOf(o)}" class="${['main', 'battle'].includes(r.act) && o.k === 'no' ? 'endm' : i === 0 && o.k !== 'no' ? 'hot' : ''}">${esc(o.k === 'sk' ? `${o.as === 'W' ? 'ワザを使う' : 'ブーストする'}（エナ${o.pay}・+${o.add}）` : ['hand', 'ena', 'card'].includes(o.k) ? 'これにする' : o.label.replace(/^第(\d)ラインの.+にオーバービート/, '第$1ラインにオーバービート'))}</button>`;
   const others = pick.filter(o => !(r.show || []).includes(o.c)).sort((a, b) => cardOrd(X.d(a.c), X.d(b.c)));
   return `${sd ? '' : recentH()}<div class="q">${G.mode === 'cpu' || G.online ? '' : esc(X.names[r.p]) + '：'}${esc(r.text)}</div>
 ${(r.show || []).length || pick.length ? `<div class="picks" style="--n:${(r.show || []).length + others.length}">${(r.show || []).map(c => { const o = pick.find(o => o.c === c); return cardH(X.d(c), { cls: o && okey(o) === M.sel ? 'sel' : '', attr: o ? `data-pk="${okey(o)}"` : `data-gi="${esc(c.id)}"` }); }).join('')}${others.map(o => cardH(X.d(o.c), { cls: okey(o) === M.sel ? 'sel' : '', attr: `data-pk="${okey(o)}" title="${esc(o.label)}"` })).join('')}</div>` : ''}
@@ -147,7 +147,7 @@ ${sd ? `<div class="sdt"><b>${esc(sd.n)}</b>　${esc((gameCard(sd.id)?.text || '
 }
 const sbH = (up, bot) => {
   const X = M.G, now = p => (X.turn === p && X.round && !G.over ? 'now' : ''), pn = p => `${X.round ? `<i class="fst">${X.first === p ? '先' : '後'}</i>` : ''}${esc(X.names[p])}`;
-  return `<div class="sb"><button class="menu" data-g="menu" aria-label="メニュー">≡</button><div class="pn ${now(up)}">${pn(up)}</div><div class="mid"><b>${X.round ? `ラウンド${X.round}` : '準備'}</b>${G.over ? '試合終了' : X.bl >= 0 ? `第${X.bl + 1}ラインのバトル` : esc(X.phase)}</div><div class="pn r ${now(bot)}">${pn(bot)}</div></div>`;
+  return `<div class="sb"><button class="menu" data-g="menu" aria-label="メニュー">≡</button><div class="pn ${now(up)}">${pn(up)}</div><div class="mid"><b>${X.round ? `ラウンド${X.round}` : '準備'}</b>${G.over ? '試合終了' : X.bl >= 0 ? `第${X.bl + 1}ラインのバトル` : esc(X.phase)}</div><div class="pn r ${now(bot)}">${pn(bot)}</div><button class="lgb" data-g="log">ログ</button></div>`;
 };
 /* 決着・対戦終了の大きな表示 */
 function winH() {
@@ -177,8 +177,15 @@ ${boardH(op, true)}<div class="mid5">${LN.map(l => `<div class="${X.bl === l ? '
 <div class="hh" aria-label="${esc(X.names[me])}の手札">${handH(me, !shut)}</div><div class="actbar ${r?.act === 'main' && !shut ? 'mainp' : ''}" aria-live="polite">${pk ? '' : clockH()}${actH()}</div>
 <aside class="side"><b>ログ</b><div class="hlog">${logH(120)}</div></aside></div>${pk}${winH()}${switchH()}`;
   if (pk) root.querySelector('.pkgrid').scrollTop = py;
-  fitHand(); const sd = root.querySelector('.side'); if (sd) sd.scrollTop = sd.scrollHeight; X.fresh = null;
+  fitHand(); const sd = root.querySelector('.side'); if (sd) sd.scrollTop = sd.scrollHeight; X.fresh = null; logFill();
 }
+/* 対戦中のログ（右上の「ログ」）。開いたまま試合が進んだら、中身も新しくする */
+function logFill(end) {
+  const l = $('#hlogv'); if (!l || !M.G) return;
+  const low = end || l.scrollHeight - l.scrollTop - l.clientHeight < 40;
+  l.innerHTML = logH(400) || '<div>まだありません</div>'; if (low) l.scrollTop = l.scrollHeight;
+}
+function logDlg() { FLIPNEXT = isDuo() && !!OPT.face && viewer() === 1; openDlg('<h3>対戦ログ</h3><div class="hlog hlb hlv" id="hlogv"></div><button value="x" class="pri">閉じる</button>'); logFill(true); }
 function menuDlg() {
   openDlg(`<h3>メニュー</h3>${G.mode === 'hot' ? `<label class="ckl"><input type="checkbox" id="ghide"${M.hide ? ' checked' : ''}>操作していない側の手札を隠す</label>` : G.mode === 'cpu' ? `<label class="ckl"><input type="checkbox" id="gpeek"${M.peek ? ' checked' : ''}>CPUの手札を見る</label>` : isDuo() ? `<label class="ckl"><input type="checkbox" id="gface"${OPT.face ? ' checked' : ''}>向かい合って座る（P2の番は画面を上下逆にする）</label>` : ''}
 <b>ログ</b><div class="hlog hlb" id="glog">${logH(400) || '<div>まだありません</div>'}</div>
@@ -211,7 +218,7 @@ function tapLine(p, l) {
   openDlg(`${k ? cardInfo(k) : ''}<p class="m0">いまのパワー <b>${X.pw(p, l)}</b>・コスト <b>${X.cost(p, l)}</b>・${st.down ? 'ダウンしている' : 'ダウンしていない'}</p>${st.cs.length > 1 ? `<b>下に重なっているカード</b><div class="zgrid">${st.cs.slice(0, -1).reverse().map(c => `<div>${cardH(X.d(c), { attr: `data-gi="${esc(c.id)}"` })}</div>`).join('')}</div>` : ''}<button value="x" class="pri">閉じる</button>`);
 }
 const GACT = {
-  menu: menuDlg, undo, zinfo: b => zoneDlg(b.dataset.z), rec: recThis,
+  menu: menuDlg, log: logDlg, undo, zinfo: b => zoneDlg(b.dataset.z), rec: recThis,
   board() { M.board = true; renderGame(); }, pick() { M.board = false; renderGame(); },
   seeboard() { M.hideWin = true; renderGame(); }, seewin() { M.hideWin = false; renderGame(); },
   swok() { if (!M.req) return; M.curtain = false; M.holder = M.req.r.p; renderGame(); },

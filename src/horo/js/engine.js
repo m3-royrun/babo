@@ -304,14 +304,16 @@ class Game {
       const o = opts.length ? await this.ask(p, 'trigger', `${TRN[T]}トリガー《${d.n}》`, [...opts, { k: 'no', label: '使わず手札に加える' }], { show: [c] }) : null;
       this.take(P.chk, c);
       if (!o || o.k === 'no') { P.hand.push(c); continue; }
-      this.say(`${TRN[T]}トリガー ${this.nm(c)}！`, p); await this.ev(T === 'L' ? 'lasttr' : 'trigger', { p, tr: T });
+      if (o.k === 'last') this.say(`${this.names[p]}：${this.nm(c)}を見せて手札に加えた`, p);
+      else { this.say(`${TRN[T]}トリガー ${this.nm(c)}！`, p); await this.ev('trigger', { p, tr: T }); }
       if (o.k === 'draw') { P.grave.push(c); this.draw(p, 3); }
       else if (o.k === 'play') await this.place(p, c, o);
       else {
-        P.hand.push(c); this.draw(p, 1);
+        P.hand.push(c); this.draw(p, 1); await this.ev('fx');
         if (P.hearts.length <= 1) {
           const s = await this.may(p, 'trigger', `ハートが1枚以下なので《${d.n}》を無料でオーバービートできます`, this.spots(p, c, { free: true, kinds: 'O', hand: true }), '手札に残す', { show: [c] });
-          if (s) await this.place(p, this.take(P.hand, c), s);
+          // カットインは、ほんとうに出した時だけ（手札に加えただけの時は出さない）
+          if (s) { this.say(`${TRN[T]}トリガー ${this.nm(c)}！`, p); await this.ev('lasttr', { p, tr: T }); await this.place(p, this.take(P.hand, c), s); }
         }
       }
     }
