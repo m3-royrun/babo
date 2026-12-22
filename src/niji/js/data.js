@@ -1,8 +1,11 @@
 /* にじるーむ — data.js：クラス・色の表と、カード1行の読み書き。
  * カードそのもの（名前・数値・効果）はここに書かない。Supabase の niji_master から読む（base.js）
- * 1行 = 番号|名前|L ライバー/E イベント/S ステージ/C チャンネル|クラス S L C T|レベル|パワー|色 ROYGBIV|タグ（空白区切り・#なし）|限定|IRIS ONE 1/0|効果コード */
+ * 1行 = 番号|名前|L ライバー/E イベント/S ステージ/C チャンネル|クラス S L C T（2つ持つものは ST のように並べる）|レベル|パワー|色 ROYGBIV|タグ（空白区切り・#なし）|限定|IRIS ONE 1/0|効果コード */
 const KINDN = { L: 'ライバー', E: 'イベント', S: 'ステージ', C: 'チャンネル' };
 const CLSN = { S: '太陽', L: '月', C: '彗星', T: '星' };
+/* クラスは1つか2つ（SLCT の順）。clsN … 「太陽・星」のような名前／clsHit … 2枚に同じクラスがあるか */
+const clsOk = v => /^(?=.{1,2}$)S?L?C?T?$/.test(v), clsN = v => [...v].map(x => CLSN[x]).join('・'), clsHit = (a, b) => [...a.c].some(x => b.c.includes(x));
+const CLS_ALL = [...'SLCT'].flatMap((a, i, L) => [a, ...L.slice(i + 1).map(b => a + b)]).sort((a, b) => a.length - b.length);
 const COLS7 = 'ROYGBIV';
 const COLN = { R: '赤', O: '橙', Y: '黄', G: '緑', B: '青', I: '藍', V: '紫' };
 const COLH = { R: '#e5383b', O: '#f77f00', Y: '#f2c200', G: '#2b9f4b', B: '#1e88e5', I: '#3b46b5', V: '#8e3fc2' };
