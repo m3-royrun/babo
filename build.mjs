@@ -9,6 +9,8 @@
 //   dist/dev/nyanko-admin/  開発・ドロボーにゃんこ 管理者用
 //   dist/rokkoku/      本番・六刻の魔宴（2人用カードゲーム。ログインなし・通信なし）
 //   dist/dev/rokkoku/  開発・六刻の魔宴
+//   dist/dev/horo/        開発・ほろるーむ（ホロビートカードゲームの対戦シミュレーター。開発用だけ）
+//   dist/dev/horo-admin/  開発・ほろるーむ 管理者用（カードの取り込み・編集・公開）
 //   dist/index.html    入口（ユーザー用へ案内するだけ）
 // Supabase の URL と公開キー（publishable）は config/envs.json に書く。service role の鍵は絶対に入れない
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, readdirSync } from 'node:fs';
@@ -374,6 +376,88 @@ function buildRokkoku(env) {
   console.log(`${env}/rokkoku: ${files.length} files, v${ver}`);
 }
 
+// ほろるーむ（src/horo/）。ユーザー用と管理者用。開発用だけに作る
+// カードの一覧と画像はリポジトリに入れない（Supabase の horo_master と master/horo/img/ から読む）
+const HORO_VERSION = '1.0.0';
+function buildHoro(env, app) {
+  const conf = ENVS[env];
+  noSecrets(env, conf);
+  const N = join(SRC, 'horo');
+  const isAdmin = app === 'horo-admin';
+  const dir = join(OUT, env === 'prod' ? '' : 'dev', app);
+  mkdirSync(join(dir, 'icons'), { recursive: true });
+  const ns = `babo:${env}:${app}:`;
+  const files = [];
+  const cfg = `/* ビルドで作られるファイル（手で直さない） */\nconst CFG = Object.freeze(${JSON.stringify({ env, app, url: conf.url, key: conf.key, ns, ver: HORO_VERSION })});\n`;
+  // 管理者の機能（publish・admin・import）はユーザー用に入れない。対戦画面（match）は管理者用に入れない
+  const late = ['data', 'engine', 'cpu', 'app', 'master', ...(isAdmin ? ['publish', 'admin', 'import'] : ['match']), 'boot'];
+  const read = f => readFileSync(join(N, 'js', f + '.js'), 'utf8');
+  const assets = [
+    ['js/00-config.js', cfg],
+    ['js/00-sb.js', readFileSync(join(SRC, 'js/boot/00-sb.js'), 'utf8')],
+    ['js/cloud.js', read('cloud')],
+    ...late.map(f => [`js/${f}.js`, read(f)]),
+    ['horo.css', readFileSync(join(N, 'horo.css'), 'utf8')],
+  ];
+  const ah = createHash('sha256');
+  for (const [p, b] of assets) ah.update(p).update(b);
+  const R = 'r' + ah.digest('hex').slice(0, 8);
+  mkdirSync(join(dir, R, 'js'), { recursive: true });
+  for (const [p, b] of assets) {
+    writeFileSync(join(dir, R, p), b);
+    files.push(`${R}/${p}`);
+  }
+  for (const sz of [180, 192, 512]) {
+    cpSync(join(N, 'icons', `${env}-${sz}.png`), join(dir, 'icons', `icon-${sz}.png`));
+    files.push(`icons/icon-${sz}.png`);
+  }
+  const tag = env === 'prod' ? '' : '（開発）';
+  const title = `ほろるーむ${isAdmin ? ' 管理者用' : ''}${tag}`;
+  const short = `${isAdmin ? 'ほろ管理' : 'ほろ'}${env === 'prod' ? '' : 'dev'}`;
+  const theme = isAdmin ? '#f5c400' : '#1a1127';
+  const nav = isAdmin
+    ? '<span style="padding-left:8px">ほろるーむ 管理者用（開発用）</span>'
+    : [['play', '対戦'], ['cards', 'カード'], ['decks', 'デッキ'], ['records', '対戦記録']].map(([k, t]) => `<button data-v="${k}">${t}</button>`).join('');
+  const html = readFileSync(join(N, 'index.html'), 'utf8')
+    .replace('%HTMLATTR%', isAdmin ? ' data-app="admin"' : '')
+    .replace('%CSP%', csp(conf, null))
+    .replace('%THEME%', theme)
+    .replace('%SHORT%', short)
+    .replace('%TITLE%', title)
+    .replace('%CSS%', `${R}/horo.css`)
+    .replace('%NAV%', nav)
+    .replace(
+      '%SCRIPTS%',
+      `<script src="${R}/js/00-config.js"></script>\n<script src="${R}/js/00-sb.js"></script>\n<script src="${R}/js/cloud.js" data-files="${late.map(f => `${R}/js/${f}.js`).join(' ')}"></script>`,
+    );
+  if (/%[A-Z]+%/.test(html)) throw new Error('horo/index.html に置きかえ忘れがあります');
+  writeFileSync(join(dir, 'index.html'), html);
+  files.push('./', 'index.html');
+  const manifest = {
+    name: title,
+    short_name: short,
+    start_url: './',
+    scope: './',
+    display: 'standalone',
+    background_color: '#251a35',
+    theme_color: theme,
+    lang: 'ja',
+    icons: [
+      { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+    ],
+  };
+  writeFileSync(join(dir, 'manifest.webmanifest'), JSON.stringify(manifest, null, 1));
+  files.push('manifest.webmanifest');
+  // 管理者用はいつもネットから読む（service worker は置かない）
+  if (!isAdmin) {
+    const h = createHash('sha256');
+    for (const f of files.filter(f => f !== './')) h.update(f).update(readFileSync(join(dir, f)));
+    writeFileSync(join(dir, 'sw.js'), readFileSync(join(SRC, 'sw.js'), 'utf8').replace('%VERSION%', `${ns}${h.digest('hex').slice(0, 12)}`).replace('%FILES%', JSON.stringify(files)));
+  }
+  console.log(`${env}/${app}: ${files.length} files, ${R}`);
+}
+
 rmSync(OUT, { recursive: true, force: true });
 const only = process.argv[2]; // node build.mjs dev ／ prod （なしなら両方）
 for (const env of only ? [only] : ['prod', 'dev']) {
@@ -381,6 +465,7 @@ for (const env of only ? [only] : ['prod', 'dev']) {
   buildNyanko(env);
   buildNyankoAdmin(env);
   buildRokkoku(env);
+  if (env === 'dev') for (const app of ['horo', 'horo-admin']) buildHoro(env, app);
 }
 writeFileSync(
   join(OUT, 'index.html'),

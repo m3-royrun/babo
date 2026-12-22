@@ -33,7 +33,8 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 │   │   └── user/           ユーザー用だけ（管理者機能の空の呼び出し口）
 │   ├── rokkoku/            六刻の魔宴
 │   ├── nyanko/             ドロボーにゃんこ
-│   └── nyanko-admin/       ドロボーにゃんこの管理者用
+│   ├── nyanko-admin/       ドロボーにゃんこの管理者用
+│   └── horo/               ほろるーむ（ホロビートカードゲーム。ユーザー用・管理者用。開発だけ）
 └── supabase/
     ├── migrations/         データベースの変更（SQL。番号順に当てる）
     └── functions/          Edge Function
@@ -50,6 +51,8 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | ドロボーにゃんこ | `/nyanko/`・`/dev/nyanko/` | `src/nyanko/` | Supabase |
 | にゃんこ管理者用 | `/nyanko-admin/`・`/dev/nyanko-admin/` | `src/nyanko-admin/` | Supabase |
 | 六刻の魔宴 | `/rokkoku/`・`/dev/rokkoku/` | `src/rokkoku/` | なし |
+| ほろるーむ（ユーザー用） | 開発だけ：`/dev/horo/` | `src/horo/` | Supabase |
+| ほろるーむ（管理者用） | 開発だけ：`/dev/horo-admin/` | 同上 | Supabase |
 
 ## 六刻の魔宴（`src/rokkoku/`）
 
@@ -132,6 +135,26 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | ログイン・セーブ・ログの送信 | `src/nyanko/cloud.js`（通信は `src/js/boot/00-sb.js` を共用） |
 | 管理者用（ユーザー・コイン・ログ・ガチャの金額） | `src/nyanko-admin/admin.js`・`src/nyanko-admin/index.html` |
 
+## ほろるーむ（`src/horo/`）
+
+ホロビートカードゲームの対戦シミュレーター。土台は `index.html` と `horo.css`、スクリプトは `js/` にあります。どのアプリに何を入れるかは `build.mjs` の `buildHoro`。
+
+| 機能 | 担当ファイル | 入るアプリ |
+| --- | --- | --- |
+| ログイン・ほかのスクリプトの読み込み | `cloud.js`（通信は `src/js/boot/00-sb.js` を共用） | 両方 |
+| 種族の表・カード1行の読み書き | `data.js` | 両方 |
+| ルール・進行・効果コード | `engine.js`（書き方の表は `TIMING`・`CONDN`・`STATN`・`ACTN`） | 両方 |
+| CPU の判断 | `cpu.js` | 両方 |
+| 共通の部品・カード・デッキ・対戦記録・アカウントへの保存（`sync`・`merge`） | `app.js` | 両方 |
+| マスタの受け取り・画像のキャッシュ | `master.js`（`fetchMaster`・`buildDB`・`loadImgs`） | 両方 |
+| 対戦の準備・対戦画面・1手戻す | `match.js` | ユーザー用 |
+| 下書き・マスタの公開 | `publish.js`（`setEnt`・`putImg`・`publish`） | 管理者用 |
+| カード編集・画像・点検・自己テスト | `admin.js` | 管理者用 |
+| ブックマークレット・効果文の変換・取り込み | `import.js`（`hbBookmarklet`・`text2fx`・`planImport`） | 管理者用 |
+| 起動 | `boot.js` | 両方 |
+
+効果の種類を足す時に触る場所：`engine.js` の表と `cond()`・`run()`、`import.js` の `text2fx`、必要なら `cpu.js`。
+
 ## サーバー側（`supabase/`）
 
 `functions/admin-users/index.ts` はアカウントの発行・停止・削除をする Edge Function です。表は直接さわらせず、下の関数を通します。
@@ -148,4 +171,5 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | 対戦のログ | `play_log` | `play_start`・`play_end`・`play_stats`・`play_recent` | `…0013_play_log` |
 | にゃんこのセーブ | `nyanko_saves` | `nyanko_save`・`nyanko_load` | `…0015_nyanko_saves` |
 | にゃんこの管理 | `nyanko_config`・`nyanko_log`・`nyanko_grants` | `nyanko_config_*`・`nyanko_log_*`・`nyanko_grant*`・`nyanko_claim`・`nyanko_stats`・`nyanko_admin_users` | `…0016_nyanko_admin` |
+| ほろるーむ（カードの一覧・公開の控え・デッキと記録） | `horo_master`・`horo_master_history`・`horo_saves` | `horo_master_get`・`horo_master_put`・`horo_save`・`horo_load` | `…0018_horo` |
 | 関数の権限の整理 | ― | ― | `…0005_explicit_grants`・`…0010_revoke_rls_auto_enable_execute`・`…0014_align_function_grants` |

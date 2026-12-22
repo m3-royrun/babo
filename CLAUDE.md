@@ -13,7 +13,12 @@
   - `src/js/boot/` 設定・Supabase との通信・ログイン
 - `src/nyanko/` ミニゲーム「ドロボーにゃんこ」（ユーザー用だけ。`/nyanko/`・`/dev/nyanko/`）。ばぼるーむと同じアカウントでログインし、セーブデータは `nyanko_saves` 表（1人1つ・上書き。関数 `nyanko_save` / `nyanko_load` だけを通す）。管理者の機能はなく、アカウントはばぼるーむの管理者用アプリで発行する
 - `src/rokkoku/` 2人用カードゲーム「六刻の魔宴」（ユーザー用だけ。`/rokkoku/`・`/dev/rokkoku/`）。ログインなし・Supabase は使わない（CSP の connect-src も自分だけ）。ゲームは `game.js`、カードの絵は `img/`。サーバーには何も保存しない（表・関数なし）。プレイヤー名は `cleanName()` で記号を外し16文字までにしてから画面に出す。保存は端末の localStorage だけ：図鑑で変えた数値（`rokkoku:edits:v1`）・自作カード（`rokkoku:custom:v1`。画像は640×400のJPEGにして保存）・「調整中」タグ（`rokkoku:wip:v1`）・サプライ記録（`rokkoku:supply:v1`）・対戦履歴（`rokkoku:history:v1`。30戦まで）。自作カードの効果は `readEffect()` が全部の文を読み取れた時だけ対戦で処理する（書き方を増やす時は `CE_COND`・`CE_EFF`・`CE_TRAIT`・`CE_TAG` の表に足す）。自作カードの名前・テキストは `esc()` してから出し、読み込む時は `okCust()` で形と長さを確かめる
-- **六刻の魔宴とドロボーにゃんこは develop（開発用）だけで完結する**。直したら develop に入れて終わり。main（本番）には入れず、本番の `changelog` にも書かない。アーティファクト版（「120_ドロボーにゃんこ」「130_六刻の魔宴」）は古いコピーなので、直すのはこのリポジトリのほう
+- `src/horo/` ホロビートカードゲームの対戦シミュレーター「ほろるーむ」（ユーザー用 `/dev/horo/`・管理者用 `/dev/horo-admin/`）。ばぼるーむと同じアカウントでログインする
+  - **カードの一覧（名前・数値・効果コード）と画像はリポジトリに入れない**。一覧は `horo_master` 表（1行・版つき。関数 `horo_master_get` / `horo_master_put` だけを通す）、画像は `master` 置き場の `horo/img/`（名前は中身の sha256）
+  - 管理者用：公式カードリストのブックマークレットで集める → 取り込む（この端末の下書き）→「マスタに公開」で全員に届く
+  - デッキと対戦記録はアカウントに自動保存（`horo_saves` 表。1人1つ。関数 `horo_save` / `horo_load` だけを通す）。端末どうしは id ごとに新しいほうを残して合わせる
+  - ばぼるーむの表・マスタには触らない
+- **六刻の魔宴・ドロボーにゃんこ・ほろるーむは develop（開発用）だけで完結する**。直したら develop に入れて終わり。main（本番）には入れず、本番の `changelog` にも書かない。アーティファクト版（「120_ドロボーにゃんこ」「130_六刻の魔宴」「ほろるーむ」）は古いコピーなので、直すのはこのリポジトリのほう
 - `supabase/migrations/` データベースの変更（SQL）。**変更はここにファイルを足してから** 開発用 → 本番用の順に当てる
 - `supabase/functions/admin-users/` アカウント発行の Edge Function
 - `config/envs.json` 本番用・開発用の Supabase の URL と公開キー（publishable）
