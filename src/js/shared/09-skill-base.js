@@ -487,7 +487,7 @@ function pick(who, title, items, min, max, mode) {
   if (typeof mode === 'object') mode = mode.uniq ? 'uniq' : mode.mode || 'best';
   return new Promise(res => {
     /* オンライン対戦：30秒で選ばなければ、CPUと同じ考え方で自動で選ぶ */
-    let tmo = null;
+    let stopClock = null;
     const sel = new Set();
     /* 同じカードは1つにまとめ（×枚数）、グループ分けがなければキャラ→イベント・名前順に並べる（ドロップエリアの確認と同じ） */
     let ents = items.map((x, n) => ({ idx: [n] }));
@@ -513,7 +513,7 @@ function pick(who, title, items, min, max, mode) {
       if (view === 'game') renderGame();
     }
     const done = v => {
-      clearTimeout(tmo);
+      if (stopClock) stopClock();
       if (lrn && v !== BACK) learnPickEnd(lrn, v);
       G.picking = false;
       window.peeking = false;
@@ -536,7 +536,7 @@ function pick(who, title, items, min, max, mode) {
         };
         return;
       }
-      dlgf.innerHTML = `<h3>${modeOf(G.mode).named ? esc(G.p[who].name) + '：' : ''}${esc(title)}</h3>${min === 1 && max === 1 ? '' : `<p class="mute m0">${min === max ? max + 'つ' : min + '〜' + max + 'つ'}選んでください（${sel.size}）</p>`}<div class="pick">${ents
+      dlgf.innerHTML = `${stopClock ? '<div class="tclk mine" id="pkclk" role="timer"><span class="tl">選ぶ時間</span><span class="ts"><b class="tn"></b>秒</span><span class="tbar"><i></i></span></div>' : ''}<h3>${modeOf(G.mode).named ? esc(G.p[who].name) + '：' : ''}${esc(title)}</h3>${min === 1 && max === 1 ? '' : `<p class="mute m0">${min === max ? max + 'つ' : min + '〜' + max + 'つ'}選んでください（${sel.size}）</p>`}<div class="pick">${ents
         .map((E, e) => {
           const n = E.idx[0],
             x = items[n],
@@ -589,14 +589,14 @@ function pick(who, title, items, min, max, mode) {
     };
     dlgf.onsubmit = e => e.preventDefault();
     dlg.classList.toggle('flip', flipFor(who));
+    if (G.online && !G.over)
+      stopClock = Online.pickClock(() => {
+        if (Online.active()) toast('時間切れ：自動で選びました');
+        done(cpuPickVals(items, min, max, mode0));
+      });
     draw();
     showDlg(dlg);
-    if (G.online && !G.over)
-      tmo = setTimeout(() => {
-        if (!G.picking) return;
-        toast('時間切れ：自動で選びました');
-        done(cpuPickVals(items, min, max, mode0));
-      }, ON_TURN_MS);
+    Online.paint();
   });
 }
 function ask2(who, q, yes = 'はい', no = 'いいえ', cpuDef = true) {
