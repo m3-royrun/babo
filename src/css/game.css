@@ -1396,19 +1396,158 @@ body.ingame {
   }
 }
 
-/* オンライン対戦の持ち時間（試合25分・1手30秒） */
-.onclk {
+/* オンライン対戦の持ち時間（試合25分・1手30秒）：自分の番は色つきで大きく、残り10秒から点滅 */
+.tclk {
+  position: relative;
+  flex: none;
   display: flex;
-  justify-content: space-between;
-  font-size: 13px;
-  font-weight: 700;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 12px 4px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 10%, var(--panel));
   color: var(--mute);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1;
+  white-space: nowrap;
 }
-.onclk b {
+.tclk .tg {
+  margin-left: auto;
+  font-size: 12px;
+}
+.tclk .ts {
+  font-size: 13px;
+}
+.tclk#pkclk .ts {
+  margin-left: auto;
+}
+.tclk b {
   font-variant-numeric: tabular-nums;
-  color: var(--ink);
 }
-.onclk .tc.hurry,
-.onclk .tc.hurry b {
-  color: var(--court);
+.tclk .tn {
+  display: inline-block;
+  min-width: 1.2em;
+  margin-right: 2px;
+  text-align: right;
+  font-size: 22px;
+  font-weight: 900;
+}
+.tclk .tbar {
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+}
+.tclk .tbar i {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  transform-origin: left;
+  transition: transform 0.25s linear;
+}
+.tclk.mine {
+  min-height: 46px;
+  background: var(--court);
+  color: var(--on-accent);
+}
+.tclk.mine .tl {
+  font-size: 17px;
+  font-weight: 900;
+}
+.tclk.mine .tn {
+  font-size: 34px;
+}
+.tclk.hurry {
+  background: #b00010;
+  color: #fff;
+  animation: tclkHurry 1s ease-in-out infinite;
+}
+@keyframes tclkHurry {
+  50% {
+    background: #ff3b30;
+    box-shadow: 0 0 0 3px #ff3b3088;
+  }
+}
+/* 残り5秒からの大きな数字（さわれない表示だけ） */
+#tbig {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  font-size: min(46vw, 46vh);
+  font-weight: 900;
+  line-height: 1;
+  color: #ff3b30;
+  opacity: 0.4;
+  -webkit-text-stroke: 3px #fff;
+}
+#tbig.pop {
+  animation: tbigPop 0.35s ease-out;
+}
+@keyframes tbigPop {
+  0% {
+    transform: scale(1.4);
+    opacity: 0.75;
+  }
+}
+/* 通信が切れている間のお知らせ */
+#netbar {
+  position: fixed;
+  z-index: 60;
+  top: calc(env(safe-area-inset-top) + 8px);
+  left: 50%;
+  translate: -50% 0;
+  width: min(94vw, 520px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #1b1b1f;
+  color: #fff;
+  border: 2px solid #f5a524;
+  box-shadow: 0 6px 24px #0008;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+#netbar button {
+  flex: none;
+  background: #fff;
+  color: #111;
+  font-size: 13px;
+}
+@media (orientation: landscape) and (min-width: 640px) {
+  #game:has(> .tclk) {
+    grid-template-rows: auto auto minmax(0, 1fr) auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'mt sb'
+      'mt op'
+      'mt me'
+      'net me'
+      'mb me'
+      'mb clk'
+      'mb act';
+  }
+  #game > .tclk {
+    grid-area: clk;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #game > .tclk {
+    min-height: 32px;
+  }
+  #game > .tclk.mine .tn {
+    font-size: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tclk.hurry,
+  #tbig.pop {
+    animation: none;
+  }
 }

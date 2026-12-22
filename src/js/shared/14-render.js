@@ -444,16 +444,16 @@ function recentHTML() {
 }
 /* 操作バーの中身（戻れる時は「戻る」ボタンを先頭に） */
 function actBarInner() {
-  /* オンライン対戦：残りの持ち時間（数字は 16c-online.js が0.5秒ごとに書きかえる） */
-  const clk =
-    G.online && !G.over && !G.online.ended
-      ? `<div class="onclk"><span>残り <b id="gclk">--:--</b></span><span class="tc">この手 <b id="tclk">30</b>秒</span></div>`
-      : '';
-  const h = clk + recentHTML() + actHTML();
+  const h = recentHTML() + actHTML();
   return canUndo() && (humanWait() || G.over)
     ? h.replace('<div class="btns">', '<div class="btns"><button data-g="undo" class="undo">↶ 戻る</button>')
     : h;
 }
+/* オンライン対戦の持ち時間：手札と操作欄の間に大きく出す（数字・色・バーは 16c-online.js の paint() が書きかえる） */
+const clockHTML = () =>
+  G.online && !G.over && !G.online.ended
+    ? `<div class="tclk" id="tclk" role="timer"><span class="tl"></span><span class="tg">試合 残り <b></b></span><span class="ts"><b class="tn"></b>秒</span><span class="tbar"><i></i></span></div>`
+    : '';
 function renderGame() {
   const el = $('#game');
   if (!G) {
@@ -480,7 +480,8 @@ function renderGame() {
   }</div>
 ${matHTML(op, false)}${netHTML()}${matHTML(me, true)}
 <div class="hrow me">${ballBadge(G.p[me].hand.length)}<div class="hand">${handHTML(me, canDrag)}</div></div>
-<div class="actbar">${actBarInner()}</div>${winHTML()}`;
+${clockHTML()}<div class="actbar">${actBarInner()}</div>${winHTML()}`;
+  if (G.online) Online.paint();
   fitHands();
   markFresh(el, op, hw);
   const lp = $('#logp');

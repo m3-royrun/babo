@@ -15,6 +15,8 @@ function startApp() {
       }
       return initMaster();
     });
+  /* とちゅうのオンライン対戦があれば戻る（16c-online.js） */
+  Online.resume();
 }
 /* PWA：オフラインでも開けるように、アプリ本体をキャッシュする */
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
