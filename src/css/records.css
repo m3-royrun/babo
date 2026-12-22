@@ -411,3 +411,50 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   user-select: all;
 }
+/* プレイ履歴（16g-playhist.js） */
+.plh {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.plh h3 {
+  margin: 0;
+  font-size: 20px;
+}
+.plh .row select {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+.plh .ri {
+  grid-template-columns: auto minmax(0, 1fr);
+  background: var(--panel);
+}
+.plh .vs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  align-items: baseline;
+}
+.plh .vs b {
+  font-size: 18px;
+  white-space: nowrap;
+}
+.plh .vs .w {
+  font-weight: 800;
+}
+.plh .ri .m {
+  overflow-wrap: anywhere;
+}
+.plh .ri .wl {
+  width: 42px;
+  height: 42px;
+}
+.plh .ri .wl:not(.win) {
+  background: light-dark(#d4d4d8, #3f3f46);
+  color: var(--ink);
+}
+.plh .ri .wl.stop,
+.plh .ri .wl.play {
+  font-size: 14px;
+}

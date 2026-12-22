@@ -551,7 +551,7 @@ const Online = (() => {
       G.over = null;
     } else {
       const win = d > 0 ? 0 : 1;
-      G.over = { winner: win };
+      G.over = { winner: win, why: '時間切れ（25分）' };
       log(`25分たちました。${G.p[win].name} の勝ち（取った点 ${a.taken}−${b.taken}）`, 1);
     }
     if (view === 'game') renderGame();
@@ -878,7 +878,7 @@ const Online = (() => {
         if (w && w.who === 1 && w.kind === 'free' && !G.busy && !G.picking && !G.over && okZ(m.src) && okZ(m.dst)) manualMove(m.src || null, m.dst || null);
       } else if (m.t === 'resign') {
         if (!G.over) {
-          G.over = { winner: 0 };
+          G.over = { winner: 0, why: '投了' };
           G.wait = null;
           log(`${G.p[1].name} 投了。${G.p[0].name} の勝利`, 1);
           if (view === 'game') renderGame();
