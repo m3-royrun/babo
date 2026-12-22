@@ -18,12 +18,12 @@ const ICON = {
   out: '<path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/>',
 };
 const icon = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
-const NAV_NAME = { play: '対戦', clist: 'カード', decks: 'デッキ', recs: '対戦記録', set: '設定', cards: '管理' };
+const NAV_NAME = { play: CFG.app === 'admin' ? 'テスト' : '対戦', clist: 'カード', decks: 'デッキ', recs: '対戦記録', set: '設定', cards: '管理' };
 /* 更新履歴は「設定」の中の画面なので、「設定」のタブを光らせる */
 const navOf = v => (v === 'game' ? 'play' : v === 'log' ? 'set' : v);
 {
   const has = v => document.getElementById('v-' + v);
-  $('#nav').innerHTML = (CFG.app === 'admin' ? ['cards', 'decks', 'set'] : ['play', 'clist', 'decks', 'recs', 'set'])
+  $('#nav').innerHTML = (CFG.app === 'admin' ? ['cards', 'play', 'decks', 'set'] : ['play', 'clist', 'decks', 'recs', 'set'])
     .filter(has)
     .map((v, i) => `<button type="button" data-view="${v}" class="${i ? '' : 'on'}" aria-label="${NAV_NAME[v]}">${icon(v)}<span class="nn">${NAV_NAME[v]}</span></button>`)
     .join('');

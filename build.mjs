@@ -19,7 +19,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // アプリの版（直したら上げる。画面の左上に「Ver.」で出る）
-const APP_VERSION = '1.2.38';
+const APP_VERSION = '1.2.39';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ROOT, 'src');
@@ -211,6 +211,7 @@ function build(env, app) {
         .replace(/<!--\/?ADMIN-->/g, '')
         .replace('<section class="view on" id="v-play">', '<section class="view" id="v-play">')
         .replace('<section class="view" id="v-cards">', '<section class="view on" id="v-cards">')
+        .replace('name="mode" value="hot"', 'name="mode" value="hot" checked')
     : html.replace(/<!--ADMIN-->[\s\S]*?<!--\/ADMIN-->/g, '').replace(/<!--\/?USER-->/g, '');
   html = html.replace('<link rel="stylesheet" href="css/utils.css" />', '<link rel="stylesheet" href="css/utils.css" />\n    <link rel="stylesheet" href="css/auth.css" />');
   const title = `バボカ!!BREAK ${isAdmin ? '管理者用' : '対戦シミュレーター'}${env === 'prod' ? '' : '（開発）'}`;
@@ -344,7 +345,7 @@ const AUTO_JS = {
 // swap … 共用ファイルの言葉や表の名前の置きかえ（置きかえる文字が見つからなければビルドを止める）
 const GAMES = [
   {
-    id: 'horo', dir: 'horo', name: 'ほろるーむ', label: 'ホロビート', maker: MAKER, short: 'ほろ', ver: '2.6.2', prod: true, font: true, js: DECK_GAME_JS, page: { FONT: 'Yuji+Boku', EXDECK: '例：赤単七尾', FIRST: '先手', SECOND: '後手' }, theme: '#1a1127', bg: '#251a35',
+    id: 'horo', dir: 'horo', name: 'ほろるーむ', label: 'ホロビート', maker: MAKER, short: 'ほろ', ver: '2.6.3', prod: true, font: true, js: DECK_GAME_JS, page: { FONT: 'Yuji+Boku', EXDECK: '例：赤単七尾', FIRST: '先手', SECOND: '後手' }, theme: '#1a1127', bg: '#251a35',
     swap: {
       '01-core': [['（オフライン）', '']],
       '06-records': [['先攻', '先手'], ['後攻', '後手']],
@@ -358,7 +359,7 @@ const GAMES = [
     },
   },
   {
-    id: 'niji', dir: 'niji', name: 'にじるーむ', label: 'にじなな', maker: MAKER + '・ANYCOLOR株式会社', short: 'にじ', ver: '0.2.4', prod: true, font: true, js: DECK_GAME_JS, page: { FONT: 'Mochiy+Pop+One', EXDECK: '例：月ノ美兎', FIRST: '先攻', SECOND: '後攻' }, theme: '#0b132c', bg: '#101a3a',
+    id: 'niji', dir: 'niji', name: 'にじるーむ', label: 'にじなな', maker: MAKER + '・ANYCOLOR株式会社', short: 'にじ', ver: '0.2.5', prod: true, font: true, js: DECK_GAME_JS, page: { FONT: 'Mochiy+Pop+One', EXDECK: '例：月ノ美兎', FIRST: '先攻', SECOND: '後攻' }, theme: '#0b132c', bg: '#101a3a',
     swap: {
       '01-core': [['（オフライン）', '']],
       '16d-dist': [["'dist_decks'", "'niji_dist_decks'"]],
@@ -370,7 +371,7 @@ const GAMES = [
     },
   },
   {
-    id: 'autorica', dir: 'auto', nobk: true, name: 'おとるーむ', label: 'オートリカ', maker: 'amii games. ', short: 'おと', ver: '0.2.2', prod: true, font: false, js: AUTO_JS, theme: '#1b1b1f', bg: '#0e0e10',
+    id: 'autorica', dir: 'auto', nobk: true, name: 'おとるーむ', label: 'オートリカ', maker: 'amii games. ', short: 'おと', ver: '0.2.3', prod: true, font: false, js: AUTO_JS, theme: '#1b1b1f', bg: '#0e0e10',
     swap: {
       '06-records': [['デッキ', '機士']],
       '16g-playhist': [['デッキ', '機士']],
@@ -394,8 +395,8 @@ function buildGame(g, env, isAdmin) {
   const files = [];
   // CFG.app は、共用ファイルの見分けに合わせて 'app'（ユーザー用）か 'admin'（管理者用）
   const cfg = configJs({ env, app: isAdmin ? 'admin' : 'app', game: g.id, name: g.name, ...(g.nobk ? { nobk: true } : {}), url: conf.url, key: conf.key, ns, ver: g.ver, title: g.name, sub: isAdmin ? '管理者用' : '対戦シミュレーター', maker: g.maker, ...site(env, at, g.id, isAdmin) });
-  // 管理者の機能はユーザー用に入れない。対戦画面は管理者用に入れない
-  const list = [...g.js.head, ...(isAdmin ? [] : g.js.user), ...g.js.mid, ...(isAdmin ? g.js.adminB : g.js.userB), ...g.js.tail];
+  // 管理者の機能はユーザー用に入れない。管理者用の対戦は「自分 vs 自分」だけ（テスト用。記録しない）
+  const list = [...g.js.head, ...(isAdmin ? [] : g.js.user), ...g.js.mid, ...g.js.userB, ...(isAdmin ? g.js.adminB : []), ...g.js.tail];
   const read = f => {
     if (f === '=boot/00-config') return cfg;
     if (f[0] !== '=') return readFileSync(join(N, 'js', f + '.js'), 'utf8');
@@ -428,6 +429,7 @@ function buildGame(g, env, isAdmin) {
         .replace(/<!--\/?ADMIN-->/g, '')
         .replace('<section class="view on" id="v-play">', '<section class="view" id="v-play">')
         .replace('<section class="view" id="v-cards">', '<section class="view on" id="v-cards">')
+        .replace('name="mode" value="hot"', 'name="mode" value="hot" checked')
     : html.replace(/<!--ADMIN-->[\s\S]*?<!--\/ADMIN-->/g, '').replace(/<!--\/?USER-->/g, '');
   html = html
     .replace('<html lang="ja">', `<html lang="ja"${isAdmin ? ' data-app="admin"' : ''}${env === 'prod' ? '' : ' data-env="dev"'}>`)
