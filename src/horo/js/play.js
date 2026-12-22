@@ -56,7 +56,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms * +OPT.sp));
 const isDuo = () => !!G && G.mode === 'duo';
 function startGame(cfg, log = []) {
   const id = ++M.id, db = Object.fromEntries(cfg.cards.map(parseCardLine).map(c => [c.id, c])), rep = log.slice();
-  Object.assign(M, { cfg, log: [], req: null, sel: null, holder: cfg.first, seat: null, curtain: false, peek: false, hide: false, hideWin: false, recd: false, first0: cfg.first });
+  Object.assign(M, { cfg, log: [], req: null, sel: null, holder: cfg.first, curtain: false, peek: false, hide: false, hideWin: false, recd: false, first0: cfg.first });
   G = { mode: cfg.mode, over: null, online: cfg.mode === 'online' ? { role: 'host', me: 0, ended: '' } : null };
   const live = () => id === M.id, never = new Promise(() => {});
   const io = {
@@ -160,9 +160,6 @@ function renderGame() {
 ${boardH(op, true)}<div class="mid5">${LN.map(l => `<div class="${X.bl === l ? 'on' : ''}">${X.bl === l ? 'バトル' : `第${l + 1}ライン`}</div>`).join('')}</div>${boardH(me, false)}
 <div class="hh" aria-label="${esc(X.names[me])}の手札">${handH(me, !shut)}</div><div class="actbar ${r?.act === 'main' && !shut ? 'mainp' : ''}" aria-live="polite">${clockH()}${actH()}</div>
 <aside class="side"><b>ログ</b><div class="hlog">${logH(120)}</div></aside></div>${winH()}${switchH()}`;
-  /* 操作する人が変わったら、盤面がくるっと回って入れかわる */
-  if (M.seat !== null && M.seat !== me && !G.over && +OPT.sp && !matchMedia('(prefers-reduced-motion: reduce)').matches) root.querySelector('.tb').animate([{ transform: 'rotate(180deg) scale(.86)', opacity: 0.25 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'ease-out' });
-  M.seat = me;
   fitHand(); const sd = root.querySelector('.side'); if (sd) sd.scrollTop = sd.scrollHeight; X.fresh = null;
 }
 function menuDlg() {
