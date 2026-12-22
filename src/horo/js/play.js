@@ -3,13 +3,13 @@
  *   M … この端末で動いている試合。G … 共用ファイル（ログなど）が見る形（base.js）
  * オンライン対戦の子は、親から届いた盤面を表示するだけ（online.js） */
 const MODES = {
-  cpu: { label: ['あなた（下側）', 'CPU（上側）'], names: ['あなた', 'CPU'] },
+  cpu: { label: ['あなた', 'CPU'], names: ['あなた', 'CPU'] },
   hot: { label: ['P1', 'P2'], names: ['P1', 'P2'] },
-  duo: { label: ['P1（下側）', 'P2（上側・向かい側）'], names: ['P1', 'P2'] },
+  duo: { label: ['P1', 'P2'], names: ['P1', 'P2'] },
   online: { label: ['あなた', '相手'], names: ['あなた', '相手'] },
 };
 const RANDOM = '__random', modeNow = () => document.querySelector('[name=mode]:checked')?.value || 'cpu';
-const OPT = Object.assign({ lv: '1', fst: '', sp: '1' }, store.get('opt', {}));
+const OPT = Object.assign({ lv: '1', fst: '', sp: '1', face: 0 }, store.get('opt', {}));
 const myName0 = () => ((ME && (ME.display_name || ME.login_id)) || 'あなた').slice(0, 12);
 function renderSetup() {
   const L = sortedDecks(), any = DECKS.length > 1, opts = (any ? `<option value="${RANDOM}">ランダム（登録してあるデッキから）</option>` : '') + L.map(d => `<option value="${esc(d.id)}">${esc(d.name)}${deckCheck(d).errs.length ? '（未完成）' : ''}</option>`).join('');
@@ -56,13 +56,13 @@ const wait = ms => new Promise(r => setTimeout(r, ms * +OPT.sp));
 const isDuo = () => !!G && G.mode === 'duo';
 function startGame(cfg, log = []) {
   const id = ++M.id, db = Object.fromEntries(cfg.cards.map(parseCardLine).map(c => [c.id, c])), rep = log.slice();
-  Object.assign(M, { cfg, log: [], req: null, sel: null, holder: cfg.mode === 'duo' ? cfg.first : null, curtain: false, peek: false, hide: false, hideWin: false, recd: false, first0: cfg.first });
+  Object.assign(M, { cfg, log: [], req: null, sel: null, holder: cfg.first, seat: null, curtain: false, peek: false, hide: false, hideWin: false, recd: false, first0: cfg.first });
   G = { mode: cfg.mode, over: null, online: cfg.mode === 'online' ? { role: 'host', me: 0, ended: '' } : null };
   const live = () => id === M.id, never = new Promise(() => {});
   const io = {
     async ask(r) {
       if (!live()) return never;
-      if (rep.length) { const x = rep.shift(); M.log.push(x); if (cfg.mode === 'duo') M.holder = r.p; return x[0]; }
+      if (rep.length) { const x = rep.shift(); M.log.push(x); M.holder = r.p; return x[0]; }
       let i; const cpu = cfg.mode === 'cpu' && r.p === 1;
       if (cpu) { renderGame(); await wait(r.act === 'main' || r.act === 'battle' ? 450 : 200); if (!live()) return never; i = Cpu.pick(M.G, r, +cfg.lv); }
       else if (G.online && r.p === 1) i = await Online.askRemote(r);
@@ -91,15 +91,16 @@ function undo() {
   const { peek, hide } = M; startGame(M.cfg, M.log.slice(0, i)); Object.assign(M, { peek, hide });
 }
 function resign(p) { const X = M.G; M.id++; X.winner = 1 - p; X.reason = `${X.names[p]}が投了した`; X.phase = '決着'; X.say(X.reason); finish(); }
-const answer = o => { const q = M.req; if (!q) return; const i = q.r.opts.indexOf(o); if (i < 0) return; M.req = null; M.curtain = false; if (isDuo()) M.holder = q.r.p; q.res(i); };
+const answer = o => { const q = M.req; if (!q) return; const i = q.r.opts.indexOf(o); if (i < 0) return; M.req = null; M.curtain = false; M.holder = q.r.p; q.res(i); };
 const okey = o => (o.k === 'ena' ? 'e' + o.i : o.u ? 'h' + o.u : o.c ? 'c' + o.c.u : '');
 const selOpts = () => (M.req && M.sel ? M.req.r.opts.filter(o => okey(o) === M.sel) : []);
-const viewer = () => (G.online ? G.online.me : 0); // この端末で下側に見せるプレイヤー
+/* 下側に見せるプレイヤー。1台で2人分を動かす時は、いま操作する人の盤面が下に来る */
+const viewer = () => (G.online ? G.online.me : G.mode === 'cpu' ? 0 : M.curtain || !M.req ? M.holder : M.req.r.p);
 const logH = n => M.G.log.slice(-n).map(x => `<div class="p${x.p}">${esc(x.t)}</div>`).join('');
 
 /* 手札を必ず画面に収める：入りきらないときは、同じ幅ずつ重ねる */
 function fitHand() {
-  document.querySelectorAll('#game .hh').forEach(h => {
+  document.querySelectorAll('#game .hh, #game .picks').forEach(h => {
     const cs = [...h.children]; if (!cs.length) return;
     const W = h.clientWidth - 6, w = cs[0].offsetWidth, n = cs.length, step = n > 1 ? Math.min(w + 5, (W - w) / (n - 1)) : 0;
     cs.forEach((c, i) => (c.style.marginLeft = i ? step - w + 'px' : '0'));
@@ -109,7 +110,7 @@ addEventListener('resize', () => view === 'game' && fitHand());
 function handH(p, open) {
   const X = M.G, r = M.curtain ? null : M.req?.r, can = new Set(r && r.p === p ? r.opts.filter(o => o.u && ['hand', 'sk', 'play'].includes(o.k)).map(o => o.u) : []);
   if (!open) return X.P[p].hand.map(() => '<div class="hbk"></div>').join('');
-  return X.P[p].hand.map(c => cardH(X.d(c), { cls: `${M.sel === 'h' + c.u ? 'sel' : ''} ${can.size && !can.has(c.u) ? 'no' : ''}`, attr: `data-h="${c.u}"` })).join('');
+  return X.P[p].hand.slice().sort((a, b) => cardOrd(X.d(a), X.d(b))).map(c => cardH(X.d(c), { cls: `${M.sel === 'h' + c.u ? 'sel' : ''} ${can.size && !can.has(c.u) ? 'no' : ''}`, attr: `data-h="${c.u}"` })).join('');
 }
 const recentH = () => { const L = M.G.log.slice(-2); return L.length ? `<button type="button" class="recent" data-g="menu" aria-label="直近のできごと（タップでログを開く）">${L.map(x => `<div>${esc(x.t)}</div>`).join('')}</button>` : ''; };
 const clockH = () => (G.online && !G.over && !G.online.ended ? '<div class="onclk"><span>残り <b id="gclk">--:--</b></span><span class="tc">この手 <b id="tclk">30</b>秒</span></div>' : '');
@@ -121,11 +122,11 @@ function actH() {
   if (!r || M.curtain) return `${recentH()}<div class="q opq"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>${G.online && Online.waitingPeer() ? `${esc(X.names[1 - G.online.me])} が考えています` : X.round ? `ラウンド${X.round}・${esc(X.phase)}` : 'じゅんび中'}</div>`;
   const so = selOpts(), btn = r.opts.filter(o => ['no', 'yes', 'bot', 're', 'draw', 'last'].includes(o.k) || (o.k === 'play' && r.act === 'trigger')), pick = r.opts.filter(o => o.k === 'ena' || o.k === 'card');
   const sc = M.sel && (r.opts.find(o => okey(o) === M.sel)?.c || X.P[r.p].hand.find(c => 'h' + c.u === M.sel)), sd = sc && X.d(sc);
-  const tip = { main: '出すカードを選んで、光ったラインをタップ（ドラッグでも出せます）', charge: '1ラウンドに1枚だけ。使わなかったエナの枚数だけ、ラウンドの終わりに引けます' }[r.act];
-  const did = (o, i) => `<button data-o="${r.opts.indexOf(o)}" class="${i === 0 && o.k !== 'no' ? 'hot' : ''}">${esc(o.k === 'sk' ? `${o.as === 'W' ? 'ワザを使う' : 'ブーストする'}（エナ${o.pay}・+${o.add}）` : ['hand', 'ena', 'card'].includes(o.k) ? 'これにする' : o.label)}</button>`;
-  const others = pick.filter(o => !(r.show || []).includes(o.c));
+  const tip = { main: '光ったラインへスワイプ（タップでもOK）', charge: 'エナゾーンへスワイプ（1ラウンドに1枚だけ）' }[r.act];
+  const did = (o, i) => `<button data-o="${r.opts.indexOf(o)}" class="${r.act === 'main' && o.k === 'no' ? 'endm' : i === 0 && o.k !== 'no' ? 'hot' : ''}">${esc(o.k === 'sk' ? `${o.as === 'W' ? 'ワザを使う' : 'ブーストする'}（エナ${o.pay}・+${o.add}）` : ['hand', 'ena', 'card'].includes(o.k) ? 'これにする' : o.label.replace(/^第(\d)ラインの.+にオーバービート/, '第$1ラインにオーバービート'))}</button>`;
+  const others = pick.filter(o => !(r.show || []).includes(o.c)).sort((a, b) => cardOrd(X.d(a.c), X.d(b.c)));
   return `${sd ? '' : recentH()}<div class="q">${G.mode === 'cpu' || G.online ? '' : esc(X.names[r.p]) + '：'}${esc(r.text)}</div>
-${(r.show || []).length || pick.length ? `<div class="picks">${(r.show || []).map(c => { const o = pick.find(o => o.c === c); return cardH(X.d(c), { cls: o && okey(o) === M.sel ? 'sel' : '', attr: o ? `data-pk="${okey(o)}"` : `data-gi="${esc(c.id)}"` }); }).join('')}${others.map(o => cardH(X.d(o.c), { cls: okey(o) === M.sel ? 'sel' : '', attr: `data-pk="${okey(o)}" title="${esc(o.label)}"` })).join('')}</div>` : ''}
+${(r.show || []).length || pick.length ? `<div class="picks" style="--n:${(r.show || []).length + others.length}">${(r.show || []).map(c => { const o = pick.find(o => o.c === c); return cardH(X.d(c), { cls: o && okey(o) === M.sel ? 'sel' : '', attr: o ? `data-pk="${okey(o)}"` : `data-gi="${esc(c.id)}"` }); }).join('')}${others.map(o => cardH(X.d(o.c), { cls: okey(o) === M.sel ? 'sel' : '', attr: `data-pk="${okey(o)}" title="${esc(o.label)}"` })).join('')}</div>` : ''}
 ${sd ? `<div class="sdt"><b>${esc(sd.n)}</b>　${esc((gameCard(sd.id)?.text || '効果なし').replace(/\n/g, '　'))}</div>` : tip ? `<div class="sdt mute tip">${tip}</div>` : ''}
 <div class="btns">${canUndo() && !sd ? '<button data-g="undo" class="undo">↶ 戻る</button>' : ''}${so.map(did).join('')}${sd ? `<button data-gi="${esc(sd.id)}">ⓘ 詳細</button>` : ''}${(so.length && r.act === 'main' ? [] : btn).map((o, i) => did(o, so.length ? 1 : i)).join('')}</div>`;
 }
@@ -139,50 +140,48 @@ function winH() {
   if (G.online?.ended) return `<div class="winov" role="dialog" aria-label="対戦終了"><div class="wincard"><span class="wt">対戦終了</span><b>${esc(G.online.ended)}</b><div class="btns"><button class="hot" data-g="exit">ホームへ戻る</button><button data-g="seeboard">盤面を見る</button></div></div></div>`;
   if (!G.over) return '';
   const X = M.G, w = G.over.winner, msg = `<span class="wt">試合終了</span><b>${esc(X.names[w])}の勝利！</b><span class="ws">${esc(X.reason)}・${X.round}ラウンド</span>`;
-  return `<div class="winov" role="dialog" aria-label="${esc(X.names[w])}の勝利"><div class="wincard">${isDuo() ? `<div class="wflip">${msg}</div>` : ''}${msg}<div class="btns">${G.online ? '' : '<button class="hot" data-g="again">もう一度</button>'}<button data-g="exit"${G.online ? ' class="hot"' : ''}>ホームへ戻る</button><button data-g="seeboard">盤面を見る</button>${G.mode === 'hot' ? '' : `<button data-g="rec"${M.recd ? ' disabled' : ''}>${M.recd ? '記録しました' : '対戦記録に残す'}</button>`}${canUndo() ? '<button data-g="undo" class="undo">↶ 一手戻る</button>' : ''}</div></div></div>`;
+  return `<div class="winov" role="dialog" aria-label="${esc(X.names[w])}の勝利"><div class="wincard">${isDuo() && OPT.face ? `<div class="wflip">${msg}</div>` : ''}${msg}<div class="btns">${G.online ? '' : '<button class="hot" data-g="again">もう一度</button>'}<button data-g="exit"${G.online ? ' class="hot"' : ''}>ホームへ戻る</button><button data-g="seeboard">盤面を見る</button>${G.mode === 'hot' ? '' : `<button data-g="rec"${M.recd ? ' disabled' : ''}>${M.recd ? '記録しました' : '対戦記録に残す'}</button>`}${canUndo() ? '<button data-g="undo" class="undo">↶ 一手戻る</button>' : ''}</div></div></div>`;
 }
 /* 2人対面：操作する人が変わる時の「画面切り替え」 */
 function switchH() {
   if (!M.curtain || !M.req) return '';
   const p = M.req.r.p, [n, o] = [p, 1 - p].map(k => esc(M.G.names[k]));
-  return `<div class="winov" role="dialog" aria-label="画面切り替え"><div class="wincard"${p === 1 ? ' style="rotate:180deg"' : ''}><span class="wt">画面切り替え</span><b>${n} の番です</b><span class="sw">${o} は画面を見ないでね。<br>${n} が OK を押すと、手札が表示されます。</span><div class="btns"><button class="hot" data-g="swok">OK</button></div></div></div>`;
+  return `<div class="winov" role="dialog" aria-label="画面切り替え"><div class="wincard"${p === 1 && OPT.face ? ' style="rotate:180deg"' : ''}><span class="wt">画面切り替え</span><b>${n} の番です</b><span class="sw">${o} は画面を見ないでね。<br>${n} が OK を押すと、手札が表示されます。</span><div class="btns"><button class="hot" data-g="swok">OK</button></div></div></div>`;
 }
 function renderGame() {
   if (view !== 'game') return;
   const root = $('#game'), X = M.G;
   if (!X || !G) { root.innerHTML = '<div class="wrap"><p>試合がありません。</p><button data-view="play">ホームへ戻る</button></div>'; return; }
   playTick(); if (G.online?.role === 'host') Online.queueState();
-  const me = viewer(), op = 1 - me, r = M.req?.r, sc = root.querySelector('.side .hlog')?.scrollTop;
-  if (isDuo()) {
-    const h = M.curtain ? -1 : r ? r.p : M.holder, bar = p => `<div class="actbar ${h === p ? '' : 'idle'}">${h === p || G.over ? actH() : `<div class="q">${esc(X.names[p])}：${M.curtain ? '画面切り替え中' : '相手の番です'}</div>`}</div>`, half = p => `<div class="half ${p ? 'flip' : ''}"><div class="hh">${handH(p, h === p || !!G.over)}</div>${bar(p)}</div>`;
-    root.innerHTML = `<div class="tb duo">${half(1)}${boardH(1, true, true)}${sbH(1, 0)}${boardH(0, false)}${half(0)}</div>${winH()}${switchH()}`;
-  } else {
-    const hp = G.mode === 'hot' ? (r ? r.p : X.turn) : me, other = G.mode === 'hot' ? 1 - hp : op, opn = G.over || (G.mode === 'cpu' && M.peek) || (G.mode === 'hot' && !M.hide);
-    root.innerHTML = `<div class="tb">${sbH(op, me)}<div class="ophand"><b>${esc(X.names[other])}の手札 ${X.P[other].hand.length}</b><div>${X.P[other].hand.map(c => (opn && c.id !== '?' ? `<button data-gi="${esc(c.id)}">${esc(X.d(c).n)}</button>` : '<i></i>')).join('')}</div></div>
-${boardH(op, true)}<div class="mid5">${[0, 1, 2, 3, 4].map(l => `<div class="${X.bl === l ? 'on' : ''}">${X.bl === l ? 'バトル' : `第${l + 1}ライン`}</div>`).join('')}</div>${boardH(me, false)}
-<div class="hh" aria-label="${esc(X.names[hp])}の手札">${handH(hp, true)}</div><div class="actbar" aria-live="polite">${clockH()}${actH()}</div>
-<aside class="side"><b>ログ</b><div class="hlog">${logH(120)}</div></aside></div>${winH()}`;
-  }
+  const me = viewer(), op = 1 - me, shut = isDuo() && M.curtain, r = M.req?.r;
+  const opn = G.over || (G.mode === 'cpu' && M.peek) || (G.mode === 'hot' && !M.hide);
+  root.innerHTML = `<div class="tb ${isDuo() && OPT.face && me === 1 ? 'face' : ''}">${sbH(op, me)}<div class="ophand"><b>${esc(X.names[op])}の手札 ${X.P[op].hand.length}</b><div>${X.P[op].hand.slice().sort((a, b) => (opn ? cardOrd(X.d(a), X.d(b)) : 0)).map(c => (opn && c.id !== '?' ? `<button data-gi="${esc(c.id)}">${esc(X.d(c).n)}</button>` : '<i></i>')).join('')}</div></div>
+${boardH(op, true)}<div class="mid5">${LN.map(l => `<div class="${X.bl === l ? 'on' : ''}">${X.bl === l ? 'バトル' : `第${l + 1}ライン`}</div>`).join('')}</div>${boardH(me, false)}
+<div class="hh" aria-label="${esc(X.names[me])}の手札">${handH(me, !shut)}</div><div class="actbar ${r?.act === 'main' && !shut ? 'mainp' : ''}" aria-live="polite">${clockH()}${actH()}</div>
+<aside class="side"><b>ログ</b><div class="hlog">${logH(120)}</div></aside></div>${winH()}${switchH()}`;
+  /* 操作する人が変わったら、盤面がくるっと回って入れかわる */
+  if (M.seat !== null && M.seat !== me && !G.over && +OPT.sp && !matchMedia('(prefers-reduced-motion: reduce)').matches) root.querySelector('.tb').animate([{ transform: 'rotate(180deg) scale(.86)', opacity: 0.25 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'ease-out' });
+  M.seat = me;
   fitHand(); const sd = root.querySelector('.side'); if (sd) sd.scrollTop = sd.scrollHeight; X.fresh = null;
 }
 function menuDlg() {
-  openDlg(`<h3>メニュー</h3>${G.mode === 'hot' ? `<label class="ckl"><input type="checkbox" id="ghide"${M.hide ? ' checked' : ''}>操作していない側の手札を隠す</label>` : G.mode === 'cpu' ? `<label class="ckl"><input type="checkbox" id="gpeek"${M.peek ? ' checked' : ''}>CPUの手札を見る</label>` : ''}
+  openDlg(`<h3>メニュー</h3>${G.mode === 'hot' ? `<label class="ckl"><input type="checkbox" id="ghide"${M.hide ? ' checked' : ''}>操作していない側の手札を隠す</label>` : G.mode === 'cpu' ? `<label class="ckl"><input type="checkbox" id="gpeek"${M.peek ? ' checked' : ''}>CPUの手札を見る</label>` : isDuo() ? `<label class="ckl"><input type="checkbox" id="gface"${OPT.face ? ' checked' : ''}>向かい合って座る（P2の番は画面を上下逆にする）</label>` : ''}
 <b>ログ</b><div class="hlog hlb" id="glog">${logH(400) || '<div>まだありません</div>'}</div>
 <div class="row"><button value="x" class="pri">閉じる</button>${canUndo() ? '<button type="button" id="gundo">↶ 一手戻る</button>' : ''}<button type="button" id="gexit">ホームへ戻る</button>${G.over || G.online?.ended ? '' : '<button type="button" class="ng" id="gresign">投了</button>'}</div>`);
   const l = $('#glog'), on = (id, f) => { if ($(id)) $(id).onclick = f; }; l.scrollTop = l.scrollHeight;
-  on('#ghide', e => { M.hide = e.target.checked; renderGame(); }); on('#gpeek', e => { M.peek = e.target.checked; renderGame(); });
+  on('#ghide', e => { M.hide = e.target.checked; renderGame(); }); on('#gface', e => { OPT.face = e.target.checked ? 1 : 0; store.set('opt', OPT); renderGame(); }); on('#gpeek', e => { M.peek = e.target.checked; renderGame(); });
   on('#gundo', () => { dlg.close(); undo(); }); on('#gexit', () => { dlg.close(); show('play'); });
   on('#gresign', () => confirmDlg('投了しますか？', () => { if (!G || G.over) return; if (G.online?.role === 'child') return Online.send({ t: 'resign' }); resign(G.mode === 'cpu' || G.online ? 0 : M.req ? M.req.r.p : M.G.turn); }));
 }
 /* 決着のあと、対戦記録に残す（自分＝下側から見た結果） */
 function recThis() {
   if (M.recd || !G.over) return;
-  const X = M.G, me = viewer(), on = !!G.online, c = M.cfg;
+  const X = M.G, me = G.online ? viewer() : 0, on = !!G.online, c = M.cfg;
   const r = { id: 'r' + Date.now() + Math.random().toString(36).slice(2, 6), t: Date.now(), date: today(), deckId: on ? Online.deckId() : c.did[0], deckName: on ? Online.deckName() : c.dn[0], opp: on ? 'オンラインの相手' : c.dn[1], first: M.first0 === me, win: G.over.winner === me, name: X.names[1 - me], memo: `ほろるーむ・${X.round}ラウンド`, env: String(store.get('vbsim.lastEnv', '') || '') };
   RECS.push(r); saveRecs(); recPut(r); M.recd = true; renderGame(); toast('対戦記録に残しました');
 }
 function zoneDlg(z) {
-  const [p, k] = z.split(','), X = M.G, P = X.P[p], w = +k[1], L = k[0] === 'w' ? P.zone[w].map(q => [q.c, `${q.as === 'W' ? 'ワザ' : 'ブースト'} +${X.zpow(+p, w, q)}`]) : k === 'ena' ? P.ena.map(e => [e.c, e.used ? '使用済み' : '未使用']) : P.grave.slice().reverse().map(c => [c, '']);
+  const [p, k] = z.split(','), X = M.G, P = X.P[p], w = +k[1], by = (a, b) => cardOrd(X.d(a), X.d(b)), L = k[0] === 'w' ? P.zone[w].slice().sort((a, b) => by(a.c, b.c)).map(q => [q.c, `${q.as === 'W' ? 'ワザ' : 'ブースト'} +${X.zpow(+p, w, q)}`]) : k === 'ena' ? P.ena.slice().sort((a, b) => by(a.c, b.c)).map(e => [e.c, e.used ? '使用済み' : '未使用']) : P.grave.slice().sort(by).map(c => [c, '']);
   openDlg(`<h3>${esc(X.names[p])}の${k[0] === 'w' ? `第${w + 1}ラインのワザゾーン` : k === 'ena' ? 'エナ' : '墓地'}（${L.length}枚）</h3><div class="zgrid">${L.map(([c, t]) => `<div>${cardH(X.d(c), { attr: `data-gi="${esc(c.id)}"` })}<span class="mute fs13">${t}</span></div>`).join('') || 'まだありません。'}</div><button value="x" class="pri">閉じる</button>`);
 }
 const gameCard = id => { const e = M.G?.db[id]; return card(id) || (e && e.id === id ? { ...e, no: id, name: e.n, rar: '', set: [], grade: '', aff: raceN(e.r), sum: true, text: descFx(e).map(x => '・' + x).join('\n') } : null); };
@@ -203,6 +202,11 @@ const GACT = {
   exit() { const fin = G.over || G.online?.ended; if (G.online && fin) Online.leave(); if (fin) { M.id++; M.G = G = null; } show('play'); },
   again() { const f = M.cfg.from, m = M.cfg.mode; if (!f || startFrom(f.sel, m, f.nm)) { startGame({ ...M.cfg, gid: newGid(), seed: newSeed(), first: pickFirst(OPT.fst) }); playStart(m); } renderGame(); },
 };
+/* 選んでいる手札をエナゾーンに置く（スワイプで離した時・選んでからエナゾーンをタップした時） */
+function toEna(z) {
+  const r = M.req?.r; if (!r || M.curtain || r.act !== 'charge' || z.dataset.zi !== r.p + ',ena') return false;
+  const o = selOpts().find(o => o.k === 'hand'); if (o) answer(o); return !!o;
+}
 let dragged = false;
 $('#game').addEventListener('click', e => {
   if (dragged) { dragged = false; return; }
@@ -216,7 +220,7 @@ $('#game').addEventListener('click', e => {
   }
   if (gi) return infoDlg(gi.dataset.gi);
   if (l) return tapLine(...l.dataset.l.split(',').map(Number));
-  if (zi) zoneDlg(zi.dataset.zi);
+  if (zi) { if (!toEna(zi)) zoneDlg(zi.dataset.zi); }
 });
 $('#game').addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const t = e.target.closest('[role=button][data-zi],[role=button][data-l]'); if (t) { e.preventDefault(); t.click(); } });
 $('#dlg').addEventListener('click', e => { const g = e.target.closest('[data-gi]'); if (g) { e.preventDefault(); infoDlg(g.dataset.gi); } });
@@ -225,13 +229,13 @@ $('#game').addEventListener('pointerdown', e => {
   dragged = false; const h = e.target.closest('[data-h]'); if (!h || !M.req) return;
   const u = 'h' + h.dataset.h, x = e.clientX, y = e.clientY; let gh = null;
   const mv = e => {
-    if (!gh) { if (Math.hypot(e.clientX - x, e.clientY - y) < 12 || !M.req || !M.req.r.opts.some(o => o.k === 'play' && okey(o) === u)) return; M.sel = u; gh = h.cloneNode(true); gh.id = 'ghost'; renderGame(); document.body.append(gh); }
+    if (!gh) { if (Math.hypot(e.clientX - x, e.clientY - y) < 12 || !M.req || !M.req.r.opts.some(o => (o.k === 'play' || (o.k === 'hand' && M.req.r.act === 'charge')) && okey(o) === u)) return; M.sel = u; gh = h.cloneNode(true); gh.id = 'ghost'; renderGame(); document.body.append(gh); }
     gh.style.left = e.clientX + 'px'; gh.style.top = e.clientY + 'px'; e.preventDefault();
   };
   const up = e => {
     removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
     if (!gh) return; gh.remove(); dragged = true; setTimeout(() => (dragged = false), 50);
-    const l = e.type === 'pointerup' && document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-l]'); if (l && l.classList.contains('go')) tapLine(...l.dataset.l.split(',').map(Number));
+    const at = e.type === 'pointerup' && document.elementFromPoint(e.clientX, e.clientY), l = at && at.closest('[data-l]'), z = at && at.closest('.ez.go'); if (z) toEna(z); else if (l && l.classList.contains('go')) tapLine(...l.dataset.l.split(',').map(Number));
   };
   addEventListener('pointermove', mv, { passive: false }); addEventListener('pointerup', up); addEventListener('pointercancel', up);
 });

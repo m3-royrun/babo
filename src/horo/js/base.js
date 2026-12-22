@@ -10,6 +10,8 @@ let DR = (ADMIN && store.get('draft', null)) || { cards: {} };
 let ENT = {}, DB = [], BY = {}, PRESETS = [];
 let G = null; // いまの対戦（共用ファイルが見る形）：{ mode, over: { winner } | null, online: { role, me, ended } | null }
 const card = id => BY[id];
+/* カードの並べ方：ホロビト → ワザ、コストの小さい順、名前順（よみがながあればそれで） */
+const cardOrd = (a, b) => (a.k === 'W') - (b.k === 'W') || a.cost - b.cost || (BY[a.id]?.pos || a.n).localeCompare(BY[b.id]?.pos || b.n, 'ja') || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 const okImgName = k => typeof k === 'string' && /^[0-9a-f]{64}\.(jpg|png|webp)$/.test(k);
 const idOk = id => /^[A-Z]+\d*-\d{3}$/.test(id);
 /* マスタも外から来たデータ。形と長さを確かめたものだけ使う */
@@ -47,9 +49,10 @@ let MS = 'local';
 function setMS(st, msg) {
   MS = st;
   const b = $('#mbar');
-  if (b) b.innerHTML = st === 'loading' ? '<span class="mute">カード情報を確認中…</span>' : st === 'busy' ? `<span class="mute">${esc(msg)}</span>` : st === 'offline' ? '<span class="mute">オフライン（端末に保存したカード情報で動いています）</span>' : st === 'error' ? `<span class="bad">${esc(msg)}</span>` : st === 'empty' ? '<span class="bad">まだカード情報が公開されていません</span>' : '';
+  if (b) b.innerHTML = st === 'loading' ? '<span class="mute">カード情報を確認中…</span>' : st === 'busy' ? `<span class="mute">${esc(msg)}</span>` : st === 'error' ? `<span class="bad">${esc(msg)}</span>` : st === 'empty' ? '<span class="bad">まだカード情報が公開されていません</span>' : '';
   const m = $('#mstat'); if (m && typeof msHTML === 'function') m.innerHTML = msHTML();
 }
+let imT;
 async function initMaster() {
   if (!DB.length) setMS('loading');
   try {
@@ -66,7 +69,10 @@ async function initMaster() {
     return true;
   } catch (e) {
     if (e?.status === 401) return location.reload();
-    setMS(e?.code === 'offline' ? 'offline' : 'error', 'カード情報を確認できませんでした'); loadImgs();
+    /* つながらない時は何も出さず、少し待ってもう一度（端末にあるカードでそのまま遊べる） */
+    if (e?.code === 'offline') { setMS(DB.length ? 'synced' : 'error', '通信できません。電波のよいところで開き直してください'); clearTimeout(imT); imT = setTimeout(initMaster, 15000); }
+    else setMS('error', 'カード情報を確認できませんでした');
+    loadImgs();
     return false;
   }
 }
@@ -187,7 +193,8 @@ async function sync() {
     setSY(`アカウントに保存ずみ（${fmtDate(Date.now())}）`); if (canon([DECKS, RECS]) !== before) calm();
   } catch (e) {
     if (e?.status === 401) return location.reload();
-    setSY(e?.code === 'offline' ? 'オフラインです。つながったら保存します' : /too large/.test(e?.message || '') ? '大きすぎて保存できません（2MBまで）' : 'アカウントに保存できませんでした。あとでもう一度試します', false);
+    if (e?.code === 'offline') { setSY('このあと自動で保存します'); clearTimeout(syT); syT = setTimeout(sync, 15000); }
+    else setSY(/too large/.test(e?.message || '') ? '大きすぎて保存できません（2MBまで）' : 'アカウントに保存できませんでした。あとでもう一度試します', false);
   }
   syBusy = false; if (syAgain) { syAgain = false; sync(); }
 }

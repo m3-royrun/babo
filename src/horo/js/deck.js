@@ -1,4 +1,4 @@
-/* ほろるーむ — deck.js：デッキ画面（一覧・編集・絞り込み・ラベル・デッキ画像の保存）
+/* ほろるーむ — deck.js：デッキ画面（一覧・編集・絞り込み・デッキ画像の保存）
  * ばぼるーむの shared/05-deck.js を、ホロビート（50枚・同じ名前は4枚まで・色やコストなど）に合わせたもの
  * 絞り込みと並べ替えは filter.js（カードタブと共通） */
 /* ========== デッキ画面 ========== */
@@ -91,13 +91,7 @@ function poolRow(c, d) {
   const n = d.cards[c.id] || 0,
     kk = keyCard(d),
     isK = kk && kk.id === c.id;
-  return `<div class="pr${n ? ' in' : ''}">${deckTab === 'deck' ? `<button class="kbtn${isK ? ' on' : ''}" data-key="${esc(c.id)}" aria-label="キーカードにする" title="キーカードにする">${isK ? '★' : '☆'}</button>` : ''}<div class="prl pi" data-ci="${esc(c.id)}">${IMG[c.id] ? `<span class="pth big" style="${imgCss(c.id)}"></span>` : ''}<div><div class="nm">${
-    deckTab === 'deck' && c.type === 'char'
-      ? rolesOf(d, c)
-          .map(r => `<button class="rlab" data-rl="${esc(c.id)}" style="${rcVar(r)}">${RN[r]}</button> `)
-          .join('')
-      : ''
-  }${esc(c.name)}</div><div class="mute fs13">${esc(subLine(c))}</div>${c.text ? `<div class="mute fs13">${esc(c.text.replace(/\n/g, '／'))}</div>` : ''}</div></div>
+  return `<div class="pr${n ? ' in' : ''}">${deckTab === 'deck' ? `<button class="kbtn${isK ? ' on' : ''}" data-key="${esc(c.id)}" aria-label="キーカードにする" title="キーカードにする">${isK ? '★' : '☆'}</button>` : ''}<div class="prl pi" data-ci="${esc(c.id)}">${IMG[c.id] ? `<span class="pth big" style="${imgCss(c.id)}"></span>` : ''}<div><div class="nm">${esc(c.name)}</div><div class="mute fs13">${esc(subLine(c))}</div>${c.text ? `<div class="mute fs13">${esc(c.text.replace(/\n/g, '／'))}</div>` : ''}</div></div>
 <div class="cnt"><button data-dm="${esc(c.id)}" aria-label="減らす"${n ? '' : ' disabled'}>−</button><b>${n}</b><button data-dp="${esc(c.id)}" aria-label="増やす">＋</button></div></div>`;
 }
 let deckMode = 'list';
@@ -108,44 +102,29 @@ function curveHTML(d) {
   const m = Math.max(1, ...v);
   return `<div class="curve" role="img" aria-label="コストごとの枚数：${v.map((n, i) => `${i + 1}コスト${n}枚`).join('、')}">${v.map((n, i) => `<div><b>${n || ''}</b><i style="height:${(n / m) * 38}px"></i><span>${i + 1}</span></div>`).join('')}</div>`;
 }
-/* ---------- 役割ラベル（デッキ内のホロビトに付ける） ---------- */
-const ROLES = ['early', 'mid', 'late', 'sup', 'free'],
-  RN = { early: '序盤', mid: '中盤', late: '切り札', sup: 'サポート', free: 'フリー' };
-/* ラベルは1枚に複数付けられる（保存形式：カードID → ラベルの配列。古い文字列形式も読める） */
-function rolesOf(d, c) {
-  if (c.type === 'event') return [];
-  const v = d.roles && d.roles[c.id],
-    a = (Array.isArray(v) ? v : v ? [v] : []).filter(r => RN[r] && r !== 'free');
-  if (!a.length) return ['free'];
-  /* 先頭に保存されたラベルが「優先ラベル」（並び替えと枠の色に使う） */
-  return [a[0], ...ROLES.filter(r => r !== a[0] && a.includes(r))];
-}
-const roleOf = (d, c) => (c.type === 'event' ? null : rolesOf(d, c)[0]);
-const rcVar = r => (r ? `--rc:var(--r-${r})` : '');
+/* カードの枠の色（赤・緑・青） */
+const rcVar = c => `--rc:var(--${c.c})`;
 let deckView = store.get('vbsim.deckView', 'grid'),
   deckCardSort = store.get('vbsim.deckCardSort', 'cost'),
   deckListSort = store.get('vbsim.deckSort2', 'manual');
 function deckCards(d) {
   const cs = Object.keys(d.cards)
       .map(id => card(id))
-      .filter(Boolean),
-    rk = c => (c.type === 'event' ? 99 : ROLES.indexOf(roleOf(d, c)));
+      .filter(Boolean);
   if (deckCardSort === 'name') return sortCards(cs, 'name');
   if (deckCardSort === 'count') return cs.sort((a, b) => d.cards[b.id] - d.cards[a.id] || byNo(a, b));
-  if (deckCardSort === 'cost') return cs.sort((a, b) => byKind(a, b) || a.cost - b.cost || byNo(a, b));
+  if (deckCardSort === 'cost') return cs.sort(cardOrd);
   if (deckCardSort === 'color') return cs.sort((a, b) => 'RGB'.indexOf(a.c) - 'RGB'.indexOf(b.c) || a.cost - b.cost || byNo(a, b));
   if (deckCardSort === 'pow') return sortCards(cs, 'pow');
   if (deckCardSort === 'no')
     return cs.sort((a, b) => byKind(a, b) || byNo(a, b));
-  return cs.sort((a, b) => rk(a) - rk(b) || byNo(a, b));
+  return cs.sort(cardOrd);
 }
 function deckTabHTML(d, k) {
-  const cnt = {};
-  for (const c of deckCards(d))
-    if (c.type === 'char') for (const r of rolesOf(d, c)) cnt[r] = (cnt[r] || 0) + d.cards[c.id];
   $('#dctl').innerHTML =
-    `<div class="rchips">${ROLES.map(r => `<span class="rchip" style="${rcVar(r)}">${RN[r]} ${cnt[r] || 0}</span>`).join('')}<span class="rchip out">ワザ ${k.e}</span>${Object.entries(k.col).map(([c, n]) => `<span class="rchip hc-${c}">${COLN[c]} ${n}</span>`).join('')}<span class="rchip out${k.n !== DECK_N ? ' bad' : ''}">デッキ ${k.n}/${DECK_N}</span></div>${curveHTML(d)}
-<div class="dtool"><span class="seg2"><button data-dv="grid" class="${deckView === 'grid' ? 'on' : ''}">画像</button><button data-dv="list" class="${deckView === 'list' ? 'on' : ''}">リスト</button></span><select id="dcs" aria-label="カードの並び順"><option value="cost">コスト順</option><option value="role">ラベル順</option><option value="no">番号順</option><option value="name">名前順</option><option value="pow">パワーが高い順</option><option value="color">色順</option><option value="count">枚数が多い順</option></select></div>`;
+    `<div class="rchips"><span class="rchip out">ホロビト ${k.c}</span><span class="rchip out">ワザ ${k.e}</span>${Object.entries(k.col).map(([c, n]) => `<span class="rchip hc-${c}">${COLN[c]} ${n}</span>`).join('')}<span class="rchip out${k.n !== DECK_N ? ' bad' : ''}">デッキ ${k.n}/${DECK_N}</span></div>${curveHTML(d)}
+<div class="dtool"><span class="seg2"><button data-dv="grid" class="${deckView === 'grid' ? 'on' : ''}">画像</button><button data-dv="list" class="${deckView === 'list' ? 'on' : ''}">リスト</button></span><select id="dcs" aria-label="カードの並び順"><option value="cost">コスト順</option><option value="no">番号順</option><option value="name">名前順</option><option value="pow">パワーが高い順</option><option value="color">色順</option><option value="count">枚数が多い順</option></select></div>`;
+  if (deckCardSort === 'role') deckCardSort = 'cost';
   $('#dcs').value = deckCardSort;
   const cs = deckCards(d),
     kk = keyCard(d),
@@ -163,48 +142,24 @@ function deckTabHTML(d, k) {
       .map(c => {
         const star = kk && kk.id === c.id && !first.has(c.id);
         first.add(c.id);
-        return `<button class="tile${c.type === 'event' ? ' ev' : ''}" data-tile="${esc(c.id)}" style="${IMG[c.id] ? imgCss(c.id) + ';' : ''}${rcVar(roleOf(d, c))}" aria-label="${esc(c.name)}">${IMG[c.id] ? '' : esc(c.name)}${star ? '<span class="tk">★</span>' : ''}${
-          rolesOf(d, c).length > 1
-            ? `<span class="rdots">${rolesOf(d, c)
-                .map(r => `<i style="${rcVar(r)}"></i>`)
-                .join('')}</span>`
-            : ''
-        }</button>`;
+        return `<button class="tile${c.type === 'event' ? ' ev' : ''}" data-tile="${esc(c.id)}" style="${IMG[c.id] ? imgCss(c.id) + ';' : ''}${rcVar(c)}" aria-label="${esc(c.name)}">${IMG[c.id] ? '' : esc(c.name)}${star ? '<span class="tk">★</span>' : ''}</button>`;
       })
       .join('')}</div>` + missHTML
   );
 }
-/* カード1種類の設定（ラベル・枚数・キーカード） */
+/* カード1種類の設定（枚数・キーカード） */
 function tileDlg(id) {
   const d = edDeck(),
     c = card(id);
   if (!d || !c) return;
   const n = d.cards[id] || 0,
-    rs = rolesOf(d, c),
     kk = keyCard(d);
   openDlg(`${cardInfo(c)}
-${c.type === 'char' ? `<div><span class="mute">ラベル（複数選べます。「フリー」を選ぶと他は外れます）</span><div class="rpick mt4">${ROLES.map(x => `<button type="button" data-setr="${x}" class="${rs.includes(x) ? 'on' : ''}" aria-pressed="${rs.includes(x)}" style="${rcVar(x)}">${rs.includes(x) ? '✓ ' : ''}${RN[x]}</button>`).join('')}</div></div>` : ''}
-${rs.length > 1 ? `<div><span class="mute">並び替えで優先するラベル（ラベル順でこのラベルの場所に並びます）</span><div class="rchips">${rs.map(x => `<button type="button" data-prim="${x}" class="rlab${x === rs[0] ? ' on' : ''}" aria-pressed="${x === rs[0]}" style="${rcVar(x)}">${x === rs[0] ? '★ ' : ''}${RN[x]}</button>`).join('')}</div></div>` : ''}
 <div class="row"><span class="mute">枚数</span><div class="cnt"><button type="button" data-tn="-1" aria-label="減らす"${n ? '' : ' disabled'}>−</button><b>${n}</b><button type="button" data-tn="1" aria-label="増やす">＋</button></div><button type="button" data-tk="1">${kk && kk.id === id ? '★ キーカード' : '☆ キーカードにする'}</button></div>
 <button value="x" class="pri">閉じる</button>`);
   dlgf.onclick = e => {
-    const b = e.target.closest('[data-setr],[data-tn],[data-tk],[data-prim]');
+    const b = e.target.closest('[data-tn],[data-tk]');
     if (!b) return;
-    if (b.dataset.setr) {
-      d.roles = d.roles || {};
-      const x = b.dataset.setr,
-        cur = rolesOf(d, c).filter(r => r !== 'free');
-      const next = x === 'free' ? [] : cur.includes(x) ? cur.filter(r => r !== x) : [...cur, x];
-      const ord = ROLES.filter(r => next.includes(r)),
-        prim = cur[0];
-      if (next.length) d.roles[id] = next.includes(prim) ? [prim, ...ord.filter(r => r !== prim)] : ord;
-      else d.roles[id] = ['free'];
-    }
-    if (b.dataset.prim) {
-      const x = b.dataset.prim;
-      d.roles = d.roles || {};
-      d.roles[id] = [x, ...rolesOf(d, c).filter(r => r !== x && r !== 'free')];
-    }
     if (b.dataset.tn) {
       if (+b.dataset.tn > 0 && !canAdd(d, id)) return;
       d.cards[id] = (d.cards[id] || 0) + +b.dataset.tn;
@@ -425,8 +380,8 @@ $('#pool').addEventListener('click', e => {
     renderDecks();
     return;
   }
-  const tl = e.target.closest('[data-tile],[data-rl]');
-  if (tl) return tileDlg(tl.dataset.tile || tl.dataset.rl);
+  const tl = e.target.closest('[data-tile]');
+  if (tl) return tileDlg(tl.dataset.tile);
   const ci = e.target.closest('[data-ci]');
   if (ci) {
     if (deckTab === 'deck') return tileDlg(ci.dataset.ci);
@@ -523,7 +478,7 @@ function rrect(x, px, py, w, h, r) {
 }
 /* デッキ画像。all=false（まとめて表示）：同じカードは1枚にまとめて「×枚数」を付ける。
    all=true（通常表示）：50枚をすべて並べる。
-   見た目：黒地にスピード線と赤い斜めの帯。上にデッキ名・枚数・役割の内訳バー・キーカード */
+   見た目：黒地にスピード線と赤い斜めの帯。上にデッキ名・枚数・色の内訳バー・キーカード */
 async function deckImage(d, noImg, all = false) {
   const list = deckCards(d);
   const uniq = all ? list.flatMap(c => Array(d.cards[c.id]).fill(c)) : list;
@@ -547,8 +502,7 @@ async function deckImage(d, noImg, all = false) {
   cv.width = W;
   cv.height = H;
   const x = cv.getContext('2d');
-  const css = getComputedStyle(document.documentElement),
-    roleCol = r => css.getPropertyValue('--r-' + r).trim() || '#9ca3af';
+  const colOf = { R: '#cc2f2b', G: '#1b7a48', B: '#1d5fb0' };
   const imgs = new Map();
   if (!noImg)
     await Promise.all(
@@ -683,15 +637,8 @@ async function deckImage(d, noImg, all = false) {
       x.fill();
     }
   });
-  /* 役割の内訳バー */
-  const cnt = {};
-  for (const c of list) {
-    const r = c.type === 'event' ? 'ev' : roleOf(d, c);
-    cnt[r] = (cnt[r] || 0) + d.cards[c.id];
-  }
-  const segs = ROLES.filter(r => cnt[r])
-    .map(r => [r, cnt[r], roleCol(r), RN[r]])
-    .concat(cnt.ev ? [['ev', cnt.ev, '#e4e4e7', 'ワザ']] : []);
+  /* 色の内訳バー */
+  const segs = Object.keys(k.col).filter(c => k.col[c]).map(c => [c, k.col[c], colOf[c], COLN[c]]);
   const tot = segs.reduce((a, s) => a + s[1], 0) || 1;
   const bx = pad,
     by = 220,
@@ -709,7 +656,7 @@ async function deckImage(d, noImg, all = false) {
     const w = (bw * v) / tot;
     x.fillStyle = col;
     x.fillRect(px, by, w + 1, bh);
-    x.fillStyle = r === 'ev' ? '#111' : '#fff';
+    x.fillStyle = '#fff';
     const t1 = `${nm} ${v}`,
       t2 = String(v);
     const t = x.measureText(t1).width + 14 < w ? t1 : x.measureText(t2).width + 8 < w ? t2 : '';
@@ -813,8 +760,8 @@ async function deckImage(d, noImg, all = false) {
         cy + chh - (all ? 30 : 34),
       );
     }
-    /* 下に役割の色の帯（ワザは白） */
-    x.fillStyle = c.type === 'char' ? roleCol(roleOf(d, c)) : '#e4e4e7';
+    /* 下にカードの色の帯 */
+    x.fillStyle = colOf[c.c];
     x.fillRect(cx, cy + chh - (all ? 5 : 7), cw, all ? 5 : 7);
     /* 上にうっすらツヤ */
     g = x.createLinearGradient(cx, cy, cx + cw * 0.6, cy + chh * 0.5);
