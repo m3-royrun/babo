@@ -242,7 +242,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | にゃんこの管理 | `nyanko_config`・`nyanko_log`・`nyanko_grants` | `nyanko_config_*`・`nyanko_log_*`・`nyanko_grant*`・`nyanko_claim`・`nyanko_stats`・`nyanko_admin_users` | `…0016_nyanko_admin` |
 | ほろるーむ（カードの一覧・公開の控え・デッキと記録） | `horo_master`・`horo_master_history`・`horo_saves` | `horo_master_get`・`horo_master_put`・`horo_save`・`horo_load` | `…0018_horo` |
 | ほろるーむ（配布デッキ・更新履歴・対戦のログ・ルーム・プレイ学習） | `horo_dist_decks`・`horo_changelog`・`horo_play_log`・`horo_rooms`・`horo_learn` | `horo_dist_*`・`horo_log_*`・`horo_play_*`・`horo_create_room`・`horo_join_room`・`horo_close_room`・`horo_learn_*`・`horo_save_times` | `…0019_horo_all` |
-| おとるーむ（開発だけ） | `autorica_master`・`autorica_master_history`・`autorica_saves`・`autorica_changelog`・`autorica_play_log`・`autorica_rooms` | `autorica_master_*`・`autorica_save`・`autorica_load`・`autorica_save_times`・`autorica_log_*`・`autorica_play_*`・`autorica_create_room`・`autorica_join_room`・`autorica_close_room` | `…0020_autorica` |
-| にじるーむ（開発だけ） | `niji_master`・`niji_master_history`・`niji_saves`・`niji_dist_decks`・`niji_changelog`・`niji_play_log`・`niji_rooms`・`niji_learn` | ほろるーむの `horo_*` と同じ役割の `niji_*` | `…0021_niji` |
+| おとるーむ | `autorica_master`・`autorica_master_history`・`autorica_saves`・`autorica_changelog`・`autorica_play_log`・`autorica_rooms` | `autorica_master_*`・`autorica_save`・`autorica_load`・`autorica_save_times`・`autorica_log_*`・`autorica_play_*`・`autorica_create_room`・`autorica_join_room`・`autorica_close_room` | `…0020_autorica` |
+| にじるーむ | `niji_master`・`niji_master_history`・`niji_saves`・`niji_dist_decks`・`niji_changelog`・`niji_play_log`・`niji_rooms`・`niji_learn` | ほろるーむの `horo_*` と同じ役割の `niji_*` | `…0021_niji` |
 | ゲームごとの公開スイッチ | `app_access` | `app_access_get`・`app_access_set` | `20261223000022_app_access` |
 | 関数の権限の整理 | ― | ― | `…0005_explicit_grants`・`…0010_revoke_rls_auto_enable_execute`・`…0014_align_function_grants` |
