@@ -655,7 +655,7 @@ ${free ? `<div><b>手動調整</b>（自動処理されないスキル用）<div
         return Online.send({ t: 'resign' });
       }
       const me = meIx();
-      G.over = { winner: me ^ 1 };
+      G.over = { winner: me ^ 1, why: '投了' };
       G.wait = null;
       log(`${G.p[me].name} 投了。${G.p[me ^ 1].name} の勝利`, 1);
       dlg.close();

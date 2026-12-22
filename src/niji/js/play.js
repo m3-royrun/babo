@@ -52,6 +52,9 @@ $('#sgo').addEventListener('click', () => {
 
 /* ========== 試合を動かす ========== */
 const M = { id: 0, G: null };
+/* プレイ履歴（16g-playhist.js）に出す値 */
+const PLH_UNIT = { name: 'にじエリア', label: 'にじエリアの枚数（少ないほうが有利）', low: true };
+const playInfo = () => M.G && { lv: M.cfg && G.mode === 'cpu' ? (M.cfg.lv === '0' ? 'よわい' : 'ふつう') : '', names: M.G.names, decks: G.online ? [0, 1].map(k => (k === G.online.me ? Online.deckName() : '')) : M.cfg.dn, score: M.G.P.map(p => p.niji.length), round: M.G.round ? `${M.G.round}ターン` : '', why: M.G.reason };
 const wait = ms => new Promise(r => setTimeout(r, ms * +OPT.sp));
 const isDuo = () => !!G && G.mode === 'duo';
 function startGame(cfg, log = []) {

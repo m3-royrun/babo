@@ -86,6 +86,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | オンライン対戦の「デッキ確定」（デッキ・名前・モードの固定。ほろるーむと共用） | `shared/16b-deck-lock.js`（`deckLock`。見た目は `records.css` の `.sdlock`） |
 | 配布デッキ | `shared/16d-dist.js`（受け取り）・`admin/22-dist.js`（配布） |
 | 更新履歴 | `shared/16e-changelog.js`（表示）・`admin/23-changelog.js`（管理） |
+| プレイ履歴（「試合開始」の下。自動でこの端末に残る。4つのゲームで共用） | `shared/16g-playhist.js`。スコアなどゲームごとの値は `playInfo`・`PLH_UNIT`（ばぼるーむは `07-setup.js`、ほかは各ゲームの `play.js`） |
 | 対戦のログ | `shared/16f-playlog.js`（送信）・`admin/24-playlog.js`（閲覧） |
 | プレイ学習 | `shared/18-learn-rec.js`（記録）・`admin/18-learn.js`（閲覧・書き出し） |
 | 起動 | `shared/17-main.js` |
@@ -109,7 +110,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 
 ホロビートカードゲームの対戦シミュレーター。見た目（`src/css/` 全部）と、カードゲームの中身によらない部分は、**ばぼるーむのファイルをそのまま使います**。どのアプリに何を入れるかは `build.mjs` の `HORO_JS`、表・関数の名前や言葉の置きかえは `HORO_SWAP`（置きかえる文字が見つからないとビルドが止まる）。
 
-- 共用：`00-sb`・`00-auth`・`01-core`・`03-ui-common`・`03b-dialog`・`05a-sortable`・`05b-deck-common`・`06-records`・`16b-deck-lock`・`16a-backup`・`16d-dist`・`16e-changelog`・`16f-playlog`、管理者用は `21-users`・`22-dist`・`23-changelog`・`24-playlog`。**ここを直すと、ほろるーむにも効きます**（逆に、ほろるーむだけの都合でここを直さない）
+- 共用：`00-sb`・`00-auth`・`01-core`・`03-ui-common`・`03b-dialog`・`05a-sortable`・`05b-deck-common`・`06-records`・`16b-deck-lock`・`16a-backup`・`16d-dist`・`16e-changelog`・`16f-playlog`・`16g-playhist`、管理者用は `21-users`・`22-dist`・`23-changelog`・`24-playlog`。**ここを直すと、ほろるーむにも効きます**（逆に、ほろるーむだけの都合でここを直さない）
 - 色は `horo.css` の先頭で変数を上書き、書体は `buildHoro` で置きかえ（配置だけがばぼるーむと同じ）
 - カードの効果の文：マスタの `tx`（公式の文）を `base.js` の `buildDB` が `text` に入れる。無ければ効果コードの要約（`sum` の印つき）
 - 共用ファイルが使う名前（`DB`・`card`・`DECKS`・`saveDecks`・`IMG`・`rerender` など）は `base.js`、同じ名前の関数の置きかえ（`cardInfo`・`renderWho`・`backupDlg`）は `ui.js`
@@ -150,7 +151,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 
 カードゲーム「autorica（オートリカ）」の対戦シミュレーター。共通の山札で遊ぶゲームなので、デッキの機能はありません。見た目（`src/css/` 全部・色・書体）はばぼるーむと同じで、盤面だけ `auto.css` で足しています。**いまは開発用だけ**（`build.mjs` の `buildAuto` を env が dev の時だけ呼ぶ）。
 
-- 共用：`00-sb`・`00-auth`・`01-core`・`03-ui-common`・`03b-dialog`・`06-records`・`16a-backup`・`16e-changelog`・`16f-playlog`、管理者用は `21-users`・`23-changelog`・`24-playlog`（`build.mjs` の `AUTO_JS`・`AUTO_SWAP`）。**ここを直すと、おとるーむにも効きます**
+- 共用：`00-sb`・`00-auth`・`01-core`・`03-ui-common`・`03b-dialog`・`06-records`・`16a-backup`・`16e-changelog`・`16f-playlog`・`16g-playhist`、管理者用は `21-users`・`23-changelog`・`24-playlog`（`build.mjs` の `AUTO_JS`・`AUTO_SWAP`）。**ここを直すと、おとるーむにも効きます**
 - カードの中身（名前・数値・効果コード）と画像はリポジトリに入れない。一覧は `autorica_master` 表、画像は `master` 置き場の `autorica/img/`
 - 共用ファイルの `DECKS` には「機士の一覧」を入れている（対戦記録の「自分の機士」になる）
 - 公式の表記は「騎士」ではなく「機士」

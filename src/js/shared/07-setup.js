@@ -18,6 +18,9 @@ const MODES = {
   online: { label: ['あなた', '相手'], names: ['あなた', '相手'], cpu: [false, false] },
   cvc: { label: ['CPU 1（下側）', 'CPU 2（上側）'], names: ['CPU 1', 'CPU 2'], cpu: [true, true], view: 0 },
 };
+/* プレイ履歴（16g-playhist.js）に出す値：取ったセット数 */
+const PLH_UNIT = { name: 'セット数', label: '取ったセット数' };
+const playInfo = () => ({ names: G.p.map(p => p.name), decks: G.p.map((p, k) => (G.online && k !== G.online.me ? '' : p.deckName)), score: G.p.map(p => p.taken), round: `第${G.setNo}セット`, why: G.over?.why });
 const modeOf = m => MODES[m] || MODES.cpu;
 const isDuo = () => !!G && G.mode === 'duo';
 /* 2人対面で上側（P2）に見せるダイアログは180度回す */

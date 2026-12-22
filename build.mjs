@@ -18,7 +18,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // アプリの版（直したら上げる。画面の左上に「Ver.」で出る）
-const APP_VERSION = '1.2.32';
+const APP_VERSION = '1.2.33';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ROOT, 'src');
@@ -50,6 +50,7 @@ const JS = {
     'shared/16d-dist.js',
     'shared/16e-changelog.js',
     'shared/16f-playlog.js',
+    'shared/16g-playhist.js',
     'shared/18-learn-rec.js',
   ],
   adminB: ['shared/16b-localdata.js', 'admin/16-selftest.js', 'admin/18-learn.js', 'admin/20-publish.js', 'admin/21-users.js', 'admin/22-dist.js', 'admin/23-changelog.js', 'admin/24-playlog.js'],
@@ -279,12 +280,12 @@ function buildNyankoAdmin(env) {
 // カードの一覧と画像はリポジトリに入れない（Supabase の horo_master と master/horo/img/ から読む）
 // 見た目（src/css/）と、カードゲームの中身によらない部分（対戦記録・配布・更新履歴・ログなど）は、ばぼるーむのファイルをそのまま使う。
 // 表・関数の名前や画面の言葉だけ、下の表のとおりに置きかえる（置きかえる文字が見つからなければビルドを止める）
-const HORO_VERSION = '2.5.5';
+const HORO_VERSION = '2.5.6';
 const HORO_JS = {
   head: ['=boot/00-config', '=boot/00-sb', '=shared/01-core', 'data', 'engine', 'cpu', 'base', '=shared/03-ui-common', '=shared/03b-dialog', 'filter'],
   user: ['=user/90-stubs'],
   mid: ['=shared/05a-sortable', '=shared/05b-deck-common', 'deck', 'cardlist', '=shared/06-records', '=shared/16a-backup', '=shared/16d-dist', '=shared/16e-changelog'],
-  userB: ['=shared/16f-playlog', 'board', 'cutin', 'play', '=shared/16b-deck-lock', 'online', 'learn'],
+  userB: ['=shared/16f-playlog', 'board', 'cutin', 'play', '=shared/16g-playhist', '=shared/16b-deck-lock', 'online', 'learn'],
   adminB: ['publish', 'import', 'admin', '=admin/21-users', '=admin/22-dist', '=admin/23-changelog', '=admin/24-playlog'],
   tail: ['=boot/00-auth', 'ui', 'main'],
 };
@@ -366,12 +367,12 @@ function buildHoro(env, app) {
 // カードの一覧と画像はリポジトリに入れない（Supabase の niji_master と master/niji/img/ から読む）
 // 見た目（src/css/）と、カードゲームの中身によらない部分（対戦記録・配布・更新履歴・ログなど）は、ばぼるーむのファイルをそのまま使う。
 // 表・関数の名前や画面の言葉だけ、下の表のとおりに置きかえる（置きかえる文字が見つからなければビルドを止める）
-const NIJI_VERSION = '0.1.0';
+const NIJI_VERSION = '0.1.1';
 const NIJI_JS = {
   head: ['=boot/00-config', '=boot/00-sb', '=shared/01-core', 'data', 'engine', 'cpu', 'base', '=shared/03-ui-common', '=shared/03b-dialog', 'filter'],
   user: ['=user/90-stubs'],
   mid: ['=shared/05a-sortable', '=shared/05b-deck-common', 'deck', 'cardlist', '=shared/06-records', '=shared/16a-backup', '=shared/16d-dist', '=shared/16e-changelog'],
-  userB: ['=shared/16f-playlog', 'board', 'cutin', 'play', '=shared/16b-deck-lock', 'online', 'learn'],
+  userB: ['=shared/16f-playlog', 'board', 'cutin', 'play', '=shared/16g-playhist', '=shared/16b-deck-lock', 'online', 'learn'],
   adminB: ['publish', 'import', 'admin', '=admin/21-users', '=admin/22-dist', '=admin/23-changelog', '=admin/24-playlog'],
   tail: ['=boot/00-auth', 'ui', 'main'],
 };
@@ -451,12 +452,12 @@ function buildNiji(env, app) {
 // おとるーむ（src/auto/。オートリカの対戦シミュレーター）。いまは開発用だけ
 // カードの一覧と画像はリポジトリに入れない（Supabase の autorica_master と master/autorica/img/ から読む）。色と書体はばぼるーむと同じ
 // 共用ファイルの使い方は、ほろるーむと同じ（下の表のとおりに置きかえる。見つからなければビルドを止める）
-const AUTO_VERSION = '0.1.0';
+const AUTO_VERSION = '0.1.1';
 const AUTO_JS = {
   head: ['=boot/00-config', '=boot/00-sb', '=shared/01-core', 'data', 'engine', 'cpu', 'base', '=shared/03-ui-common', '=shared/03b-dialog'],
   user: ['=user/90-stubs'],
   mid: ['cardlist', '=shared/06-records', '=shared/16a-backup', '=shared/16e-changelog'],
-  userB: ['=shared/16f-playlog', 'play', 'online'],
+  userB: ['=shared/16f-playlog', 'play', '=shared/16g-playhist', 'online'],
   adminB: ['=admin/21-users', '=admin/23-changelog', '=admin/24-playlog', 'admin'],
   tail: ['=boot/00-auth', 'ui', 'main'],
 };
