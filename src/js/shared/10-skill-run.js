@@ -695,6 +695,7 @@ const COST_RULES = [
                 })),
                 1,
                 1,
+                { cpuVal: Math.min(n, p.deck.length) }, // CPUはいつも最大まで落とす（学習の記録で比べるため）
               )
             )[0];
           const got = millTop(p, k);
