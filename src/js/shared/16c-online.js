@@ -1181,25 +1181,23 @@ function onlineSetup() {
   box.hidden = !on;
   $('#pside1').hidden = on;
   $('#sgo').hidden = on;
-  if (!on) return void ($('#sd0').disabled = $('#sn0').disabled = false);
+  /* ルームを作った・参加したあとは、押した時のデッキと名前で決まり（16b-deck-lock.js） */
+  deckLock(on && Online.active() ? Online.state : null);
+  if (!on) return;
   $('#sd0l').textContent = 'あなたのデッキ';
-  /* ルームを作った・参加したあとは、押した時のデッキと名前で決まり（選び直せないようにして、わかりやすくする） */
-  const lock = Online.active();
-  $('#sd0').disabled = $('#sn0').disabled = lock;
   if (typeof ME !== 'undefined' && ME) $('#sn0').placeholder = (ME.display_name || ME.login_id || 'あなた').slice(0, 12);
   const S = Online.state,
     err = Online.err ? `<p class="bad m0">${esc(Online.err)}</p>` : '';
-  const use = S && S.deck ? `<p class="m0">使うデッキ：<b>${esc(S.deck.name)}</b></p>` : '';
   let h;
   if (!S || S.phase === 'end') {
     h = `<div class="onrow"><button type="button" class="hot" id="oncreate">ルームを作成</button><span class="mute fs13">ルームIDが出るので、相手に伝えてください</span></div>
 <div class="onrow"><input id="oncode" type="text" maxlength="12" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="ルームID（6文字）" inputmode="text" /><button type="button" class="pri" id="onjoin">ルームに参加</button></div>`;
   } else if (S.phase === 'creating') {
-    h = `<p class="m0">${S.role === 'host' ? 'ルームを作っています…' : 'ルームに参加しています…'}</p>${use}<div class="onrow"><button type="button" id="oncancel">やめる</button></div>`;
+    h = `<p class="m0">${S.role === 'host' ? 'ルームを作っています…' : 'ルームに参加しています…'}</p><div class="onrow"><button type="button" id="oncancel">やめる</button></div>`;
   } else if (S.phase === 'wait') {
-    h = `<p class="m0">ルームID</p><p class="oncode" aria-label="ルームID">${esc(S.code)}</p><p class="mute m0">このIDを相手に伝えてください。相手が参加すると対戦が始まります。ほかのアプリに切りかえても、戻ればそのまま待てます。</p>${use}<div class="onrow"><button type="button" id="oncancel">ルームを閉じる</button></div>`;
+    h = `<p class="m0">ルームID</p><p class="oncode" aria-label="ルームID">${esc(S.code)}</p><p class="mute m0">このIDを相手に伝えてください。相手が参加すると対戦が始まります。ほかのアプリに切りかえても、戻ればそのまま待てます。</p><div class="onrow"><button type="button" id="oncancel">ルームを閉じる</button></div>`;
   } else if (S.phase === 'join') {
-    h = `<p class="m0">ルーム ${esc(S.code)} の親を待っています…</p>${use}<div class="onrow"><button type="button" id="oncancel">やめる</button></div>`;
+    h = `<p class="m0">ルーム ${esc(S.code)} の親を待っています…</p><div class="onrow"><button type="button" id="oncancel">やめる</button></div>`;
   } else if (!G || !G.online) {
     h = `<p class="m0">とちゅうの対戦に戻っています…</p><div class="onrow"><button type="button" id="oncancel">退出する</button></div>`;
   } else {

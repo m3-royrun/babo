@@ -190,7 +190,7 @@ const Online = (() => {
   addEventListener('pagehide', () => { if (active()) send({ t: 'bye' }); });
   function myDeck() {
     const d = pickDeck($('#sd0').value); if (!d) return void setErr('50枚そろったデッキを選んでください');
-    const k = deckCheck(d); if (k.errs.length) return void setErr('構築条件を満たしていません：' + k.errs.join('、')); setErr(''); return d;
+    const k = deckCheck(d); if (k.errs.length) return void setErr('構築条件を満たしていません：' + k.errs.join('、')); setErr(''); return structuredClone(d); // 押した時のデッキの写し（待っている間に編集・同期されても変わらない）
   }
   async function open(role, code, rpc) {
     if (active()) return; const d = myDeck(); if (!d) return;
@@ -277,6 +277,8 @@ function onlineSetup() {
   box.hidden = !on;
   $('#pside1').hidden = on;
   $('#sgo').hidden = on;
+  /* ルームを作った・参加したあとは、押した時のデッキと名前で決まり（shared/16b-deck-lock.js） */
+  deckLock(on && Online.active() ? Online.state : null);
   if (!on) return;
   $('#sd0l').textContent = 'あなたのデッキ';
   if (typeof ME !== 'undefined' && ME) $('#sn0').placeholder = myName0();
