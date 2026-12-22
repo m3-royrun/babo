@@ -570,13 +570,42 @@
   color: var(--mute, #888);
   cursor: grab;
   touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
   user-select: none;
 }
-.dkw.drag {
-  opacity: 0.85;
-  transform: scale(1.02);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
-  border-radius: 12px;
-  position: relative;
+/* つかんでいる間：ほかの行はスッとよけ、つかんだ行は浮いて指についてくる（shared/05a-sortable.js） */
+html.sorting,
+html.sorting * {
+  cursor: grabbing !important;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.dl.sorting .dkw {
+  transition: translate 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.dl.sorting .dkw.drag {
   z-index: 5;
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow:
+    0 0 0 2px var(--court),
+    0 14px 30px rgba(0, 0, 0, 0.38);
+  scale: 1.03;
+  will-change: translate;
+  transition:
+    scale 0.15s ease-out,
+    box-shadow 0.15s ease-out;
+}
+.dl.sorting .dkw.drag .dh {
+  color: var(--court);
+}
+/* 離した時：入る場所へ着地 */
+.dl.sorting .dkw.drag.drop {
+  scale: 1;
+  box-shadow: 0 0 0 0 transparent;
+  transition:
+    translate 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+    scale 0.2s ease-out,
+    box-shadow 0.2s ease-out;
 }
