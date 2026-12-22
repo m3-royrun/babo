@@ -100,7 +100,7 @@ $('#sgo').addEventListener('click', () => {
   if (err) return;
   /* 学習に使う：人が操作した手を記録する（管理者用の「プレイ学習」で見られる） */
   const md = document.querySelector('[name=mode]:checked').value;
-  const learn = LEARN_MODES.includes(md);
+  const learn = CFG.app !== 'admin' && LEARN_MODES.includes(md);
   if (learn) learnBegin();
   show('game');
 });
