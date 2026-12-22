@@ -20,6 +20,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 ├── build.mjs               ビルド（dist/ に全アプリを作る）。各アプリの版の番号もここ
 ├── config/envs.json        本番・開発の Supabase の URL と公開キー
 ├── docs/REPO_MAP.md        このファイル
+├── tools/                  release.mjs：develop から main（本番）の中身を作る
 ├── .github/workflows/      deploy.yml：main と develop を GitHub Pages に置く
 ├── src/
 │   ├── index.html          ばぼるーむの画面の土台（ユーザー用・管理者用で共通）

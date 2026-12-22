@@ -4,7 +4,7 @@
 --   1手ごとの記録（learn_moves）：1人 5,000手・全員で 20,000手まで（約50MB）。こえたら古いものから消す
 --   試合ごとの累計（learn_games）：1人 2,000試合まで。こえたら古いものから消す
 -- 毎回消すと重いので、200手（累計は20試合）こえるまで待ってから、上限の数まで減らす
--- ほろるーむ・にじるーむは、はじめから「1人500試合・古いものから消す」になっている
+-- ほろるーむは、はじめから「1人500試合・古いものから消す」になっている
 
 create function private.learn_trim(p_user uuid) returns void
 language plpgsql security definer set search_path = '' as $$

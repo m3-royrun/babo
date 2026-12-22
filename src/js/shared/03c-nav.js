@@ -42,7 +42,7 @@ function renderSettings() {
     auto = typeof sync === 'function', /* デッキや記録がアカウントに自動で残るゲーム */
     n = adm ? 0 : badgeCounts().log;
   el.innerHTML = `<div class="setg">${adm ? '' : setRow('setlog', 'log', '更新履歴', n ? `<span class="nbdg" aria-label="新着${n}件">${n > 99 ? '99+' : n}</span>` : '')}
-${adm && !auto ? setRow('ldopen', 'data', 'データの書き出し・バックアップ') : adm && CFG.game === 'autorica' ? '' : setRow('bkopen', 'bk', 'バックアップ', auto ? (SY.ok ? '自動で保存中' : '保存できていません') : '', auto && !SY.ok ? 'warn' : '')}</div>
+${adm && !auto ? setRow('ldopen', 'data', 'データの書き出し・バックアップ') : adm && CFG.nobk ? '' : setRow('bkopen', 'bk', 'バックアップ', auto ? (SY.ok ? '自動で保存中' : '保存できていません') : '', auto && !SY.ok ? 'warn' : '')}</div>
 ${CFG.apps.length > 1 && !adm ? `<h3>ほかのアプリに切り替え</h3><div class="setapps">${CFG.apps.map(a => `<a href="${esc(a.url)}" data-app="${esc(a.id)}"${a.now ? ' class="on" aria-current="page"' : ''}><img src="${esc(a.icon)}" alt=""><b>${esc(a.name)}</b><small>${a.now ? 'いまここ' : isClosed(a.id) ? '調整中' : esc(a.sub)}</small></a>`).join('')}</div>` : ''}
 <div class="setg">${setRow('sethome', 'home', adm ? '管理者用ホームに戻る' : 'ホームに戻る', adm ? '' : 'ちゃむげーむ')}${setRow('logout', 'out', 'ログアウト')}</div>`;
 }

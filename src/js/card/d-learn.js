@@ -1,4 +1,4 @@
-/* ほろるーむ・にじるーむの共通部分 — d-learn.js：プレイ学習の送信 */
+/* デッキを組むカードゲームの共通部分 — d-learn.js：プレイ学習の送信 */
 let learnQ = store.get('learnQ', []);
 function learnSend() {
   const c = M.cfg, X = M.G; if (!c?.gid || !['cpu', 'hot', 'duo'].includes(c.mode)) return;

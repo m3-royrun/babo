@@ -1,4 +1,4 @@
-/* ほろるーむ・にじるーむの共通部分 — d-publish.js：下書きとマスタの公開（管理者用） */
+/* デッキを組むカードゲームの共通部分 — d-publish.js：下書きとマスタの公開（管理者用） */
 const saveDR = () => { store.set('draft', DR); if (canon(store.get('draft', null)) !== canon(DR)) toast('下書きをこの端末に保存できませんでした。先に公開してください'); };
 const drN = () => Object.keys(DR.cards).length + (DR.decks ? 1 : 0);
 const isDirty = () => drN() > 0; // デッキ配布（22-dist.js）が使う

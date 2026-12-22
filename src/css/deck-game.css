@@ -1,4 +1,4 @@
-/* ほろるーむ・にじるーむの見た目のうち、同じところ（色とゲームだけの部分は src/horo/horo.css・src/niji/niji.css。そちらを後に読む） */
+/* デッキを組むカードゲームの見た目のうち、同じところ（色とゲームだけの部分は src/horo/horo.css など。そちらを後に読む） */
 body{font-family:"Zen Kaku Gothic New","Hiragino Sans",sans-serif;font-weight:500}header h1{transform:none}
 :root{--R:#cc2f2b;--G:#1b7a48;--B:#1d5fb0}
 .R{--c:var(--R)}.G{--c:var(--G)}.B{--c:var(--B)}

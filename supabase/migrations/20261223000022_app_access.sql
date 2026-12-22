@@ -1,6 +1,6 @@
 -- 各ゲームの公開スイッチ（管理者用アプリの「設定」で切り替える）
 -- open = false のゲームは、ユーザー用のアプリで「○○は現在調整中です」と出して開けないようにする。行が無いゲームは「公開中」
--- app … build.mjs のアプリの id（app＝バボカ・horo・niji・autorica）
+-- app … build.mjs のアプリの id（app＝バボカ・horo など）
 create table public.app_access (
   app text primary key check (app ~ '^[a-z]{2,20}$'),
   open boolean not null default true,

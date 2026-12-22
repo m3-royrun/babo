@@ -1,4 +1,4 @@
-/* ほろるーむ・にじるーむの共通部分 — d-play.js：対戦の準備・決着・メニュー */
+/* デッキを組むカードゲームの共通部分 — d-play.js：対戦の準備・決着・メニュー */
 const OPT = Object.assign({ lv: '1', fst: '', sp: '1', face: 0 }, store.get('opt', {}));
 function renderSetup() {
   const L = sortedDecks(), any = DECKS.length > 1, opts = (any ? `<option value="${RANDOM}">ランダム（登録してあるデッキから）</option>` : '') + L.map(d => `<option value="${esc(d.id)}">${esc(d.name)}${deckCheck(d).errs.length ? '（未完成）' : ''}</option>`).join('');

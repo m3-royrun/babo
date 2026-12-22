@@ -1,4 +1,4 @@
-/* ほろるーむ・にじるーむの共通部分 — d-online.js：オンライン対戦のうち、デッキを使う部分（c-online.js の ONG の一部） */
+/* デッキを組むカードゲームの共通部分 — d-online.js：オンライン対戦のうち、デッキを使う部分（c-online.js の ONG の一部） */
 const ONG_DECK = {
   mine(err) {
     const d = pickDeck($('#sd0').value); if (!d) return void err('50枚そろったデッキを選んでください');

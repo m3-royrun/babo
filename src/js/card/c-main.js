@@ -1,4 +1,4 @@
-/* ほろるーむ・にじるーむ・おとるーむの共通部分 — c-main.js：起動（ログインを確かめてから始める。00-auth.js の authCheck → startApp） */
+/* カードゲームの共通部分 — c-main.js：起動（ログインを確かめてから始める。00-auth.js の authCheck → startApp） */
 buildDB();
 function startApp() {
   ownerCheck();

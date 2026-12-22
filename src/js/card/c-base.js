@@ -1,5 +1,5 @@
-/* ほろるーむ・にじるーむ・おとるーむの共通部分 — c-base.js：マスタの受け取り・画像のキャッシュ・アカウントへの保存の土台
- * 表・関数の名前は CFG.game（horo・niji・autorica）から作る。各ゲームは imgWant（使う画像）・packAll・mergeIn（保存の中身）・canSync を用意する */
+/* カードゲームの共通部分 — c-base.js：マスタの受け取り・画像のキャッシュ・アカウントへの保存の土台
+ * 表・関数の名前は CFG.game（horo など）から作る。各ゲームは imgWant（使う画像）・packAll・mergeIn（保存の中身）・canSync を用意する */
 const ADMIN = CFG.app === 'admin';
 const strs = (a, n = 12) => (Array.isArray(a) ? a : []).slice(0, n).map(x => String(x).slice(0, 80));
 const canon = o => JSON.stringify(o, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, v[k]])) : v));

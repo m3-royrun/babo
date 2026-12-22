@@ -6,8 +6,10 @@
 const TASTE = {
   app: ['#ff6b81', '#d6304c', '<path d="M80 6c9-6 21 0 20 11-1 12-12 21-20 25-8-4-19-13-20-25-1-11 11-17 20-11z" fill="#f2384f"/><path d="m80 9-9-7 7 1 2-4 2 4 7-1z" fill="#5fae4a"/><g fill="#ffd9a0"><circle cx="72" cy="18" r="1.500"/><circle cx="82" cy="16" r="1.500"/><circle cx="90" cy="20" r="1.500"/><circle cx="77" cy="27" r="1.500"/><circle cx="85" cy="29" r="1.500"/></g>'],
   horo: ['#8f7be8', '#5a45b8', '<g fill="#4f46b0"><circle cx="66" cy="28" r="12"/><circle cx="92" cy="29" r="12"/><circle cx="79" cy="14" r="12"/></g><g fill="none" stroke="#8f88e6" stroke-width="2.500"><circle cx="66" cy="25" r="4"/><circle cx="92" cy="26" r="4"/><circle cx="79" cy="11" r="4"/></g>'],
+  /*DEV*/
   niji: ['#6fcf97', '#23875a', '<g fill="#8edb6b"><circle cx="66" cy="16" r="10"/><circle cx="84" cy="13" r="10"/><circle cx="97" cy="24" r="10"/><circle cx="75" cy="30" r="10"/></g><g fill="#fff" opacity=".6"><circle cx="63" cy="13" r="2.500"/><circle cx="81" cy="10" r="2.500"/><circle cx="94" cy="21" r="2.500"/><circle cx="72" cy="27" r="2.500"/></g>'],
   autorica: ['#ffbe3d', '#b86a00', '<path d="M56 32c-4-18 12-32 30-30 14 2 20 12 16 22-6 14-30 20-46 8z" fill="#ff9f1c"/><path d="M66 24c2-8 10-14 18-14" fill="none" stroke="#ffd98a" stroke-width="4" stroke-linecap="round"/>'],
+  /*/DEV*/
 };
 /* ヨーグルトのカップ1つ */
 function cupHTML(a) {
