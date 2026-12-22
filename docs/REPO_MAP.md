@@ -31,16 +31,11 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 │   │   ├── shared/         ユーザー用・管理者用で共通
 │   │   ├── admin/          管理者用だけ
 │   │   └── user/           ユーザー用だけ（管理者機能の空の呼び出し口）
-│   ├── rokkoku/            六刻の魔宴
-│   ├── nyanko/             ドロボーにゃんこ
-│   ├── nyanko-admin/       ドロボーにゃんこの管理者用
 │   └── horo/               ほろるーむ（ホロビートカードゲーム。ユーザー用・管理者用）
 └── supabase/
     ├── migrations/         データベースの変更（SQL。番号順に当てる）
     └── functions/          Edge Function
 ```
-
-ドロボーにゃんこ・六刻の魔宴（`src/nyanko/`・`src/nyanko-admin/`・`src/rokkoku/`・`…0015`・`…0016` の SQL）は develop ブランチだけにあり、main にはありません。
 
 `dist/` はビルドで作られるので、手で直しません（Git にも入りません）。
 
@@ -50,50 +45,8 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | --- | --- | --- | --- |
 | ばぼるーむ（ユーザー用） | `/app/`・`/dev/app/` | `src/index.html`、`src/js/`、`src/css/` | Supabase |
 | ばぼるーむ（管理者用） | `/admin/`・`/dev/admin/` | 同上＋`src/js/admin/` | Supabase |
-| ドロボーにゃんこ | 開発だけ：`/dev/nyanko/` | `src/nyanko/` | Supabase |
-| にゃんこ管理者用 | 開発だけ：`/dev/nyanko-admin/` | `src/nyanko-admin/` | Supabase |
-| 六刻の魔宴 | 開発だけ：`/dev/rokkoku/` | `src/rokkoku/` | なし |
 | ほろるーむ（ユーザー用） | `/horo/`・`/dev/horo/` | `src/horo/` | Supabase |
 | ほろるーむ（管理者用） | `/horo-admin/`・`/dev/horo-admin/` | 同上 | Supabase |
-
-## 六刻の魔宴（`src/rokkoku/`）
-
-| ファイル | 担当 |
-| --- | --- |
-| `game.js` | ゲーム本体（データ・進行・効果・CPU・画面・保存の全部） |
-| `index.html` | 画面の土台と、カード・盤面・印刷・演出の CSS |
-| `auth.css` | 「開発用」バッジなどの小さな CSS |
-| `img/` | カードの絵（`カードのキー.jpg`）と紋章 `emblem.svg` |
-| `icons/` | アプリのアイコン（本番・開発） |
-
-### `game.js` の中の担当
-
-| 機能 | 探す名前 |
-| --- | --- |
-| 端末への保存・値の確かめ | `store`・`listOf`・`esc`・`plain` |
-| カードのデータ・テキスト | `CARDS`（変えられる数値の名前は `LB`） |
-| 図鑑で変えた数値 | `BASE`・`saveEdits`・`resetCard`・`editCard` |
-| 自作カード | `okCust`・`custDef`・`custEdit` |
-| 自作カードの処理チェック | `readEffect`（表は `CE_COND`・`CE_EFF`・`CE_TRAIT`・`CE_TAG`、例は `CE_HELP`） |
-| 「調整中」タグ | `WIP`・`toggleWip` |
-| 固定の枚数・MP勝利の選択肢 | `START_ASH`・`HAND`・`AREA`・`COPIES`・`MP_WINS`・`MP_WIN` |
-| カードを描く | `cardFull`・`cardMid`・`cardBack` |
-| 選択画面・確認 | `modal`・`ask`・`confirmBox` |
-| ターンの進行 | `run` → `mainPhase` → `actionPhase` → `acquirePhase` → `refresh` |
-| カードの効果 | `EFFECT`・`runCard`（共通の部品は `discardHand`・`addBonus` など） |
-| 勝敗 | `mpWinCheck`・`judgeLast`・`finish`・`winText` |
-| CPU の判断 | `cpuPlay`・`ccTarget`・`acquirePhase` の中 |
-| 1手戻る | `pushHist`・`undo` |
-| 対戦履歴 | `HIST`・`saveHist`・`renderHist` |
-| 準備画面・サプライ選択 | `renderSetup`・`renderSupply`・`fillRandom` |
-| サプライの検索・絞り込み | `filtered`・`filterBar`・`F_STATE` |
-| サプライ記録 | `SETS`・`setsHTML`・`onSet`・`DEFAULT_SUPPLY`（おすすめ） |
-| 図鑑・対戦画面 | `renderCards`・`renderGame` |
-| 印刷 | `printSheets`（共通）・`printView`（カード）・`rulesPrint`（ルール） |
-| ルールの文章 | `rulesHTML` |
-| BGM・効果音・演出 | `BGM`・`sfx`・`fxSummon`・`fxAwake`・`fxFinale` |
-
-カードを1種類足す時に触る場所：`CARDS`・`LB`（数値の名前）・`EFFECT`・`cpuPlay`・`img/`。サプライの一覧や枚数は `CARDS` から自動で決まります。
 
 ## ばぼるーむ（`src/js/`）
 
@@ -132,14 +85,6 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | 管理者機能の空の呼び出し口 | `user/90-stubs.js` |
 
 見た目は `src/css/` にあります：`base`（色・土台）・`game`（対戦）・`deck`（デッキ）・`records`（対戦記録）・`dialog`（ダイアログ）・`admin`（管理者用）・`auth`（ログイン）・`utils`（小物）。
-
-## ドロボーにゃんこ
-
-| 機能 | 担当ファイル |
-| --- | --- |
-| ゲーム本体 | `src/nyanko/game.js`・`src/nyanko/index.html` |
-| ログイン・セーブ・ログの送信 | `src/nyanko/cloud.js`（通信は `src/js/boot/00-sb.js` を共用） |
-| 管理者用（ユーザー・コイン・ログ・ガチャの金額） | `src/nyanko-admin/admin.js`・`src/nyanko-admin/index.html` |
 
 ## ほろるーむ（`src/horo/`）
 
@@ -196,8 +141,6 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | プレイ学習 | `learn_moves`・`learn_games` | `learn_put`・`learn_del`・`learn_games_all`・`learn_moves_page`・`learn_purge` | `…0008`・`…0009`・`…0011_learn_put_limits` |
 | 更新履歴 | `changelog` | `log_add`・`log_all`・`log_set`・`log_del` | `…0012_changelog` |
 | 対戦のログ | `play_log` | `play_start`・`play_end`・`play_stats`・`play_recent` | `…0013_play_log` |
-| にゃんこのセーブ | `nyanko_saves` | `nyanko_save`・`nyanko_load` | `…0015_nyanko_saves` |
-| にゃんこの管理 | `nyanko_config`・`nyanko_log`・`nyanko_grants` | `nyanko_config_*`・`nyanko_log_*`・`nyanko_grant*`・`nyanko_claim`・`nyanko_stats`・`nyanko_admin_users` | `…0016_nyanko_admin` |
 | ほろるーむ（カードの一覧・公開の控え・デッキと記録） | `horo_master`・`horo_master_history`・`horo_saves` | `horo_master_get`・`horo_master_put`・`horo_save`・`horo_load` | `…0018_horo` |
 | ほろるーむ（配布デッキ・更新履歴・対戦のログ・ルーム・プレイ学習） | `horo_dist_decks`・`horo_changelog`・`horo_play_log`・`horo_rooms`・`horo_learn` | `horo_dist_*`・`horo_log_*`・`horo_play_*`・`horo_create_room`・`horo_join_room`・`horo_close_room`・`horo_learn_*`・`horo_save_times` | `…0019_horo_all` |
 | 関数の権限の整理 | ― | ― | `…0005_explicit_grants`・`…0010_revoke_rls_auto_enable_execute`・`…0014_align_function_grants` |
