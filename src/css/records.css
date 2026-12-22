@@ -343,6 +343,53 @@
 .pside[hidden] {
   display: none;
 }
+/* オンライン対戦：デッキ確定のカード（16b-deck-lock.js） */
+.sdlock {
+  overflow: hidden;
+  border: 3px solid var(--ok);
+  border-radius: 16px;
+  background: var(--panel);
+}
+.sdlock[hidden] {
+  display: none;
+}
+.sdlock .lkh {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 12px;
+  background: var(--ok);
+  color: var(--panel);
+  font-size: 17px;
+  letter-spacing: 0.08em;
+}
+.sdlock .dk {
+  border-radius: 0;
+}
+.sdlock .lkn {
+  margin: 0;
+  padding: 8px 12px;
+  color: var(--mute);
+  font-size: 13px;
+  text-align: center;
+}
+.sdlock.pop {
+  animation: lockpop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+@keyframes lockpop {
+  from {
+    transform: scale(0.94);
+    opacity: 0;
+  }
+}
+/* 固定中は、対戦モードも選べない */
+.mode label:has(input:disabled) {
+  cursor: default;
+}
+.mode label:has(input:disabled:not(:checked)) {
+  opacity: 0.4;
+}
 .onrow {
   display: flex;
   flex-wrap: wrap;
