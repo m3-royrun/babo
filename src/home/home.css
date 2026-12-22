@@ -1,27 +1,31 @@
 /* ちゃむげーむ（ホーム）の見た目：白いヨーグルトがとろっと垂れて、その下に味ちがいのカップが並ぶ */
 :root:root:root {
   color-scheme: light;
+  /* 味の色：管理者用ホーム（admin-home.css）はここだけ変えて、ブルーベリー味にする */
   --milk: #fff;
   --berry: #e0526c;
+  --drip: #f7b3bf;
+  --box: #ffc2cb;
+  --sky: linear-gradient(#ffd3da, #ffe9e4 70%, #fff1dc);
   --bg: #ffdfe3;
   --panel: #fff;
   --ink: #5a3340;
   --mute: #946a76;
   --line: #f6c9d0;
-  --court: #e0526c;
+  --court: var(--berry);
   --accent-rgb: 224, 82, 108;
-  --sel: #e0526c;
+  --sel: var(--berry);
   --on-accent: #fff;
   --logo: #946a76;
-  --logo2: #e0526c;
+  --logo2: var(--berry);
   --head-mute: #946a76;
 }
 body {
   min-height: 100dvh;
-  background: radial-gradient(circle at 12% 78%, #fff6 0 60px, #0000 61px), radial-gradient(circle at 92% 52%, #fff5 0 90px, #0000 91px), linear-gradient(#ffd3da, #ffe9e4 70%, #fff1dc);
+  background: radial-gradient(circle at 12% 78%, #fff6 0 60px, #0000 61px), radial-gradient(circle at 92% 52%, #fff5 0 90px, #0000 91px), var(--sky);
 }
 body.locked {
-  background: linear-gradient(#ffd3da, #fff1dc);
+  background: var(--sky);
 }
 #auth .logo {
   transform: none;
@@ -37,7 +41,7 @@ body.locked {
 .authbox {
   border: 0;
   border-radius: 28px;
-  box-shadow: 0 10px 0 #ffc2cb;
+  box-shadow: 0 10px 0 var(--box);
 }
 #who {
   position: absolute;
@@ -58,7 +62,7 @@ body.locked {
   width: 100%;
   height: clamp(56px, 13vw, 100px);
   fill: var(--milk);
-  filter: drop-shadow(0 5px 0 #f7b3bf);
+  filter: drop-shadow(0 5px 0 var(--drip));
 }
 .ytop h1 {
   margin: 0;
@@ -166,7 +170,7 @@ body.locked {
   color: var(--ink);
   font-size: 14px;
   font-weight: 700;
-  box-shadow: 0 3px 0 #f7b3bf;
+  box-shadow: 0 3px 0 var(--drip);
 }
 @media (min-width: 760px) {
   .cups {

@@ -1,21 +1,50 @@
-/* 管理者用ホームの見た目（色は base.css の data-app="admin"：本番は青、開発は黄色） */
-.adh {
-  max-width: 640px;
-  padding-block: 20px 40px;
+/* 管理者用ホームの見た目：ホーム（home.css）と同じヨーグルトを、ブルーベリー味（紫）にしたもの。上に大きく「管理者用」と出す */
+:root:root:root {
+  --berry: #6a4bc4;
+  --drip: #b9a6ec;
+  --box: #b9a6ec;
+  --sky: linear-gradient(#cdbdf6, #ddd6fb 70%, #e6e9ff);
+  --bg: #ddd2fa;
+  --ink: #33255e;
+  --mute: #6a5c94;
+  --line: #d9cff5;
+  --accent-rgb: 106, 75, 196;
+  --logo: #6a5c94;
+  --head-mute: #6a5c94;
 }
-.adh h2 {
-  margin: 0 0 6px;
-  font-size: 20px;
+/* 「管理者用」の札（ホームとログイン画面） */
+.adm,
+#auth .logo .l1 {
+  display: block;
+  width: fit-content;
+  margin: 0 auto 8px;
+  padding: 4px 22px 5px;
+  border-radius: 999px;
+  background: #3f2a8c;
+  color: #fff;
+  font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif;
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1.3;
+  letter-spacing: 0.12em;
+}
+.adh {
+  max-width: 560px;
+  padding-top: clamp(80px, 19vw, 130px);
+}
+.adh .mute {
+  margin: 18px 0 0;
+  color: var(--ink);
 }
 #games {
   display: grid;
   gap: 14px;
-  margin: 14px 0 24px;
+  margin: 14px 0 0;
 }
 .gm {
   background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 22px;
+  box-shadow: 0 5px 0 var(--drip);
   overflow: hidden;
 }
 .gm > a {
@@ -37,14 +66,16 @@
   min-width: 0;
 }
 .gm > a b {
-  font-size: 18px;
+  font-family: 'M PLUS Rounded 1c', sans-serif;
+  font-size: 20px;
+  font-weight: 800;
 }
 .gm small {
   color: var(--mute);
 }
 .gm > a > i {
   padding: 8px 14px;
-  border-radius: 10px;
+  border-radius: 999px;
   background: var(--court);
   color: var(--on-accent);
   font-size: 14px;

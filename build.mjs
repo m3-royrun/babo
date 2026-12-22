@@ -457,7 +457,7 @@ function buildGame(g, env, isAdmin) {
 }
 
 // ホーム：ユーザー用（src/home/）は環境のいちばん上（/ と /dev/）、管理者用（src/admin-home/）は admin/ に置く。2つはつながない
-const HOME_VERSION = '1.2.0';
+const HOME_VERSION = '1.3.0';
 function buildHome(env, isAdmin) {
   const conf = ENVS[env];
   noSecrets(env, conf);
@@ -469,18 +469,18 @@ function buildHome(env, isAdmin) {
   const maker = [...new Set([MAKER, ...GAMES.filter(g => gameOn(g, env)).flatMap(g => g.maker.split('・'))])].join('・');
   const files = [];
   const list = ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'shared/03b-dialog.js', 'shared/16a-backup.js', 'boot/00-auth.js', 'ui.js', main + '.js'];
-  const cfg = configJs({ env, app: isAdmin ? 'admin' : 'home', url: conf.url, key: conf.key, ns, title: isAdmin ? 'ちゃむげーむ' : 'カードゲームのあつまり', sub: isAdmin ? '管理者用' : 'ちゃむげーむ', maker, ...site(env, at, main, isAdmin) });
+  const cfg = configJs({ env, app: isAdmin ? 'admin' : 'home', url: conf.url, key: conf.key, ns, title: isAdmin ? '管理者用' : 'カードゲームのあつまり', sub: 'ちゃむげーむ', maker, ...site(env, at, main, isAdmin) });
   const js = f => 'js/' + f.split('/').pop();
   const read = f => (f === 'boot/00-config.js' ? cfg : readFileSync(f === 'ui.js' ? join(SRC, 'home', f) : f === main + '.js' ? join(N, f) : join(SRC, 'js', f), 'utf8'));
   const R = putAssets(dir, [
     ...list.map(f => [js(f), read(f)]),
     ...['base', 'dialog', 'utils', 'auth'].map(c => [`css/${c}.css`, readFileSync(join(SRC, 'css', c + '.css'), 'utf8')]),
-    [`css/${main}.css`, readFileSync(join(N, main + '.css'), 'utf8')],
+    ...(isAdmin ? ['home', 'admin-home'] : ['home']).map(c => [`css/${c}.css`, readFileSync(join(SRC, c, c + '.css'), 'utf8')]),
   ], files, isAdmin);
-  putIcons(dir, env, isAdmin ? join(SRC, 'icons') : join(N, 'icons'), files);
+  putIcons(dir, env, join(N, 'icons'), files);
   const title = `ちゃむげーむ${isAdmin ? ' 管理者用' : ''}${env === 'prod' ? '' : '（開発）'}`;
   const short = `${isAdmin ? 'ちゃむ管理' : 'ちゃむげーむ'}${env === 'prod' ? '' : 'dev'}`;
-  const theme = !isAdmin ? '#ffffff' : env === 'prod' ? '#1f5fd6' : '#f5c400';
+  const theme = '#ffffff';
   const html = readFileSync(join(N, 'index.html'), 'utf8')
     .replace('%CSP%', csp(conf, null))
     .replace('%DEV%', env === 'prod' ? '' : ' data-env="dev"')
@@ -494,7 +494,7 @@ function buildHome(env, isAdmin) {
   if (/%[A-Z0-9]+%/.test(html)) throw new Error(main + '/index.html に置きかえ忘れがあります');
   writeFileSync(join(dir, 'index.html'), html);
   files.push('./', 'index.html');
-  putManifest(dir, { title, short, bg: !isAdmin ? '#ffdfe3' : env === 'prod' ? '#f4f7fd' : '#fffdf3', theme }, files);
+  putManifest(dir, { title, short, bg: isAdmin ? '#ddd2fa' : '#ffdfe3', theme }, files);
   // 管理者用のキャッシュ名は、前に admin/ にあったバボカの管理者用と同じにする（古いキャッシュが片付く）
   putSw(dir, isAdmin ? `babo:${env}:admin:` : ns, files);
   console.log(`${env}/${at || 'ホーム'}: ${files.length} files, ${R}`);

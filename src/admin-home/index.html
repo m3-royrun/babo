@@ -20,21 +20,26 @@
     <link rel="stylesheet" href="css/dialog.css" />
     <link rel="stylesheet" href="css/utils.css" />
     <link rel="stylesheet" href="css/auth.css" />
+    <link rel="stylesheet" href="css/home.css" />
     <link rel="stylesheet" href="css/admin-home.css" />
   </head>
   <body class="locked">
-    <header>
-      <div class="wrap">
-        <h1 class="logo"><span class="l1">ちゃむげーむ <span class="ver">Ver.%APPVER%</span></span><span class="l2">管理者用ホーム</span></h1>
-        <div id="who"></div>
-      </div>
-    </header>
     <main>
+      <div id="who"></div>
+      <div class="ytop">
+        <h1><span class="adm">管理者用</span>ちゃむげーむ</h1>
+        <p>どのゲームを管理しますか？</p>
+        <svg viewBox="0 0 400 90" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 0H400V26C388 26 386 60 370 60S352 30 336 30 318 78 298 78 280 34 262 34 244 52 228 52 210 26 192 26 172 86 150 86 128 32 110 32 92 58 74 58 56 28 40 28 22 66 10 66 0 40 0 40Z" />
+        </svg>
+      </div>
       <div class="wrap adh">
-        <h2>どのゲームを管理しますか？</h2>
-        <p class="mute" id="accmsg"></p>
         <div id="games"></div>
+        <p class="mute" id="accmsg"></p>
+      </div>
+      <div class="yfoot">
         <button type="button" id="logout">ログアウト</button>
+        <p>Ver.%APPVER%</p>
       </div>
     </main>
     <dialog id="dlg"><form class="dlg" id="dlgf" method="dialog"></form></dialog>
