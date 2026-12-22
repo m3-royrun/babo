@@ -1,0 +1,465 @@
+/* 対戦エンジン（画面とは独立）。
+ * 効果コード： 「;」区切り。 [タイミング:][条件&条件>]動き
+ *   タイミングなし＝いつも働く。 req:＝ワザを使える条件  play:＝出せる条件
+ * 選択はすべて ask() を通り、答え（番号）を順に記録する。
+ * 同じ種（seed）と答えを入れ直すと同じ試合になるので、「1手戻す」と「再開」に使う。 */
+const COLN = { R: '赤', G: '緑', B: '青' };
+const TRN = { E: 'エントリー', O: 'オーバー', D: 'ドロー', L: 'ラストオーバー' };
+const TIMING = { enter: '出たとき', over: 'オーバービートされるとき', dbl: 'ダブルオーバービートで出たとき', win: 'バトルに勝ったとき', lose: 'バトルに負けたとき', end: 'バトルが終わったとき', start: 'バトルが始まったとき', downed: 'ダウンしたとき', destroyed: '破壊されたとき', skilltwo: '2つ目のワザを使ったとき', boost: 'ブーストを使ったとき', use: '使ったとき', sumend: '自分の召喚フェイズの終わりに' };
+const CONDN = {
+  ena: (n, c) => `自分の${COLN[c]}エナが${n}枚以上`, enaall: n => `自分のエナが${n}枚以上`, line: a => `第${a.replace('-', '〜')}ラインにいる`,
+  up: () => 'ダウンしていない', down: () => 'ダウンしている', own: n => `自分のホロビトが${n}体以上`, same: (n, c) => `自分の${COLN[c]}ホロビトが${n}体以上`,
+  boosted: () => 'ブースト使用中', skilled: () => 'ワザを使っている', under: n => `下にカードが${n}枚以上`, undermax: n => +n ? `下のカードが${n}枚以下` : '下にカードがない',
+  undermore: () => '下のカードが正面より多い', front: n => `自分の第1・2ラインの下のカードが合計${n}枚以上`, oppskill: () => '正面がワザを使っている', otherfam: () => 'ほかにファミリーがいる',
+  first: () => '自分が先手', dheart: () => '自分のハートがダウンしている', hand: n => `手札が${n}枚以上`, adj: n => `隣に自分のパワー${n}以上がいる`, race: a => `${a.slice(1)}が使う（共鳴）`, overdiff: () => '別の名前のカードが重なる',
+};
+const STATN = {
+  P: n => `パワー+${n}`, DD: () => 'ダブルダメージ', TD: () => 'トリプルダメージ', BAR: n => `${n}バリア`, IND: () => '破壊されない', NOV: () => 'この上にオーバービートできない', NHO: () => '手札からはオーバービートで出せない',
+  COSTUP: () => 'ラインではコスト+1', COSTDOWN: () => 'ラインではコスト-1', NOUP: () => 'ワザ・ブーストでパワーが上がらない', NOUPB: () => '自分も正面もワザ・ブーストでパワーが上がらない', NOWAZA: () => 'ワザを使えない',
+  NOBOOPP: () => '正面はブーストを使えない', NODMG: () => 'バトルに負けてもこのホロビトは無傷', X: n => `勝ったら相手プレイヤーへのダメージ+${n}`, DBL: () => 'ダブルオーバービートできる', TOENA: () => '破壊されたら墓地ではなくエナへ（未使用）',
+};
+const ACTN = {
+  draw: n => `${n}枚引く`, healself: () => 'このホロビトを回復', healany: () => '自分のホロビト1体を回復', healopp: () => '正面のホロビトを回復', dmgself: () => 'このホロビトに1ダメージ', hit: n => `相手プレイヤーに${n}ダメージ（トドメ不可）`,
+  enatrash: () => '自分のエナ1枚を墓地へ', playcol: n => `手札からコスト${n}以下の同じ色のホロビトを無料で出せる`, playfam: n => `手札からコスト${n}以下のファミリーを無料で出せる`, enaheal: () => '同じ色のエナ1枚を未使用にし、このホロビトを回復',
+  swapany: () => '自分の別のホロビトと位置を交換できる', swapadj: () => '隣の自分のホロビトと位置を交換できる', swapopp: () => '相手のホロビト1体を正面のホロビトと交換できる', peek: () => '山札の上を見て、一番下に送れる',
+  tuck: n => `手札のコスト${n}以下のホロビトを自分のホロビトの一番下に入れ、1枚引ける`, reveal: n => `手札のコスト${n}以上のホロビトを見せ、1枚引ける`, discopp: () => '相手は手札を1枚選んで捨てる', crush: () => 'パワーが正面の2倍以上なら正面を破壊（バリアなども無効）',
+  barhit: () => 'バリアの数だけ相手プレイヤーにダメージ（トドメ不可）', unuse: n => `エナを${n}枚未使用に戻す`, nextline: n => `使ったコスト${n}のワザ1枚を次のラインでも使える`, discw: n => `コスト${n}以上のワザを捨てて、エナ1枚を未使用に戻せる`,
+  graveena: () => 'お互い、墓地のワザ1枚を使用済みエナにできる', topena: () => 'お互い、山札の上1枚を使用済みエナに置く', searchw: n => `山札の上${n}枚からワザ1枚を手札に加えられる`, selfhand: () => 'このカードを手札に戻す', gravew: n => `墓地のコスト${n}のワザ1枚を手札に戻せる`,
+  enaw: n => `エナにあるコスト${n}以下の青ワザ1枚を無料で使える`, bounce: n => `正面がコスト${n}以下なら、一番上のカードを手札に戻す`, heartup: () => 'ダウンしたハートを回復。なければ山札の上をダウン状態のハートに加える', reuse: n => `エナを全部未使用にし、そのあと${n}枚を使用済みにする`,
+  moveopen: () => '相手だけがいるラインに移動できる', bothheart: () => 'お互いのハートを回復', silence: () => '正面の一番上のカードはこのラウンド効果を失う',
+};
+const splitTok = s => { const m = /^([A-Za-z]+)(.*)$/.exec(s) || [, s, '']; return [m[1], m[2]]; };
+const fxCache = new Map();
+function parseFx(s) {
+  if (!s) return [];
+  if (fxCache.has(s)) return fxCache.get(s);
+  const out = s.split(';').map(x => x.trim()).filter(Boolean).map(part => {
+    let t = '', conds = [], body = part;
+    const m = /^([a-z]+):(.*)$/.exec(body);
+    if (m) { t = m[1]; body = m[2]; }
+    if (t === 'req' || t === 'play') return { t, conds: body.split('&').map(splitTok), a: '', n: '' };
+    const i = body.lastIndexOf('>');
+    if (i >= 0) { conds = body.slice(0, i).split('&').map(splitTok); body = body.slice(i + 1); }
+    const [a, n] = splitTok(body);
+    return { t, conds, a, n };
+  });
+  fxCache.set(s, out);
+  return out;
+}
+function fxErrors(s) {
+  const e = [];
+  for (const f of parseFx(s)) {
+    if (f.t && !TIMING[f.t] && f.t !== 'req' && f.t !== 'play') e.push(`タイミング「${f.t}」はありません`);
+    for (const [c] of f.conds) if (!CONDN[c]) e.push(`条件「${c}」はありません`);
+    if (f.t === 'req' || f.t === 'play') continue;
+    if (!(f.t ? ACTN : STATN)[f.a]) e.push(`動き「${f.a}」は${f.t ? '' : 'タイミングなしでは'}使えません`);
+  }
+  return e;
+}
+function descFx(c) {
+  return parseFx(c.fx).map(f => {
+    const cs = f.conds.map(([k, n]) => (CONDN[k] ? CONDN[k](n, c.c) : k)).join('・');
+    if (f.t === 'req') return `使える条件：${cs}`;
+    if (f.t === 'play') return `出せる条件：${cs}`;
+    const b = ((f.t ? ACTN : STATN)[f.a] || (() => f.a))(f.n);
+    return (f.t ? (TIMING[f.t] || f.t) + '：' : '') + (cs ? `${cs}なら、` : '') + b;
+  });
+}
+class GameOver extends Error {}
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+class Game {
+  // cfg: {decks:[{番号:枚数},…], names, seed, first?}   io: {ask(req)→番号, ev(種類)}
+  constructor(cfg, db, io) {
+    this.db = db; this.io = io; this.names = cfg.names; this.rand = rng(cfg.seed);
+    this.round = 0; this.phase = 'じゅんび'; this.turn = 0; this.bl = -1; this.log = []; this.winner = null; this.reason = ''; this.fresh = null;
+    let u = 1;
+    this.P = cfg.decks.map(d => ({
+      deck: this.shuffle(Object.keys(d).sort().flatMap(id => Array.from({ length: d[id] }, () => id)).map(id => ({ u: u++, id }))),
+      hand: [], hearts: [], ena: [], grave: [], chk: [], line: [null, null, null, null, null], zone: [[], [], [], [], []],
+    }));
+    this.first = cfg.first === 0 || cfg.first === 1 ? cfg.first : this.rand() < 0.5 ? 0 : 1;
+  }
+  shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  d(c) { return this.db[c.id]; }
+  nm(c) { return `《${this.d(c).n}》`; }
+  say(t, p = -1) { this.log.push({ t, p, r: this.round }); }
+  order() { return [this.first, 1 - this.first]; }
+  top(p, l) { const s = this.P[p].line[l]; return s && s.cs[s.cs.length - 1]; }
+  fx(c) { return c.sil === this.round && this.round ? [] : parseFx(this.d(c).fx); }
+  async ask(p, act, text, opts, extra = {}) {
+    if (!opts.length) return null;
+    if (opts.length === 1 && !extra.force) return opts[0];
+    const i = await this.io.ask({ p, act, text, opts, ...extra });
+    if (!opts[i]) throw new Error('bad answer');
+    return opts[i];
+  }
+  // してもよい（選ばないこともできる）
+  async may(p, act, text, opts, no = 'しない', extra = {}) {
+    if (!opts.length) return null;
+    const o = await this.ask(p, act, text, [...opts, { k: 'no', label: no }], extra);
+    return o.k === 'no' ? null : o;
+  }
+  ev(k, d) { return this.io.ev ? this.io.ev(k, d) : undefined; }
+
+  /* ---- 条件・数値 ---- */
+  cond([k, n], x) {
+    const { p, l } = x, P = this.P[p], s = P.line[l], z = P.zone[l] || [], N = +n, col = this.d(x.c).c;
+    const holo = P.line.filter(Boolean), un = s ? s.cs.length - 1 : 0;
+    switch (k) {
+      case 'ena': return P.ena.filter(e => this.d(e.c).c === col).length >= N;
+      case 'enaall': return P.ena.length >= N;
+      case 'line': { const [a, b] = n.split('-').map(Number); return l + 1 >= a && l + 1 <= (b || a); }
+      case 'up': return !!s && !s.down;
+      case 'down': return !!s && s.down;
+      case 'own': return holo.length >= N;
+      case 'same': return P.line.filter((q, i) => q && this.d(this.top(p, i)).c === col).length >= N;
+      case 'boosted': return z.some(q => q.as === 'B');
+      case 'skilled': return z.some(q => q.as === 'W' && q.c !== x.c);
+      case 'under': return un >= N;
+      case 'undermax': return un <= N;
+      case 'undermore': { const o = this.P[1 - p].line[l]; return un > (o ? o.cs.length - 1 : 0); }
+      case 'front': return [0, 1].reduce((t, i) => t + (P.line[i] ? P.line[i].cs.length - 1 : 0), 0) >= N;
+      case 'oppskill': return this.P[1 - p].zone[l].some(q => q.as === 'W');
+      case 'otherfam': return P.line.some((q, i) => q && i !== l && (RACE_OF(this.d(this.top(p, i)).r) === 'ファミリー'));
+      case 'first': return this.first === p;
+      case 'dheart': return P.hearts.some(h => h.down);
+      case 'hand': return P.hand.length >= N;
+      case 'adj': return [l - 1, l + 1].some(i => i >= 0 && i < 5 && P.line[i] && this.pw(p, i) >= N);
+      case 'race': return !!s && this.d(this.top(p, l)).r === n.slice(1);
+      case 'overdiff': return !!x.over && this.d(x.over).n !== this.d(x.c).n;
+    }
+    return false;
+  }
+  ok(f, x) { return f.conds.every(c => this.cond(c, x)); }
+  stat(p, l, key) {
+    const c = this.top(p, l); if (!c) return 0;
+    let v = 0;
+    for (const f of this.fx(c)) if (!f.t && f.a === key && this.ok(f, { p, l, c })) v += +f.n || 1;
+    return v;
+  }
+  zpow(p, l, q) {
+    const d = this.d(q.c);
+    if (q.as === 'B') return 2000;
+    return d.pow + parseFx(d.fx).filter(f => !f.t && f.a === 'P' && this.ok(f, { p, l, c: q.c })).reduce((t, f) => t + +f.n, 0);
+  }
+  pw(p, l) {
+    const c = this.top(p, l); if (!c) return 0;
+    let v = this.d(c).pow + this.stat(p, l, 'P');
+    if (!this.noup(p, l)) for (const q of this.P[p].zone[l]) v += this.zpow(p, l, q);
+    return Math.max(0, v);
+  }
+  noup(p, l) { return !!(this.stat(p, l, 'NOUP') || this.stat(p, l, 'NOUPB') || this.stat(1 - p, l, 'NOUPB')); }
+  cost(p, l) { return this.d(this.top(p, l)).cost + this.stat(p, l, 'COSTUP') - this.stat(p, l, 'COSTDOWN'); }
+  pdmg(p, l) { // 勝ったときにプレイヤーへ与える量
+    let v = this.stat(p, l, 'TD') ? 3 : this.stat(p, l, 'DD') ? 2 : 1;
+    for (const q of this.P[p].zone[l]) if (q.as === 'W') for (const f of parseFx(this.d(q.c).fx)) if (!f.t && f.a === 'X' && this.ok(f, { p, l, c: q.c })) v += +f.n;
+    return v;
+  }
+
+  /* ---- 効果の発動 ---- */
+  async fire(t, list, more = {}) {
+    // 先手の効果から順に
+    const L = [];
+    for (const p of this.order()) for (const x of list) if (x && x.p === p && x.c) L.push(x);
+    for (const x of L) for (const f of x.zone ? parseFx(this.d(x.c).fx) : this.fx(x.c)) {
+      const y = { ...x, ...more };
+      if (f.t !== t) continue;
+      const ok = this.ok(f, y);
+      if (t === 'enter' || t === 'dbl') { // 出たときの効果は、働いたか・条件が足りないかをいつも知らせる（だまって終わると、動いていないように見える）
+        const c = this.d(x.c).c, m = `${this.nm(x.c)}の出たとき効果：` + (ok ? (ACTN[f.a]?.(f.n) || '') : `条件（${f.conds.map(([k, n]) => (CONDN[k] ? CONDN[k](n, c) : k)).join('・')}）が足りません`);
+        if (!ok) this.say(m, x.p); await this.ev('note', { m });
+      }
+      if (ok) await this.run(f, y);
+    }
+  }
+  at(p, l) { return { p, l, c: this.top(p, l) }; }
+  draw(p, n, quiet) {
+    let k = 0;
+    while (k < n && this.P[p].deck.length) { this.P[p].hand.push(this.P[p].deck.pop()); k++; }
+    if (!quiet && k) this.say(`${this.names[p]}：${k}枚引いた`, p);
+  }
+  heal(p, l) { const s = this.P[p].line[l]; if (s) { if (s.down) this.say(`${this.nm(this.top(p, l))}が回復`, p); s.down = false; } }
+  lines(p, f = () => true) { return this.P[p].line.map((s, l) => (s && f(s, l) ? { k: 'line', p, l, label: `第${l + 1}ライン ${this.d(this.top(p, l)).n}` } : null)).filter(Boolean); }
+  hands(p, f) { return this.P[p].hand.filter(c => f(this.d(c))).map(c => ({ k: 'hand', u: c.u, c, label: this.d(c).n })); }
+  enas(p, f) { return this.P[p].ena.map((e, i) => (f(e) ? { k: 'ena', i, e, c: e.c, label: `${this.d(e.c).n}（${e.used ? '使用済み' : '未使用'}）` } : null)).filter(Boolean); }
+  take(a, c) { const i = a.indexOf(c); if (i >= 0) a.splice(i, 1); return c; }
+  swap(p, a, b) {
+    const L = this.P[p].line; [L[a], L[b]] = [L[b], L[a]];
+    this.say(`${this.names[p]}：第${a + 1}と第${b + 1}ラインを入れ替え`, p);
+  }
+  async discard(p, text) {
+    const o = await this.ask(p, 'discard', text, this.hands(p, () => true));
+    if (o) { this.P[p].grave.push(this.take(this.P[p].hand, o.c)); this.say(`${this.names[p]}：${this.nm(o.c)}を捨てた`, p); }
+  }
+  async unuse(p, f = () => true) {
+    const o = await this.ask(p, 'unuse', '未使用に戻すエナを選んでください', this.enas(p, e => e.used && f(e)));
+    if (o) { o.e.used = false; this.say(`${this.names[p]}：エナを1枚未使用に戻した`, p); }
+  }
+  async run(f, x) {
+    const { p, l, c } = x, q = 1 - p, P = this.P[p], n = +f.n || 0, me = this.nm(c), here = () => this.top(p, l) === c;
+    this.say(`${me}の効果`, p);
+    switch (f.a) {
+      case 'draw': this.draw(p, n || 1); break;
+      case 'healself': this.heal(p, l); break;
+      case 'healopp': this.heal(q, l); break;
+      case 'healany': { const o = await this.ask(p, 'heal', '回復させるホロビトを選んでください', this.lines(p)); if (o) this.heal(p, o.l); break; }
+      case 'dmgself': if (here()) await this.hurt(p, l); break;
+      case 'hit': await this.hitPlayer(q, n || 1, true); break;
+      case 'enatrash': { const o = await this.ask(p, 'enatrash', '墓地に置くエナを選んでください', this.enas(p, () => true)); if (o) { P.ena.splice(o.i, 1); P.grave.push(o.c); this.say(`${this.names[p]}：エナの${this.nm(o.c)}を墓地へ`, p); } break; }
+      case 'playcol': case 'playfam': {
+        const t = P.line.indexOf(null); if (t < 0) break;
+        const o = await this.may(p, 'playfree', `無料で出すホロビトを選んでください（コスト${n}以下）`, this.hands(p, d => d.k === 'H' && d.cost <= n && (f.a === 'playcol' ? d.c === this.d(c).c : RACE_OF(d.r) === 'ファミリー')).filter(o => this.canEnter(p, o.c, t)));
+        if (o) await this.place(p, this.take(P.hand, o.c), { l: t, mode: 'new' }); break;
+      }
+      case 'enaheal': await this.unuse(p, e => this.d(e.c).c === this.d(c).c); this.heal(p, l); break;
+      case 'swapany': case 'swapadj': { const o = await this.may(p, 'swap', '位置を入れ替えるホロビトを選んでください', this.lines(p, (s, i) => i !== l && (f.a === 'swapany' || Math.abs(i - l) === 1)), '入れ替えない', { from: l }); if (o && here()) this.swap(p, l, o.l); break; }
+      case 'swapopp': { if (!this.P[q].line[l]) break; const o = await this.may(p, 'swapopp', '正面に呼びこむ相手のホロビトを選んでください', this.lines(q, (s, i) => i !== l), '入れ替えない', { from: l }); if (o) this.swap(q, l, o.l); break; }
+      case 'moveopen': { const o = await this.may(p, 'move', '移動先のライン（相手だけがいるライン）を選んでください', this.lines(q, (s, i) => !P.line[i]), '移動しない', { from: l }); if (o && here()) { P.line[o.l] = P.line[l]; P.line[l] = null; this.say(`${me}が第${o.l + 1}ラインへ移動`, p); } break; }
+      case 'peek': { const t = P.deck[P.deck.length - 1]; if (!t) break; const o = await this.ask(p, 'peek', '山札の一番上のカードです', [{ k: 'yes', label: '上に残す' }, { k: 'bot', label: '一番下に置く' }], { show: [t] }); if (o.k === 'bot') { P.deck.unshift(P.deck.pop()); this.say(`${this.names[p]}：山札の上のカードを一番下へ`, p); } break; }
+      case 'tuck': {
+        const h = await this.may(p, 'tuck', `下に入れる手札を選んでください（コスト${n}以下のホロビト）`, this.hands(p, d => d.k === 'H' && d.cost <= n)); if (!h) break;
+        const o = await this.ask(p, 'tuckto', 'どのホロビトの一番下に入れますか', this.lines(p));
+        if (o) { P.line[o.l].cs.unshift(this.take(P.hand, h.c)); this.say(`${this.nm(h.c)}を第${o.l + 1}ラインの一番下へ`, p); this.draw(p, 1); } break;
+      }
+      case 'reveal': { const o = await this.may(p, 'reveal', `見せるホロビトを選んでください（コスト${n}以上）`, this.hands(p, d => d.k === 'H' && d.cost >= n), '見せない'); if (o) { this.say(`${this.names[p]}：手札の${this.nm(o.c)}を見せた`, p); this.draw(p, 1); } break; }
+      case 'discopp': await this.discard(q, '捨てる手札を選んでください'); break;
+      case 'crush': if (this.P[q].line[l] && this.pw(p, l) >= 2 * this.pw(q, l)) { x.b && (x.b.crushed = true); await this.destroy(q, l); } break;
+      case 'barhit': await this.hitPlayer(q, this.stat(p, l, 'BAR'), true); break;
+      case 'unuse': for (let i = 0; i < (n || 1); i++) await this.unuse(p); break;
+      case 'nextline': {
+        if (l > 3 || !P.line[l + 1]) break;
+        const o = await this.may(p, 'next', '次のラインでも使うワザを選んでください', P.zone[l].filter(z => z.as === 'W' && this.d(z.c).cost === n && this.canWaza(p, l + 1, z.c)).map(z => ({ k: 'card', z, c: z.c, label: this.d(z.c).n })), '使わない');
+        if (o) { this.take(P.zone[l], o.z); await this.useWaza(p, l + 1, o.c, 'W'); } break;
+      }
+      case 'discw': { const o = await this.may(p, 'discw', `捨てるワザを選んでください（コスト${n}以上）`, this.hands(p, d => d.k === 'W' && d.cost >= n), '捨てない'); if (o) { P.grave.push(this.take(P.hand, o.c)); this.say(`${this.names[p]}：${this.nm(o.c)}を捨てた`, p); await this.unuse(p); } break; }
+      case 'graveena': for (const r of this.order()) { const o = await this.may(r, 'graveena', 'エナに置く墓地のワザを選んでください', this.P[r].grave.filter(g => this.d(g).k === 'W').map(g => ({ k: 'card', c: g, label: this.d(g).n })), '置かない'); if (o) { this.P[r].ena.push({ c: this.take(this.P[r].grave, o.c), used: true }); this.say(`${this.names[r]}：墓地の${this.nm(o.c)}をエナへ`, r); } } break;
+      case 'topena': for (const r of this.order()) if (this.P[r].deck.length) { const t = this.P[r].deck.pop(); this.P[r].ena.push({ c: t, used: true }); this.say(`${this.names[r]}：山札の${this.nm(t)}がエナへ`, r); } break;
+      case 'searchw': {
+        const s = P.deck.splice(-n).reverse(); if (!s.length) break;
+        const w = s.filter(t => this.d(t).k === 'W').map(t => ({ k: 'card', c: t, label: this.d(t).n })); // ワザが1枚もなくても、見た札は必ず見せる
+        const o = await this.ask(p, 'search', `${me}：山札の上${s.length}枚です。${w.length ? 'ワザを1枚手札に加えられます' : 'ワザはありませんでした'}`, [...w, { k: 'no', label: w.length ? '加えない' : 'OK' }], { show: s, force: true });
+        if (o.k !== 'no') { P.hand.push(this.take(s, o.c)); this.say(`${this.names[p]}：${this.nm(o.c)}を手札に加えた`, p); } else this.say(`${this.names[p]}：手札に加えなかった`, p);
+        P.deck.unshift(...this.shuffle(s)); break;
+      }
+      case 'selfhand':
+        if (x.zone) { const z = P.zone[l].find(z => z.c === c); if (z) { this.take(P.zone[l], z); P.hand.push(c); this.say(`${me}が手札に戻った`, p); } } else if (here()) this.popTop(p, l);
+        break;
+      case 'gravew': { const o = await this.may(p, 'gravew', '手札に戻す墓地のワザを選んでください', P.grave.filter(g => this.d(g).k === 'W' && this.d(g).cost === n).map(g => ({ k: 'card', c: g, label: this.d(g).n })), '戻さない'); if (o) { P.hand.push(this.take(P.grave, o.c)); this.say(`${this.names[p]}：墓地の${this.nm(o.c)}を手札へ`, p); } break; }
+      case 'enaw': { const o = await this.may(p, 'enaw', '無料で使うエナのワザを選んでください', this.enas(p, e => this.d(e.c).k === 'W' && this.d(e.c).c === 'B' && this.d(e.c).cost <= n && this.canWaza(p, l, e.c)), '使わない'); if (o) { P.ena.splice(o.i, 1); await this.useWaza(p, l, o.c, 'W'); } break; }
+      case 'bounce': if (this.P[q].line[l] && this.cost(q, l) <= n) this.popTop(q, l); break;
+      case 'heartup': if (P.hearts.some(h => h.down)) this.healHearts(p); else if (P.deck.length) { P.hearts.push({ c: P.deck.pop(), down: true }); this.say(`${this.names[p]}：ハートが1枚増えた`, p); } break;
+      case 'bothheart': for (const r of this.order()) this.healHearts(r); break;
+      case 'reuse': P.ena.forEach(e => (e.used = false)); for (let i = 0; i < n; i++) { const left = this.enas(p, e => !e.used); const o = left.length <= n - i ? left[0] : await this.ask(p, 'reuse', `使用済みにするエナを選んでください（あと${n - i}枚）`, left); if (!o) break; o.e.used = true; } break;
+      case 'silence': { const t = this.top(q, l); if (t) { t.sil = this.round; this.say(`${this.nm(t)}はこのラウンド効果を失う`, q); } break; }
+    }
+    await this.ev('fx');
+  }
+  healHearts(p) { if (this.P[p].hearts.some(h => h.down)) { this.P[p].hearts.forEach(h => (h.down = false)); this.say(`${this.names[p]}：ハートが回復`, p); } }
+  popTop(p, l) { // 一番上だけ手札へ。残ったホロビトは状態（ダウンかどうか）を引きつぐ
+    const s = this.P[p].line[l], c = s.cs.pop();
+    this.P[p].hand.push(c); if (!s.cs.length) this.P[p].line[l] = null;
+    this.say(`${this.nm(c)}が手札に戻った`, p);
+  }
+
+  /* ---- ダメージ ---- */
+  async destroy(p, l) {
+    const s = this.P[p].line[l]; if (!s) return;
+    const c = s.cs[s.cs.length - 1], toEna = this.stat(p, l, 'TOENA');
+    this.P[p].line[l] = null;
+    for (const t of s.cs) if (t === c && toEna) this.P[p].ena.push({ c, used: false }); else this.P[p].grave.push(t);
+    this.say(`${this.nm(c)}が破壊された${toEna ? '（エナへ）' : ''}`, p);
+    await this.ev('destroy', { p, l });
+    await this.fire('destroyed', [{ p, l, c }]);
+  }
+  async hurt(p, l) {
+    const s = this.P[p].line[l]; if (!s) return;
+    if (!s.down) { s.down = true; this.say(`${this.nm(this.top(p, l))}がダウン`, p); await this.ev('down', { p, l }); await this.fire('downed', [this.at(p, l)]); }
+    else if (this.stat(p, l, 'IND')) this.say(`${this.nm(this.top(p, l))}は破壊されない`, p);
+    else await this.destroy(p, l);
+  }
+  end(w, why) { this.winner = w; this.reason = why; this.phase = '決着'; this.say(why); throw new GameOver(why); }
+  async hitPlayer(p, n, safe) {
+    if (n <= 0) return;
+    const P = this.P[p];
+    if (!P.hearts.length) { if (!safe) this.end(1 - p, `${this.names[1 - p]}がトドメを決めた！`); return; }
+    this.say(`${this.names[p]}に${n}ダメージ`, p);
+    for (let i = 0; i < n && P.hearts.length; i++) { // ハートがなくなったら余りは消える
+      const h = P.hearts[P.hearts.length - 1];
+      if (h.down) { P.hearts.pop(); P.chk.push(h.c); } else h.down = true;
+    }
+    await this.ev('hit', { p });
+    await this.check(p);
+  }
+  async check(p) {
+    const P = this.P[p];
+    while (P.chk.length) {
+      const c = P.chk[0], d = this.d(c), T = d.tr, opts = [];
+      if (T === 'E' || T === 'O') for (const o of this.spots(p, c, { free: true, kinds: T === 'E' ? 'NO' : 'O' })) opts.push(o);
+      if (T === 'D') opts.push({ k: 'draw', label: '墓地に置いて3枚引く' });
+      if (T === 'L') opts.push({ k: 'last', label: '見せて手札に加え、1枚引く' });
+      this.say(`${this.names[p]}：ハートが割れた`, p);
+      const o = opts.length ? await this.ask(p, 'trigger', `${TRN[T]}トリガー《${d.n}》`, [...opts, { k: 'no', label: '使わず手札に加える' }], { show: [c] }) : null;
+      this.take(P.chk, c);
+      if (!o || o.k === 'no') { P.hand.push(c); continue; }
+      this.say(`${TRN[T]}トリガー ${this.nm(c)}！`, p); await this.ev(T === 'L' ? 'lasttr' : 'trigger', { p, tr: T });
+      if (o.k === 'draw') { P.grave.push(c); this.draw(p, 3); }
+      else if (o.k === 'play') await this.place(p, c, o);
+      else {
+        P.hand.push(c); this.draw(p, 1);
+        if (P.hearts.length <= 1) {
+          const s = await this.may(p, 'trigger', `ハートが1枚以下なので《${d.n}》を無料でオーバービートできます`, this.spots(p, c, { free: true, kinds: 'O', hand: true }), '手札に残す', { show: [c] });
+          if (s) await this.place(p, this.take(P.hand, c), s);
+        }
+      }
+    }
+  }
+
+  /* ---- 出す・使う ---- */
+  canEnter(p, c, l) { return parseFx(this.d(c).fx).filter(f => f.t === 'play').every(f => this.ok(f, { p, l, c })); }
+  payable(p, n, col, has) { const u = this.P[p].ena.filter(e => !e.used); return u.length >= n && (has || u.some(e => this.d(e.c).c === col)); }
+  pay(p, n, col, has) { // 必要な色を1枚入れ、残りは多く余っている色から払う
+    const u = () => this.P[p].ena.filter(e => !e.used), cnt = k => u().filter(e => this.d(e.c).c === k).length;
+    let left = n;
+    if (!has && left > 0) { const e = u().find(e => this.d(e.c).c === col); if (e) { e.used = true; left--; } }
+    while (left-- > 0) { const e = u().sort((a, b) => cnt(this.d(b.c).c) - cnt(this.d(a.c).c))[0]; if (!e) break; e.used = true; }
+  }
+  spots(p, c, { free, kinds = 'NO', hand } = {}) {
+    const P = this.P[p], d = this.d(c), out = [], F = parseFx(d.fx);
+    const pn = pay => (free ? '' : `（エナ${pay}）`);
+    if (kinds.includes('N')) {
+      const l = P.line.indexOf(null);
+      if (l >= 0 && this.canEnter(p, c, l) && (free || this.payable(p, d.cost, d.c, false))) out.push({ k: 'play', c, u: c.u, l, mode: 'new', pay: free ? 0 : d.cost, label: `第${l + 1}ラインに新しく出す${pn(d.cost)}` });
+    }
+    if (kinds.includes('O') && !(hand && !free && F.some(f => f.a === 'NHO' && !f.t)) && !(hand && F.some(f => f.a === 'NHO'))) {
+      const can = l => P.line[l] && !this.stat(p, l, 'NOV');
+      for (let l = 0; l < 5; l++) if (can(l) && this.cost(p, l) < d.cost && this.canEnter(p, c, l)) {
+        const pay = d.cost - this.cost(p, l), has = this.d(this.top(p, l)).c === d.c;
+        if (free || this.payable(p, pay, d.c, has)) out.push({ k: 'play', c, u: c.u, l, mode: 'over', has, pay: free ? 0 : pay, label: `第${l + 1}ラインの${this.d(this.top(p, l)).n}にオーバービート${pn(pay)}` });
+      }
+      if (F.some(f => f.a === 'DBL')) for (let a = 0; a < 4; a++) {
+        const b = a + 1; if (!can(a) || !can(b)) continue;
+        const s = this.cost(p, a) + this.cost(p, b); if (s >= d.cost) continue;
+        const has = [a, b].some(i => this.d(this.top(p, i)).c === d.c), pay = d.cost - s;
+        if (free || this.payable(p, pay, d.c, has)) for (const [l, l2] of [[a, b], [b, a]]) if (this.canEnter(p, c, l)) out.push({ k: 'play', c, u: c.u, l, l2, mode: 'dbl', has, pay: free ? 0 : pay, label: `第${a + 1}・${b + 1}ラインを重ねて第${l + 1}にダブルオーバービート${pn(pay)}` });
+      }
+    }
+    return out;
+  }
+  async place(p, c, o) {
+    const L = this.P[p].line;
+    if (o.mode === 'new') { L[o.l] = { cs: [c], down: false }; this.say(`${this.names[p]}：第${o.l + 1}ラインに${this.nm(c)}`, p); }
+    else {
+      await this.fire('over', [this.at(p, o.l), o.mode === 'dbl' ? this.at(p, o.l2) : null], { over: c });
+      const s = L[o.l] || (L[o.l] = { cs: [], down: false });
+      this.say(`${this.names[p]}：第${o.l + 1}ラインに${this.nm(c)}を${o.mode === 'dbl' ? 'ダブル' : ''}オーバービート`, p);
+      if (o.mode === 'dbl' && L[o.l2]) { s.cs.push(...L[o.l2].cs); L[o.l2] = null; }
+      s.cs.push(c); s.down = false;
+    }
+    this.fresh = c.u;
+    await this.ev(o.mode === 'new' ? 'place' : 'overbeat', { p, l: o.l, dbl: o.mode === 'dbl' });
+    await this.fire('enter', [{ p, l: o.l, c }]);
+    if (o.mode === 'dbl') await this.fire('dbl', [{ p, l: o.l, c }]);
+  }
+  canWaza(p, l, c) {
+    if (!this.P[p].line[l] || this.stat(p, l, 'NOWAZA')) return false;
+    return parseFx(this.d(c).fx).filter(f => f.t === 'req').every(f => this.ok(f, { p, l, c }));
+  }
+  wazaOpts(p, l) {
+    const out = [], P = this.P[p]; if (!P.line[l]) return out;
+    for (const c of P.hand) {
+      const d = this.d(c);
+      if (d.k === 'W' && this.canWaza(p, l, c) && this.payable(p, d.cost, d.c, false)) out.push({ k: 'sk', c, u: c.u, as: 'W', pay: d.cost, add: this.zpow(p, l, { c, as: 'W' }), label: `ワザ ${d.n}` });
+      if (d.k === 'H' && d.b && !this.stat(1 - p, l, 'NOBOOPP') && this.payable(p, 1, d.c, false)) out.push({ k: 'sk', c, u: c.u, as: 'B', pay: 1, add: 2000, label: `ブースト ${d.n}` });
+    }
+    return out;
+  }
+  async useWaza(p, l, c, as) {
+    const Z = this.P[p].zone[l]; Z.push({ c, as });
+    this.say(`${this.names[p]}：${as === 'W' ? 'ワザ' : 'ブースト'} ${this.nm(c)}`, p); await this.ev('waza', { p, l });
+    if (as === 'B') await this.fire('boost', [this.at(p, l)]);
+    else {
+      await this.fire('use', [{ p, l, c, zone: true }]);
+      if (Z.filter(z => z.as === 'W').length === 2) await this.fire('skilltwo', [this.at(p, l)]);
+    }
+  }
+
+  /* ---- 試合の流れ ---- */
+  async play() { try { await this.main(); } catch (e) { if (!(e instanceof GameOver)) throw e; } await this.ev('over'); return this.winner; }
+  async main() {
+    this.say(`先手は${this.names[this.first]}`);
+    for (const p of this.order()) this.draw(p, 6, true);
+    for (const p of this.order()) {
+      const o = await this.ask(p, 'mulligan', '最初の手札です。1回だけ引き直せます', [{ k: 'yes', label: 'この手札で始める' }, { k: 're', label: '6枚引き直す' }]);
+      if (o.k === 're') { const P = this.P[p]; P.deck.push(...P.hand.splice(0)); this.shuffle(P.deck); this.draw(p, 6, true); this.say(`${this.names[p]}は手札を引き直した`, p); }
+    }
+    for (const P of this.P) { for (let i = 0; i < 5; i++) P.hearts.push({ c: P.deck.pop(), down: false }); P.ena.push({ c: P.deck.pop(), used: false }); }
+    for (;;) {
+      this.round++; this.say(`― ラウンド${this.round} ―`);
+      for (const p of this.order()) await this.summon(p);
+      this.phase = 'バトル';
+      let w0 = null;
+      for (let l = 0; l < 5; l++) { const w = await this.battle(l); if (!l) w0 = w; }
+      this.bl = -1; this.phase = 'エンド';
+      for (const P of this.P) { const s = P.line.filter(Boolean); P.line = [0, 1, 2, 3, 4].map(i => s[i] || null); }
+      const n0 = this.P.map(P => P.hand.length);
+      for (const p of this.order()) this.draw(p, this.P[p].ena.filter(e => !e.used).length);
+      await this.ev('enadraw', { n: this.P.map((P, i) => P.hand.length - n0[i]) }); // エナドロー：使わなかったエナの枚数だけ引いた
+      for (const P of this.P) P.ena.forEach(e => (e.used = false));
+      this.first = w0 === null ? 1 - this.first : w0;
+      this.say(`次の先手は${this.names[this.first]}`); await this.ev('end');
+    }
+  }
+  async summon(p) {
+    const P = this.P[p]; this.turn = p; this.phase = '召喚';
+    if (this.round > 1) { if (!P.deck.length) this.end(1 - p, `${this.names[p]}の山札がなくなった`); this.draw(p, 1); }
+    await this.ev('turn', { p });
+    const e = await this.may(p, 'charge', 'エナに置くカードを1枚選んでください', this.hands(p, () => true), '置かない');
+    if (e) { P.ena.push({ c: this.take(P.hand, e.c), used: false }); this.say(`${this.names[p]}：${this.nm(e.c)}をエナへ`, p); await this.ev('ena', { p }); }
+    for (;;) {
+      const opts = P.hand.filter(c => this.d(c).k === 'H').flatMap(c => this.spots(p, c, { hand: true }));
+      const o = await this.ask(p, 'main', opts.length ? '出すホロビトを選んでください' : '出せるホロビトがありません', [...opts, { k: 'no', label: '召喚を終える' }], { force: true });
+      if (o.k === 'no') break;
+      this.pay(p, o.pay, this.d(o.c).c, o.has); await this.place(p, this.take(P.hand, o.c), o);
+    }
+    for (let l = 0; l < 5; l++) if (P.line[l]) await this.fire('sumend', [this.at(p, l)]);
+  }
+  async battle(l) {
+    if (!this.P[0].line[l] && !this.P[1].line[l]) { for (const P of this.P) P.grave.push(...P.zone[l].splice(0).map(z => z.c)); return null; }
+    this.bl = l; this.say(`第${l + 1}ラインのバトル`); await this.ev('battle', { l });
+    await this.fire('start', [this.at(0, l), this.at(1, l)]);
+    let cur = this.first, pass = 0;
+    while (pass < 2) {
+      this.turn = cur;
+      const opts = this.wazaOpts(cur, l);
+      const o = opts.length ? await this.ask(cur, 'battle', `第${l + 1}ライン：ワザやブーストを使いますか？`, [...opts, { k: 'no', label: 'パス' }]) : { k: 'no' };
+      if (o.k === 'no') pass++;
+      else { pass = 0; this.pay(cur, o.pay, this.d(o.c).c, false); await this.useWaza(cur, l, this.take(this.P[cur].hand, o.c), o.as); }
+      cur = 1 - cur;
+    }
+    const has = [0, 1].map(p => !!this.P[p].line[l]), v = [0, 1].map(p => this.pw(p, l));
+    let w = null;
+    if (has[0] !== has[1]) w = has[0] ? 0 : 1; else if (has[0] && v[0] !== v[1]) w = v[0] > v[1] ? 0 : 1;
+    const b = { crushed: false }, L = w === null ? null : 1 - w;
+    this.say(w === null ? `引き分け（${v[0]}）` : `${this.names[w]}の勝ち（${v[w]} 対 ${has[L] ? v[L] : 'なし'}）`, w === null ? -1 : w);
+    await this.ev('result', { l, w });
+    if (w !== null) {
+      const zs = this.P[w].zone[l].filter(z => z.as === 'W').map(z => ({ p: w, l, c: z.c, zone: true }));
+      await this.fire('win', [this.at(w, l), ...zs], { b });
+      let bar = 0;
+      if (this.P[L].line[l] && !b.crushed) { bar = this.stat(L, l, 'BAR'); await this.fire('lose', [this.at(L, l)]); }
+      const dmg = this.P[w].line[l] ? this.pdmg(w, l) : 1;
+      if (this.P[L].line[l] && has[L] && !b.crushed && !this.stat(L, l, 'NODMG')) await this.hurt(L, l);
+      if (bar && dmg - bar < dmg) this.say(`${bar}バリア`, L);
+      await this.hitPlayer(L, dmg - bar, false);
+    } else if (has[0]) for (const p of this.order()) await this.hurt(p, l);
+    const zAll = [0, 1].flatMap(p => this.P[p].zone[l].filter(z => z.as === 'W').map(z => ({ p, l, c: z.c, zone: true })));
+    await this.fire('end', [this.at(0, l), this.at(1, l), ...zAll]);
+    for (const P of this.P) P.grave.push(...P.zone[l].splice(0).map(z => z.c));
+    return w;
+  }
+}
+const RACE_OF = r => (typeof RACES !== 'undefined' && RACES[r] ? RACES[r][0] : '');
+if (typeof module !== 'undefined') module.exports = { Game, parseFx, fxErrors, descFx, TRN, COLN };
