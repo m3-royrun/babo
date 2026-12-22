@@ -4,6 +4,15 @@
 
 ## アプリの一覧
 
+### ホーム「ちゃむげーむ」
+
+全部のゲームの入口です。**友達には、このURLとID・パスワードを渡せばOK**。ここで1回ログインすると、どのゲームもそのまま開けます。管理者用は1つのアプリで、上のタブでゲームを切り替えます。
+
+| | ホーム | 管理者用 |
+| --- | --- | --- |
+| 本番 | `https://m3-royrun.github.io/babo/` | `https://m3-royrun.github.io/babo/admin/` |
+| 開発 | `https://m3-royrun.github.io/babo/dev/` | `https://m3-royrun.github.io/babo/dev/admin/` |
+
 ### ばぼるーむ
 
 | | ユーザー用 | 管理者用 |
@@ -17,8 +26,8 @@
 
 | | ユーザー用 | 管理者用 |
 | --- | --- | --- |
-| 本番 | `https://m3-royrun.github.io/babo/horo/` | `https://m3-royrun.github.io/babo/horo-admin/` |
-| 開発 | `https://m3-royrun.github.io/babo/dev/horo/` | `https://m3-royrun.github.io/babo/dev/horo-admin/` |
+| 本番 | `https://m3-royrun.github.io/babo/horo/` | `https://m3-royrun.github.io/babo/admin/horo/` |
+| 開発 | `https://m3-royrun.github.io/babo/dev/horo/` | `https://m3-royrun.github.io/babo/dev/admin/horo/` |
 
 ### 開発だけのゲーム
 
@@ -27,9 +36,9 @@
 | ドロボーにゃんこ | `https://m3-royrun.github.io/babo/dev/nyanko/` | ばぼるーむと同じIDで遊ぶミニゲーム。セーブデータはサーバーに自動保存 |
 | ドロボーにゃんこ 管理者用 | `https://m3-royrun.github.io/babo/dev/nyanko-admin/` | ログ・コインの調整・ガチャの金額 |
 | おとるーむ | `https://m3-royrun.github.io/babo/dev/autorica/` | オートリカの対戦シミュレーター。ばぼるーむの開発と同じIDでログイン。対戦記録はアカウントに自動保存 |
-| おとるーむ 管理者用 | `https://m3-royrun.github.io/babo/dev/autorica-admin/` | 機士とオートリカの編集・公開・更新履歴・ログ・点検・自己テスト |
+| おとるーむ 管理者用 | `https://m3-royrun.github.io/babo/dev/admin/autorica/` | 機士とオートリカの編集・公開・更新履歴・ログ・点検・自己テスト |
 | にじるーむ | `https://m3-royrun.github.io/babo/dev/niji/` | NIJISANJI 7 Colors Card Game（にじなな）の対戦シミュレーター。ばぼるーむの開発と同じIDでログイン。デッキと対戦記録はアカウントに自動保存 |
-| にじるーむ 管理者用 | `https://m3-royrun.github.io/babo/dev/niji-admin/` | カードの取り込み（ブックマークレット）・公開・デッキ配布・更新履歴・ログ・プレイ学習 |
+| にじるーむ 管理者用 | `https://m3-royrun.github.io/babo/dev/admin/niji/` | カードの取り込み（ブックマークレット）・公開・デッキ配布・更新履歴・ログ・プレイ学習 |
 
 ### 別のリポジトリのゲーム
 

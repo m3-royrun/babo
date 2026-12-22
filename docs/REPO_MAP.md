@@ -28,11 +28,13 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 │   ├── icons/              ばぼるーむのアイコン
 │   ├── js/
 │   │   ├── boot/           Supabase との通信・ログイン
+│   │   ├── card/           カードゲーム（ほろるーむ・にじるーむ・おとるーむ）の共通部分
 │   │   ├── shared/         ユーザー用・管理者用で共通
 │   │   ├── admin/          管理者用だけ
 │   │   └── user/           ユーザー用だけ（管理者機能の空の呼び出し口）
 │   ├── nyanko/             ドロボーにゃんこ
 │   ├── nyanko-admin/       ドロボーにゃんこの管理者用
+│   ├── home/               全体のホーム「ちゃむげーむ」
 │   ├── horo/               ほろるーむ（ホロビートカードゲーム。ユーザー用・管理者用）
 │   ├── niji/               にじるーむ（にじなな。ユーザー用・管理者用。いまは開発だけ）
 │   └── auto/               おとるーむ（オートリカ。ユーザー用・管理者用。いまは開発だけ）
@@ -49,16 +51,39 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 
 | アプリ | 本番／開発の場所 | 元 | 通信 |
 | --- | --- | --- | --- |
+| **ホーム「ちゃむげーむ」** | `/`・`/dev/` | `src/home/`（`home.js`・`home.css`） | ログインだけ |
 | ばぼるーむ（ユーザー用） | `/app/`・`/dev/app/` | `src/index.html`、`src/js/`、`src/css/` | Supabase |
 | ばぼるーむ（管理者用） | `/admin/`・`/dev/admin/` | 同上＋`src/js/admin/` | Supabase |
 | ドロボーにゃんこ | 開発だけ：`/dev/nyanko/` | `src/nyanko/` | Supabase |
 | にゃんこ管理者用 | 開発だけ：`/dev/nyanko-admin/` | `src/nyanko-admin/` | Supabase |
 | ほろるーむ（ユーザー用） | `/horo/`・`/dev/horo/` | `src/horo/` | Supabase |
-| ほろるーむ（管理者用） | `/horo-admin/`・`/dev/horo-admin/` | 同上 | Supabase |
+| ほろるーむ（管理者用） | `/admin/horo/`・`/dev/admin/horo/` | 同上 | Supabase |
 | にじるーむ（ユーザー用） | 開発だけ：`/dev/niji/` | `src/niji/` | Supabase |
-| にじるーむ（管理者用） | 開発だけ：`/dev/niji-admin/` | 同上 | Supabase |
+| にじるーむ（管理者用） | 開発だけ：`/dev/admin/niji/` | 同上 | Supabase |
 | おとるーむ（ユーザー用） | 開発だけ：`/dev/autorica/` | `src/auto/` | Supabase |
-| おとるーむ（管理者用） | 開発だけ：`/dev/autorica-admin/` | 同上 | Supabase |
+| おとるーむ（管理者用） | 開発だけ：`/dev/admin/autorica/` | 同上 | Supabase |
+
+## 全部のゲームで共用する部品
+
+直す時は、まずここを見ます。1回直せば、使っているゲーム全部に効きます。
+
+| 部品 | ファイル | 使うゲーム |
+| --- | --- | --- |
+| 上のタブ（アイコン）・設定の画面・ほかのアプリへの切り替え・管理者用のゲームのタブ | `shared/03c-nav.js`（見た目は `base.css` の `#nav`・`#apps`・`.setg`・`.setapps`） | 全部 |
+| ログイン（全部のゲームで共通の控え）・ログアウト・上のユーザー名 | `boot/00-sb.js`（`C.ses`・`C.old`）・`boot/00-auth.js`（`renderWho`・`logoutDlg`） | 全部とホーム |
+| オンライン対戦の通信・ルームを作る／入る画面 | `shared/16h-room.js`（`RT`・`onlineSetup`） | 全部 |
+| オンライン対戦の残り時間（1手の時間は `ON_TURN_MS`） | `shared/16i-clock.js`（見た目は `game.css` の `.tclk`・`#tbig`） | 全部 |
+| プレイ履歴 | `shared/16g-playhist.js` | 全部 |
+| マスタの受け取り・画像のキャッシュ・アカウントへの保存 | `card/c-base.js` | ほろ・にじ・おと |
+| オンライン対戦の本体（ゲームごとの部分は各 `online.js` の `ONG`） | `card/c-online.js` | ほろ・にじ・おと |
+| 対戦モード・一手戻す・ログ／起動 | `card/c-play.js`／`card/c-main.js` | ほろ・にじ・おと |
+| デッキの保存・デッキ画面の操作・カードリスト・対戦の準備・バックアップの画面 | `card/d-base.js`・`d-deck.js`・`d-cardlist.js`・`d-play.js`・`d-ui.js` | ほろ・にじ |
+| オンライン対戦のデッキの部分・プレイ学習の送信 | `card/d-online.js`・`d-learn.js` | ほろ・にじ |
+| 管理者用：カード一覧・引っ越し・下書きと公開 | `card/d-admin.js`・`d-publish.js` | ほろ・にじ |
+
+- `card/` の名前：`c-` は3ゲーム共通、`d-` はデッキを組む2ゲーム（ほろ・にじ）の共通。表・関数の名前は `CFG.game`（horo・niji・autorica）から作る
+- 各ゲームのフォルダ（`src/horo/js/` など）に残っているのは、そのゲームだけの部分。下の表のファイル名のうち、`publish.js`・`cardlist.js`（おとるーむ以外）・`learn.js`・`main.js` は、まるごと `card/` に移した
+- ゲームごとの設定（名前・色・本番に出すか・言葉の置きかえ）は、`build.mjs` の `GAMES` の表
 
 ## ばぼるーむ（`src/js/`）
 
@@ -108,10 +133,10 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 
 ## ほろるーむ（`src/horo/`）
 
-ホロビートカードゲームの対戦シミュレーター。見た目（`src/css/` 全部）と、カードゲームの中身によらない部分は、**ばぼるーむのファイルをそのまま使います**。どのアプリに何を入れるかは `build.mjs` の `HORO_JS`、表・関数の名前や言葉の置きかえは `HORO_SWAP`（置きかえる文字が見つからないとビルドが止まる）。
+ホロビートカードゲームの対戦シミュレーター。見た目（`src/css/` 全部）と、カードゲームの中身によらない部分は、**ばぼるーむのファイルをそのまま使います**。どのアプリに何を入れるかは `build.mjs` の `DECK_GAME_JS`、表・関数の名前や言葉の置きかえは `GAMES` の `swap`（置きかえる文字が見つからないとビルドが止まる）。
 
 - 共用：`00-sb`・`00-auth`・`01-core`・`03-ui-common`・`03b-dialog`・`05a-sortable`・`05b-deck-common`・`06-records`・`16b-deck-lock`・`16a-backup`・`16d-dist`・`16e-changelog`・`16f-playlog`・`16g-playhist`、管理者用は `21-users`・`22-dist`・`23-changelog`・`24-playlog`。**ここを直すと、ほろるーむにも効きます**（逆に、ほろるーむだけの都合でここを直さない）
-- 色は `horo.css` の先頭で変数を上書き、書体は `buildHoro` で置きかえ（配置だけがばぼるーむと同じ）
+- 色は `horo.css` の先頭で変数を上書き、書体は `buildGame` で置きかえ（配置だけがばぼるーむと同じ）
 - カードの効果の文：マスタの `tx`（公式の文）を `base.js` の `buildDB` が `text` に入れる。無ければ効果コードの要約（`sum` の印つき）
 - 共用ファイルが使う名前（`DB`・`card`・`DECKS`・`saveDecks`・`IMG`・`rerender` など）は `base.js`、同じ名前の関数の置きかえ（`cardInfo`・`renderWho`・`backupDlg`）は `ui.js`
 
@@ -145,13 +170,13 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | 枚数の決まり・カードの見せ方・デッキ画像の絵 | ばぼるーむは `shared/05-deck.js`、ほろるーむは `horo/js/deck.js`（別々に直す） |
 | 配置・大きさ・影 | `src/css/deck.css`（両方に効く。ほろるーむの色だけは `horo.css`） |
 
-共用ファイルを足す時は、`build.mjs` の `JS`（ばぼるーむ）と `HORO_JS`（ほろるーむ）の両方に、使う側より前の順で書きます。
+共用ファイルを足す時は、`build.mjs` の `JS`（ばぼるーむ）と `DECK_GAME_JS`（ほろるーむ）の両方に、使う側より前の順で書きます。
 
 ## おとるーむ（`src/auto/`）
 
-カードゲーム「autorica（オートリカ）」の対戦シミュレーター。共通の山札で遊ぶゲームなので、デッキの機能はありません。見た目（`src/css/` 全部・色・書体）はばぼるーむと同じで、盤面だけ `auto.css` で足しています。**いまは開発用だけ**（`build.mjs` の `buildAuto` を env が dev の時だけ呼ぶ）。
+カードゲーム「autorica（オートリカ）」の対戦シミュレーター。共通の山札で遊ぶゲームなので、デッキの機能はありません。見た目（`src/css/` 全部・色・書体）はばぼるーむと同じで、盤面だけ `auto.css` で足しています。**いまは開発用だけ**（`build.mjs` の `buildGame` を env が dev の時だけ呼ぶ）。
 
-- 共用：`00-sb`・`00-auth`・`01-core`・`03-ui-common`・`03b-dialog`・`06-records`・`16a-backup`・`16e-changelog`・`16f-playlog`・`16g-playhist`、管理者用は `21-users`・`23-changelog`・`24-playlog`（`build.mjs` の `AUTO_JS`・`AUTO_SWAP`）。**ここを直すと、おとるーむにも効きます**
+- 共用：`00-sb`・`00-auth`・`01-core`・`03-ui-common`・`03b-dialog`・`06-records`・`16a-backup`・`16e-changelog`・`16f-playlog`・`16g-playhist`、管理者用は `21-users`・`23-changelog`・`24-playlog`（`build.mjs` の `AUTO_JS`・`GAMES` の `swap`）。**ここを直すと、おとるーむにも効きます**
 - カードの中身（名前・数値・効果コード）と画像はリポジトリに入れない。一覧は `autorica_master` 表、画像は `master` 置き場の `autorica/img/`
 - 共用ファイルの `DECKS` には「機士の一覧」を入れている（対戦記録の「自分の機士」になる）
 - 公式の表記は「騎士」ではなく「機士」
@@ -173,7 +198,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 
 ## にじるーむ（`src/niji/`）
 
-カードゲーム「NIJISANJI 7 Colors Card Game（にじなな）」の対戦シミュレーター。ファイルの分け方・共用ファイルの使い方は**ほろるーむと同じ**（`build.mjs` の `NIJI_JS`・`NIJI_SWAP`・`buildNiji`）。共用ファイルを直すと、にじるーむにも効きます。**いまは開発用だけ**。
+カードゲーム「NIJISANJI 7 Colors Card Game（にじなな）」の対戦シミュレーター。ファイルの分け方・共用ファイルの使い方は**ほろるーむと同じ**（`build.mjs` の `DECK_GAME_JS`・`GAMES` の `swap`・`buildGame`）。共用ファイルを直すと、にじるーむにも効きます。**いまは開発用だけ**。
 
 | 機能 | 担当ファイル（`src/niji/js/`） | 入るアプリ |
 | --- | --- | --- |

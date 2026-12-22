@@ -42,6 +42,8 @@ self.addEventListener('fetch', e => {
   if (!u.pathname.startsWith(scope.pathname)) return;
   /* 画面（HTML）はまずネットから、だめならキャッシュ。そのほかはキャッシュから */
   if (r.mode === 'navigate') {
+    /* 自分のページだけ（ホームや管理者用の下には、ほかのアプリのページもある） */
+    if (u.pathname !== scope.pathname && u.pathname !== scope.pathname + 'index.html') return;
     e.respondWith(fetch(r).catch(() => caches.match('index.html', { ignoreSearch: true }).then(x => x || caches.match('./'))));
     return;
   }

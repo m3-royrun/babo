@@ -45,7 +45,7 @@ async function renderUsers() {
       const r = await usersCall({ action: 'create', login_id, password, display_name: $('#uname').value, role: $('#urole').value });
       if (r.error) throw new Error(r.error);
       m.innerHTML = `<span class="ok">発行しました。</span> 本人に伝えてください：<br>アプリ：<b>${esc(appUrl())}</b><br>ID：<b>${esc(login_id)}</b>　パスワード：<b>${esc(password)}</b><br><button type="button" id="ucopy">まとめてコピー</button>`;
-      const txt = `バボカ!!BREAK 対戦シミュレーター\n${appUrl()}\nID：${login_id}\nパスワード：${password}`;
+      const txt = `ちゃむげーむ\n${appUrl()}\nID：${login_id}\nパスワード：${password}`;
       $('#ucopy').onclick = () => navigator.clipboard.writeText(txt).then(() => toast('コピーしました'), () => toast('コピーできませんでした'));
       $('#uid').value = '';
       $('#uname').value = '';
@@ -60,7 +60,7 @@ async function renderUsers() {
   loadUsers();
 }
 /* 同じ環境（本番／開発）のユーザー用アプリの場所 */
-const appUrl = () => new URL('../app/', location.href).href;
+const appUrl = () => new URL(CFG.home, location.href).href; /* 渡すのはホーム（ちゃむげーむ）のURL。1つのIDで全部のゲームに入れる */
 /* 一覧で読んだアカウント（タップしたときの詳細に使う） */
 const USERS = new Map();
 /* 最終バックアップ（user_id → { updated_at, source, bytes }）。中身は読まない（関数 backup_times は管理者だけ） */
@@ -153,7 +153,7 @@ function loginInfoDlg(login_id, pw) {
 <div class="row"><button type="button" id="licopy">まとめてコピー</button><button value="ok" class="pri">閉じる</button></div>`,
     () => {},
   );
-  const txt = `バボカ!!BREAK 対戦シミュレーター\n${appUrl()}\nID：${login_id}\nパスワード：${pw}`;
+  const txt = `ちゃむげーむ\n${appUrl()}\nID：${login_id}\nパスワード：${pw}`;
   $('#licopy').onclick = () => navigator.clipboard.writeText(txt).then(() => toast('コピーしました'), () => toast('コピーできませんでした'));
 }
 /* アカウントをタップしたときの詳細。

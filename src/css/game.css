@@ -436,6 +436,16 @@ body.ingame {
   font-size: 12px;
   opacity: 0.9;
 }
+/* 長い名前は縮めて、返し方（ツーアタックなど）やブロック不可が切れないようにする */
+.net > .pts:has(.nm) {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.pts .nm {
+  min-width: 2em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .pill.via {
   background: var(--ink);
   color: var(--bg);

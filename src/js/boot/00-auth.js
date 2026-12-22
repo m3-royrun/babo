@@ -20,14 +20,14 @@ function showLogin(msg) {
   const el = authEl();
   el.hidden = false;
   el.innerHTML = `<form class="authbox" id="authf" autocomplete="on">
-<h1 class="logo"><span class="l1">バボカ!!BREAK</span><span class="l2">${CFG.app === 'admin' ? '管理者用' : '対戦シミュレーター'}</span></h1>
+<h1 class="logo"><span class="l1">${CFG.title}</span><span class="l2">${CFG.sub}</span></h1>
 ${CFG.env !== 'prod' ? '<p class="envtag">開発用</p>' : ''}
 <label>ID<input id="aid" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="80" required></label>
 <label>パスワード<input id="apw" name="password" type="password" autocomplete="current-password" maxlength="72" required></label>
 <p class="bad" id="aerr"></p>
 <button class="hot" id="ago">ログイン</button>
-<p class="mute fs13">IDとパスワードは管理者から受け取ってください。招待された人だけが使えます。</p>
-<p class="fanmade">ファンメイドの非公式ツールです。株式会社タカラトミーおよび公式とは関係ありません。</p>
+<p class="mute fs13">IDとパスワードは管理者から受け取ってください。招待された人だけが使えます。1つのIDで、ちゃむげーむ の全部のゲームを遊べます。</p>
+<p class="fanmade">ファンメイドの非公式ツールです。${CFG.maker}および公式とは関係ありません。</p>
 </form>`;
   document.getElementById('aerr').textContent = msg || '';
   document.getElementById('authf').addEventListener('submit', async e => {
@@ -85,7 +85,7 @@ async function authCheck(fresh) {
     return showLogin('このアカウントは使えません。管理者に確認してください');
   }
   if (CFG.app === 'admin' && p.role !== 'admin') {
-    await SB.signOut();
+    /* ログインは全部のゲームで共通なので、ここではログアウトさせない（管理者のIDで入り直すと切りかわる） */
     return showLogin('管理者のアカウントでログインしてください');
   }
   ME = { login_id: String(p.login_id), display_name: String(p.display_name || ''), role: p.role === 'admin' ? 'admin' : 'user' };
@@ -98,16 +98,19 @@ async function authCheck(fresh) {
     backupOffer();
   }
 }
+/* 上のバーに出すのはユーザー名だけ（タップで表示名を変える）。ログアウトは「設定」の中（03c-nav.js） */
 function renderWho() {
   const el = document.getElementById('who');
   if (!el || !ME) return;
-  el.innerHTML = `${CFG.env !== 'prod' ? '<span class="envtag">開発用</span>' : ''}<button type="button" id="rnopen" class="who-name" title="表示名を変える">${esc(ME.display_name || ME.login_id)}</button>${CFG.app === 'admin' ? '<button type="button" id="ldopen">データ</button>' : '<button type="button" id="bkopen">バックアップ</button>'}<button type="button" id="logout">ログアウト</button>`;
-  document.getElementById('logout').onclick = () =>
-    confirmDlg('ログアウトしますか？（この端末のデッキや対戦記録は消えません）', async () => {
-      await SB.signOut();
-      store.set(PROF_KEY, null);
-      location.reload();
-    });
+  el.innerHTML = `${CFG.env !== 'prod' ? '<span class="envtag">開発用</span>' : ''}<button type="button" id="rnopen" class="who-name" title="表示名を変える">${esc(ME.display_name || ME.login_id)}</button>`;
+}
+/* ログインは全部のゲームで共通（00-sb.js）。どこかでログアウトすると、全部のゲームからログアウトする */
+function logoutDlg() {
+  confirmDlg('ログアウトしますか？（ちゃむげーむ の全部のゲームからログアウトします。デッキや対戦記録は消えません）', async () => {
+    await SB.signOut();
+    store.set(PROF_KEY, null);
+    location.reload();
+  });
 }
 /* アプリを開いている間も、ときどき確かめる（止められたアカウントを締め出す） */
 setInterval(() => {

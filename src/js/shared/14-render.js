@@ -297,7 +297,7 @@ function netHTML() {
     return `<div class="net"><span class="pill">第${G.setNo}セット</span></div>`;
   if (G.inc && ['start', 'block', 'draw', 'receive'].includes(ph)) {
     /* 相手のボールを受けている：受けるオフェンスと、いまのディフェンス */
-    L.push(big('hot', `${esc(p.name)}が受ける`, G.inc.off, G.inc.lock ? '－されない' : ''));
+    L.push(big('hot', `<span class="nm">${esc(p.name)}</span>が受ける`, G.inc.off, G.inc.lock ? '－されない' : ''));
     if (G.inc.via) L.push(`<span class="pill via">${esc(G.inc.via)}</span>`);
     /* キャラを出す前は、ディフェンスを出さない */
     const d = G.wait && G.wait.kind === 'appear' ? null : curDef();

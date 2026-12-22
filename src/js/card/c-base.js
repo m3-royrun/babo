@@ -26,7 +26,7 @@ function idb(mode, fn) { return new Promise((ok, ng) => { const q = indexedDB.op
 let imgT;
 let imBusy = false, imAgain = false;
 let syT, syBusy = false, syAgain = false, SY = { st: 'まだ確認していません', ok: true };
-const setSY = (st, ok = true) => { SY = { st, ok }; const e = $('#syst'); if (e) e.textContent = st; const b = $('#bkopen'); if (b) b.classList.toggle('warn', !ok); };
+const setSY = (st, ok = true) => { SY = { st, ok }; const e = $('#syst'); if (e) e.textContent = st; document.querySelector('#nav [data-view=set]')?.classList.toggle('warn', !ok); if (view === 'set') renderSettings(); };
 function saveSoon() { clearTimeout(syT); syT = setTimeout(sync, 1200); }
 
 /* ---- マスタの状態の表示（画面の上の細い帯） ---- */

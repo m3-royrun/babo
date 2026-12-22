@@ -31,14 +31,8 @@
       <div class="wrap">
         <h1 class="logo"><span class="l1">バボカ!!BREAK <span class="ver">Ver.%APPVER%</span></span><span class="l2">対戦シミュレーター</span></h1>
         <div id="who"></div>
-        <nav id="nav">
-          <!--USER--><button data-view="play" class="on">対戦</button>
-          <button data-view="clist">カード</button>
-          <button data-view="decks">デッキ</button>
-          <button data-view="recs">対戦記録</button>
-          <button data-view="log">更新履歴</button><!--/USER-->
-          <!--ADMIN--><button data-view="decks">デッキ</button><button data-view="cards">管理者用</button><!--/ADMIN-->
-        </nav>
+        <nav id="nav" aria-label="画面の切り替え"></nav>
+        <!--ADMIN--><nav id="apps" aria-label="どのゲームの管理か"></nav><!--/ADMIN-->
       </div>
     </header>
 
@@ -217,8 +211,16 @@
         </div>
       </section>
 
+      <section class="view" id="v-set">
+        <div class="wrap">
+          <h2 class="vtitle mb12">設定</h2>
+          <div id="setlist"></div>
+        </div>
+      </section>
+
       <!--USER--><section class="view" id="v-log">
         <div class="wrap">
+          <button type="button" id="setback" class="mb12">← 設定</button>
           <h2 class="vtitle mb12">更新履歴</h2>
           <div class="lgl" id="loglist"></div>
         </div>

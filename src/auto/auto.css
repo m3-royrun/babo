@@ -2,7 +2,6 @@
  * 煌（こう）＝白、狂（きょう）＝黒、創生・原初＝あめ色 */
 :root{--kK:#f3f1fb;--iK:#2b2a55;--kC:#1b1922;--iC:#efeaff;--kX:#c4793a;--gold:#d9b25c}
 [hidden]{display:none!important}
-@media(max-width:480px){#nav button{padding:8px 7px;font-size:14px}}
 .fchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.fchip{min-height:40px;padding:2px 14px;border-radius:99px;font-size:14px;font-weight:700;background:transparent;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--ink)}.fchip.on{background:var(--court);color:var(--on-accent);box-shadow:none}
 .tag.at-K{background:var(--kK);color:var(--iK);box-shadow:inset 0 0 0 1px #8886b0}.tag.at-C{background:var(--kC);color:var(--iC);box-shadow:inset 0 0 0 1px #77708e}.tag.kw{background:var(--court);color:var(--on-accent)}
 /* 一覧 */

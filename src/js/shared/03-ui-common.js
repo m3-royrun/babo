@@ -105,7 +105,7 @@ function show(v) {
   document
     .querySelectorAll('#nav button')
     .forEach(b =>
-      b.classList.toggle('on', b.dataset.view === v || (v === 'game' && b.dataset.view === 'play')),
+      b.classList.toggle('on', b.dataset.view === navOf(v)),
     );
   if (v === 'cards') renderCards();
   if (v === 'clist') renderCardList();
@@ -114,6 +114,7 @@ function show(v) {
     renderDecks();
   }
   if (v === 'recs') renderRecs();
+  if (v === 'set') renderSettings();
   if (v === 'play') renderSetup();
   if (v === 'game') renderGame();
   window.scrollTo(0, 0);

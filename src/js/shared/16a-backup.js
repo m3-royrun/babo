@@ -165,6 +165,5 @@ function renameDlg() {
   };
 }
 document.addEventListener('click', e => {
-  if (e.target.id === 'bkopen') backupDlg();
   if (e.target.id === 'rnopen') renameDlg();
 });

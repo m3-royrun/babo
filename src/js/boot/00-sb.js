@@ -10,11 +10,17 @@
 function makeSB(C) {
   const base = C.url.replace(/\/+$/, '');
   const KEY = C.key;
-  const SK = C.ns + 'session';
+  /* ログインは同じ環境の全部のゲームで共通（C.ses）。前の版はゲームごとに別々だったので、C.old の場所にあれば引きつぐ */
+  const SK = (C.ses || C.ns) + 'session';
   const LOGIN_DOMAIN = 'babo.invalid';
   let ses = null;
   try {
     ses = JSON.parse(localStorage.getItem(SK) || 'null');
+    for (const k of C.old || []) {
+      if (!ses) ses = JSON.parse(localStorage.getItem(k + 'session') || 'null');
+      localStorage.removeItem(k + 'session');
+    }
+    if (ses) localStorage.setItem(SK, JSON.stringify(ses));
   } catch (e) {
     ses = null;
   }

@@ -14,14 +14,9 @@ function cardH(db, c, o = {}) {
   const big = d.t === 'A' ? no : d.t === 'X' ? 'X' : d.t === 'G' ? '原' : '機';
   return `<${tag} class="cd k${k}${im ? ' im' : ''}${mod ? ' mod' : ''} ${o.cls || ''}" ${o.attr || ''}${o.tag ? '' : ' type="button"'} aria-label="${esc(d.n)}${d.t === 'A' ? ` ${ATN[at]}${no}` : ''}${c.rest ? ' レスト' : ''}">${im ? `<img src="${im}" alt="">` : ''}<span class="no">${big}</span>${d.t === 'A' ? `<span class="at">${ATN[at]}</span>` : ''}<span class="md">${d.t === 'A' ? ATN[at] : d.t === 'X' ? '創生' : d.t === 'G' ? '原初' : ''}</span>${o.fx ? `<span class="fx">${o.fx}</span>` : ''}<span class="nm">${esc(d.t === 'A' || d.t === 'X' ? d.n : d.t === 'G' ? '原初' : d.n.split('・')[0])}</span></${tag}>`;
 }
-/* 上の「保存」ボタン：対戦記録は自動でアカウントに保存されるので、状態を見る・いま保存する */
-function renderWho() {
-  const el = $('#who'); if (!el || !ME) return;
-  el.innerHTML = `${CFG.env !== 'prod' ? '<span class="envtag">開発用</span>' : ''}<button type="button" id="rnopen" class="who-name" title="表示名を変える">${esc(ME.display_name || ME.login_id)}</button>${ADMIN ? '' : `<button type="button" id="bkopen" class="${SY.ok ? '' : 'warn'}">保存</button>`}<button type="button" id="logout">ログアウト</button>`;
-  $('#logout').onclick = () => confirmDlg('ログアウトしますか？（対戦記録はアカウントに残ります）', async () => { await SB.signOut(); store.set(PROF_KEY, null); location.reload(); });
-}
+/* 「設定」のバックアップ：自動でアカウントに保存されるので、状態を見る・いま保存する */
 function backupDlg() {
-  openDlg(`<h3>保存</h3><p class="m0">対戦記録は、変えるたびにアカウントへ自動で保存されます。同じIDでログインすれば、PCでもスマホでも同じ内容です。</p><p class="mute m0" id="syst">${esc(SY.st)}</p><p class="mute m0">対戦記録${RECS.length}件</p><div class="row"><button type="button" class="pri" id="synow">いま保存する</button><button value="x">閉じる</button></div>`);
+  openDlg(`<h3>バックアップ</h3><p class="m0">対戦記録は、変えるたびにアカウントへ自動で保存されます。同じIDでログインすれば、PCでもスマホでも同じ内容です。</p><p class="mute m0" id="syst">${esc(SY.st)}</p><p class="mute m0">対戦記録${RECS.length}件</p><div class="row"><button type="button" class="pri" id="synow">いま保存する</button><button value="x">閉じる</button></div>`);
   $('#synow').onclick = sync;
 }
 function backupOffer() {}
