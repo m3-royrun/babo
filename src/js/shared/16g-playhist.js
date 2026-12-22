@@ -127,7 +127,23 @@ function plhRow(r) {
   const sub = [new Date(r.t).getFullYear() === new Date().getFullYear() ? fmtDate(r.t) : fmtDate(r.t, 'ymd'), PLH_MODE[r.mode] + (r.lv ? `（${r.lv}）` : ''), r.first == null ? '' : (r.mode === 'hot' || r.mode === 'duo' ? 'P1が' : '') + (r.first ? '先攻' : '後攻'), r.round].filter(Boolean);
   return `<div class="ri"><span class="wl ${r.res}">${mk}</span><div><div class="vs">${who(0)}<b>${r.score ? `${r.score[0]} − ${r.score[1]}` : '－'}</b>${who(1)}</div><div class="m">${esc(sub.join(' ・ '))}</div>${deck ? `<div class="m">${esc(deck)}</div>` : ''}${r.why ? `<div class="m">${esc(r.why)}</div>` : ''}</div><button type="button" class="ng" data-plhdel="${esc(r.id)}">削除</button></div>`;
 }
-const plhPick = L => L.filter(r => Object.entries(plhF).every(([k, v]) => !v || PLH_FLT[k][1](r) === v));
+const plhPick = (L, skip) => L.filter(r => Object.entries(plhF).every(([k, v]) => !v || k === skip || PLH_FLT[k][1](r) === v));
+/* 勝率：勝ち ÷（勝ち＋負け）。引き分け・中断・途中は数えない。1台で2人分を動かす対戦は自分の勝ち負けがないので、P1の勝率として分ける
+   絞り込んでいる時は、全体の勝率も並べる（「勝敗」での絞り込みは、勝率には効かせない） */
+function plhRateHTML(all) {
+  const sum = (L, a, b) => { const x = L.filter(r => r.res === a).length, y = L.filter(r => r.res === b).length; return { x, y, n: x + y, p: x + y ? Math.round((x / (x + y)) * 100) + '%' : '－' }; },
+    on = Object.keys(plhF).some(k => k !== 'res'),
+    L = plhPick(all, 'res'),
+    me = sum(L, 'win', 'lose'),
+    p1 = sum(L, 'p1', 'p2'),
+    tot = sum(all, 'win', 'lose'),
+    tile = (name, v, sub) => `<div><i>${name}</i><b>${v}</b><i>${sub}</i></div>`,
+    T = [];
+  if (me.n || !p1.n) T.push(tile(on ? 'この条件の勝率' : '勝率', me.p, `${me.x}勝${me.y}敗`));
+  if (on && tot.n) T.push(tile('全体の勝率', tot.p, `${tot.x}勝${tot.y}敗`));
+  if (p1.n) T.push(tile(on ? 'この条件のP1の勝率' : 'P1の勝率', p1.p, `1台で対戦・P1が${p1.x}勝${p1.y}敗`));
+  return `<div class="tiles plhr">${T.join('')}</div>`;
+}
 function plhFltHTML(all) {
   const box = Object.entries(PLH_FLT).map(([k, [name, f, lab]]) => {
     const vs = [...new Set(all.map(f))].filter(Boolean).sort((a, b) => (k === 'res' ? PLH_RES[a][1] - PLH_RES[b][1] : a.localeCompare(b, 'ja', { numeric: true })));
@@ -149,14 +165,11 @@ function plhRender() {
   const flt = plhFltHTML(all),
     on = Object.keys(plhF).length > 0,
     { L, key, dir } = plhSorted(plhPick(all)),
-    word = key === 't' ? ['古い順', '新しい順'] : key === 'diff' ? ['小さい順', '大きい順'] : ['昇順', '降順'],
-    cnt = x => L.filter(r => r.res === x).length,
-    w = cnt('win'),
-    l = cnt('lose');
+    word = key === 't' ? ['古い順', '新しい順'] : key === 'diff' ? ['小さい順', '大きい順'] : ['昇順', '降順'];
   el.innerHTML = `<h3>プレイ履歴</h3><div class="row"><select id="plhkey" aria-label="並べ替え">${Object.entries(PLH_SORT)
     .map(([k, [n]]) => `<option value="${k}"${k === key ? ' selected' : ''}>${esc(n)}で並べ替え</option>`)
-    .join('')}</select><button type="button" id="plhdir">${dir > 0 ? '▲ ' + word[0] : '▼ ' + word[1]}</button></div>${flt}
-<p class="mute m0 fs13">${on ? `全${all.length}戦中 ${L.length}戦` : `全${all.length}戦`}${w + l ? ` ・ ${w}勝${l}敗` : ''} ・ 数字は${esc(PLH_UNIT.label)}</p>${
+    .join('')}</select><button type="button" id="plhdir">${dir > 0 ? '▲ ' + word[0] : '▼ ' + word[1]}</button></div>${flt}${plhRateHTML(all)}
+<p class="mute m0 fs13">${on ? `全${all.length}戦中 ${L.length}戦` : `全${all.length}戦`} ・ 数字は${esc(PLH_UNIT.label)}</p>${
     L.length
       ? `<div class="rh">${L.slice(0, plhMax).map(plhRow).join('')}</div>${L.length > plhMax ? '<button type="button" class="w100" id="plhmore">もっと見る</button>' : ''}<button type="button" class="ng" id="plhall">${on ? `絞り込んだ${L.length}戦をまとめて削除` : 'すべて削除'}</button>`
       : '<p class="m0">条件に合う対戦がありません。</p>'
