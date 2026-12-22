@@ -9,8 +9,8 @@
   - `src/js/admin/` 管理者用だけ（カード管理・点検・自己テスト・プレイ学習・マスタ公開・アカウント発行）
   - `src/js/user/` ユーザー用だけ（管理者機能の空の呼び出し口）
   - `src/js/boot/` 設定・Supabase との通信・ログイン
-- `src/nyanko/` ミニゲーム「ドロボーにゃんこ」（ユーザー用だけ。`/nyanko/`・`/dev/nyanko/`）。ばぼるーむと同じアカウントでログインし、セーブデータは `nyanko_saves` 表（1人1つ・上書き。関数 `nyanko_save` / `nyanko_load` だけを通す）。管理者の機能はなく、アカウントはばぼるーむの管理者用アプリで発行する
-- `src/rokkoku/` 2人用カードゲーム「六刻の魔宴」（ユーザー用だけ。`/rokkoku/`・`/dev/rokkoku/`）。ログインなし・Supabase は使わない（CSP の connect-src も自分だけ）。ゲームは `game.js`、カードの絵は `img/`。サーバーには何も保存しない（表・関数なし）。プレイヤー名は `cleanName()` で記号を外し16文字までにしてから画面に出す。図鑑で変えた数値（`rokkoku:edits:v1`）と自作カード（`rokkoku:custom:v1`。画像は640×400のJPEGにして保存）は端末の localStorage だけ。自作カードの名前・テキストは `esc()` してから出し、読み込む時は `okCust()` で形と長さを確かめる
+- `src/nyanko/` ミニゲーム「ドロボーにゃんこ」（開発用だけ。`/dev/nyanko/`）。ばぼるーむと同じアカウントでログインし、セーブデータは `nyanko_saves` 表（1人1つ・上書き。関数 `nyanko_save` / `nyanko_load` だけを通す）。管理者用は別アプリ（`src/nyanko-admin/`）。アカウントはばぼるーむの管理者用アプリで発行する
+- `src/rokkoku/` 2人用カードゲーム「六刻の魔宴」（開発用だけ。`/dev/rokkoku/`）。ログインなし・Supabase は使わない（CSP の connect-src も自分だけ）。ゲームは `game.js`、カードの絵は `img/`。サーバーには何も保存しない（表・関数なし）。プレイヤー名は `cleanName()` で記号を外し16文字までにしてから画面に出す。図鑑で変えた数値（`rokkoku:edits:v1`）と自作カード（`rokkoku:custom:v1`。画像は640×400のJPEGにして保存）は端末の localStorage だけ。自作カードの名前・テキストは `esc()` してから出し、読み込む時は `okCust()` で形と長さを確かめる
 - **六刻の魔宴とドロボーにゃんこは develop（開発用）だけで完結する**。直したら develop に入れて終わり。main（本番）には入れず、本番の `changelog` にも書かない。アーティファクト版（「120_ドロボーにゃんこ」「130_六刻の魔宴」）は古いコピーなので、直すのはこのリポジトリのほう
 - `supabase/migrations/` データベースの変更（SQL）。**変更はここにファイルを足してから** 開発用 → 本番用の順に当てる
 - `supabase/functions/admin-users/` アカウント発行の Edge Function
@@ -72,7 +72,7 @@
 - デッキ配布：管理者用アプリ →「管理者用」→「デッキ配布」
 - プレイ学習の書き出し：管理者用アプリ →「管理者用」→「プレイ学習」→「記録を書き出す」（全員分）
 - 対戦のログ（だれが・どのモードで何回）：管理者用アプリ →「管理者用」→「ログ」（`play_log` 表。書くのは本人の分だけ・読むのは管理者だけ。関数 `play_start` / `play_end` / `play_stats` / `play_recent`）
-- ドロボーにゃんこの管理者用アプリ：`/nyanko-admin/`（開発は `/dev/nyanko-admin/`。元は `src/nyanko-admin/`）。role = admin の人だけ
+- ドロボーにゃんこの管理者用アプリ：`/dev/nyanko-admin/`（開発用だけ。元は `src/nyanko-admin/`）。role = admin の人だけ
   - ユーザー一覧とコインの調整：`nyanko_grant` で「受け取り待ち」を置き、ゲームが開いたときに `nyanko_claim` で受け取る（セーブデータはサーバーで直接書きかえない）
   - ログ：`nyanko_log`（ゲームが `nyanko_log_put` で本人の分だけ書く。読むのは管理者だけ：`nyanko_log_recent` / `nyanko_stats`）
   - ガチャの金額：`nyanko_config`（`nyanko_config_get` はメンバー、`nyanko_config_set` は管理者だけ）。10連は1回無料（9回分で10回）

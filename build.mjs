@@ -1,14 +1,12 @@
-// ばぼるーむ — ビルド（追加のパッケージは使わない。node build.mjs で dist/ に4つのアプリを作る）
+// ばぼるーむ — ビルド（追加のパッケージは使わない。node build.mjs で dist/ にアプリを作る）
 //   dist/app/          本番・ユーザー用
 //   dist/admin/        本番・管理者用
 //   dist/dev/app/      開発・ユーザー用
 //   dist/dev/admin/    開発・管理者用
-//   dist/nyanko/       本番・ドロボーにゃんこ（ばぼるーむと同じアカウントで遊ぶミニゲーム）
-//   dist/dev/nyanko/   開発・ドロボーにゃんこ
-//   dist/nyanko-admin/      本番・ドロボーにゃんこ 管理者用（ログ・コイン調整・ガチャ金額）
-//   dist/dev/nyanko-admin/  開発・ドロボーにゃんこ 管理者用
-//   dist/rokkoku/      本番・六刻の魔宴（2人用カードゲーム。ログインなし・通信なし）
-//   dist/dev/rokkoku/  開発・六刻の魔宴
+// 次の3つは開発用だけ（本番用は作らない）
+//   dist/dev/nyanko/        ドロボーにゃんこ（ばぼるーむと同じアカウントで遊ぶミニゲーム）
+//   dist/dev/nyanko-admin/  ドロボーにゃんこ 管理者用（ログ・コイン調整・ガチャ金額）
+//   dist/dev/rokkoku/       六刻の魔宴（2人用カードゲーム。ログインなし・通信なし）
 //   dist/index.html    入口（ユーザー用へ案内するだけ）
 // Supabase の URL と公開キー（publishable）は config/envs.json に書く。service role の鍵は絶対に入れない
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, readdirSync } from 'node:fs';
@@ -378,9 +376,12 @@ rmSync(OUT, { recursive: true, force: true });
 const only = process.argv[2]; // node build.mjs dev ／ prod （なしなら両方）
 for (const env of only ? [only] : ['prod', 'dev']) {
   for (const app of ['app', 'admin']) build(env, app);
-  buildNyanko(env);
-  buildNyankoAdmin(env);
-  buildRokkoku(env);
+  // ドロボーにゃんこ・六刻の魔宴は開発用だけ（本番はバボカだけ）
+  if (env === 'dev') {
+    buildNyanko(env);
+    buildNyankoAdmin(env);
+    buildRokkoku(env);
+  }
 }
 writeFileSync(
   join(OUT, 'index.html'),
