@@ -106,6 +106,8 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | カード表示の部品・タブの切替 | `shared/03-ui-common.js` |
 | ダイアログ | `shared/03b-dialog.js` |
 | デッキの一覧・編集 | `shared/05-deck.js` |
+| デッキ画面の共通部分（一覧・保存・画像の書き出し） | `shared/05b-deck-common.js` |
+| 一覧の並べ替え（つかんで動かす） | `shared/05a-sortable.js`（`makeSortable`） |
 | カードリスト | `shared/19-cardlist.js` |
 | 対戦記録 | `shared/06-records.js` |
 | 対戦の準備 | `shared/07-setup.js` |
@@ -141,7 +143,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 
 ホロビートカードゲームの対戦シミュレーター。見た目（`src/css/` 全部）と、カードゲームの中身によらない部分は、**ばぼるーむのファイルをそのまま使います**。どのアプリに何を入れるかは `build.mjs` の `HORO_JS`、表・関数の名前や言葉の置きかえは `HORO_SWAP`（置きかえる文字が見つからないとビルドが止まる）。
 
-- 共用：`00-sb`・`00-auth`・`01-core`・`03-ui-common`・`03b-dialog`・`06-records`・`16a-backup`・`16d-dist`・`16e-changelog`・`16f-playlog`、管理者用は `21-users`・`22-dist`・`23-changelog`・`24-playlog`。**ここを直すと、ほろるーむにも効きます**（逆に、ほろるーむだけの都合でここを直さない）
+- 共用：`00-sb`・`00-auth`・`01-core`・`03-ui-common`・`03b-dialog`・`05a-sortable`・`05b-deck-common`・`06-records`・`16a-backup`・`16d-dist`・`16e-changelog`・`16f-playlog`、管理者用は `21-users`・`22-dist`・`23-changelog`・`24-playlog`。**ここを直すと、ほろるーむにも効きます**（逆に、ほろるーむだけの都合でここを直さない）
 - 色は `horo.css` の先頭で変数を上書き、書体は `buildHoro` で置きかえ（配置だけがばぼるーむと同じ）
 - カードの効果の文：マスタの `tx`（公式の文）を `base.js` の `buildDB` が `text` に入れる。無ければ効果コードの要約（`sum` の印つき）
 - 共用ファイルが使う名前（`DB`・`card`・`DECKS`・`saveDecks`・`IMG`・`rerender` など）は `base.js`、同じ名前の関数の置きかえ（`cardInfo`・`renderWho`・`backupDlg`）は `ui.js`
@@ -153,7 +155,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | CPU の判断 | `cpu.js` | 両方 |
 | マスタの受け取り・画像のキャッシュ・デッキの保存・アカウントへの自動保存・はじめのデッキ（1回だけ追加）・前の版からの引っ越し | `base.js`（`initMaster`・`loadImgs`・`sync`・`mergeIn`・`addStarters`） | 両方 |
 | カードの絞り込み・並べ替え | `filter.js`（項目は `FROWS`、並べ替えは `FSORT`） | 両方 |
-| デッキの一覧・編集・デッキ画像 | `deck.js`（ばぼるーむの `05-deck.js` が元） | 両方 |
+| デッキの一覧・編集・デッキ画像 | `deck.js`（ばぼるーむの `05-deck.js` が元。同じ部分は `shared/05b-deck-common.js`） | 両方 |
 | カードリスト | `cardlist.js` | 両方 |
 | カードの詳細・盤面のカード1枚・保存の画面 | `ui.js` | 両方 |
 | 盤面の描き方 | `board.js`（`boardH`・`linesH`） | ユーザー用 |
