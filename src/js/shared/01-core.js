@@ -74,3 +74,15 @@ const fmtDate = (t, how = 'mdhm') => {
 };
 /* 管理者用の一覧などで、サーバーから読めなかった時の表示 */
 const loadErrHTML = e => `<p class="bad">読み込めませんでした${e && e.code === 'offline' ? '（オフライン）' : ''}</p>`;
+/* ファイルに保存する */
+function saveFile(name, blob) {
+  const u = URL.createObjectURL(blob),
+    a = document.createElement('a');
+  a.href = u;
+  a.download = name;
+  a.rel = 'noopener';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 30000);
+}

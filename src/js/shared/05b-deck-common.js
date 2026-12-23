@@ -163,3 +163,113 @@ makeSortable(
   },
   () => renderDeckList(),
 );
+
+window.addEventListener('beforeunload', e => {
+  if (deckMode === 'edit' && draftDirty) e.preventDefault();
+});
+/* 「カードを探す」の画像表示：カード画像を列で並べ、下に −・枚数・＋（画像をタップで詳細） */
+let poolView = store.get('vbsim.poolView', 'grid'),
+  poolCols = store.get('vbsim.poolCols', 4);
+$('#dctl').addEventListener('click', e => {
+  const v = e.target.closest('[data-dv]');
+  if (v) {
+    deckView = v.dataset.dv;
+    store.set('vbsim.deckView', deckView);
+    renderDecks();
+  }
+});
+$('#dctl').addEventListener('change', e => {
+  if (e.target.id === 'dcs') {
+    deckCardSort = e.target.value;
+    store.set('vbsim.deckCardSort', deckCardSort);
+    renderDecks();
+  }
+});
+$('#dpv').addEventListener('click', e => {
+  const b = e.target.closest('[data-pv]');
+  if (!b) return;
+  poolView = b.dataset.pv;
+  store.set('vbsim.poolView', poolView);
+  renderDecksKeep();
+});
+$('#dcols').addEventListener('click', e => {
+  const b = e.target.closest('[data-cols]');
+  if (!b) return;
+  poolCols = +b.dataset.cols;
+  store.set('vbsim.poolCols', poolCols);
+  renderDecksKeep();
+});
+$('#dsort').addEventListener('change', () => {
+  deckListSort = $('#dsort').value;
+  store.set('vbsim.deckSort2', deckListSort);
+  renderDecks();
+});
+$('#dtp').addEventListener('click', () => {
+  deckTab = 'pool';
+  renderDecks();
+});
+$('#dtd').addEventListener('click', () => {
+  deckTab = 'deck';
+  renderDecks();
+});
+$('#dlist').addEventListener('click', e => {
+  const b = e.target.closest('[data-deck]');
+  const dk = b && DECKS.find(x => x.id === b.dataset.deck);
+  if (dk) {
+    openDeck(dk);
+    deckTab = 'deck';
+    renderDecks();
+    window.scrollTo(0, 0);
+  }
+});
+$('#dback').addEventListener('click', () =>
+  guardLeave(() => {
+    deckMode = 'list';
+    draft = null;
+    renderDecks();
+    window.scrollTo(0, 0);
+  }),
+);
+$('#dnew').addEventListener('click', () => {
+  const d = { id: 'd' + Date.now(), name: '新しいデッキ', cards: {}, updated: Date.now() };
+  openDeck(d, true);
+  deckTab = 'pool';
+  renderDecks();
+  window.scrollTo(0, 0);
+});
+let deckImgAll = store.get('vbsim.deckImgAll', false);
+$('#dimg').addEventListener('click', () => showDeckImage());
+/* デッキ画像の表示と保存。「まとめて表示」「通常表示」を切り替えられる（選んだ方を覚えておく） */
+async function showDeckImage() {
+  const d = edDeck();
+  if (!d) return;
+  toast('画像を作っています…');
+  const { cv, url } = await deckImageURL(d, deckImgAll);
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+  const fname =
+    (String(d.name)
+      .replace(/[\\/:*?"<>|#&'%]/g, '')
+      .trim() || 'deck') +
+    (deckImgAll ? '' : '_まとめ') +
+    '.png';
+  openDlg(
+    `<h3>デッキ画像</h3><div class="seg dimgmode"><label><input type="radio" name="dimgm" value="0"${deckImgAll ? '' : ' checked'}>まとめて表示</label><label><input type="radio" name="dimgm" value="1"${deckImgAll ? ' checked' : ''}>通常表示（${DECK_N}枚）</label></div><img src="${url}" alt="${esc(d.name)}" style="width:100%;border-radius:8px"><p class="mute m0">うまく保存できない時は、画像を長押しして「写真に追加」（「画像を保存」）を選んでください</p><div class="row"><button type="button" id="dimgsave" class="hot">写真に保存</button><button value="x">閉じる</button></div>`,
+  );
+  for (const r of document.querySelectorAll('input[name=dimgm]'))
+    r.onchange = () => {
+      deckImgAll = r.value === '1';
+      store.set('vbsim.deckImgAll', deckImgAll);
+      showDeckImage();
+    };
+  $('#dimgsave').onclick = async () => {
+    if (!blob) return toast('画像を作れませんでした');
+    /* スマホでは共有シートを開き、「画像を保存」で写真アプリに直接保存する（ファイルにはしない） */
+    if (await saveImageToPhotos(blob, fname)) return;
+    try {
+      saveFile(fname, blob);
+      toast('保存しました');
+    } catch (e) {
+      toast('保存できませんでした。画像を長押しして保存してください');
+    }
+  };
+}

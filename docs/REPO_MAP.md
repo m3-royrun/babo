@@ -81,10 +81,12 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | プレイ履歴 | `shared/16g-playhist.js` | 全部 |
 | マスタの受け取り・画像のキャッシュ・アカウントへの保存 | `card/c-base.js` | ほろ・にじ・おと |
 | オンライン対戦の本体（ゲームごとの部分は各 `online.js` の `ONG`） | `card/c-online.js` | ほろ・にじ・おと |
-| 対戦モード・一手戻す・ログ／起動 | `card/c-play.js`／`card/c-main.js` | ほろ・にじ・おと |
+| 対戦モード・一手戻す・ログ・メニュー・画面切り替え・長押しで詳細・ボタンの動き（`GACT`）／起動 | `card/c-play.js`／`card/c-main.js` | ほろ・にじ・おと |
 | デッキの保存・デッキ画面の操作・カードリスト・対戦の準備・バックアップの画面 | `card/d-base.js`・`d-deck.js`・`d-cardlist.js`・`d-play.js`・`d-ui.js` | ほろ・にじ |
 | オンライン対戦のデッキの部分・プレイ学習の送信 | `card/d-online.js`・`d-learn.js` | ほろ・にじ |
-| 管理者用：カード一覧・引っ越し・下書きと公開 | `card/d-admin.js`・`d-publish.js` | ほろ・にじ |
+| 対戦画面の本体（`startGame`・`renderGame`・決着・手札を光らせる `markHand`・選ぶ画面を手札によけて出す `placePk`）。ゲームごとの値は各 `play.js` の `PL` | `card/d-play.js` | ほろ・にじ |
+| カードの絞り込み・並べ替えの画面。項目は各 `filter.js` | `card/d-filter.js` | ほろ・にじ |
+| 管理者用：カード一覧・取り込み／書き出し・引っ越し・点検・自己テスト・プレイ学習の一覧・下書きと公開。ゲームごとの値は各 `admin.js` の `AD` | `card/d-admin.js`・`d-publish.js` | ほろ・にじ |
 
 - `card/` の名前：`c-` は3ゲーム共通、`d-` はデッキを組む2ゲーム（ほろ・にじ）の共通。表・関数の名前は `CFG.game`（horo・niji・autorica）から作る
 - 各ゲームのフォルダ（`src/horo/js/` など）に残っているのは、そのゲームだけの部分。下の表のファイル名のうち、`publish.js`・`cardlist.js`（おとるーむ以外）・`learn.js`・`main.js` は、まるごと `card/` に移した
@@ -101,7 +103,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | カード表示の部品・タブの切替 | `shared/03-ui-common.js` |
 | ダイアログ | `shared/03b-dialog.js` |
 | デッキの編集・絞り込み・ラベル・デッキ画像 | `shared/05-deck.js`（`deckCheck`・`deckFilter`・`renderDecks`・`deckImage`。枚数は `DECK_N`） |
-| デッキの一覧・下書きの保存・画像の書き出し（ほろるーむと共用） | `shared/05b-deck-common.js`（`renderDeckList`・`sortedDecks`・`saveDraft`・`deckImageURL`） |
+| デッキの一覧・下書きの保存・画像の書き出し（ほろるーむと共用） | `shared/05b-deck-common.js`（`renderDeckList`・`sortedDecks`・`saveDraft`・`deckImageURL`・`showDeckImage`）と、デッキ画面のボタンの動き |
 | 一覧の並べ替え（つかんで動かす。ほろるーむと共用） | `shared/05a-sortable.js`（`makeSortable`。見た目は `deck.css` の `.sorting`） |
 | カードリスト | `shared/19-cardlist.js` |
 | 対戦記録 | `shared/06-records.js` |

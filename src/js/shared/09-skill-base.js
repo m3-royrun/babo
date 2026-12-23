@@ -463,11 +463,6 @@ function cpuPickVals(items, min, max, mode) {
   return r.slice(0, mode === 'worst' ? min : max).map(x => x.val);
 }
 /* ダイアログを開いて、最初の選択肢に枠が付かないよう、ダイアログ自体にフォーカスを置く */
-function showDlg(D) {
-  if (!D.open) D.showModal();
-  D.tabIndex = -1;
-  D.focus({ preventScroll: true });
-}
 /* 選択ダイアログ（CPUは自動で選ぶ）。min が0なら「選択しない」も出す */
 const BACK = Symbol('back');
 function pick(who, title, items, min, max, mode) {

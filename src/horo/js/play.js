@@ -5,34 +5,13 @@
 /* プレイ履歴（16g-playhist.js）に出す値 */
 const PLH_UNIT = { name: '残りハート', label: '残りハートの枚数' };
 const playInfo = () => M.G && { lv: M.cfg && G.mode === 'cpu' ? (M.cfg.lv === '0' ? 'よわい' : 'ふつう') : '', names: M.G.names, decks: G.online ? [0, 1].map(k => (k === G.online.me ? Online.deckName() : '')) : M.cfg.dn, score: M.G.P.map(p => p.hearts.length), round: M.G.round ? `${M.G.round}ラウンド` : '', first: M.first0, why: M.G.reason };
-function startGame(cfg, log = []) {
-  const id = ++M.id, db = Object.fromEntries(cfg.cards.map(parseCardLine).map(c => [c.id, c])), rep = log.slice();
-  Object.assign(M, { cfg, log: [], req: null, sel: null, holder: cfg.first, curtain: false, peek: false, hide: false, hideWin: false, recd: false, first0: cfg.first });
-  G = { mode: cfg.mode, over: null, online: cfg.mode === 'online' ? { role: 'host', me: 0, ended: '' } : null };
-  const live = () => id === M.id, never = new Promise(() => {});
-  const io = {
-    async ask(r) {
-      if (!live()) return never;
-      if (rep.length) { const x = rep.shift(); M.log.push(x); M.holder = r.p; return x[0]; }
-      let i; const cpu = cfg.mode === 'cpu' && r.p === 1;
-      if (cpu) { renderGame(); await wait(r.act === 'main' || r.act === 'battle' ? 450 : 200); if (!live()) return never; i = Cpu.pick(M.G, r, +cfg.lv); }
-      else if (G.online && r.p === 1) i = await Online.askRemote(r);
-      else i = await new Promise(res => { M.req = { r, res }; M.sel = null; M.board = false; M.curtain = cfg.mode === 'duo' && M.holder !== r.p; keepGame(); Online.asked(); renderGame(); });
-      if (!live()) return never;
-      M.req = null; M.sel = null; M.log.push([i, cpu ? 0 : multiR(r) ? 2 : 1]); keepGame(); return i;
-    },
-    async ev(k, d) {
-      if (!live()) return never; if (rep.length) return;
-      if (k === 'over') return finish();
-      renderGame(); if (CUT_MS[k]) { cutin(k, d); Online.sendCut(k, d); }
-      if (k === 'note') { toast(d.m); Online.sendCut(k, d); }
-      await wait(CUT_MS[k] || { result: 900, note: 450, place: 350, waza: 550, hit: 550, down: 250, destroy: 350, turn: 250 }[k] || 60);
-      if (!live()) return never;
-    },
-  };
-  M.G = new Game(cfg, db, io);
-  M.G.play().catch(e => { console.error(e); ERRLOG.push(String(e?.message || e)); if (!live()) return; store.set('game', null); M.id++; M.G = G = null; show('play'); toast('試合を続けられませんでした。もう一度始めてください'); });
-}
+/* 共通の対戦画面（card/d-play.js）に渡す、このゲームだけの値：手番の呼び名・CPUの考える間・演出の間・まとめて選ぶ場面・上の帯と真ん中の表示 */
+const PL = {
+  turn: 'ラウンド', slow: ['main', 'battle'], fast: 200, ev: { result: 900, note: 450, place: 350, waza: 550, hit: 550, down: 250, destroy: 350, turn: 250 },
+  more: r => multiR(r), skip: () => planNext(),
+  sub: X => (X.bl >= 0 ? `第${X.bl + 1}ラインのバトル` : X.phase),
+  mid: X => LN.map(l => `<div class="${X.bl === l ? 'on' : ''}">${X.bl === l ? 'バトル' : `第${l + 1}ライン`}</div>`).join(''),
+};
 /* まとめて選ぶ場面（使うエナ・山札の下に置く順番）。エンジンは1枚ずつ聞くので、まとめて選んだ残り（M.plan）は続けて自動で答える */
 const multiR = r => (['pay', 'order'].includes(r?.act) ? r : null);
 const msOn = k => !!multiR(M.req?.r) && M.msr === M.req.r && M.ms.includes(k);
@@ -102,62 +81,6 @@ ${(r.show || []).length || pick.length ? `<div class="picks" style="--n:${(r.sho
 ${sd ? `<div class="sdt"><b>${esc(sd.n)}</b>　${esc((gameCard(sd.id)?.text || '効果なし').replace(/\n/g, '　'))}</div>` : tip ? `<div class="sdt mute tip">${tip}</div>` : ''}
 <div class="btns">${so.map(did).join('')}${sd ? `<button data-gi="${esc(sd.id)}">ⓘ 詳細</button>` : ''}${(so.length && r.act === 'main' ? [] : btn).map((o, i) => did(o, so.length ? 1 : i)).join('')}</div>`;
 }
-const sbH = (up, bot) => {
-  const X = M.G, now = p => (X.turn === p && X.round && !G.over ? 'now' : ''), pn = p => `${X.round ? `<i class="fst">${X.first === p ? '先' : '後'}</i>` : ''}${esc(X.names[p])}`;
-  return `<div class="sb"><button class="menu" data-g="menu" aria-label="メニュー">≡</button><div class="pn ${now(up)}">${pn(up)}</div><div class="mid"><b>${X.round ? `ラウンド${X.round}` : '準備'}</b>${G.over ? '試合終了' : X.bl >= 0 ? `第${X.bl + 1}ラインのバトル` : esc(X.phase)}</div><div class="pn r ${now(bot)}">${pn(bot)}</div><button class="lgb" data-g="log">ログ</button></div>`;
-};
-/* 決着・対戦終了の大きな表示 */
-function winH() {
-  if (M.hideWin) return '';
-  if (G.online?.ended) return `<div class="winov" role="dialog" aria-label="対戦終了"><div class="wincard"><span class="wt">対戦終了</span><b>${esc(G.online.ended)}</b><div class="btns"><button class="hot" data-g="exit">ホームへ戻る</button><button data-g="seeboard">盤面を見る</button></div></div></div>`;
-  if (!G.over) return '';
-  const X = M.G, w = G.over.winner, msg = `<span class="wt">試合終了</span><b>${esc(X.names[w])}の勝利！</b><span class="ws">${esc(X.reason)}・${X.round}ラウンド</span>`;
-  return `<div class="winov" role="dialog" aria-label="${esc(X.names[w])}の勝利"><div class="wincard">${isDuo() && OPT.face ? `<div class="wflip">${msg}</div>` : ''}${msg}<div class="btns">${G.online ? '' : '<button class="hot" data-g="again">もう一度</button>'}<button data-g="exit"${G.online ? ' class="hot"' : ''}>ホームへ戻る</button><button data-g="seeboard">盤面を見る</button>${G.mode === 'hot' ? '' : `<button data-g="rec"${M.recd ? ' disabled' : ''}>${M.recd ? '記録しました' : '対戦記録に残す'}</button>`}${canUndo() ? '<button data-g="undo" class="undo">↶ 一手戻る</button>' : ''}</div></div></div>`;
-}
-/* 手札に新しく入ったカードを光らせる（増えた・減ったことがすぐわかるように）。描きなおしても続きから動く */
-const HM = { g: null, seen: new Set(), n: [], at: new Map() };
-function markHand(root) {
-  const X = M.G, t = Date.now(), us = new Set(X.P.flatMap(P => P.hand.map(c => c.u))), n = X.P.map(P => P.hand.length), op = 1 - viewer();
-  if (HM.g === X || (HM.on && G.online)) { us.forEach(u => HM.seen.has(u) || HM.at.set(u, t)); n.forEach((v, p) => v !== HM.n[p] && HM.at.set('n' + p, t)); } else HM.at.clear(); // 子の端末は、盤面が届くたびに新しい試合の形になる
-  Object.assign(HM, { g: X, on: !!G.online, seen: us, n });
-  const play = (b, k, cls) => { const at = HM.at.get(k); if (!b || at == null) return; if (t - at > 1600) return HM.at.delete(k); b.classList.add(cls); b.style.animationDelay = at - t + 'ms'; };
-  root.querySelectorAll('.hh [data-h]').forEach(b => play(b, +b.dataset.h, 'newc')); play(root.querySelector('.ophand b'), 'n' + op, 'chg');
-}
-/* 選ぶ画面を、手札にかぶらない所に収める（手札は暗くしない・タップで詳細）。場所が足りない時は画面いっぱい */
-function placePk(root = $('#game')) {
-  const ov = root.querySelector('.pkov'), hh = root.querySelector('.hh'); if (!ov || !hh || !hh.querySelector('[data-h]')) return;
-  let { left: a, top: b, right: c, bottom: d } = hh.getBoundingClientRect(); const W = innerWidth, H = innerHeight, side = a > W * .35;
-  if (isDuo() && OPT.face && M.req?.r.p === 1) [a, b, c, d] = [W - c, H - d, W - a, H - b]; // 上下逆に出している時
-  if (side ? a < 330 : b < 380) return;
-  ov.classList.add('byhand'); ov.style[side ? 'paddingRight' : 'paddingBottom'] = (side ? W - a : H - b) + 8 + 'px';
-  const q = [a - 2, b - 6, c + 2, d + 2].map(n => Math.round(n) + 'px');
-  ov.style.clipPath = `polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,${q[0]} ${q[1]},${q[2]} ${q[1]},${q[2]} ${q[3]},${q[0]} ${q[3]},${q[0]} ${q[1]})`;
-}
-addEventListener('resize', () => { if (view === 'game' && M.G && !M.board && bigPick()) renderGame(); });
-function renderGame() {
-  if (view !== 'game') return;
-  const root = $('#game'), X = M.G;
-  if (!X || !G) { root.innerHTML = '<div class="wrap"><p>試合がありません。</p><button data-view="play">ホームへ戻る</button></div>'; return; }
-  if (planNext()) return;
-  playTick(); if (G.online?.role === 'host') Online.queueState();
-  const me = viewer(), op = 1 - me, shut = isDuo() && M.curtain, r = M.req?.r;
-  const opn = G.over || (G.mode === 'cpu' && M.peek) || (G.mode === 'hot' && !M.hide);
-  const pk = pickH(), pg = root.querySelector('.pkgrid,.splist'), py = pg?.scrollTop || 0;
-  if (pk && !pg && $('.toast')) $('.toast').hidden = true; // 見出しに重ねない
-  root.innerHTML = `<div class="tb ${isDuo() && OPT.face && me === 1 ? 'face' : ''}">${sbH(op, me)}<div class="ophand"><b>${esc(X.names[op])}の手札 ${X.P[op].hand.length}</b><div>${X.P[op].hand.slice().sort((a, b) => (opn ? cardOrd(X.d(a), X.d(b)) : 0)).map(c => (opn && c.id !== '?' ? `<button data-gi="${esc(c.id)}">${esc(X.d(c).n)}</button>` : '<i></i>')).join('')}</div></div>
-${boardH(op, true)}<div class="mid5">${LN.map(l => `<div class="${X.bl === l ? 'on' : ''}">${X.bl === l ? 'バトル' : `第${l + 1}ライン`}</div>`).join('')}</div>${boardH(me, false)}
-<div class="hh" aria-label="${esc(X.names[me])}の手札">${handH(me, !shut)}</div><div class="actbar ${r?.act === 'main' && !shut ? 'mainp' : ''}" aria-live="polite">${pk ? '' : clockHTML()}${actH()}</div>
-<aside class="side"><b>ログ</b><div class="hlog">${logH(120)}</div></aside></div>${pk}${winH()}${switchH()}`;
-  if (pk) root.querySelector('.pkgrid,.splist').scrollTop = py;
-  fitHand(); placePk(root); markHand(root); const sd = root.querySelector('.side'); if (sd) sd.scrollTop = sd.scrollHeight; X.fresh = null; logFill();
-}
-/* 決着のあと、対戦記録に残す（自分＝下側から見た結果） */
-function recThis() {
-  if (M.recd || !G.over) return;
-  const X = M.G, me = G.online ? viewer() : 0, on = !!G.online, c = M.cfg;
-  const r = { id: 'r' + Date.now() + Math.random().toString(36).slice(2, 6), t: Date.now(), date: today(), deckId: on ? Online.deckId() : c.did[0], deckName: on ? Online.deckName() : c.dn[0], opp: on ? 'オンラインの相手' : c.dn[1], first: M.first0 === me, win: G.over.winner === me, name: X.names[1 - me], memo: `ほろるーむ・${X.round}ラウンド`, env: String(store.get('vbsim.lastEnv', '') || '') };
-  RECS.push(r); saveRecs(); recPut(r); M.recd = true; renderGame(); toast('対戦記録に残しました');
-}
 function zoneDlg(z) {
   const [p, k] = z.split(','), X = M.G, P = X.P[p], w = +k[1], by = (a, b) => cardOrd(X.d(a), X.d(b)), L = k[0] === 'w' ? P.zone[w].slice().sort((a, b) => by(a.c, b.c)).map(q => [q.c, `${q.as === 'W' ? 'ワザ' : 'ブースト'} +${X.zpow(+p, w, q)}`]) : k === 'ena' ? P.ena.slice().sort((a, b) => by(a.c, b.c)).map(e => [e.c, e.used ? '使用済み' : '未使用']) : P.grave.slice().sort(by).map(c => [c, '']);
   openDlg(`<h3>${esc(X.names[p])}の${k[0] === 'w' ? `第${w + 1}ラインのワザゾーン` : k === 'ena' ? 'エナ' : '墓地'}（${L.length}枚）</h3><div class="zgrid">${L.map(([c, t]) => `<div>${cardH(X.d(c), { attr: `data-gi="${esc(c.id)}"` })}<span class="mute fs13">${t}</span></div>`).join('') || 'まだありません。'}</div><button value="x" class="pri">閉じる</button>`);
@@ -183,7 +106,6 @@ $('#game').addEventListener('click', e => {
   if (!M.G) return;
   if (g) return GACT[g.dataset.g]?.(g);
   if (o && M.req) return answer(M.req.r.opts[+o.dataset.o]);
-  if (h && !M.board && bigPick()) { const c = M.G.P.flatMap(P => P.hand).find(c => c.u === +h.dataset.h); return c && infoDlg(c.id); }
   if (h || pk) {
     if (!M.req || (h && isDuo() && M.curtain)) { const c = h && M.G.P.flatMap(P => P.hand).find(c => c.u === +h.dataset.h); return c && infoDlg(c.id); }
     const k = h ? 'h' + h.dataset.h : pk.dataset.pk; if (!h && multiR(M.req.r)) return msTap(M.req.r, k); M.sel = M.sel === k ? null : k; return renderGame();
@@ -195,7 +117,7 @@ $('#game').addEventListener('click', e => {
 $('#game').addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const t = e.target.closest('[role=button][data-zi],[role=button][data-l]'); if (t) { e.preventDefault(); t.click(); } });
 /* ドラッグで出す */
 $('#game').addEventListener('pointerdown', e => {
-  dragged = false; const h = e.target.closest('[data-h]'); if (!h || !M.req || (!M.board && bigPick())) return;
+  dragged = false; const h = e.target.closest('[data-h]'); if (!h || !M.req) return;
   const u = 'h' + h.dataset.h, x = e.clientX, y = e.clientY; let gh = null;
   const mv = e => {
     if (!gh) { if (Math.hypot(e.clientX - x, e.clientY - y) < 12 || !M.req || !M.req.r.opts.some(o => (o.k === 'play' || (o.k === 'hand' && M.req.r.act === 'charge')) && okey(o) === u)) return; M.sel = u; gh = h.cloneNode(true); gh.id = 'ghost'; renderGame(); document.body.append(gh); }
