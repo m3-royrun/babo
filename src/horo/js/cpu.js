@@ -35,7 +35,7 @@ const Cpu = {
     if (d.k === 'H' && d.cost > n + 3) v -= 2.5;
     if (d.k === 'H' && d.cost <= 3 && n < 4) v += 1.5;
     if (!has) v -= 1.5;
-    return v - P.hand.filter(x => x.id === c.id).length * 0.3;
+    return v - P.hand.filter(x => sameNo(x.id, c.id)).length * 0.3;
   },
   // このラインの結果の価値
   outcome(G, p, l, my, op, dmg) {

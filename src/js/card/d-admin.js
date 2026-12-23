@@ -12,8 +12,8 @@ $('#atabs').addEventListener('click', e => {
 
 /* ========== カード一覧 ========== */
 function renderCards() {
-  acF.draw($('#cfw')); const list = acF.apply(DB), el = $('#clist'), grid = acView === 'grid', more = list.length > cardMax ? `<button class="w100 span-all" id="cmore">もっと見る（残り${list.length - cardMax}種類）</button>` : '';
-  $('#ccount').textContent = `${list.length} / ${DB.length} 種類`; $('#mstat').innerHTML = msHTML(); $('#accols').hidden = !grid; $('#accols').innerHTML = colSelHTML(acCols);
+  acF.draw($('#cfw')); const list = acF.apply(DB), el = $('#clist'), grid = acView === 'grid', more = list.length > cardMax ? `<button class="w100 span-all" id="cmore">もっと見る（残り${list.length - cardMax}枚）</button>` : '';
+  $('#ccount').textContent = `${list.length} / ${DB.length} 枚`; $('#mstat').innerHTML = msHTML(); $('#accols').hidden = !grid; $('#accols').innerHTML = colSelHTML(acCols);
   document.querySelectorAll('#acv [data-av]').forEach(b => b.classList.toggle('on', b.dataset.av === acView));
   el.className = grid ? 'cgrid' : 'clist'; if (grid) setCols(el, acCols);
   el.innerHTML = list.slice(0, cardMax).map(c => (grid ? cardTile(c, 'data-edit', acCols, c.edited ? '<span class="acnew">未公開</span>' : '') : `<div>${cardInfo(c)}<div class="row mt4"><button data-edit="${esc(c.id)}">編集</button></div></div>`)).join('') + more || '<p class="mute span-all">該当するカードがありません。</p>';
@@ -24,7 +24,31 @@ $('#clist').addEventListener('click', e => { if (e.target.id === 'cmore') { card
 document.addEventListener('click', e => { const b = e.target.closest('[data-edit]'); if (b) editCard(b.dataset.edit); });
 $('#cadd').addEventListener('click', () => editCard());
 $('#cio').addEventListener('click', ioDlg);
-function putCard(c, more = { ok: 1, miss: undefined }) { setEnt(c.id, { ...ENT[c.id], l: cardLine(c), ...more }); }
+function putCard(c, more = { ok: 1, miss: undefined }) { const r = c.id.split('_')[1]; setEnt(c.id, { ...(r && { rar: [r] }), ...ENT[c.id], l: cardLine(c), ...more }); }
+/* 直した内容は、同じ番号の全部のレアリティにそろえる（ちがうのは絵とレアリティだけ） */
+const putAll = (c, more) => { for (const id of new Set([c.id, ...sibs(c.id)])) putCard({ ...c, id }, more); };
+const needCheck = () => oneNo(Object.entries(ENT).filter(([, v]) => v.miss?.length)); // 効果の確認が必要なカード [[ID, 情報]…]
+/* カードの編集。ゲームごとの項目は AD（no・noLen・txLen・fxLen・blank・form・tx・more・bind・save） */
+function editCard(id) {
+  const c = id ? { ...BY[id] } : { ...AD.blank, no: AD.eg, rar: '' }, base = !!MA.cards[id], E = ENT[id] || {}, many = id ? sibs(id).length : 1;
+  const i = (k, l, a = '') => `<label>${l}<input id="e-${k}" value="${esc(c[k])}" ${a}></label>`, s = (k, l, o) => `<label>${l}<select id="e-${k}">${o.map(([v, t]) => `<option value="${esc(v)}"${String(c[k]) === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+  openDlg(`<h3>${id ? 'カードを編集' : '新しいカード'}</h3>${id && IMG[id] ? `<div class="edimg" style="${imgCss(id)}"></div>` : ''}${many > 1 ? `<p class="mute fs13 m0">この番号には、レアリティちがいが${many}枚あります。絵とレアリティのほかを直すと、${many}枚ともそろいます。</p>` : ''}<div class="cols2">${i('no', '番号', `${id ? 'readonly ' : ''}maxlength="${AD.noLen}"`)}<label>レアリティ<input id="e-rar" list="e-rars" value="${esc(c.rar)}" maxlength="8" autocapitalize="characters" autocomplete="off"><datalist id="e-rars">${RARS.map(r => `<option value="${r}">`).join('')}</datalist></label>${AD.form(i, s)}</div>
+<label>${AD.tx || '効果の文（公式の文。アプリにはこのまま出ます）'}<textarea id="e-tx" rows="4" maxlength="${AD.txLen}">${esc(E.tx || '')}</textarea></label>${AD.more?.(E) || ''}
+<label>効果コード<input id="e-fx" maxlength="${AD.fxLen}" autocapitalize="off" autocomplete="off" spellcheck="false" value="${esc(c.fx)}"></label><div id="e-out" class="ctext"></div>${helpH()}<label>カード画像${many > 1 ? '（このレアリティの絵）' : ''}<input type="file" id="e-img" accept="image/*"></label>
+<div class="row"><button type="button" class="hot" id="e-ok">保存</button><button value="x">やめる</button>${id && BY[id].edited ? `<button type="button" class="ng" id="e-rs">${base ? '公開中の内容に戻す' : '削除'}</button>` : ''}${id && base ? '<button type="button" class="ng" id="e-rm">削除</button>' : ''}</div>`);
+  const tidy = k => $(k).value.replace(/\r/g, '').trim(), out = $('#e-out'), rar = () => rarStr($('#e-rar').value), idNow = () => { const no = tidy('#e-no').toUpperCase(); return id || (BY[no] && rar() ? `${no}_${rar()}` : no); };
+  const get = () => parseCardLine(CARD_KEYS.map(k => (k === 'id' ? idNow() : $('#e-' + k).value.replace(/\|/g, ''))).join('|'));
+  const pv = () => { if (!$('#e-no')) return []; const g = get(), e = cardErr(g); out.innerHTML = e.length ? `<span class="bad">${e.map(esc).join('<br>')}</span>` : descFx(g).map(t => '・' + esc(t)).join('<br>') || AD.noFx || '効果なし'; return e; };
+  const done = t => { saveDR(); buildDB(); dlg.close(); adminDraw(); if (t) toast(t); };
+  dlgf.oninput = pv; pv(); AD.bind?.(tidy, pv);
+  $('#e-ok').onclick = async () => {
+    if (pv().length) return toast('赤い文字のところを直してください'); const g = get(), f = $('#e-img').files[0], r = rar(); if (!id && BY[g.id]) return toast('その番号とレアリティは、もう使われています');
+    if (sibs(g.id).some(i => i !== g.id && (ENT[i].rar || [])[0] === r)) return toast('同じ番号に、そのレアリティのカードがもうあります');
+    putAll(g, { ok: 1, miss: undefined, tx: tidy('#e-tx'), ...AD.save?.(tidy) }); setEnt(g.id, { ...ENT[g.id], rar: r ? [r] : [] }); if (f) try { await putImg(g.id, await shrinkImg(f)); } catch { toast('画像を読み込めませんでした'); } done('下書きに保存しました');
+  };
+  if ($('#e-rs')) $('#e-rs').onclick = () => { delete DR.cards[id]; done(); loadImgs(); };
+  if ($('#e-rm')) $('#e-rm').onclick = () => confirmDlg(`《${c.n}》${c.rar ? `の ${c.rar} ` : ''}を消しますか？公開すると、全員のアプリから消えます。`, () => { setEnt(id, null); hideImg(id); saveDR(); buildDB(); adminDraw(); });
+}
 async function shrinkImg(f) { const b = await createImageBitmap(f), c = document.createElement('canvas'), s = Math.min(1, 480 / b.width); c.width = b.width * s; c.height = b.height * s; c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); return new Promise(r => c.toBlob(r, 'image/jpeg', 0.85)); }
 const moveMsg = t => { openDlg(`<p role="status">${esc(t)}</p><button value="x" class="pri">閉じる</button>`); };
 async function moveOut() {
@@ -37,7 +61,7 @@ async function moveOut() {
     }
     const cards = Object.fromEntries(Object.entries(ENT).map(([id, { up, ...e }]) => [id, e]));
     saveFile(`${CFG.game}-move-${today()}.json`, new Blob([JSON.stringify({ app: MOVE_APP, v: 1, cards, decks: PRESETS, back: backKey() || undefined, imgs })], { type: 'application/json' }));
-    moveMsg(`カード${DB.length}種類・画像${names.length}枚・はじめのデッキ${PRESETS.length}個を書き出しました。もう片方の管理者用アプリの「取り込み / 書き出し」で読み込んでください。`);
+    moveMsg(`カード${DB.length}枚・画像${names.length}枚・はじめのデッキ${PRESETS.length}個を書き出しました。もう片方の管理者用アプリの「取り込み / 書き出し」で読み込んでください。`);
   } catch (e) { moveMsg('書き出せませんでした。電波のよいところで、もう一度試してください。'); }
 }
 async function moveIn(f) {
@@ -60,7 +84,7 @@ async function moveIn(f) {
   if (decks.length) DR.decks = canon(decks) === canon(MA.decks) ? undefined : decks;
   await moveBack(D);
   saveDR(); buildDB(); adminDraw(); loadImgs();
-  moveMsg(`カード${n}種類・画像${m}枚・はじめのデッキ${decks.length}個を下書きに入れました。「公開」タブの「マスタに公開」で全員に届きます。${bad.length ? `読み込めなかったもの（${bad.length}）：${bad.slice(0, 10).join('、')}` : ''}`);
+  moveMsg(`カード${n}枚・画像${m}枚・はじめのデッキ${decks.length}個を下書きに入れました。「公開」タブの「マスタに公開」で全員に届きます。${bad.length ? `読み込めなかったもの（${bad.length}）：${bad.slice(0, 10).join('、')}` : ''}`);
 }
 let stId = 0;
 
@@ -86,30 +110,32 @@ async function copyText(t, done = 'コピーしました') {
 /* ========== 取り込み / 書き出し ========== */
 function ioDlg() {
   openDlg(`<h3>取り込み / 書き出し</h3>${officialH()}
-<div class="box"><h3 class="mb6">画像をまとめて付ける</h3><p class="mute fs13 m0">ファイル名に番号（例：${AD.eg}）が入っていれば、自動で振り分けます。</p><input id="io-im" type="file" accept="image/*" multiple aria-label="カード画像を選ぶ"><button type="button" class="ng" id="io-clr">画像を全部外す</button></div>
+<div class="box"><h3 class="mb6">画像をまとめて付ける</h3><p class="mute fs13 m0">ファイル名に番号（例：${AD.eg}）が入っていれば、自動で振り分けます。レアリティごとの絵は、最後に付けてください（例：${AD.eg}_SR.jpg）。</p><input id="io-im" type="file" accept="image/*" multiple aria-label="カード画像を選ぶ"><button type="button" class="ng" id="io-clr">画像を全部外す</button></div>
 <div class="box"><h3 class="mb6">文字で書き出す・取り込む</h3><p class="mute fs13 m0">1行に1枚「${AD.line}」</p><button type="button" id="io-out">全カードをコピー</button><textarea id="io-t" rows="4" maxlength="200000" aria-label="取り込むデータ"></textarea><button type="button" id="io-in">取り込む</button></div>
 <div class="box"><h3 class="mb6">引っ越しファイル（開発 ⇔ 本番）</h3><p class="mute fs13 m0">カードの情報・画像・はじめのデッキを、まとめて1つのファイルにします。もう片方の管理者用アプリで読み込み、「マスタに公開」を押すと同じ内容になります。</p><button type="button" id="io-mvo">書き出す</button><label class="filebtn">読み込む<input id="io-mvi" type="file" accept=".json,application/json"></label></div><button value="x" class="pri">閉じる</button>`);
   $('#io-mvo').onclick = moveOut; $('#io-mvi').onchange = e => e.target.files[0] && moveIn(e.target.files[0]);
   $('#iobm').onclick = () => copyText(bmURL(), 'ブックマークレットをコピーしました'); $('#ioread').onclick = e => readOfficial(e.target); $('#io-out').onclick = () => copyText(DB.map(cardLine).join('\n'));
   const fin = (t, bad) => { saveDR(); buildDB(); adminDraw(); openDlg(`<p>${esc(t)}</p>${bad.length ? `<p class="mute">できなかったもの（${bad.length}）<br>${bad.slice(0, 20).map(esc).join('<br>')}</p>` : ''}<button value="x" class="pri">閉じる</button>`); };
-  $('#io-in').onclick = () => { let n = 0; const bad = []; for (const l of $('#io-t').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean).slice(0, 2000)) { const c = parseCardLine(l), e = cardErr(c); if (e.length) bad.push(`${l.slice(0, 30)}：${e[0]}`); else { putCard(c); n++; } } fin(`カード${n}種類を下書きに取り込みました。`, bad); };
+  $('#io-in').onclick = () => { let n = 0; const bad = []; for (const l of $('#io-t').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean).slice(0, 2000)) { const c = parseCardLine(l), e = cardErr(c); if (e.length) bad.push(`${l.slice(0, 30)}：${e[0]}`); else { putCard(c); n++; } } fin(`カード${n}枚を下書きに取り込みました。`, bad); };
   $('#io-clr').onclick = () => confirmDlg('カード画像を全部外しますか？公開すると、全員のアプリから画像が消えます。', () => { for (const [id, e] of Object.entries(ENT)) if (e.img) { setEnt(id, { ...e, img: undefined, up: undefined }); hideImg(id); } saveDR(); buildDB(); adminDraw(); });
   $('#io-im').onchange = async e => {
-    let n = 0; const bad = []; for (const f of e.target.files) { const id = AD.idOf(f.name); try { if (!id || !BY[id]) throw 0; await putImg(id, await shrinkImg(f)); n++; } catch { bad.push(f.name); } }
+    let n = 0; const bad = []; for (const f of e.target.files) { const no = AD.idOf(f.name), r = rarStr((/[-_ ]([A-Za-z]+[★☆+]*)\.\w+$/.exec(f.name) || [])[1]), id = no && (sibs(no).find(i => r && BY[i].rar === r) || no); try { if (!id || !BY[id]) throw 0; await putImg(id, await shrinkImg(f)); n++; } catch { bad.push(f.name); } }
     fin(`${n}枚の画像を付けました。「マスタに公開」で全員に届きます。`, bad);
   };
 }
 
 /* 引っ越しファイル：{ app, v, cards: { 番号: 情報 }, decks, imgs: { 画像の名前: base64 } }。外から来たデータなので、形と画像の中身（sha256）を確かめたものだけ下書きに入れる */
-const MOVE_APP = CFG.game + 'room-move', MOVE_KEYS = ['l', 'img', 'kana', 'rar', 'set', 'il', 'rc', 'tx', 'miss', 'ok'], imgType = k => ({ jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' })[k.split('.')[1]];
+const MOVE_APP = CFG.game + 'room-move', MOVE_KEYS = ['l', 'img', 'kana', 'rar', 'set', 'il', 'rc', 'tx', 'ja', 'jm', 'miss', 'ok'], imgType = k => ({ jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' })[k.split('.')[1]];
 
 /* ========== 点検・自己テスト ========== */
 function renderCheck() {
-  const noTx = DB.filter(c => c.sum), bad = DB.flatMap(c => cardErr(c).map(e => [c, e])), nc = needCheck(), pd = PRESETS.filter(d => deckCheck(d).errs.length), noImg = DB.filter(c => !ENT[c.id].img), it = (ok, t, x = '') => `<div class="urow"><div><b class="${ok ? 'okc' : 'bad'}">${ok ? '✓' : '！'} ${t}</b>${x}</div></div>`, ed = L => `<div class="row mt4">${L.slice(0, 60).map(([id, t]) => `<button type="button" data-edit="${esc(id)}">${esc(t)}</button>`).join('')}</div>`;
-  $('#achk').innerHTML = `<div class="box"><p class="mute fs14">カードの情報とアプリの状態を確かめます。番号を押すと直せます。</p>${it(!bad.length, bad.length ? `直したほうがよいカード ${bad.length}件` : `カード${DB.length}種類の形に問題はありません`, bad.length ? ed(bad.map(([c, e]) => [c.id, `${c.id} ${c.n}：${e}`])) : '')}
-${it(!nc.length, nc.length ? `効果の確認が必要なカード ${nc.length}種類` : '効果はすべて読み取れています', nc.length ? '<p class="mute fs13 m0">自動で読み取れなかった効果があります。公式の文を見て効果コードを直し、保存すると一覧から消えます。</p>' + ed(nc.map(([id, v]) => [id, `${id} ${BY[id].n}（${v.miss[0]}）`])) : '')}
+  const noTx = oneNo(DB.filter(c => c.sum), c => c.id), bad = DB.flatMap(c => cardErr(c).map(e => [c, e])), nc = needCheck(), pd = PRESETS.filter(d => deckCheck(d).errs.length), noImg = DB.filter(c => !ENT[c.id].img), twin = DB.filter(c => c.id !== c.no && ENT[c.id].img && ENT[c.id].img === ENT[c.no]?.img), it = (ok, t, x = '') => `<div class="urow"><div><b class="${ok ? 'okc' : 'bad'}">${ok ? '✓' : '！'} ${t}</b>${x}</div></div>`, ed = L => `<div class="row mt4">${L.slice(0, 60).map(([id, t]) => `<button type="button" data-edit="${esc(id)}">${esc(t)}</button>`).join('')}</div>`;
+  $('#achk').innerHTML = `<div class="box"><p class="mute fs14">カードの情報とアプリの状態を確かめます。番号を押すと直せます。</p>${it(!bad.length, bad.length ? `直したほうがよいカード ${bad.length}件` : `カード${cntText()}の形に問題はありません`, bad.length ? ed(bad.map(([c, e]) => [c.id, `${c.no} ${c.rar} ${c.n}：${e}`])) : '')}
+${it(!nc.length, nc.length ? `効果の確認が必要なカード ${nc.length}種類` : '効果はすべて読み取れています', nc.length ? '<p class="mute fs13 m0">自動で読み取れなかった効果があります。公式の文を見て効果コードを直し、保存すると一覧から消えます。</p>' + ed(nc.map(([id, v]) => [id, `${noOf(id)} ${BY[id].n}（${v.miss[0]}）`])) : '')}
 ${it(!noTx.length, noTx.length ? `公式の文がまだないカード ${noTx.length}種類` : '効果の文はすべて公式の文です', noTx.length ? `<p class="mute fs13 m0">いまは要約が出ています。「取り込み / 書き出し」で${AD.list}をもう一度取り込んで公開すると、公式の文に変わります。</p>` : '')}
-${it(!noImg.length, noImg.length ? `画像のないカード ${noImg.length}種類` : 'すべてのカードに画像があります', noImg.length ? `<p class="mute fs13 m0">${noImg.slice(0, 40).map(c => esc(c.id)).join('、')}${noImg.length > 40 ? ' ほか' : ''}</p>` : '')}
+${AD.check?.(it, ed) || ''}
+${it(!noImg.length, noImg.length ? `画像のないカード ${noImg.length}枚` : 'すべてのカードに画像があります', noImg.length ? `<p class="mute fs13 m0">${noImg.slice(0, 40).map(c => esc(`${c.no} ${c.rar}`)).join('、')}${noImg.length > 40 ? ' ほか' : ''}</p>` : '')}
+${it(!twin.length, twin.length ? `絵がほかのレアリティと同じカード ${twin.length}枚` : 'レアリティごとに絵が付いています', twin.length ? `<p class="mute fs13 m0">レアリティごとの絵がまだ入っていません。新しいブックマークレットをコピーし直して、${AD.list}からもう一度集めると入ります。${twin.slice(0, 20).map(c => esc(`${c.no} ${c.rar}`)).join('、')}${twin.length > 20 ? ' ほか' : ''}</p>` : '')}
 ${it(!pd.length, pd.length ? `調整が必要なはじめのデッキ：${pd.map(d => esc(d.n)).join('、')}` : 'はじめのデッキに問題はありません')}
 ${it(!ERRLOG.length, ERRLOG.length ? `この端末で起きたエラー ${ERRLOG.length}件` : 'エラーは起きていません', ERRLOG.length ? `<p class="mute fs13 m0">${ERRLOG.slice(-10).map(esc).join('<br>')}</p>` : '')}</div>`;
 }

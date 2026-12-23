@@ -13,7 +13,7 @@ async function putImg(id, blob) { // 名前は中身の sha256。同じ画像は
   if (ENT[id].img === key) return false;
   await idb('readwrite', s => { s.put(blob, key); }); setEnt(id, { ...ENT[id], img: key, up: 1 }); showImg(id, key, blob); return true;
 }
-const msHTML = () => { const n = drN(); return `<span class="tag">公開中の版 ${MA.version}</span><span class="tag">カード${DB.length}種類</span><span class="tag">画像${DB.filter(c => ENT[c.id].img).length}枚</span>${n ? `<span class="tag kw">未公開の変更 ${n}件</span>` : ''}`; };
+const msHTML = () => { const n = drN(); return `<span class="tag">公開中の版 ${MA.version}</span><span class="tag">カード${cntText()}</span><span class="tag">画像${new Set(DB.map(c => ENT[c.id].img).filter(Boolean)).size}枚</span>${n ? `<span class="tag kw">未公開の変更 ${n}件</span>` : ''}`; };
 function renderPublish() {
   const n = drN(), own = sortedDecks().filter(d => !deckCheck(d).errs.length);
   $('#apub').innerHTML = `<div class="box"><h3 class="mb6">マスタに公開</h3><p class="mb6">${msHTML()}</p><p class="mute fs14">カードを直したり取り込んだりすると、まずこの端末の下書きに入ります。「マスタに公開」を押すと、カードの一覧と画像が全員のアプリに届きます。</p>
@@ -37,13 +37,16 @@ async function publish() {
   dlg.addEventListener('cancel', stay);
   try {
     if (!(await initMaster())) throw new Error('通信できません');
-    const todo = Object.entries(ENT).filter(([, e]) => e.up), all = todo.length; let i = 0; const bad = [];
+    const todo = Object.entries(ENT).filter(([, e]) => e.up), all = todo.length; let i = 0; const bad = [], sent = new Map(); // 同じ絵を使うレアリティは、1回だけ送る
     await Promise.all([0, 1, 2].map(async () => {
       while (todo.length) {
         const [id, e] = todo.shift(); step(`画像を送っています… ${++i} / ${all}`);
         try {
-          const b = await idb('readonly', s => s.get(e.img)); if (!b) throw new Error('この端末に画像がありません');
-          try { await SB.upload(CFG.game + '/img/' + e.img, b, false); } catch (x) { if (!(x.status === 409 || /duplicate|exists/i.test(x.message))) throw x; }
+          if (!sent.has(e.img)) sent.set(e.img, (async () => {
+            const b = await idb('readonly', s => s.get(e.img)); if (!b) throw new Error('この端末に画像がありません');
+            try { await SB.upload(CFG.game + '/img/' + e.img, b, false); } catch (x) { if (!(x.status === 409 || /duplicate|exists/i.test(x.message))) throw x; }
+          })());
+          await sent.get(e.img);
           delete e.up; if (i % 10 === 0) saveDR(); // 途中で止まっても、続きから送れるように
         } catch (x) { bad.push(id); if (x.status === 401 || x.status === 403) todo.length = 0; }
       }
@@ -54,7 +57,7 @@ async function publish() {
     const prev = Object.keys(MA.cards), changed = Object.keys(DR.cards), cards = Object.fromEntries(Object.entries(ENT).filter(([id, e]) => okEnt(id, e))), decks = PRESETS, bk = backKey() ? { back: backKey() } : {}, ver = await SB.rpc(CFG.game + '_master_put', { p_base: MA.version, p_data: { v: 1, cards, decks, ...bk } });
     MA = { version: +ver, cards, decks, ...bk }; store.set('master', MA); DR = { cards: {} }; saveDR(); buildDB();
     logMasterPublish(prev, changed);
-    end(`公開しました（版 ${ver}・カード${DB.length}種類${all ? `・画像${all}枚` : ''}）。スマホの${CFG.name}を開き直すと届きます。`);
+    end(`公開しました（版 ${ver}・カード${cntText()}${all ? `・画像${all}枚` : ''}）。スマホの${CFG.name}を開き直すと届きます。`);
   } catch (e) {
     end(e.message === 'conflict' ? 'ちょうどほかの端末で公開されました。もう一度「マスタに公開」を押してください。' : e.status === 403 ? '公開する権限がありません。' : `公開できませんでした：${e.message}。下書きは残っています。`);
   } finally { pubBusy = false; }

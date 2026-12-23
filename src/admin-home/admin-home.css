@@ -82,23 +82,103 @@
   font-style: normal;
   font-weight: 700;
 }
-.gm > button {
+/* 公開のしかた：非公開・公開中・限定公開 */
+.gacc {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin: 0 14px 14px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--bg);
+}
+.gacc button {
+  min-height: 44px;
+  padding: 4px;
+  border: 0;
+  border-radius: 11px;
+  background: none;
+  box-shadow: none;
+  color: var(--mute);
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.gacc [aria-pressed='true'] {
+  background: #5d5a6b;
+  color: #fff;
+}
+.gacc .m-open[aria-pressed='true'] {
+  background: #1b7a48;
+}
+.gacc .m-limited[aria-pressed='true'] {
+  background: var(--court);
+  color: var(--on-accent);
+}
+.gm > .gwho {
   display: flex;
   align-items: center;
   gap: 12px;
-  width: 100%;
-  min-height: 52px;
-  padding: 8px 16px;
-  border-top: 1px solid var(--line);
-  border-radius: 0;
+  width: calc(100% - 28px);
+  margin: -4px 14px 14px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
   background: none;
   box-shadow: none;
   color: var(--ink);
   font-size: 14px;
+  font-weight: 500;
   text-align: left;
 }
-.gm > button b {
-  margin-left: auto;
+.gwho span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.gwho b {
+  display: block;
+}
+.gwho i {
+  flex: none;
+  color: var(--court);
+  font-style: normal;
+  font-weight: 700;
+}
+/* 限定公開で入れる人を選ぶ画面 */
+.lusers {
+  display: grid;
+  gap: 6px;
+  max-height: 46vh;
+  overflow: auto;
+}
+.lusers label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  margin: 0;
+  padding: 6px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+}
+.lusers label:has(:checked) {
+  border-color: var(--court);
+  background: rgba(var(--accent-rgb), 0.1);
+}
+.lusers input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  margin: 0;
+}
+.lusers span {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 #htabs {
   display: grid;

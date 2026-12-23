@@ -8,11 +8,11 @@ function onEncode(X) {
     dk: X.P[p].deck.length, h: p === 1 ? X.P[p].hand.map(c) : X.P[p].hand.length, ht: X.P[p].hearts.map(h => +!!h.down), e: X.P[p].ena.map(e => [e.c.u, e.c.id, +!!e.used]), g: X.P[p].grave.map(c),
     l: X.P[p].line.map(s => s && [+!!s.down, s.cs.map(c)]), z: X.P[p].zone.map(z => z.map(q => [q.c.u, q.c.id, q.as === 'W' ? 1 : 0])),
   });
-  return { r: X.round, ph: X.phase, t: X.turn, f: X.first, bl: X.bl, fr: X.fresh, w: X.winner, rs: X.reason, n: X.names, lg: X.log.slice(-60).map(x => [x.p, x.t]), P: [P(0), P(1)] };
+  return { ...onHead(X), bl: X.bl, P: [P(0), P(1)] };
 }
 function onDecode(s) { // 形がおかしければ null
   try {
-    const int = (v, a, b) => { if (!Number.isInteger(v) || v < a || v > b) throw 0; return v; }, arr = (a, n) => { if (!Array.isArray(a) || a.length > n) throw 0; return a; };
+    const int = onInt, arr = onArr;
     const c = a => { if (!Array.isArray(a) || !card(a[1])) throw 0; return { u: int(a[0], 1, 9999), id: a[1] }; }, cs = a => { const o = c(a); if (a[2]) o.sil = int(+a[2], 0, 999); return o; };
     let hu = -1; const hid = n => Array.from({ length: int(n, 0, 60) }, () => ({ u: hu--, id: '?' }));
     const X = Object.create(Game.prototype);
@@ -22,7 +22,7 @@ function onDecode(s) { // 形がおかしければ null
       ena: arr(p.e, 60).map(a => ({ c: c(a), used: !!a[2] })), line: arr(p.l, 5).map(a => a && { down: !!a[0], cs: arr(a[1], 60).map(cs) }), zone: arr(p.z, 5).map(z => arr(z, 60).map(a => ({ c: c(a), as: a[2] ? 'W' : 'B' }))),
     }));
     if (X.P.length !== 2 || X.P.some(p => p.line.length !== 5 || p.zone.length !== 5 || p.line.some(l => l && !l.cs.length))) return null;
-    return Object.assign(X, { round: int(s.r, 0, 999), phase: onStr(s.ph, 20), turn: int(s.t, 0, 1), first: int(s.f, 0, 1), bl: int(s.bl, -1, 4), fresh: s.fr, winner: s.w === 0 || s.w === 1 ? s.w : null, reason: onStr(s.rs, 80), names: arr(s.n, 2).map(x => onStr(x, 12)), log: arr(s.lg, 60).map(a => ({ p: a[0] === 0 || a[0] === 1 ? a[0] : -1, t: onStr(a[1]) })) });
+    return Object.assign(X, onBack(s), { bl: int(s.bl, -1, 4) });
   } catch (e) { return null; }
 }
 /* 選ぶ場面を送る形に（カードは番号だけ） */

@@ -1,6 +1,8 @@
 /* にじるーむ — niji.css：ばぼるーむの見た目（src/css/）に、にじなな用の部品を足す */
 :root:root:root:root{color-scheme:dark;--bg:#101a3a;--panel:#1c2a55;--ink:#ffffff;--mute:#b9c4e6;--line:#3d4f8a;--court:#7fd8ff;--sel:#7fd8ff;--accent-rgb:127,216,255;--on-accent:#0b1735;--ok:#8fe0b0;--ng:#ff9aa8;--head-bg:#0b132c;--head-ink:#ffffff;--head-chip:#1c2a55;--head-mute:#b9c4e6;--head-line:#7fd8ff;--logo:#7fd8ff;--logo2:#ffffff;--nav-on-bg:#7fd8ff;--nav-on-ink:#0b1735;--envtag-bg:#f5c400;--envtag-ink:#2a2200}
 :root:root:root:root[data-app=admin][data-env=dev]{--head-bg:#f5c400;--head-ink:#2a2200;--head-chip:rgba(0,0,0,.09);--head-mute:rgba(42,34,0,.7);--head-line:#c99a00;--logo:#2a2200;--logo2:#2a2200;--nav-on-bg:#101a3a;--nav-on-ink:#7fd8ff;--envtag-bg:#101a3a;--envtag-ink:#f5c400}
+:root:root:root:root[data-env=dev]{--court:#f5c400;--sel:#f5c400;--accent-rgb:245,196,0;--on-accent:#2a2200} /* 開発用は黄と紺 */
+:root:root:root:root[data-env=dev]:not([data-app=admin]){--head-line:#f5c400;--logo:#f5c400;--nav-on-bg:#f5c400;--nav-on-ink:#0b1735}
 input,select,textarea{background:#0b132c}
 .logo .l2,.vtitle{font-family:"Mochiy Pop One",serif;font-weight:400;text-shadow:none!important;letter-spacing:.02em}
 .sb,.wincard{background:#0b132c}.wincard b{text-shadow:none;transform:none;font-family:"Mochiy Pop One",serif;font-weight:400}.wincard .btns button:not(.hot){background:#2c3d74}

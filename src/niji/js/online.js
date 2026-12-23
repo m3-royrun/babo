@@ -8,11 +8,11 @@ function onEncode(X) { // 1（子）の手札とセットは送る。0（親）�
     dk: X.P[p].deck.length, h: p === 1 ? X.P[p].hand.map(c) : X.P[p].hand.length, g: X.P[p].grave.map(c), nj: X.P[p].niji.join(''), co: X.P[p].col.map(v => (v ? (v.up ? v.c : '?') : '')),
     ch: z(X.P[p].ch), st: z(X.P[p].stage), se: X.P[p].set ? (p === 1 ? c(X.P[p].set) : 1) : 0, l: X.P[p].line.map(s => s && [c(s.c), +!!s.yoko, s.in, s.un.map(c), +!!s.hold, s.tmp.pow || 0, +!!s.tmp.allc, +!!s.tmp.nocall]),
   });
-  return { r: X.round, ph: X.phase, t: X.turn, f: X.first, bt: X.bt && [X.bt.p, X.bt.l, X.bt.l2 ?? -1], fr: X.fresh, w: X.winner, rs: X.reason, n: X.names, lg: X.log.slice(-60).map(x => [x.p, x.t]), P: [P(0), P(1)] };
+  return { ...onHead(X), bt: X.bt && [X.bt.p, X.bt.l, X.bt.l2 ?? -1], P: [P(0), P(1)] };
 }
 function onDecode(s) { // 形がおかしければ null
   try {
-    const int = (v, a, b) => { if (!Number.isInteger(v) || v < a || v > b) throw 0; return v; }, arr = (a, n) => { if (!Array.isArray(a) || a.length > n) throw 0; return a; };
+    const int = onInt, arr = onArr;
     const c = a => { if (!Array.isArray(a) || !card(a[1])) throw 0; return { u: int(a[0], 1, 9999), id: a[1] }; }, cs = a => { const o = c(a); if (a[2]) o.sil = int(+a[2], 0, 999); return o; };
     let hu = -1; const hid = n => Array.from({ length: int(n, 0, 60) }, () => ({ u: hu--, id: '?' })), un = a => arr(a, 60).map(cs), zo = a => a && { c: cs(a[0]), un: un(a[1]) };
     const X = Object.create(Game.prototype);
@@ -24,7 +24,7 @@ function onDecode(s) { // 形がおかしければ null
     }));
     if (X.P.length !== 2 || X.P.some(p => p.line.length !== 5 || p.col.length !== 7)) return null;
     const bt = Array.isArray(s.bt) ? { p: int(s.bt[0], 0, 1), l: int(s.bt[1], 0, 4), l2: s.bt[2] === -1 ? null : int(s.bt[2], 0, 4) } : null;
-    return Object.assign(X, { round: int(s.r, 0, 999), phase: onStr(s.ph, 20), turn: int(s.t, 0, 1), first: int(s.f, 0, 1), bt, once: new Set(), fresh: s.fr, winner: s.w === 0 || s.w === 1 ? s.w : null, reason: onStr(s.rs, 80), names: arr(s.n, 2).map(x => onStr(x, 12)), log: arr(s.lg, 60).map(a => ({ p: a[0] === 0 || a[0] === 1 ? a[0] : -1, t: onStr(a[1]) })) });
+    return Object.assign(X, onBack(s), { bt, once: new Set() });
   } catch (e) { return null; }
 }
 /* 選ぶ場面を送る形に（カードは番号だけ） */

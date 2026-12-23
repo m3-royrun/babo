@@ -66,45 +66,20 @@ function descFx(c) {
     return (t ? t + (f.once ? '・ターン1回' : '') + '：' : '') + (cs ? `${cs}なら、` : '') + f.steps.map((k, i) => (i ? (k.sep === '/' ? '。こうした（そうである）場合、' : '。その後、') : '') + descStep(k, f.t ? ACTN : STATN)).join('');
   });
 }
-class GameOver extends Error {}
-function rng(seed) {
-  let a = seed >>> 0;
-  return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-}
 const PHN = ['スタート', 'メイン', 'アクション', 'セット', 'エンド'];
-class Game {
+class Game extends GameBase {
   // cfg: {decks:[{番号:枚数},…]（チャンネルも入っている）, names, seed, first?}   io: {ask(req)→番号, ev(種類)}
   constructor(cfg, db, io) {
-    this.db = db; this.io = io; this.names = cfg.names; this.rand = rng(cfg.seed);
-    this.round = 0; this.phase = 'じゅんび'; this.turn = 0; this.bt = null; this.log = []; this.winner = null; this.reason = ''; this.fresh = null; this.once = new Set(); this.depth = 0;
+    super(cfg, db, io);
+    this.bt = null; this.once = new Set(); this.depth = 0;
     let u = 1;
     this.P = cfg.decks.map(d => {
       const all = Object.keys(d).sort().flatMap(id => Array.from({ length: d[id] }, () => ({ u: u++, id }))), ch = all.find(c => this.d(c).k === 'C');
       return { deck: this.shuffle(all.filter(c => this.d(c).k !== 'C')), hand: [], grave: [], line: [null, null, null, null, null], col: this.shuffle([...COLS7]).map(c => ({ c, up: false })), niji: [], ch: ch ? { c: ch, un: [] } : null, stage: null, set: null };
     });
-    this.first = cfg.first === 0 || cfg.first === 1 ? cfg.first : this.rand() < 0.5 ? 0 : 1;
+    this.first = this.pickFirst(cfg);
   }
-  shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-  d(c) { return this.db[c.id]; }
-  nm(c) { return `《${this.d(c).n}》`; }
-  say(t, p = -1) { this.log.push({ t, p, r: this.round }); }
-  order() { return [this.turn, 1 - this.turn]; }
   top(p, l) { return this.P[p].line[l]?.c || null; }
-  ev(k, d) { return this.io.ev ? this.io.ev(k, d) : undefined; }
-  async ask(p, act, text, opts, extra = {}) {
-    if (!opts.length) return null;
-    if (opts.length === 1 && !extra.force) return opts[0];
-    const i = await this.io.ask({ p, act, text, opts, ...extra });
-    if (!opts[i]) throw new Error('bad answer');
-    return opts[i];
-  }
-  // してもよい（選ばないこともできる）
-  async may(p, act, text, opts, no = 'しない', extra = {}) {
-    if (!opts.length) return null;
-    const o = await this.ask(p, act, text, [...opts, { k: 'no', label: no }], extra);
-    return o.k === 'no' ? null : o;
-  }
-  take(a, c) { const i = a.indexOf(c); if (i >= 0) a.splice(i, 1); return c; }
   find(c) { for (const p of [0, 1]) { const l = this.P[p].line.findIndex(s => s && s.c === c); if (l >= 0) return { p, l }; } return null; }
 
   /* ---- 条件・数値 ---- */

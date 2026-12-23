@@ -30,7 +30,6 @@ function hbBookmarklet() {
   var text = function (n) { return n ? n.textContent.replace(/\s+/g, ' ').trim() : ''; };
   var kana = function (n) { var c = n.cloneNode(true); c.querySelectorAll('ruby').forEach(function (r) { r.textContent = r.getAttribute('data-ruby') || text(r.querySelector('rt')); }); return text(c); };
   var plain = function (n) { var c = n.cloneNode(true); c.querySelectorAll('rt,rp').forEach(function (r) { r.remove(); }); c.querySelectorAll('img').forEach(function (i) { i.replaceWith(i.alt || ''); }); return c.textContent.replace(/\s*\n\s*/g, '').trim(); };
-  var RANK = ['C', 'UC', 'R', 'SR', 'DR', 'SEC'], rank = function (r) { var i = RANK.indexOf(r); return i < 0 ? 9 : i; };
   var read = function (li) {
     var img = li.querySelector('img'), t = li.querySelector('template'); if (!img || !t) { return null; }
     var src = img.getAttribute('data-src') || img.getAttribute('src') || '', m = src.match(/([a-z]+\d*)-(\d{3})(?:-([a-z]+))?[^\/]*$/i); if (!m) { return null; }
@@ -50,27 +49,25 @@ function hbBookmarklet() {
     stop = false; act.replaceChildren(btn('やめる', false, function () { stop = true; }));
     try {
       for (var n = 1; n <= 200 && !stop; n++) {
-        say(n + 'ページ目を読んでいます…（' + Object.keys(map).length + '種類）'); prm.set('page', n);
+        say(n + 'ページ目を読んでいます…（' + Object.keys(map).length + '枚）'); prm.set('page', n);
         var r = await fetch(PATH + '?' + prm.toString()); if (!r.ok) { throw new Error('公式ページを読めませんでした（' + r.status + '）'); }
         var fresh = 0; new DOMParser().parseFromString(await r.text(), 'text/html').querySelectorAll('li.hb_card_item').forEach(function (li) {
           var c = read(li); if (!c || seen[c.key]) { return; } seen[c.key] = 1; fresh++;
-          var o = map[c.no], add = function (k, v) { if (v && o[k].indexOf(v) < 0) { o[k].push(v); } };
-          if (!o) { o = map[c.no] = Object.assign({}, c, { rar: [], illust: [], set: [], rk: rank(c.rar) }); } else if (rank(c.rar) < o.rk) { o.rk = rank(c.rar); o.src = c.src; }
-          add('rar', c.rar); add('illust', c.illust); add('set', c.set);
+          var id = c.no + '|' + c.rar; if (!map[id]) { map[id] = Object.assign({}, c, { rar: c.rar ? [c.rar] : [], illust: c.illust ? [c.illust] : [], set: c.set ? [c.set] : [] }); }
         });
         if (!fresh) { break; }
       }
       var L = Object.values(map); if (!L.length && !stop) { throw new Error('カードが見つかりませんでした。公式ページの作りが変わったのかもしれません'); }
       if (wantPic) { for (var i = 0; i < L.length && !stop; i++) { say('画像を入れています… ' + (i + 1) + ' / ' + L.length); try { L[i].img = await shrink(L[i].src); } catch (e) { bad++; } } }
       if (stop) { say('やめました。'); menu(); return; }
-      L.forEach(function (o) { delete o.key; delete o.src; delete o.rk; }); L.sort(function (a, b) { return a.no < b.no ? -1 : 1; });
-      count = L.length; out = JSON.stringify({ app: 'hororoom', v: 1, at: new Date().toISOString(), cards: L });
-      say(count + '種類を集めました（' + (out.length / 1048576).toFixed(1) + 'MB' + (bad ? '・画像の失敗' + bad + '枚' : '') + '）。' + (wantPic ? 'ファイルに保存して、' : 'コピーかファイル保存をして、') + 'ほろるーむで取り込んでください。');
+      L.forEach(function (o) { delete o.key; delete o.src; }); L.sort(function (a, b) { return a.no < b.no ? -1 : a.no > b.no ? 1 : 0; });
+      count = L.length; out = JSON.stringify({ app: 'hororoom', v: 2, at: new Date().toISOString(), cards: L });
+      say(count + '枚を集めました（' + (out.length / 1048576).toFixed(1) + 'MB' + (bad ? '・画像の失敗' + bad + '枚' : '') + '）。' + (wantPic ? 'ファイルに保存して、' : 'コピーかファイル保存をして、') + 'ほろるーむで取り込んでください。');
       done(wantPic);
     } catch (e) { say('うまくいきませんでした：' + e.message); menu(); }
   };
   var file = function () { var d = document.createElement('a'), u = URL.createObjectURL(new Blob([out], { type: 'application/json' })); d.href = u; d.download = 'hororoom-cards.json'; document.body.append(d); d.click(); d.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); say('ファイル「hororoom-cards.json」を保存しました。'); };
-  var copy = async function () { try { await navigator.clipboard.writeText(out); say(count + '種類をコピーしました。ほろるーむに貼り付けてください。'); } catch (e) { say('コピーできませんでした。「ファイルに保存」を使ってください。'); } };
+  var copy = async function () { try { await navigator.clipboard.writeText(out); say(count + '枚をコピーしました。ほろるーむに貼り付けてください。'); } catch (e) { say('コピーできませんでした。「ファイルに保存」を使ってください。'); } };
   var shut = function () { return btn('閉じる', false, function () { stop = true; box.remove(); }); };
   var menu = function () { act.replaceChildren(btn('カードを集める', true, run), shut()); };
   var done = function (p) { act.replaceChildren.apply(act, (p ? [] : [btn('コピー', true, copy)]).concat([btn('ファイルに保存', p, file), btn('もう一度', false, function () { say(''); menu(); }), shut()])); };
@@ -130,7 +127,6 @@ const normFx = s => (s || '').split(';').map(p => { const m = /^((?:[a-z]+:)?)(.
 
 /* ---- 取り込み ---- */
 const JP = { 赤: 'R', 緑: 'G', 青: 'B' };
-const str = (v, n) => String(v ?? '').normalize('NFC').replace(/[|\r\n]/g, ' ').trim().slice(0, n), arr = v => (Array.isArray(v) ? v : [v]).map(x => str(x, 80)).filter(Boolean).slice(0, 12);
 function fromOfficial(o) { // ブックマークレットの1枚 → ほろるーむのカード
   const race = str(o.race, 30).split('・'), tr = str(o.trigger, 20), k = /ワザ/.test(o.type) ? 'W' : /ホロビト/.test(o.type) ? 'H' : '', col = str(o.color, 10), t = str(o.text, 1500), r = text2fx(t, col);
   const id = str(o.no, 12).toUpperCase(), num = v => (/^\+?\d+$/.test(String(v ?? '').replace(/,/g, '').trim()) ? +String(v).replace(/,/g, '') : NaN);
@@ -139,55 +135,10 @@ function fromOfficial(o) { // ブックマークレットの1枚 → ほろる�
   if (/ダブルダメージ|バリア|トリプルダメージ|共鳴|エナ詠み|ダブルオーバービート/.test(o.keyword) && !t) miss.push(`キーワード能力「${str(o.keyword, 40)}」`);
   return { c, miss, tx: t, rc: c.r && !RACES[c.r] ? [race[1] || '', c.r[0]] : null, meta: { kana: str(o.kana, 60), rar: arr(o.rar), set: arr(o.set), il: arr(o.illust) }, img: o.img };
 }
-const FIELD = { n: '名前', k: '種類', c: '色', cost: 'コスト', pow: 'パワー', b: 'ブースト', r: '種族', tr: 'トリガー' };
-function planImport(text) {
-  const j = JSON.parse(text); if (!j || j.app !== 'hororoom' || !Array.isArray(j.cards)) throw new Error('ほろるーむ用のブックマークレットのデータではありません');
-  const P = { add: [], diff: [], same: 0, re: 0, fx: [], bad: [], all: [] }, mine = new Map();
-  const same = (a, b) => ['n', 'k', 'c', 'cost', 'pow', 'r', 'b', 'tr'].every(k => a[k] === b[k]);
-  for (const o of j.cards.slice(0, 5000)) {
-    if (!o || typeof o !== 'object') continue; const x = fromOfficial(o), c = x.c;
-    const e = [...(Number.isFinite(c.cost) && Number.isFinite(c.pow) ? [] : ['コストかパワーが数字ではありません']), ...cardErr(c).filter(t => !(x.rc && t.startsWith('種族')))];
-    if (e.length) { P.bad.push(`${c.id} ${c.n}：${e[0]}`); continue; }
-    let ex = BY[c.id]; x.to = c.id;
-    if (!ex) { // 同じ中身の再録は、もとのカードにまとめる
-      ex = DB.find(d => same(d, c)) || [...mine.values()].find(d => same(d, c) && normFx(d.fx) === normFx(c.fx));
-      if (ex) { x.to = ex.id; P.re++; } else { mine.set(c.id, c); P.add.push(x); if (x.miss.length) P.fx.push(x); }
-    } else {
-      x.dif = Object.keys(FIELD).filter(k => ex[k] !== c[k]);
-      if (x.dif.length) P.diff.push(x); else P.same++;
-      if (normFx(ex.fx) !== normFx(c.fx) && !ENT[c.id]?.ok) { x.keep = true; P.fx.push(x); }
-    }
-    P.all.push(x);
-  }
-  if (!P.all.length && !P.bad.length) throw new Error('カードが入っていません'); return P;
-}
-async function applyImport(P, fix) {
-  let pics = 0, ng = 0;
-  const put = (c, x) => putCard(c, { ok: undefined, ...(x.rc ? { rc: x.rc } : {}), ...(x.miss.length || x.keep ? { miss: x.miss.length ? x.miss : ['登録ずみの効果コードと、公式の文の読み取りがちがいます'] } : { miss: undefined }) });
-  for (const x of P.add) put(x.c, x);
-  for (const x of P.diff) if (fix) put({ ...x.c, fx: BY[x.c.id].fx }, x);
-  for (const x of P.fx) if (x.keep && !(fix && x.dif.length)) put(BY[x.c.id], x);
-  for (const x of P.all) {
-    const m = ENT[x.to], u = (a = [], b) => [...new Set([...a, ...b])];
-    setEnt(x.to, { ...m, tx: (x.to === x.c.id && x.tx) || m.tx || x.tx, kana: x.meta.kana || m.kana, rar: u(m.rar, x.meta.rar), set: u(m.set, x.meta.set), il: u(m.il, x.meta.il) });
-    const g = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(typeof x.img === 'string' ? x.img : '');
-    if (g && (x.to === x.c.id || !ENT[x.to].img)) try { if (await putImg(x.to, new Blob([Uint8Array.from(atob(g[2]), c => c.charCodeAt(0))], { type: g[1] }))) pics++; } catch { ng++; }
-  }
-  saveDR(); buildDB(); return { pics, ng };
-}
-const needCheck = () => Object.entries(ENT).filter(([, v]) => v.miss?.length);
-/* 取り込みの画面（取り込み / 書き出し の中） */
-const officialH = () => `<div class="box"><h3 class="mb6">公式カードリストから取り込む</h3><ol class="ol"><li>「ブックマークレットをコピー」を押し、ブラウザのブックマーク（お気に入り）のURL欄に貼り付けて保存します。最初の1回だけです。</li><li><a href="https://www.takaratomy.co.jp/products/horobeat-cardgame/cardlist/" target="_blank" rel="noopener">公式カードリスト</a>を開いて、そのブックマークを押します。</li><li>出てきた画面でカードを集め、コピーかファイル保存をして、下の欄に入れます。</li></ol>
-<button type="button" id="iobm">ブックマークレットをコピー</button><label>コピーした内容を貼り付け<textarea id="o-t" rows="3" spellcheck="false"></textarea></label><label>または、保存したファイル<input type="file" id="o-f" accept=".json,application/json"></label><button type="button" class="hot" id="ioread">中身を確認する</button></div>`;
-async function readOfficial(b) {
-  const f = $('#o-f').files[0]; let P; b.disabled = true;
-  try { const t = f ? await f.text() : $('#o-t').value.trim(); if (!t) throw new Error('貼り付けるか、ファイルを選んでください'); P = planImport(t); } catch (e) { return toast(e instanceof SyntaxError ? 'データが途中で切れているか、形がちがいます' : e.message); } finally { b.disabled = false; }
-  const li = (h, L) => (L.length ? `<b>${h}（${L.length}）</b><div class="mute fs13">${L.slice(0, 40).join('<br>')}${L.length > 40 ? '<br>ほか' : ''}</div>` : ''), nm = x => esc(`${x.c.id} ${x.c.n}`), ims = P.all.filter(x => x.img).length;
-  const val = (k, c) => (k === 'b' ? (c.b ? 'あり' : 'なし') : k === 'k' ? KIND[c.k] : k === 'c' ? COLN[c.c] : k === 'tr' ? TRN[c.tr] || 'なし' : c[k]);
-  openDlg(`<h3>取り込む内容</h3><p>新しいカード<b>${P.add.length}</b>・登録ずみと同じ<b>${P.same}</b>・再録<b>${P.re}</b>・ちがいあり<b>${P.diff.length}</b>${ims ? `・画像<b>${ims}</b>枚` : ''}</p>${li('新しいカード', P.add.map(nm))}${li('登録ずみとちがうところ', P.diff.map(x => `${nm(x)}：${x.dif.map(k => esc(`${FIELD[k]} ${val(k, BY[x.c.id])}→${val(k, x.c)}`)).join('、')}`))}${P.diff.length ? '<label class="ckl"><input type="checkbox" id="o-x" checked>公式の内容に合わせる</label>' : ''}${li('効果の確認が必要', P.fx.map(nm))}${li('取り込めないカード', P.bad.map(esc))}<div class="row"><button type="button" class="hot" id="o-ok">取り込む</button><button value="x">やめる</button></div>`);
-  $('#o-ok').onclick = async e => {
-    e.target.disabled = true; e.target.textContent = '取り込んでいます…'; const r = await applyImport(P, $('#o-x')?.checked), nc = needCheck().length; adminDraw();
-    openDlg(`<p>この端末の下書きに取り込みました。新しいカードは${P.add.length}種類${r.pics ? `、新しい画像は${r.pics}枚` : ''}です。</p>${drN() ? '<p>公開すると、スマホやほかの人のアプリにも届きます。</p>' : '<p>公開中の内容と同じなので、公開しなくて大丈夫です。</p>'}${r.ng ? `<p>画像${r.ng}枚は、この端末の空きが足りないなどで保存できませんでした。</p>` : ''}${nc ? `<p>効果の確認が必要なカードが${nc}種類あります。「点検」から直せます。</p>` : ''}<div class="row">${drN() ? '<button type="button" class="hot" id="o-pub">マスタに公開</button>' : ''}<button value="x">閉じる</button></div>`);
-    if ($('#o-pub')) $('#o-pub').onclick = publish;
-  };
-}
+/* 共通の取り込み（card/d-import.js）に渡す、このゲームだけの値 */
+const IMP = {
+  app: 'hororoom', title: '公式カードリスト', link: '公式カードリスト', url: 'https://www.takaratomy.co.jp/products/horobeat-cardgame/cardlist/', keepFx: true,
+  open: 'を開いて、そのブックマークを押します。', save: '出てきた画面でカードを集め、コピーかファイル保存をして、下の欄に入れます。',
+  field: { n: '名前', k: '種類', c: '色', cost: 'コスト', pow: 'パワー', b: 'ブースト', r: '種族', tr: 'トリガー' }, val: (k, c) => (k === 'b' ? (c.b ? 'あり' : 'なし') : k === 'k' ? KIND[c.k] : k === 'c' ? COLN[c.c] : k === 'tr' ? TRN[c.tr] || 'なし' : c[k]),
+  bad: c => (Number.isFinite(c.cost) && Number.isFinite(c.pow) ? '' : 'コストかパワーが数字ではありません'),
+};

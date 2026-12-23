@@ -44,7 +44,8 @@ async function initMaster() {
     if (r?.data?.cards) {
       MA = { version: +r.version, cards: r.data.cards, decks: Array.isArray(r.data.decks) ? r.data.decks : [], ...(okImgName(r.data.back) ? { back: r.data.back } : {}), ...(okImgName(r.data.board) ? { board: r.data.board } : {}) };
       store.set('master', MA); buildDB();
-      noteNewCards(store.get('masterIds', null), DB);
+      const had = store.get('masterIds', null), old = had && !had.some(i => i.includes('_')); // レアリティ別に分ける前の控えなら、分かれただけのカードを「新着」にしない
+      noteNewCards(had, old ? DB.filter(c => !c.id.includes('_')) : DB);
       store.set('masterIds', DB.map(c => c.id));
       calm();
     }

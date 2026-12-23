@@ -12,8 +12,8 @@ $('#resume').addEventListener('click', e => { if (e.target.id !== 'regame') retu
 
 /* ========== 試合を動かす ========== */
 const M = { id: 0, G: null };
-const keepGame = () => { if (!G?.online) store.set('game', M.G.winner === null ? { cfg: M.cfg, log: M.log } : null); };
-const canUndo = () => !!M.G && !G.online && M.log.some(x => x[1]); // 記録の2つ目：0＝CPU、1＝人の手、2＝その手の続き（支払いなど。戻す時は、もとの手ごと戻す）
+const keepGame = () => { if (!G?.online && !G?.tut) store.set('game', M.G.winner === null ? { cfg: M.cfg, log: M.log } : null); };
+const canUndo = () => !!M.G && !G.online && !G.tut && M.log.some(x => x[1]); // 記録の2つ目：0＝CPU、1＝人の手、2＝その手の続き（支払いなど。戻す時は、もとの手ごと戻す）
 function undo() {
   let i = M.log.length - 1; while (i >= 0 && M.log[i][1] !== 1) i--; if (i < 0) return toast('これより前には戻れません');
   const { peek, hide } = M; startGame(M.cfg, M.log.slice(0, i)); Object.assign(M, { peek, hide });
@@ -54,11 +54,11 @@ function switchH() {
 }
 function logDlg() { FLIPNEXT = isDuo() && !!OPT.face && viewer() === 1; openDlg('<h3>対戦ログ</h3><div class="hlog hlb hlv" id="hlogv"></div><button value="x" class="pri">閉じる</button>'); logFill(true); }
 function menuDlg() {
-  openDlg(`<h3>メニュー</h3>${G.mode === 'hot' ? `<label class="ckl"><input type="checkbox" id="ghide"${M.hide ? ' checked' : ''}>操作していない側の手札を隠す</label>` : G.mode === 'cpu' ? `<label class="ckl"><input type="checkbox" id="gpeek"${M.peek ? ' checked' : ''}>CPUの手札を見る</label>` : isDuo() ? `<label class="ckl"><input type="checkbox" id="gface"${OPT.face ? ' checked' : ''}>向かい合って座る（P2の番は画面を上下逆にする）</label>` : ''}${menuMid()}
-<div class="row"><button value="x" class="pri">閉じる</button>${canUndo() ? '<button type="button" id="gundo">↶ 一手戻る</button>' : ''}<button type="button" id="gexit">ホームへ戻る</button>${G.over || G.online?.ended ? '' : '<button type="button" class="ng" id="gresign">投了</button>'}</div>`);
+  openDlg(`<h3>メニュー</h3>${G.mode === 'hot' ? `<label class="ckl"><input type="checkbox" id="ghide"${M.hide ? ' checked' : ''}>操作していない側の手札を隠す</label>` : G.mode === 'cpu' ? `<label class="ckl"><input type="checkbox" id="gpeek"${M.peek ? ' checked' : ''}>CPUの手札を見る</label>` : isDuo() ? `<label class="ckl"><input type="checkbox" id="gface"${OPT.face ? ' checked' : ''}>向かい合って座る（P2の番は画面を上下逆にする）</label>` : ''}${(typeof PL !== 'undefined' && PL.menu?.()) || ''}${menuMid()}
+<div class="row"><button value="x" class="pri">閉じる</button>${canUndo() ? '<button type="button" id="gundo">↶ 一手戻る</button>' : ''}<button type="button" id="gexit">ホームへ戻る</button>${G.over || G.online?.ended || G.tut ? '' : '<button type="button" class="ng" id="gresign">投了</button>'}</div>`);
   const l = $('#glog'), on = (id, f) => { if ($(id)) $(id).onclick = f; }; if (l) l.scrollTop = l.scrollHeight;
   on('#ghide', e => { M.hide = e.target.checked; renderGame(); }); on('#gface', e => { OPT.face = e.target.checked ? 1 : 0; store.set('opt', OPT); renderGame(); }); on('#gpeek', e => { M.peek = e.target.checked; renderGame(); });
-  on('#gundo', () => { dlg.close(); undo(); }); on('#gexit', () => { dlg.close(); show('play'); });
+  on('#gundo', () => { dlg.close(); undo(); }); on('#gexit', () => { dlg.close(); show('play'); if (G?.tut) { M.id++; M.G = G = null; } });
   on('#gresign', () => confirmDlg('投了しますか？', () => { if (!G || G.over) return; if (G.online?.role === 'child') return Online.send({ t: 'resign' }); resign(G.mode === 'cpu' || G.online ? 0 : M.req ? M.req.r.p : M.G.turn); }));
 }
 /* 対戦画面のボタン（data-g）。ゲームごとのものは play.js・d-play.js で足す */
@@ -67,5 +67,5 @@ const GACT = {
   board() { M.board = true; renderGame(); }, pick() { M.board = false; renderGame(); },
   seeboard() { M.hideWin = true; renderGame(); }, seewin() { M.hideWin = false; renderGame(); },
   swok() { if (!M.req) return; M.curtain = false; M.holder = M.req.r.p; renderGame(); },
-  exit() { const fin = G.over || G.online?.ended; if (G.online && fin) Online.leave(); if (fin) { M.id++; M.G = G = null; } show('play'); },
+  exit() { const fin = G.over || G.online?.ended || G.tut; if (G.online && fin) Online.leave(); if (fin) { M.id++; M.G = G = null; } show('play'); },
 };
