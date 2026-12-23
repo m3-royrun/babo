@@ -13,7 +13,7 @@ function mvBookmarklet() {
   var el = function (tag, text, css) { var e = document.createElement(tag); if (text) { e.textContent = text; } if (css) { e.style.cssText = css; } return e; };
   var btn = function (text, hot, fn) { var b = el('button', text, 'min-height:44px;padding:6px 14px;margin:8px 8px 0 0;border:0;border-radius:8px;font:bold 15px sans-serif;cursor:pointer;' + (hot ? 'background:#d8151f;color:#fff' : 'background:#e8e8ec;color:#1b1b1f')); b.type = 'button'; b.onclick = fn; return b; };
   var msg = el('div', '', 'margin-top:10px'); msg.setAttribute('role', 'status'); var say = function (t) { msg.textContent = t; };
-  box.append(el('b', 'まべるーむ カード取り込み', 'display:block;font-size:17px')); document.body.append(box);
+  box.append(el('b', 'まべるーむ カード取り込み v2', 'display:block;font-size:17px')); document.body.append(box);
   var shut = function () { return btn('閉じる', false, function () { stop = true; box.remove(); }); };
   if (!/(^|\.)marvelherorush\.com$/.test(location.hostname) || location.pathname.indexOf('/en/cards') !== 0) {
     var a = el('a', '公式のカードリスト（英語）を開く', 'color:#d8151f;font-weight:bold'); a.href = 'https://www.marvelherorush.com/en/cards';
@@ -42,6 +42,18 @@ function mvBookmarklet() {
     var nm = m.no.previousElementSibling, im = Array.from(m.root.querySelectorAll('img')).filter(function (i) { var b = i.getBoundingClientRect(); return b.height > 90; })[0];
     return { no: tx(m.no), name: tx(nm), rar: val('Rarity'), level: val('Level'), range: val('Attack Range'), power: val('Battle Power'), color: val('Color'), trait: val('Trait'), text: val('Effect'), src: im ? im.currentSrc || im.src : '' };
   };
+  /* 「×」は画像ではなく SVG（図形）。SVG には click() がないので、マウスの動きを送る。だめなら、近くの押せそうな物・Esc も試す */
+  var tap = function (e) { ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'].forEach(function (t) { var K = t.indexOf('pointer') === 0 ? PointerEvent : MouseEvent; e.dispatchEvent(new K(t, { bubbles: true, cancelable: true, view: window })); }); };
+  var canShut = true;
+  var closeIt = async function (m) {
+    if (!canShut) { return false; }
+    var big = function (e) { var b = e.getBoundingClientRect(); return b.width > 70 || b.height > 70 || !b.width; }, gone = function () { return !modal(); };
+    var L = Array.from(m.root.querySelectorAll('svg,img,button,[class*=close],i,span,div')).filter(function (e) { return !big(e) && !e.closest('a') && (/^(svg|img|button)$/i.test(e.tagName) || /close/i.test(e.getAttribute('class') || '') || getComputedStyle(e).cursor === 'pointer'); }).slice(0, 5);
+    for (var i = 0; i < L.length; i++) { tap(L[i]); if (await wait(gone, i ? 500 : 1500)) { return true; } }
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true })); if (await wait(gone, 400)) { return true; }
+    canShut = false; return false;
+  };
+  var mark = function (m) { return tx(m.root) + Array.from(m.root.querySelectorAll('img')).map(function (x) { return x.src; }).join(); };
   var shrink = async function (u) {
     var r = await fetch(u, { mode: 'cors' }); if (!r.ok) { throw new Error(r.status); }
     var b = await createImageBitmap(await r.blob()), s = Math.min(1, IW / b.width), v = document.createElement('canvas'); v.width = Math.round(b.width * s); v.height = Math.round(b.height * s);
@@ -54,30 +66,35 @@ function mvBookmarklet() {
   var RANK = ['C', 'R', 'SR', 'GR', 'UR', 'MR', 'SEC', 'PR', 'ER', 'TR', 'HR'], rank = function (r) { var i = RANK.indexOf(r); return i < 0 ? 50 : i; };
   var run = async function () {
     stop = false; act.replaceChildren(btn('やめる', false, function () { stop = true; })); var map = {}, skip = 0, miss = 0, all = total(), done1 = 0;
+    var trouble = ''; canShut = true;
     try {
-      if (modal()) { var x0 = modal().root.querySelector('img'); x0.click(); await wait(function () { return !modal(); }, 2000); }
+      try {
+      if (modal()) { await closeIt(modal()); }
       await goPage(1, 1200);
       var per = pics().length, pages = all ? Math.ceil(all / per) : 1;
       for (var p = 1; p <= pages && !stop; p++) {
         if (p > 1 && !(await goPage(p))) { throw new Error(p + 'ページ目に進めませんでした'); }
         var L = pics();
         for (var i = 0; i < L.length && !stop; i++) {
-          if (!document.contains(L[i])) { L = pics(); if (!L[i]) { miss++; continue; } } say('カードを読んでいます… ' + (++done1) + ' / ' + (all || '?')); L[i].click();
-          var m = await wait(modal, 2500); if (!m && L[i].parentElement) { L[i].parentElement.click(); m = await wait(modal, 2500); } if (!m) { miss++; continue; }
-          await wait(function () { m = modal(); return m && tx(m.no.previousElementSibling); }, 1500); var c = read(m); m.root.querySelector('img').click();
-          if (!(await wait(function () { return !modal(); }, 3000))) { throw new Error('カードの画面を閉じられませんでした'); }
+          if (!document.contains(L[i])) { L = pics(); if (!L[i]) { miss++; continue; } } say('カードを読んでいます… ' + (++done1) + ' / ' + (all || '?'));
+          var m0 = modal(), was = m0 ? mark(m0) : '', open = function () { var x = modal(); return x && mark(x) !== was ? x : null; };
+          tap(L[i]); var m = await wait(open, 2500); if (!m && L[i].parentElement) { tap(L[i].parentElement); m = await wait(open, 2500); } if (!m) { miss++; if (miss > 9 && miss === done1) { throw new Error('カードを開けませんでした'); } continue; }
+          if (was) { await nap(60); }
+          await wait(function () { m = modal(); return m && tx(m.no.previousElementSibling); }, 1500); var c = read(m); await closeIt(m);
           if (/RUSH ?POINT/i.test(c.name) || !c.level || !c.power) { skip++; continue; }
           var o = map[c.no]; if (!o) { o = map[c.no] = Object.assign(c, { rar: c.rar ? [c.rar] : [], rk: rank(c.rar) }); } else { if (c.rar && o.rar.indexOf(c.rar) < 0) { o.rar.push(c.rar); } if (rank(c.rar) < o.rk) { o.rk = rank(c.rar); o.src = c.src || o.src; } if (!o.text) { o.text = c.text; } }
         }
       }
+      } catch (e) { trouble = e.message; }
       if (stop) { say('やめました。'); menu(); return; }
-      var A = Object.values(map), bad = 0, why = ''; if (!A.length) { throw new Error('カードが見つかりませんでした'); }
+      var A = Object.values(map), bad = 0, why = ''; if (!A.length) { throw new Error(trouble || 'カードが見つかりませんでした'); }
       if (pic.checked) {
         for (var q = 0; q < A.length && !stop; q++) { say('画像を入れています… ' + (q + 1) + ' / ' + A.length + (bad ? '（失敗' + bad + '）' : '')); try { A[q].img = await shrink(A[q].src); } catch (e) { bad++; why = e.message; if (bad > 5 && bad === q + 1) { break; } } }
       }
       if (stop) { say('やめました。'); menu(); return; }
       A.forEach(function (o) { delete o.rk; delete o.src; }); A.sort(function (a, b) { return a.no < b.no ? -1 : 1; }); count = A.length; out = JSON.stringify({ app: 'marveroom', v: 1, at: new Date().toISOString(), cards: A });
       say(count + '種類を集めました（' + (out.length / 1048576).toFixed(1) + 'MB・画像' + A.filter(function (o) { return o.img; }).length + '枚・ラッシュポイントなど' + skip + '件はのぞきました' + (miss ? '・開けなかったカード' + miss + '件' : '') + '）。ファイルに保存して、まべるーむの管理者用で取り込んでください。');
+      if (trouble) { msg.append(el('div', '途中で止まりました（' + trouble + '）。ここまでの分は、このまま取り込めます。', 'margin-top:8px;font-size:13px;font-weight:bold;color:#b3121b')); }
       if (bad) { msg.append(el('div', '画像は公式サイトの都合で入れられないことがあります（' + why + '）。カードの文と日本語訳は、このまま取り込めます。', 'margin-top:8px;font-size:13px;background:#f3f3f5;padding:8px;border-radius:8px')); }
       act.replaceChildren(btn('ファイルに保存', true, file), btn('コピー', false, copy), btn('もう一度', false, function () { say(''); menu(); }), shut());
     } catch (e) { say('うまくいきませんでした：' + e.message); menu(); }
