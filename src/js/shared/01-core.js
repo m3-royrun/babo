@@ -22,7 +22,14 @@ const P = ['sv', 'bl', 'rc', 'ts', 'at'],
 const RX_P = 'サーブ|ブロック|レシーブ|トス|アタック',
   RX_PH = 'サーブ|ブロック|ドロー|レシーブ|トス|アタック';
 /* rx`…${RX_P}…` で正規表現を作る（\d などの \ はそのまま書ける）。rxg は g フラグ付き */
-const rx = (s, ...v) => new RegExp(String.raw(s, ...v)),
+const RXC = new Map();
+const rx = (s, ...v) => {
+    /* 同じ式は1回だけ組み立てる（CPUの先読みで何万回も使うため） */
+    const k = String.raw(s, ...v);
+    let r = RXC.get(k);
+    if (!r) RXC.set(k, (r = new RegExp(k)));
+    return r;
+  },
   rxg = (s, ...v) => new RegExp(String.raw(s, ...v), 'g');
 const PH = {
   serve: 'サーブ',

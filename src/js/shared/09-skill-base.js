@@ -65,20 +65,38 @@ const normW = s =>
     .replace(/[\uff01-\uff5e]/g, ch => (ch === '（' || ch === '）' ? ch : String.fromCharCode(ch.charCodeAt(0) - 0xfee0)))
     .replace(/[−‐‑–]/g, '-')
     .replace(/擬似/g, '疑似'); /* 「擬似ユース」と「疑似ユース」は同じ所属 */
-const normT = s =>
+/* 同じ文は1回だけ計算する控え（CPUの先読みで何万回も使うため）。増えすぎたら空にする */
+const memoStr = f => {
+  const m = new Map();
+  return s => {
+    s = String(s || '');
+    let r = m.get(s);
+    if (r === undefined) {
+      if (m.size > 8000) m.clear();
+      m.set(s, (r = f(s)));
+    }
+    return r;
+  };
+};
+const normT = memoStr(s =>
   normW(String(s || '').replace(/\r/g, ''))
     .replace(/\[=[^\]\n]*\]/g, m => m.replace(/（/g, '(').replace(/）/g, ')'))
     .replace(/「[^」\n]*」|[^「]+|「/g, seg =>
       seg.length > 1 && seg[0] === '「' && seg.endsWith('」')
         ? seg.replace(/[\s\u00a0\u200b]+/g, ' ').replace(/「 | 」/g, x => x.trim())
         : seg.replace(/[^\S\n]|\u200b/g, ''),
-    );
+    ),
+);
 /* カード名を比べるときの形（空白を取り、全角・半角をそろえる）。「五色　工」「五色工」も「五色 工」と同じに */
-const nameKey = s => normW(s).replace(/[\s\u00a0\u200b]+/g, '');
-const SKC = new Map();
+const nameKey = memoStr(s => normW(s).replace(/[\s\u00a0\u200b]+/g, ''));
+const SKC = new Map(),
+  SKO = new WeakMap(); // カードごとの控え（文が同じ間だけ使う）
 function skillsOf(c) {
+  const o = SKO.get(c);
+  if (o && o.t === c.text) return o.r;
   const key = c.id + '|' + c.text;
   if (!SKC.has(key)) SKC.set(key, parseSk(c));
+  SKO.set(c, { t: c.text, r: SKC.get(key) });
   return SKC.get(key);
 }
 function parseSk(c) {
@@ -156,7 +174,17 @@ const affsOf = c =>
     .filter(Boolean);
 const cmp = (v, n, op) => v != null && (op === '以上' ? v >= n : op === '以下' ? v <= n : v === n);
 /* フィルタ文（「烏野の3年の」「音駒のS」「スキルを持たない伊達工業の」など）にカードが合うか */
+/* 先読み中は、同じカード・同じ条件の答えを控えておく（カードは対戦中に書きかえない。名前を変える時は新しくする） */
+const FMC = new WeakMap();
 function fMatch(c, f) {
+  if (!SIM) return fMatch0(c, f);
+  let m = FMC.get(c);
+  if (!m) FMC.set(c, (m = new Map()));
+  let r = m.get(f);
+  if (r === undefined) m.set(f, (r = fMatch0(c, f)));
+  return r;
+}
+function fMatch0(c, f) {
   f = String(f || '');
   /* 「[=アタック]のみでプレイできる」「[=トス]や[=アタック]でプレイできる」：イベントのプレイできるフェイズ */
   const pm = f.match(/((?:\[=\S+?\](?:や)?)+)(のみ)?でプレイできる/);
@@ -265,12 +293,12 @@ async function chooseAlias(pi, i, area, avoid = []) {
   }
   /* 変えるのはカード名だけ。ポジション・学年・所属は両方のものを持ったまま（「西谷 夕」で出してもWSでありLiでもある） */
   i.c0 = { name: i.c.name };
-  i.c.name = list[k];
+  i.c = { ...i.c, name: list[k] };
   log(`${i.c0.name}：カード名を「${list[k]}」にする（このターンの終わりまで）`);
 }
 function restoreAlias(i) {
   if (!i.c0) return;
-  Object.assign(i.c, i.c0);
+  i.c = { ...i.c, ...i.c0 };
   delete i.c0;
 }
 function pull(i) {
@@ -382,6 +410,7 @@ function cval(c, p) {
     let v = P.reduce((s, k) => s + (c[k] || 0), 0) + (hasSkill(c) ? 2 : 0);
     /* 奇数の木兎など、攻めの決め手（oddAtk）は、手札にほかになければ大事にする */
     if (p && cpuW(p).oddAtk && oddOf(c) && p.hand.filter(i => oddOf(i.c)).length <= 1) v += 20;
+    if (p && cpuW(p).hsKeep && isHsRc(c)) v += cpuW(p).hsKeep;
     /* 同じ名前は同時に並べられないので、手札で重なっているキャラから捨てる（みんなのプレイ） */
     if (p && cpuW(p).dropDup && dupInHand(p, c)) v -= cpuW(p).dropDup;
     /* 種類を貯めるデッキ：このラリーで使わない、ドロップエリアにまだない名前のキャラは捨てる候補にしやすく */

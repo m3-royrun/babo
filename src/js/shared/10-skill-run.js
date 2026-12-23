@@ -90,7 +90,7 @@ async function runSkill0(pi, sk, self, extra = {}) {
           ? await pick(
               pi,
               'どれを使う？',
-              opts.map((o, n) => ({ val: o, label: o, score: -n })),
+              opts.map((o, n) => ({ val: o, label: o, score: optGain(p, o) * 10 - n })),
               1,
               1,
             )
@@ -520,6 +520,8 @@ async function gate(ctx, s) {
 function cpuWants(ctx, costs) {
   const p = ctx.p,
     W = cpuW(p);
+  /* 先読みで「コストを払わないほうがよい」と決めたキャラ（lookSkill） */
+  if (ctx.self && G.cur && G.cur.noSk === ctx.self.u) return false;
   /* 種類を貯めるデッキ（dropSafe）：このラリーで使わない、ドロップエリアにまだない名前のカードが手札にあれば、
      手札を捨てるコストは進んで払う（ラリーがロストにならない範囲で） */
   if (W.dropSafe && costs.some(c => c.kind === 'hand')) {
