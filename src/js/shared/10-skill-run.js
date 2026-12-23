@@ -598,7 +598,7 @@ const COST_RULES = [
             got = await pick(
               ctx.pi,
               `ガッツを${n === mx ? n : n + '〜' + mx}枚払う（${ar.length === ALLA.length ? 'コートのどこからでも' : ar.map(a => AN[a]).join('・') + 'エリアから'}）`,
-              gutsItems(list),
+              oddPay(ctx, gutsItems(list), n),
               n,
               mx,
               'worst',

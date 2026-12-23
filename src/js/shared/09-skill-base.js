@@ -380,6 +380,8 @@ function dupInHand(p, c) {
 function cval(c, p) {
   if (c.type !== 'event') {
     let v = P.reduce((s, k) => s + (c[k] || 0), 0) + (hasSkill(c) ? 2 : 0);
+    /* 奇数の木兎など、攻めの決め手（oddAtk）は、手札にほかになければ大事にする */
+    if (p && cpuW(p).oddAtk && oddOf(c) && p.hand.filter(i => oddOf(i.c)).length <= 1) v += 20;
     /* 同じ名前は同時に並べられないので、手札で重なっているキャラから捨てる（みんなのプレイ） */
     if (p && cpuW(p).dropDup && dupInHand(p, c)) v -= cpuW(p).dropDup;
     /* 種類を貯めるデッキ：このラリーで使わない、ドロップエリアにまだない名前のキャラは捨てる候補にしやすく */
