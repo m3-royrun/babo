@@ -1,6 +1,6 @@
 /* ちゃむげーむ 管理者用ホーム — admin-home.js（/admin/）
  * どのゲームの管理を開くかを選ぶ画面と、ゲームごとの公開スイッチ（全部のゲームをここで切り替える。本番と開発は別々）
- * 「アカウント管理」は users.js。ユーザー用の画面へのボタン・リンクは置かない */
+ * 「アカウント」は users.js、「ログ」は js/admin/24-playlog.js（全部のゲームの対戦のログを1つにまとめる）。ユーザー用の画面へのボタン・リンクは置かない */
 let accOk = false,
   accBusy = false;
 function drawHome() {
@@ -35,15 +35,17 @@ document.addEventListener('click', e => {
     drawAccess();
   });
 });
-/* 「ゲーム」と「アカウント管理」の切り替え。アカウントは、開くたびに読み直す */
+/* 「ゲーム」「アカウント」「ログ」の切り替え。アカウントとログは、開くたびに読み直す */
 $('#htabs').addEventListener('click', e => {
   const b = e.target.closest('[data-h]');
   if (!b) return;
-  const users = b.dataset.h === 'users';
+  const h = b.dataset.h;
   document.querySelectorAll('#htabs [data-h]').forEach(x => x.setAttribute('aria-pressed', x === b));
-  $('#hgames').hidden = users;
-  $('#ausers').hidden = !users;
-  if (users) renderUsers();
+  $('#hgames').hidden = h !== 'games';
+  $('#ausers').hidden = h !== 'users';
+  $('#aplog').hidden = h !== 'log';
+  if (h === 'users') renderUsers();
+  if (h === 'log') renderPlayLog();
 });
 function startApp() {
   drawHome();

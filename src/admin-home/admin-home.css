@@ -102,7 +102,7 @@
 }
 #htabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 4px;
   padding: 4px;
   border-radius: 999px;
@@ -121,20 +121,24 @@
   background: var(--court);
   color: var(--on-accent);
 }
-/* アカウント管理（users.js） */
-#ausers {
+/* アカウント（users.js）・ログ（24-playlog.js） */
+#ausers,
+#aplog {
   margin-top: 18px;
 }
-#ausers .box {
+#ausers .box,
+#aplog .box {
   padding: 16px;
   border-radius: 22px;
   background: var(--panel);
   box-shadow: 0 5px 0 var(--drip);
 }
-#ausers .box + .box {
+#ausers .box + .box,
+#aplog .box + .box {
   margin-top: 18px;
 }
-#ausers h3 {
+#ausers h3,
+#aplog h3 {
   margin-top: 0;
 }
 #uform {
@@ -164,7 +168,7 @@
 .urow {
   border: 1px solid var(--line);
   border-radius: 10px;
-  padding: 8px 10px;
+  padding: 8px 6px;
   display: grid;
   gap: 6px;
 }
@@ -198,4 +202,37 @@
   font-size: 12px;
   padding: 2px 8px;
   min-height: 0;
+}
+/* ログ：横に長い表は、名前の列を残してスクロール */
+#aplog .urow {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+#aplog .ltab td,
+#aplog .ltab th {
+  padding: 8px 6px;
+}
+#aplog .ltab td:first-child,
+#aplog .ltab th:first-child {
+  position: sticky;
+  left: 0;
+  padding-left: 0;
+  background: var(--panel);
+}
+#aplog .ltab td:first-child .mute {
+  display: block;
+}
+#aplog .between {
+  flex-wrap: wrap;
+}
+#aplog .between .row {
+  flex-wrap: nowrap;
+}
+#aplog select {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 8px;
+  font-size: 16px;
 }
