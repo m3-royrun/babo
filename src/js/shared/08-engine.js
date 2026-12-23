@@ -48,6 +48,7 @@ function draw(p, n = 1) {
   let k = 0;
   for (; k < n && p.deck.length; k++) p.hand.push(p.deck.pop());
   if (k) onHandAdd(p, true);
+  handSoon();
   return k;
 }
 const cp = () => G.p[G.turn];
@@ -60,6 +61,7 @@ function log(t, s) {
     t = t.replace(/^(?:[^：]{1,24}：)?/, m => m + why + '、');
   }
   G.log.push({ t, s: !!s });
+  handSoon();
 }
 function allCourt(p) {
   const c = p.court;

@@ -109,7 +109,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | ゲームの進行・一手戻す | `shared/08-engine.js` |
 | スキル | `shared/09-skill-base.js`（読み取り）・`10-skill-run.js`（条件・コスト）・`11-skill-effects.js`（効果）・`12-skill-trigger.js`（発動・誘発） |
 | CPU の判断 | `shared/13-cpu.js` |
-| 対戦画面 | `shared/14-render.js`（描画）・`15-input.js`（操作） |
+| 対戦画面 | `shared/14-render.js`（描画。手札が変わった時の描きなおし＝`handSoon`・光らせる＝`markHand`・選ぶ画面を手札によけて出す＝`placePick`）・`15-input.js`（操作） |
 | サーバーへのバックアップ | `shared/16a-backup.js` |
 | 端末データの書き出し・読み込み | `shared/16b-localdata.js`（管理者用だけに入る） |
 | オンライン対戦 | `shared/16c-online.js` |

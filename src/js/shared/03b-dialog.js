@@ -25,6 +25,7 @@ function openDlg(html, onSubmit) {
   F.onclick = null;
   D.classList.toggle('flip', !!FLIPNEXT);
   FLIPNEXT = false;
+  D.classList.remove('byhand');
   F.onsubmit = ev => {
     const r = onSubmit && onSubmit(ev.submitter?.value);
     if (r === false) ev.preventDefault();
