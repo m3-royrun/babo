@@ -406,6 +406,9 @@ function dupInHand(p, c) {
   return p.hand.some((i, n) => n !== k && i.c.type === 'char' && sameName(i.c.name, c.name));
 }
 function cval(c, p) {
+  return cval0(c, p) + (p && cpuW(p).keepDef && needDef(p, c) ? 40 : 0);
+}
+function cval0(c, p) {
   if (c.type !== 'event') {
     let v = P.reduce((s, k) => s + (c[k] || 0), 0) + (hasSkill(c) ? 2 : 0);
     /* 奇数の木兎など、攻めの決め手（oddAtk）は、手札にほかになければ大事にする */
