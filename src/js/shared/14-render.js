@@ -457,7 +457,7 @@ function renderGame() {
   }
   el.classList.toggle('duo', isDuo());
   learnTick();
-  playTick();
+  if (!G.tut) playTick();
   /* オンライン対戦の親：描きなおすたびに、子の端末へいまの盤面を送る */
   if (G.online && G.online.role === 'host') Online.queueState();
   if (isDuo()) {
@@ -485,6 +485,7 @@ ${clockHTML()}<div class="actbar">${actBarInner()}</div>${winHTML()}`;
   markHand(el);
   const lp = $('#logp');
   if (lp) lp.scrollTop = lp.scrollHeight;
+  if (G.tut) Coach.draw();
 }
 /* 相手（CPU・オンラインの相手）が新しく場に出したカードを光らせる。
    オンライン対戦では、相手の番から自分の番にかわった時に操作欄も光らせる */
@@ -682,7 +683,8 @@ window.addEventListener('resize', () => {
 });
 function menuDlg() {
   const w = humanWait(),
-    free = w && w.kind === 'free';
+    lock = !!G.tut && Tutor.lock(), // チュートリアルの台本の途中
+    free = w && w.kind === 'free' && !lock;
   openDlg(`<h3>メニュー</h3>
 ${free ? `<div><b>手動調整</b>（自動処理されないスキル用）<div class="man mt6"><button type="button" data-m="off+">自オフェンス＋1</button><button type="button" data-m="off-">自オフェンス－1</button><button type="button" data-m="def+">自ディフェンス＋1</button><button type="button" data-m="def-">自ディフェンス－1</button>${G.inc ? '<button type="button" data-m="inc+">受けるボール＋1</button><button type="button" data-m="inc-">受けるボール－1</button>' : ''}<button type="button" data-m="draw">1枚引く</button><button type="button" data-m="salv">ドロップ一番上→手札</button></div>
 <div class="mute fs13 mt6">カードを動かす</div><div class="man mt4"><button type="button" data-mv="hand">手札のカード →</button><button type="button" data-mv="">ほかの場所のカード →</button>${ALLA.filter(a => mzCards(G.p[w.who], 'g:' + a).length)
@@ -690,7 +692,7 @@ ${free ? `<div><b>手動調整</b>（自動処理されないスキル用）<div
           .join('')}</div></div>` : ''}
 <div class="row">${G.mode === 'hot' ? `<label class="row"><input type="checkbox" id="ghide"${G.hide ? ' checked' : ''}>相手側の手札を隠す</label>` : G.mode !== 'cpu' ? '' : `<label class="row"><input type="checkbox" id="gpeek"${G.peek ? ' checked' : ''}>CPUの手札を見る</label>`}</div>
 <b>ログ</b><div class="log" id="glog">${logHTML(250)}</div>
-<div class="row"><button value="x" class="pri">閉じる</button><button type="button" id="gexit">ホームへ戻る</button>${G.over || G.mode === 'cvc' ? '' : '<button type="button" class="ng" id="gresign">投了</button>'}</div>`);
+<div class="row"><button value="x" class="pri">閉じる</button><button type="button" id="gexit">ホームへ戻る</button>${G.over || G.mode === 'cvc' || lock ? '' : '<button type="button" class="ng" id="gresign">投了</button>'}</div>`);
   const lg = $('#glog');
   if (lg) lg.scrollTop = lg.scrollHeight;
   dlgf.querySelectorAll('[data-m]').forEach(

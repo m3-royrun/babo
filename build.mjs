@@ -16,7 +16,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // アプリの版（直したら上げる。画面の左上に「Ver.」で出る）
-const APP_VERSION = '1.2.41';
+const APP_VERSION = '1.3.0';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ROOT, 'src');
@@ -55,10 +55,10 @@ const JS = {
     'shared/18-learn-rec.js',
   ],
   adminB: ['shared/16b-localdata.js', 'admin/16-selftest.js', 'admin/18-learn.js', 'admin/20-publish.js', 'admin/22-dist.js', 'admin/23-changelog.js', 'admin/24-playlog.js', 'admin/25-back.js'],
-  user: ['user/90-stubs.js'],
+  user: ['user/90-stubs.js', 'user/91-guide.js', 'shared/03e-guide.js', 'shared/03f-coach.js', 'user/92-tutor.js'],
   tail: ['boot/00-auth.js', 'shared/17-main.js'],
 };
-const CSS = ['base', 'admin', 'deck', 'records', 'game', 'dialog', 'utils', 'auth'];
+const CSS = ['base', 'admin', 'deck', 'records', 'game', 'dialog', 'utils', 'guide', 'auth'];
 
 // 秘密の鍵が混ざっていないか確かめる（入っていたらビルドを止める）
 function noSecrets(env, conf) {
@@ -254,15 +254,15 @@ const DECK_GAME_JS = {
   adminB: ['=card/d-publish', 'import', '=card/d-import', 'admin', '=card/d-admin', '=admin/22-dist', '=admin/23-changelog', '=admin/24-playlog', '=admin/25-back'],
   tail: ['=boot/00-auth', 'ui', '=card/d-ui', '=card/c-main'],
 };
-// ルールの説明（設定の中）を持つゲーム：GUIDE_JS を user に足す
+// ルールの説明（設定の中）：GUIDE_JS を user に足す
 const GUIDE_JS = ['guide', '=shared/03e-guide'];
-// チュートリアル（設定の中）を持つゲーム：台本 tutor.js と、動かすしくみ d-tutor を d-play の後ろに足す
-const withTutor = js => ({ ...js, user: [...js.user, ...GUIDE_JS], userB: js.userB.flatMap(f => (f === '=card/d-play' ? [f, 'tutor', '=card/d-tutor'] : [f])) });
+// デッキを組むゲームのチュートリアル（設定の中）：台本 tutor.js と、動かすしくみ d-tutor を d-play の後ろに足す
+const withTutor = js => ({ ...js, user: [...js.user, ...GUIDE_JS], userB: js.userB.flatMap(f => (f === '=card/d-play' ? [f, 'tutor', '=shared/03f-coach', '=card/d-tutor'] : [f])) });
 const AUTO_JS = {
   head: ['=boot/00-config', '=boot/00-sb', '=shared/01-core', 'data', 'engine', 'cpu', '=card/c-base', 'base', '=shared/03-ui-common', '=shared/03c-nav', '=shared/03b-dialog'],
-  user: ['=user/90-stubs'],
+  user: ['=user/90-stubs', ...GUIDE_JS],
   mid: ['cardlist', '=shared/06-records', '=shared/16a-backup', '=shared/16e-changelog'],
-  userB: ['=shared/16f-playlog', '=shared/16i-clock', '=card/c-play', 'play', '=shared/16g-playhist', 'online', '=card/c-online', '=shared/16h-room'],
+  userB: ['=shared/16f-playlog', '=shared/16i-clock', '=card/c-play', 'play', '=shared/03f-coach', 'tutor', '=shared/16g-playhist', 'online', '=card/c-online', '=shared/16h-room'],
   adminB: ['=admin/23-changelog', '=admin/24-playlog', 'admin', '=admin/25-back'],
   tail: ['=boot/00-auth', 'ui', '=card/c-main'],
 };
@@ -271,7 +271,7 @@ const AUTO_JS = {
 // swap … 共用ファイルの言葉や表の名前の置きかえ（置きかえる文字が見つからなければビルドを止める）
 const GAMES = [
   {
-    id: 'horo', dir: 'horo', name: 'ほろるーむ', label: 'ホロビート', maker: MAKER, short: 'ほろ', ver: '2.7.0', prod: true, font: true, js: DECK_GAME_JS, page: { FONT: 'Yuji+Boku', EXDECK: '例：赤単七尾', FIRST: '先手', SECOND: '後手' }, theme: '#1a1127', bg: '#251a35',
+    id: 'horo', dir: 'horo', name: 'ほろるーむ', label: 'ホロビート', maker: MAKER, short: 'ほろ', ver: '2.8.0', prod: true, font: true, js: withTutor(DECK_GAME_JS), page: { FONT: 'Yuji+Boku', EXDECK: '例：赤単七尾', FIRST: '先手', SECOND: '後手' }, theme: '#1a1127', bg: '#251a35',
     swap: {
       '01-core': [['（オフライン）', '']],
       '06-records': [['先攻', '先手'], ['後攻', '後手']],
@@ -310,7 +310,7 @@ const GAMES = [
     },
   },
   {
-    id: 'autorica', dir: 'auto', nobk: true, name: 'おとるーむ', label: 'オートリカ', maker: 'amii games. ', short: 'おと', ver: '0.2.7', prod: true, font: false, js: AUTO_JS, theme: '#3f4751', bg: '#24282e',
+    id: 'autorica', dir: 'auto', nobk: true, name: 'おとるーむ', label: 'オートリカ', maker: 'amii games. ', short: 'おと', ver: '0.3.0', prod: true, font: false, js: AUTO_JS, theme: '#3f4751', bg: '#24282e',
     swap: {
       '06-records': [['デッキ', '機士']],
       '16g-playhist': [['デッキ', '機士']],

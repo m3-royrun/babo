@@ -142,6 +142,7 @@ function ask(who, kind, x = {}) {
   /* 2人対面：操作する人が変わる時は「画面切り替え」を挟む */
   if (isDuo() && !G.over && who !== G.holder) G.switchTo = who;
   if (view === 'game') renderGame();
+  if (G.tut) return Tutor.asked(); // チュートリアル（user/92-tutor.js）
   if (G.p[who].cpu) schedCpu();
 }
 function freeNext() {
@@ -676,14 +677,14 @@ let HIST = [],
   actDepth = 0;
 function snap() {
   /* オンライン対戦では一手戻しを使わない */
-  if (!G || G.over || G.busy || G.picking || G.online) return;
+  if (!G || G.over || G.busy || G.picking || G.online || G.tut) return;
   try {
     HIST.push(structuredClone({ ...G, wait: G.wait && { ...G.wait } }));
     if (HIST.length > 40) HIST.shift();
   } catch (e) {}
 }
 function canUndo() {
-  if (G && G.online) return false;
+  if (G && (G.online || G.tut)) return false;
   return HIST.length > 0 && G && !G.busy && !G.picking;
 }
 function undo() {
@@ -709,6 +710,7 @@ function act(a, arg) {
   if (onlineChild()) return Online.sendAct([[a, arg]]);
   const w = G && G.wait;
   if (!w || G.busy) return;
+  if (G.tut && !Tutor.ok(a, arg)) return;
   if (!G.p[w.who].cpu && !actDepth) {
     snap();
     /* 管理者のプレイを学習：あなたの手を記録する */
