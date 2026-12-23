@@ -109,7 +109,11 @@ function defGain(c, all) {
     const m = normT(c.text).match(/レシーブポイントを(\d+)にする/);
     if (m && !/相手の/.test(c.text)) return Math.max(1, +m[1] - 5);
   }
-  for (const m of normT(c.text).matchAll(DEF_GAIN)) {
+  let b = normT(c.text);
+  /* 「自分の梟谷のブロックキャラ1人をドロップすれば使える。」の先は、払えるブロックキャラがいる時だけ数える（音駒の専売特許） */
+  const cost = all && cpuW(cp()).keepDef && b.match(/自分の([^。]*?)ブロックキャラ\d+人をドロップすれば/);
+  if (cost && !courtTops(cp()).some(x => x.role === 'block' && fMatch(x.i.c, cost[1]))) b = b.slice(0, cost.index);
+  for (const m of b.matchAll(DEF_GAIN)) {
     n += +(m[1] || m[2] || m[3]);
     if (!all) break;
   }
@@ -133,6 +137,23 @@ function optGain(p, o) {
 function evBonus(p, ph) {
   return p.hand.filter(i => i.c.type === 'event' && evPh(i.c).includes(ph)).reduce((s, i) => s + defGain(i.c), 0);
 }
+/* 守りの途中（スキルのコストを払う時など）で、いま出ているキャラのスキルの＋まで入れた守りの値 */
+function defWithSkill(p) {
+  const rc = G.phase === 'receive',
+    t = topOf(rc ? p.court.receive : p.court.center),
+    sk = t && skillsOf(t.c)[0];
+  let n = curDef();
+  if (sk && sk.kind === 'appear' && G.busy) {
+    const m = normT(sk.body).match(/このキャラの(?:(レシーブ|ブロック)ポイント|パラメータ1つ)に\+(\d+)/);
+    if (m && (!m[1] || (m[1] === 'レシーブ') === rc)) n += +m[2];
+  }
+  return n;
+}
+const inDef = p => G && (G.phase === 'receive' || G.phase === 'block') && G.p[G.turn] === p && !!G.inc;
+/* いまのフェイズに手札から使って、守りを上げられるカードか */
+const defCard = c => defGain(c, true) > 0 && (c.type === 'event' ? evPh(c).includes(G.phase) : skillsOf(c)[0]?.kind === 'hand' && skillsOf(c)[0].phases.includes(G.phase));
+/* 止めるのにこのあと必要なカードか（keepDef）。手札を払う時に、これを捨ててロストしない（小見のコストで「音駒の専売特許」を捨てた例） */
+const needDef = (p, c) => inDef(p) && defCard(c) && defWithSkill(p) < G.inc.off;
 /* 守りで、いま使えるイベント・手札のスキルを全部使っても止められないか（noWasteEv） */
 function doomed(p, ph, off) {
   const ok = i => evPlayable(p, i) && evSkillOk(i);
@@ -223,6 +244,7 @@ const CPU_W = {
   oddKeep: 3, // oddAtk のキャラが手札に1枚だけの時、サーブ・レシーブ・ブロックに使うのを惜しむ点（攻めの決め手に取っておく）
   mullOdd: 1, // 1なら、oddAtk のキャラを引き直しで1枚残す（みんなの引き直しと同じ手 6→10/63。oddKeep と合わせて梟谷の勝率 約67%→約69%・4000試合）
   evenVs: 2, // 音駒相手は、トス＋アタックが偶数になる組み合わせを少し優先する点（10で1点ぶん。管理者の考え方。強さは約48.0→48.2%で変わらず。5以上や、偶数をくずすイベントをがまんする形は弱くなった）
+  keepDef: 1, // 1なら、止めるのにこのあと使うイベント・手札スキルを、手札のコストで捨てない。払っても止められない時は手札を払わない（管理者のプレイ）
   noAir: 1, // 1なら、回収するカードがない時の回収イベントや、引けない時の「引く」イベントを使わない（空打ちをしない。管理者の考え方。同じ手 2038→2043/2697）
   rcSet: 1, // 1なら、「レシーブポイントを7にする」（これが "繋ぐ"ということだ）を、5のキャラへの＋2として見込み、選ぶ（みんなのプレイ。音駒の勝率 約48.0→49.3%・2000試合）
   hsKeep: 2, // レシーブフェイズに手札から使うキャラ（縁下 力・芝山 優生など）を、捨てたり普通に出したりしにくくする点（管理者の考え方。強さはほぼ変わらず。8だと弱い）

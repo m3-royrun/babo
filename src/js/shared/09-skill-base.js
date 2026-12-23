@@ -315,11 +315,21 @@ function pull(i) {
 }
 /* カードを今の場所から取り出して zone へ動かす。bottom なら配列の先頭（デッキなら一番下）へ */
 function moveTo(list, zone, bottom = false) {
+  const wait = (G.cur && G.cur.evDropDraw) || {},
+    hits = [];
   for (const i of list) {
+    const own = wait[i.u] && G.p.find(p => p.ev.includes(i) && p.drop === zone);
     pull(i);
     bottom ? zone.unshift(i) : zone.push(i);
+    if (own) hits.push([own, i]);
   }
   handSoon();
+  /* 「このカードが自分のイベントエリアからドロップされた時、カードN枚を引く」（11-skill-effects.js の EFFECT_SPLITS で予約） */
+  for (const [p, i] of hits) {
+    const n = wait[i.u];
+    delete wait[i.u];
+    log(`${p.name}：「${i.c.name}」がイベントエリアからドロップされたので、カード${draw(p, n)}枚を引く`);
+  }
   return list;
 }
 /* デッキの上から n 枚をドロップする（デッキは配列の最後が一番上） */
@@ -406,6 +416,9 @@ function dupInHand(p, c) {
   return p.hand.some((i, n) => n !== k && i.c.type === 'char' && sameName(i.c.name, c.name));
 }
 function cval(c, p) {
+  return cval0(c, p) + (p && cpuW(p).keepDef && needDef(p, c) ? 40 : 0);
+}
+function cval0(c, p) {
   if (c.type !== 'event') {
     let v = P.reduce((s, k) => s + (c[k] || 0), 0) + (hasSkill(c) ? 2 : 0);
     /* 奇数の木兎など、攻めの決め手（oddAtk）は、手札にほかになければ大事にする */
@@ -649,7 +662,12 @@ const pickCards = (ctx, who, title, list, min, max, mode) =>
   pick(
     who,
     title,
-    list.map(i => ({ val: i, html: pkHTML(i), score: cval(i.c, ctx && ctx.p) })),
+    list.map(i => ({
+      val: i,
+      html: pkHTML(i),
+      /* ドロップされると引けるカード（喧しブタ）は、CPUが先に払う */
+      score: cval(i.c, ctx && ctx.p) - (G.cur && G.cur.evDropDraw && G.cur.evDropDraw[i.u] ? 30 : 0),
+    })),
     min,
     max,
     /* エリアや手札のカードの一覧は、ドロップエリアの確認と同じ並び（キャラ→イベント・名前順） */

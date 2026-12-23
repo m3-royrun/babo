@@ -538,6 +538,13 @@ function cpuWants(ctx, costs) {
     !/引/.test(normT((ctx.self && ctx.self.c.text) || ''))
   )
     return false;
+  /* 手札を払っても、残りの手札で止められない時は払わない（引く・手札に加える効果があれば払ってよい。keepDef） */
+  if (W.keepDef && inDef(p) && costs.some(c => c.kind === 'hand') && !/引|手札に加え|ワンタッチ|登場させ/.test(normT((ctx.self && ctx.self.c.text) || '').replace(/^.*?\]\s*/s, ''))) {
+    const n = costs.reduce((s, c) => s + (c.kind === 'hand' ? c.n || 1 : 0), 0),
+      H = p.hand.filter(i => i !== ctx.self),
+      g = H.map(i => (defCard(i.c) ? defGain(i.c, true) : 0)).sort((a, b) => b - a);
+    if (defWithSkill(p) + g.slice(0, Math.max(0, H.length - n)).reduce((a, b) => a + b, 0) < G.inc.off) return false;
+  }
   /* ブロック・レシーブの数値がもう足りている時は、手札を捨てて数値を上げる追加の効果は使わない（鷲匠 鍛治など） */
   const ph = G.phase;
   if (
