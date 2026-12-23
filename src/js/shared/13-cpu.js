@@ -116,7 +116,7 @@ function doomed(p, ph, off) {
  *   木兎のガッツの奇数偶数を見込む（約48%）・種類を貯めるデッキで目標まで手札を捨てる（ラリーを守らない版 約48.5%）・
  *   1ラリー分のキャラをそろえる引き直し（管理者の引き直しのほうが強い） */
 const CPU_W = {
-  recvSc: 40, // 受け方：レシーブの計画の点がこれ以上ならブロックよりレシーブ（みんなのプレイ109試合から20→40：もう少しブロックする。同じ受け方 837→847/964、強さ 約51%・13000試合）
+  recvSc: 30, // 受け方：レシーブの計画の点がこれ以上ならブロックよりレシーブ（みんなのプレイ109試合から20→40：もう少しブロックする。同じ受け方 837→847/964、強さ 約51%・13000試合。282試合で40→30：同じ受け方 407→414/471、強さは約50%で変わらず・14000試合）
   offW: 10, // レシーブの計画：トス＋アタックの合計1点あたりの重み
   short: 5, // レシーブの計画：イベント頼みで足りる時の減点
   blockN: 100, // ブロックの計画：1人あたりの重み（大きいほど少人数で）
@@ -154,10 +154,13 @@ const CPU_W = {
   mullRc2: 0, // 0以外なら、引き直しでレシーブがこの値以上のキャラをもう1枚残す（みんなのプレイ268試合で試したが弱くなった 約48.6%・3000試合。0のまま）
   mullEv: 0, // 0以外なら、引き直しで守りに使えるイベントをこの枚数まで残す（同じく 約49%。0のまま）
   hskDraw: 1, // 1なら、アタックフェイズでも、引く・手札に加える手札スキルは手札が少なくても使う（みんなのプレイ268試合。日向 翔陽 HV-P03-001 など）
-  drawEvHand: 4, // 0以外なら、守りが足りている時の「引く」イベント（drawEv）は、手札がこの枚数以下の時だけ使う（みんなのプレイ268試合）
+  drawEvHand: 5, // 0以外なら、守りが足りている時の「引く」イベント（drawEv）は、手札がこの枚数以下の時だけ使う（みんなのプレイ268試合。282試合で4→5、強さは変わらず）
   recvDup: 1, // 1なら、レシーブに使うキャラと同じ名前のカードがまだ手札にあれば、そのトス・アタックを惜しまない（みんなのプレイ268試合）
   rcSave: 1, // レシーブの計画：止めるのに余るレシーブ1点あたりの減点（弱いアタックにリベロを使わない。みんなのプレイ268試合）
   tossPlan: 1, // 1なら、計画がない時のトスキャラも、トスとアタックの組み合わせで選ぶ（みんなのプレイ268試合）
+  oddAtk: 1, // 1なら、「アタックエリアのガッツが奇数なら+5」のキャラ（梟谷の木兎）を、赤葦のガッツの払い方で奇数に合わせて出し、イベントを重ねる（管理者の考え方。梟谷の勝率 約52%→約69%・5000試合）
+  oddKeep: 3, // oddAtk のキャラが手札に1枚だけの時、サーブ・レシーブ・ブロックに使うのを惜しむ点（攻めの決め手に取っておく）
+  mullOdd: 1, // 1なら、oddAtk のキャラを引き直しで1枚残す（みんなの引き直しと同じ手 6→10/63。oddKeep と合わせて梟谷の勝率 約67%→約69%・4000試合）
   evCond: 1, // 1なら、「自分の手札が4枚以下の場合、…」のような、効果ぜんぶにかかる条件を満たさないイベントは使わない（みんなのプレイ199試合から。同じ手 約75.5%→約76.2%、強さ 約53%）
 };
 const cpuW = p => p.cpuW || CPU_W;
@@ -196,12 +199,100 @@ function skillGain(p, i, area, k) {
   return g.n;
 }
 /* CPUの見込みのポイント（印刷の値＋スキルの見込み） */
+/* ---------- ガッツの奇数・偶数で強くなるアタックキャラ（梟谷の木兎 光太郎 HV-P01-043 など。oddAtk） ----------
+   カード名ではなく効果の文で見分ける：「自分のアタックエリアのガッツの数が奇数の場合」＋アタックポイントに+N */
+const ODD_CACHE = new Map();
+function oddOf(c) {
+  let r = ODD_CACHE.get(c.id);
+  if (r === undefined) {
+    const b = normT(c.text || ''),
+      m = c.type === 'char' && b.match(/自分のアタックエリアのガッツの数が(奇数|偶数)の場合/),
+      n = m && b.match(/アタックポイントに\+(\d+)/),
+      a = b.match(/自分のキャラすべてが(.+?)で/);
+    r = m && n ? { rem: m[1] === '奇数' ? 1 : 0, n: +n[1], aff: a ? a[1] : '' } : null;
+    ODD_CACHE.set(c.id, r);
+  }
+  return r;
+}
+/* アタックエリアに len 枚ある所へ i を出すと、その効果が使えるか（len 枚がそのままガッツになる）。t：このあとトスに出すキャラ */
+function oddOk(p, i, len, t) {
+  const o = oddOf(i.c);
+  if (!o || len % 2 !== o.rem) return false;
+  const all = courtTops(p).filter(x => x.area !== 'attack' && !(t && x.area === 'toss'));
+  return !o.aff || [...all.map(x => x.i), i, ...(t ? [t] : [])].every(x => fMatch(x.c, o.aff));
+}
+/* 「トスエリアとアタックエリアから合計Nガッツ払えば」のトスキャラ（赤葦 京治 HV-P01-045 など）が払う枚数と、回収できる名前 */
+function oddPayer(t) {
+  const b = normT((t && t.c.text) || ''),
+    m = b.match(/自分の([^。]*?アタックエリア[^。]*?)から合計(\d+)ガッツ払えば/),
+    r = b.match(/ドロップエリアから「([^」]+)」\d+枚(?:まで)?を手札に加える/);
+  return m && /トスエリア/.test(m[1]) ? { n: +m[2], back: r ? r[1] : '' } : null;
+}
+/* アタックエリアから何枚払えば、残り（＝木兎を出した時のガッツ）が奇数（偶数）になるか。多く払う順。ta：トスエリアのガッツの枚数 */
+function oddCuts(p, n, ta, rem) {
+  const L = p.court.attack.length,
+    r = [];
+  for (let k = Math.min(n, L - 1); k >= 0; k--) if (n - k <= ta && (L - k) % 2 === rem) r.push(k);
+  return r;
+}
+/* いまの盤面でトスに t を出したあと、アタックに a を出した時の「奇数」の効果の見込み */
+function oddGain(p, t, a) {
+  const o = oddOf(a.c);
+  if (!o) return 0;
+  const pay = t && oddPayer(t);
+  if (pay) {
+    const ta = p.court.toss.length;
+    if (ta + Math.max(0, p.court.attack.length - 1) >= pay.n)
+      return oddCuts(p, pay.n, ta, o.rem).length && oddOk(p, a, o.rem, t) ? o.n : 0;
+  }
+  return oddOk(p, a, p.court.attack.length, t) ? o.n : 0;
+}
+/* 払うガッツを、残りが奇数（偶数）になるように選ぶ（items の点を書きかえる。選択は点の低い順に n 枚） */
+function oddPay(ctx, items, n) {
+  const p = ctx.p;
+  if (!cpuW(p).oddAtk || G.phase !== 'toss' || !ctx.self) return items;
+  const pay = oddPayer(ctx.self);
+  if (!pay || pay.n !== n) return items;
+  const inA = items.filter(x => p.court.attack.includes(x.val)),
+    inT = items.filter(x => !inA.includes(x));
+  /* アタックに出したいキャラ：手札にあるか、ドロップから（いま払うものも）回収できる */
+  const here = p.hand.find(i => oddOf(i.c)),
+    back = i => pay.back && oddOf(i.c) && sameName(i.c.name, pay.back),
+    drop = !here && p.drop.find(back),
+    paid = !here && !drop && inA.concat(inT).map(x => x.val).find(back),
+    want = here || drop || paid || p.deck.find(i => oddOf(i.c)); // どこにもなければ、このあと引いた時のために奇数にだけしておく
+  if (!want) return items;
+  const o = oddOf(want.c);
+  if (!oddOk(p, want, o.rem)) return items;
+  const sc = (a, b) => (a.score || 0) - (b.score || 0),
+    must = !!paid; // 払って回収するしかない時は、そのカードを必ず払う
+  let best = null;
+  for (const k of oddCuts(p, n, inT.length, o.rem)) {
+    const A = inA.slice().sort(sc),
+      T = inT.slice().sort(sc);
+    if (must) for (const L of [A, T]) L.sort((x, y) => (y.val === want) - (x.val === want) || sc(x, y));
+    const s = [...A.slice(0, k), ...T.slice(0, n - k)];
+    if (must && !s.some(x => x.val === want)) continue;
+    best = s;
+    break; // アタックエリアから多く払う（トスのガッツは、次の「4ガッツ払えば」に残す）
+  }
+  if (best) for (const x of best) x.score = (x.score || 0) - 1000;
+  return items;
+}
+/* 攻めの決め手（奇数の木兎）を、サーブ・レシーブ・ブロックに使うのを惜しむ点（手札に2枚以上あれば惜しまない） */
+const oddLoss = (p, i, W) =>
+  W.oddAtk && W.oddKeep && oddOf(i.c) && p.hand.filter(x => oddOf(x.c)).length < 2 ? W.oddKeep : 0;
 const pvE = (p, i, k, area) => {
   const v = pv(i, k);
   return v == null ? v : v + cpuW(p).skillFac * skillGain(p, i, area, k);
 };
 const chars = h => h.filter(isChar);
-const atkVal = (a, p) => (p ? pvE(p, a, 'at', 'attack') : pv(a, 'at')) ?? -99;
+const atkVal = (a, p, t) => {
+  if (!p) return pv(a, 'at') ?? -99;
+  /* 奇数・偶数の条件つきのキャラは、条件を満たせる時だけ見込む */
+  if (cpuW(p).oddAtk && oddOf(a.c)) return (pv(a, 'at') ?? -99) + oddGain(p, t, a);
+  return pvE(p, a, 'at', 'attack') ?? -99;
+};
 /* 手札（used を除く）で、次のラリーのレシーブ・トス・アタックがそろうか（管理者の考え方） */
 function hasTrio(p, used) {
   const H = chars(p.hand).filter(i => !used.includes(i));
@@ -243,7 +334,7 @@ function planReceiveAll(p, off, exclude) {
       const tv = pvE(p, t, 'ts', 'toss');
       for (const a of H) {
         if (a === r || a === t || a.c.name === t.c.name) continue;
-        const av = atkVal(a, p);
+        const av = atkVal(a, p, t);
         if (av < 0) continue;
         /* recvDup：同じ名前のカードがほかにも手札にあれば、レシーブに使っても攻めの手はなくならない（みんなのプレイ：森 行成が2枚ある時など） */
         const dupR = W.recvDup && H.some(x => x !== r && x !== t && x !== a && sameName(x.c.name, r.c.name));
@@ -252,7 +343,8 @@ function planReceiveAll(p, off, exclude) {
           (W.recvVers && !dupR ? W.recvVers * ((pv(r, 'at') || 0) + (pv(r, 'ts') || 0)) : 0) -
           /* rcSave：止めるのに余るレシーブは、次の強いアタックのために取っておく（みんなのプレイ：弱いアタックにはリベロを使わない） */
           (W.rcSave && off > 0 ? W.rcSave * Math.max(0, rc - off) : 0) -
-          (rc < off ? W.short : 0) +
+          (rc < off ? W.short : 0) -
+          oddLoss(p, r, W) * W.offW +
           (W.nextRally && hasTrio(p, [r, t, a]) ? W.nextRally : 0) +
           (W.lockAtk && lockSkill(a, t) ? W.lockAtk : 0) +
           /* 同じ点なら、トス向きのキャラ（S・トス＞アタック）をトスに、アタック向きをアタックに（侑をアタックに回さない） */
@@ -274,7 +366,7 @@ function planTA(p) {
     const tv = pvE(p, t, 'ts', 'toss');
     for (const a of H) {
       if (a === t || sameName(a.c.name, t.c.name)) continue;
-      const av = atkVal(a, p);
+      const av = atkVal(a, p, t);
       if (av < 0) continue;
       const sc =
         (tv + av) * W.offW +
@@ -306,7 +398,11 @@ function planBlockAll(p, off) {
     const sum = s.reduce((a, i) => a + pvE(p, i, 'bl', 'block'), 0);
     if (sum + bonus < need) return;
     /* ブロックしたあとも次のラリーができるなら、そのブロックを選びやすく（点が小さいほど選ばれる） */
-    const sc = s.length * W.blockN + sum - (W.nextRally && hasTrio(p, s) ? W.nextRally : 0);
+    const sc =
+      s.length * W.blockN +
+      sum -
+      (W.nextRally && hasTrio(p, s) ? W.nextRally : 0) +
+      s.reduce((a, i) => a + oddLoss(p, i, W) * W.offW, 0);
     all.push({ list: s.slice().sort((a, b) => pv(b, 'bl') - pv(a, 'bl')), sc });
   };
   for (let a = 0; a < H.length; a++) {
@@ -333,6 +429,7 @@ function mullKeep(p, W) {
   add(best(i => v(i, 'rc'), i => v(i, 'rc') >= W.mullLite));
   add(best(i => v(i, 'ts') * 10 + v(i, 'at'), i => v(i, 'ts') >= 2));
   if (W.mullAtk) add(best(i => v(i, 'at') * 10 + v(i, 'rc'), i => v(i, 'at') >= W.mullAtk));
+  if (W.oddAtk && W.mullOdd) add(H.find(i => !keep.includes(i) && oddOf(i.c)));
   add(p.hand.find(i => i.c.type === 'event' && (i.c.ph || []).includes('draw')));
   /* mullRc2：レシーブがこの値以上のキャラをもう1枚残す（名前が同じでもよい。みんなのプレイ） */
   if (W.mullRc2) add(H.filter(i => !keep.includes(i) && v(i, 'rc') >= W.mullRc2).sort((a, b) => v(b, 'rc') - v(a, 'rc'))[0]);
@@ -392,12 +489,14 @@ function cpuStep() {
     if (w.area === 'serve') {
       const c = chars(p.hand)
         .filter(i => pv(i, 'sv') != null)
-        .sort(
-          (a, b) =>
-            pvE(p, b, 'sv', 'serve') -
-            (pv(b, 'rc') || 0) * W.svRc -
-            (pvE(p, a, 'sv', 'serve') - (pv(a, 'rc') || 0) * W.svRc),
-        );
+        .map(i => [
+          i,
+          pvE(p, i, 'sv', 'serve') -
+            (pv(i, 'rc') || 0) * W.svRc -
+            oddLoss(p, i, W),
+        ])
+        .sort((a, b) => b[1] - a[1])
+        .map(x => x[0]);
       pick = c[0] ? [c[0]] : null;
     }
     if (w.area === 'block') {
@@ -461,7 +560,10 @@ function cpuStep() {
       }
     }
     if (w.area === 'attack') {
-      if (has(pl.a) && !validAppear('attack', [pl.a])) pick = [pl.a];
+      /* 奇数・偶数の条件を満たしているキャラがいれば、計画より先に出す（oddAtk） */
+      const od = W.oddAtk && p.hand.filter(i => oddOf(i.c) && !validAppear('attack', [i]) && oddOk(p, i, p.court.attack.length)).sort((a, b) => atkVal(b, p) - atkVal(a, p))[0];
+      if (od) pick = [od];
+      else if (has(pl.a) && !validAppear('attack', [pl.a]) && !(W.oddAtk && oddOf(pl.a.c))) pick = [pl.a];
       else {
         const c = chars(p.hand)
           .filter(i => !validAppear('attack', [i]))
@@ -480,23 +582,27 @@ function cpuStep() {
     const ph = G.phase;
     G.cur.cpuN = G.cur.cpuN || {};
     const n = G.cur.cpuN[ph] || 0;
+    /* 奇数の木兎などが決まったアタックは、イベントを重ねて押し切る（oddAtk。温存と比べず、枚数の上限もゆるめる） */
+    const topA = ph === 'attack' && topOf(p.court.attack),
+      push = !!(W.oddAtk && topA && oddOf(topA.c) && (pv(topA, 'at') || 0) >= oddOf(topA.c).n),
+      evMax = push ? Math.max(W.evMax, 6) : W.evMax;
     const def = ph === 'block' || ph === 'receive';
     const need = def ? !defOk(curDef(), off) : true;
     /* どうやってもこのラリーはロストする時は、イベントや手札のスキルを使わずに温存する（次のターン以降のため） */
     if (def && need && W.noWasteEv && doomed(p, ph, off)) return act('pass');
     /* 足りていても「引く」イベントは使う（drawEv） */
     const drawE =
-      def && !need && W.drawEv && n < W.evMax && !(W.drawEvHand && p.hand.length > W.drawEvHand)
+      def && !need && W.drawEv && n < evMax && !(W.drawEvHand && p.hand.length > W.drawEvHand)
         ? p.hand.find(i => evPlayable(p, i) && evSkillOk(i) && cpuEvOk(p, i, W) && /引/.test(normT(i.c.text)))
         : null;
     /* カードを使う手は、先読みで「使う」と「温存（パス）」を比べる（lookFree） */
     const use = (a, i) => {
       G.cur.cpuN[ph] = n + 1;
-      if (W.lookFree && W.look > 0 && !SIM && !CPU_DRY && !w.noLook) return cpuLookFree(w, [a, i.u]);
+      if (!push && W.lookFree && W.look > 0 && !SIM && !CPU_DRY && !w.noLook) return cpuLookFree(w, [a, i.u]);
       return act(a, i.u);
     };
     if (drawE) return use('event', drawE);
-    if (n < W.evMax && need) {
+    if (n < evMax && need) {
       const e = p.hand.find(i => evPlayable(p, i) && evSkillOk(i) && cpuEvOk(p, i, W) && cpuLikes(i.c, ph));
       if (e) return use('event', e);
       /* hskDraw：引く・手札に加える手札スキルは、手札が少なくても使う（使っても手札が減らない。みんなのプレイ） */
