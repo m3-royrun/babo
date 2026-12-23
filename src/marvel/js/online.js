@@ -1,11 +1,11 @@
 /* まべるーむ — online.js：オンライン対戦のうち、このゲームだけの部分（本体は src/js/card/c-online.js）
  *   ・子に送る盤面では、親の手札・親のセットカード・お互いの山札の中身は送らない（枚数だけ）
  * 相手から届いたものは「データ」：番号や数字の形を確かめ、文字は esc() を通す */
-const HID = { id: '?', n: '？', k: 'L', c: 'R', cost: 0, pow: 0, rg: 0, tg: '', fx: '' }, TMPK = ['pow', 'rng', 'lv', 'again', 'noatk', 'did', ...Object.keys(KWN).map(k => 'kw' + k)];
+const HID = { id: '?', n: '？', k: 'L', c: 'R', cost: 0, pow: 0, rg: 0, tg: '', fx: '' }, TMPK = ['pow', 'rng', 'lv', 'again', 'noatk', 'did', 'rset', 'lost', 'blank', 'nomv', 'nopay', 'soft', 'extra', 'actx', 'hitn', ...Object.keys(KWN).map(k => 'kw' + k)];
 function onEncode(X) {
   const c = x => [x.u, x.id, x.o], P = p => ({
     dk: X.P[p].deck.length, h: p === 1 ? X.P[p].hand.map(c) : X.P[p].hand.length, g: X.P[p].grave.map(c), v: X.P[p].void.map(c), tl: X.P[p].tl,
-    l: X.P[p].line.map(s => s && [s.set && p === 0 ? 0 : c(s.c), +!!s.set, s.in, s.un.map(c), Object.fromEntries(TMPK.filter(k => s.tmp[k]).map(k => [k, s.tmp[k]]))]),
+    l: X.P[p].line.map(s => s && [s.set && p === 0 ? 0 : c(s.c), +!!s.set, s.in, s.un.map(c), Object.fromEntries(TMPK.filter(k => s.tmp[k]).map(k => [k, s.tmp[k]])), s.gfx?.r === X.round ? s.gfx.ids : 0]),
   });
   return { ...onHead(X), bt: X.bt && [X.bt.p, X.bt.l, X.bt.l2], P: [P(0), P(1)] };
 }
@@ -17,7 +17,7 @@ function onDecode(s) { // 形がおかしければ null
     X.db = new Proxy({}, { get: (_, id) => (id === '?' ? HID : card(id) || HID) });
     X.P = arr(s.P, 2).map((p, k) => ({
       deck: hid(p.dk, k), hand: k === 1 ? arr(p.h, 100).map(c) : hid(p.h, k), grave: arr(p.g, 100).map(c), void: arr(p.v, 100).map(c), tl: int(p.tl, 0, WIN_N),
-      line: arr(p.l, 10).map(a => a && { c: a[0] === 0 ? hid(1, k)[0] : c(a[0]), set: a[1] === 1, in: int(a[2], 0, 999), un: arr(a[3], 100).map(c), tmp: Object.fromEntries(TMPK.filter(t => Number.isSafeInteger(a[4]?.[t])).map(t => [t, a[4][t]])) }),
+      line: arr(p.l, 10).map(a => a && { c: a[0] === 0 ? hid(1, k)[0] : c(a[0]), set: a[1] === 1, in: int(a[2], 0, 999), un: arr(a[3], 100).map(c), tmp: Object.fromEntries(TMPK.filter(t => Number.isSafeInteger(a[4]?.[t])).map(t => [t, a[4][t]])), ...(a[5] ? { gfx: gfxOf(arr(a[5], 9).filter(v => typeof v === 'string' && card(v)), int(s.r, 0, 999), i => card(i).fx) } : {}) }),
     }));
     if (X.P.length !== 2 || X.P.some(p => p.line.length !== 10)) return null;
     const bt = Array.isArray(s.bt) ? { p: int(s.bt[0], 0, 1), l: int(s.bt[1], 0, 3), l2: int(s.bt[2], 0, 3) } : null;

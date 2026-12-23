@@ -110,8 +110,8 @@ const normFx = s => (s || '').split(';').sort().join(';');
 
 const colsOf = v => { const s = String(v ?? '').toLowerCase(), w = { R: 'red', Y: 'yellow', B: 'blue', G: 'green', P: 'purple', O: 'orange' }; return [...COLS].filter(k => s.includes(w[k])).join(''); };
 function fromOfficial(o) { // ブックマークレットの1枚 → まべるーむのカード
-  const tx = String(o.text ?? '').normalize('NFC').replace(/\r/g, '').replace(/[<>]/g, '').trim().slice(0, 2000), t = /^(?:[-—/]*|none|no effect\.?)$/i.test(tx) ? '' : tx, r = readText(t), ja = t ? String(o.ja ?? '').normalize('NFC').replace(/[<>]/g, '').trim().slice(0, 2000) : '', /* ja：訳を付けたデータ（訳の補足ファイル）ならそれを使う */ num = v => { const s = String(v ?? '').replace(/[,\s]|lv|r-/gi, ''); return /^\d+$/.test(s) ? +s : NaN; }, id = str(o.no, 24).toUpperCase(), er = fxErrors(r.fx).length > 0;
-  return { c: { id, n: str(o.name, 80), c: colsOf(o.color), cost: num(o.level), pow: num(o.power), rg: num(o.range), tg: str(o.trait, 160).split(/\s*[/、,]\s*/).filter(Boolean).join('/'), fx: er ? '' : r.fx }, miss: (er ? ['効果コードを作れませんでした'] : r.fxmiss).slice(0, 8).map(x => x.slice(0, 300)), jm: (ja ? [] : r.miss).slice(0, 8).map(x => x.slice(0, 300)), tx: t, ja: ja || r.ja, meta: { rar: arr(o.rar), set: [id.replace(/-[^-]*$/, '')] }, img: o.img };
+  const tx = String(o.text ?? '').normalize('NFC').replace(/\r/g, '').replace(/[<>]/g, '').trim().slice(0, 2000), t = /^(?:[-—/]*|none|no effect\.?)$/i.test(tx) ? '' : tx, r = readText(t), ja = t ? String(o.ja ?? '').normalize('NFC').replace(/[<>]/g, '').trim().slice(0, 2000) : '', /* ja：訳を付けたデータ（訳の補足ファイル）ならそれを使う */ num = v => { const s = String(v ?? '').replace(/[,\s]|lv|r-/gi, ''); return /^\d+$/.test(s) ? +s : NaN; }, id = str(o.no, 24).toUpperCase(), er = fxErrors(r.fx).length > 0, fix = typeof o.fx === 'string' && o.fx.length <= 600 && !/[|<>]/.test(o.fx) && !fxErrors(o.fx).length; /* fx：効果コードを付けたデータ（補足ファイル）ならそれを使い、「確かめずみ」にする */
+  return { c: { id, n: str(o.name, 80), c: colsOf(o.color), cost: num(o.level), pow: num(o.power), rg: num(o.range), tg: str(o.trait, 160).split(/\s*[/、,]\s*/).filter(Boolean).join('/'), fx: fix ? o.fx : er ? '' : r.fx }, fix, given: !!ja, miss: (fix ? [] : er ? ['効果コードを作れませんでした'] : r.fxmiss).slice(0, 8).map(x => x.slice(0, 300)), jm: (ja ? [] : r.miss).slice(0, 8).map(x => x.slice(0, 300)), tx: t, ja: ja || r.ja, meta: { rar: arr(o.rar), set: [id.replace(/-[^-]*$/, '')] }, img: o.img };
 }
 /* 共通の取り込み（card/d-import.js）に渡す、このゲームだけの値 */
 const IMP = {
@@ -120,8 +120,8 @@ const IMP = {
   field: { n: '名前', c: '色', cost: 'レベル', pow: 'パワー', rg: 'レンジ', tg: '特徴' }, val: (k, c) => (k === 'c' ? colN(c.c) : c[k] || (c[k] === 0 ? 0 : 'なし')),
   bad: c => ([c.cost, c.pow, c.rg].every(Number.isFinite) ? '' : 'レベル・パワー・レンジが数字ではありません'),
   /* 手で直した訳（ok のカード）は、公式の文が変わらないかぎり残す */
-  plan(x, E, P) { x.jaKeep = !!((E?.ja && E.ok && (E.tx || '') === x.tx) || (x.from && (ENT[x.from].tx || '') === x.tx)); if (x.jm.length && !x.jaKeep) P.ja.push(x); },
-  more: (x, m) => (x.jaKeep ? {} : { ja: x.ja || m.ja, jm: x.jm.length ? x.jm : undefined }),
+  plan(x, E, P) { x.jaKeep = !x.given && !!((E?.ja && E.ok && (E.tx || '') === x.tx) || (x.from && (ENT[x.from].tx || '') === x.tx)); if (x.jm.length && !x.jaKeep) P.ja.push(x); },
+  more: (x, m) => ({ ...(x.fix && { ok: 1 }), ...(!x.jaKeep && { ja: x.ja || m.ja, jm: x.jm.length ? x.jm : undefined }) }),
   head: P => { const n = L => new Set(L.map(x => noOf(x.c.id))).size; return `<br>日本語訳：<b>${n(P.all) - n(P.ja)}</b> / ${n(P.all)}種類が自動で完成`; },
   done: () => (jaTodo().length ? `<p>日本語訳の確認が必要なカードが${jaTodo().length}種類あります。「点検」から直せます。</p>` : ''),
   fxName: '対戦中に手動で補う効果があるカード', fxDone: '対戦中に手動で補う効果があるカードが#種類あります。',

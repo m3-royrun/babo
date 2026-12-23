@@ -17,7 +17,7 @@ function planImport(text) {
     if (!ex) { P.add.push(x); x.from = sibs(no).find(i => ENT[i].ok); if (x.miss.length && !x.from) P.fx.push(x); }
     else {
       x.dif = Object.keys(IMP.field).filter(k => ex[k] !== c[k]); if (x.dif.length) P.diff.push(x); else P.same++;
-      if (!E.ok && (normFx(ex.fx) !== normFx(c.fx) || (!IMP.keepFx && canon(E.miss || []) !== canon(x.miss)))) { x.keep = true; if (x.miss.length || IMP.keepFx) P.fx.push(x); }
+      if ((!E.ok || x.fix) && (normFx(ex.fx) !== normFx(c.fx) || (!IMP.keepFx && canon(E.miss || []) !== canon(x.miss)))) { x.keep = true; if (x.miss.length || IMP.keepFx) P.fx.push(x); }
     }
     IMP.plan?.(x, E, P); P.all.push(x);
   }
@@ -28,8 +28,8 @@ function planImport(text) {
 }
 async function applyImport(P, fix, say) {
   let pics = 0, ng = 0, i = 0;
-  const put = (c, x, miss = x.miss) => putCard(c, { ok: undefined, ...(x.rc ? { rc: x.rc } : {}), miss: miss.length ? miss : undefined });
-  for (const x of P.add) if (x.from) { const s = ENT[x.from]; putCard({ ...x.c, fx: BY[x.from].fx }, { ok: 1, ja: s.ja, rc: s.rc }); } else put(x.c, x); // 手で直した番号の別レアリティは、直した内容を引きつぐ
+  const put = (c, x, miss = x.miss) => putCard(c, { ok: x.fix ? 1 : undefined, ...(x.rc ? { rc: x.rc } : {}), miss: miss.length ? miss : undefined });
+  for (const x of P.add) if (x.from && !x.fix) { const s = ENT[x.from]; putCard({ ...x.c, fx: BY[x.from].fx }, { ok: 1, ja: s.ja, rc: s.rc }); } else put(x.c, x); // 手で直した番号の別レアリティは、直した内容を引きつぐ
   for (const x of P.diff) if (fix) put({ ...x.c, fx: BY[x.c.id].fx }, x);
   for (const x of P.all) if (x.keep) { // 手で直していない効果：いまの読み取り方に合わせて新しくする（keepFx のゲームは、登録ずみを残して確認に出す）
     if (!IMP.keepFx) put({ ...(fix ? x.c : BY[x.c.id]), fx: x.c.fx }, x); else if (!(fix && x.dif.length)) put(BY[x.c.id], x, x.miss.length ? x.miss : ['登録ずみの効果コードと、公式の文の読み取りがちがいます']);
