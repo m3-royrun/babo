@@ -52,7 +52,7 @@ const JS = {
     'shared/16g-playhist.js',
     'shared/18-learn-rec.js',
   ],
-  adminB: ['shared/16b-localdata.js', 'admin/16-selftest.js', 'admin/18-learn.js', 'admin/20-publish.js', 'admin/22-dist.js', 'admin/23-changelog.js', 'admin/24-playlog.js'],
+  adminB: ['shared/16b-localdata.js', 'admin/16-selftest.js', 'admin/18-learn.js', 'admin/20-publish.js', 'admin/22-dist.js', 'admin/23-changelog.js', 'admin/24-playlog.js', 'admin/25-back.js'],
   user: ['user/90-stubs.js'],
   tail: ['boot/00-auth.js', 'shared/17-main.js'],
 };
@@ -249,7 +249,7 @@ const DECK_GAME_JS = {
   user: ['=user/90-stubs'],
   mid: ['=shared/05a-sortable', '=shared/05b-deck-common', 'deck', '=card/d-deck', '=card/d-cardlist', '=shared/06-records', '=shared/16a-backup', '=shared/16d-dist', '=shared/16e-changelog'],
   userB: ['=shared/16f-playlog', '=shared/16i-clock', 'board', 'cutin', '=card/c-play', 'play', '=card/d-play', '=shared/16g-playhist', '=shared/16b-deck-lock', '=card/d-online', 'online', '=card/c-online', '=shared/16h-room', '=card/d-learn'],
-  adminB: ['=card/d-publish', 'import', 'admin', '=card/d-admin', '=admin/22-dist', '=admin/23-changelog', '=admin/24-playlog'],
+  adminB: ['=card/d-publish', 'import', 'admin', '=card/d-admin', '=admin/22-dist', '=admin/23-changelog', '=admin/24-playlog', '=admin/25-back'],
   tail: ['=boot/00-auth', 'ui', '=card/d-ui', '=card/c-main'],
 };
 const AUTO_JS = {
@@ -257,7 +257,7 @@ const AUTO_JS = {
   user: ['=user/90-stubs'],
   mid: ['cardlist', '=shared/06-records', '=shared/16a-backup', '=shared/16e-changelog'],
   userB: ['=shared/16f-playlog', '=shared/16i-clock', '=card/c-play', 'play', '=shared/16g-playhist', 'online', '=card/c-online', '=shared/16h-room'],
-  adminB: ['=admin/23-changelog', '=admin/24-playlog', 'admin'],
+  adminB: ['=admin/23-changelog', '=admin/24-playlog', 'admin', '=admin/25-back'],
   tail: ['=boot/00-auth', 'ui', '=card/c-main'],
 };
 // id … 表・関数・CFG.game の名前と、アプリの場所 / prod … 本番にも出すか / font … 書体を Zen Kaku Gothic New にするか

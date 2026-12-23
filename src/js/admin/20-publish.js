@@ -7,12 +7,14 @@
 
 /* まだ公開していない変更：カードIDの集まりと、削除があったか */
 const unsynced = new Set(store.get('vbsim.unsynced', []));
-let pubDel = !!store.get('vbsim.pubDel', false);
+let pubDel = !!store.get('vbsim.pubDel', false),
+  pubBack = !!store.get('vbsim.pubBack', false); // カード裏面を変えて、まだ公開していない
 const saveUnsynced = () => {
   store.set('vbsim.unsynced', [...unsynced]);
   store.set('vbsim.pubDel', pubDel);
+  store.set('vbsim.pubBack', pubBack);
 };
-const isDirty = () => unsynced.size > 0 || pubDel;
+const isDirty = () => unsynced.size > 0 || pubDel || pubBack;
 /* 04-admin.js から呼ばれる：変更を「未公開」として覚える（端末にはすぐ保存される） */
 function masterPut(list) {
   for (const c of list) if (c && c.id) unsynced.add(c.id);
@@ -34,7 +36,7 @@ function masterCanReplace(meta) {
 }
 function masterReplaced() {
   unsynced.clear();
-  pubDel = false;
+  pubDel = pubBack = false;
   newerMeta = null;
   saveUnsynced();
 }
@@ -46,7 +48,7 @@ function msHTML() {
   if (newerMeta)
     return `<span class="bad">● ほかの端末で新しい版（${esc(newerMeta.version)}）が公開されています。</span><span class="mute">この端末の未公開の変更を公開すると上書きします</span>`;
   if (isDirty())
-    return `<span class="bad">● 未公開の変更があります</span>（${unsynced.size}枚${pubDel ? '・削除あり' : ''}） <button id="mpub" class="hot">マスタに公開</button>`;
+    return `<span class="bad">● 未公開の変更があります</span>（${unsynced.size}枚${pubDel ? '・削除あり' : ''}${pubBack ? '・カード裏面' : ''}） <button id="mpub" class="hot">マスタに公開</button>`;
   if (MS === 'offline') return '<span class="mute">● オフライン（端末のデータで表示中）</span>';
   if (MS === 'error') return `<span class="bad">● ${esc(MSG)}</span>`;
   return `<span class="ok">● 公開済み</span>（${n}枚・${esc(v)}）`;
@@ -85,6 +87,19 @@ async function publishMaster() {
     }
     const bad = [];
     /* 1) 画像 */
+    let bk = CBACK; // カード裏面：変えていなければ、公開中のまま
+    if (pubBack) {
+      bk = '';
+      if (isData(IMG['@back'])) {
+        setMS('busy', 'カード裏面をアップロード中…');
+        const blob = b64Blob(IMG['@back']);
+        bk = `img/${await sha256Hex(await blob.arrayBuffer())}.${extOf(blob.type)}`;
+        await SB.upload(bk, blob, false).catch(e => {
+          if (!(e && (e.status === 409 || /duplicate|exists/i.test(e.message)))) throw e;
+        });
+        setImg('@back', IMG['@back'], bk);
+      }
+    }
     const todo = DB.filter(c => isData(IMG[c.id]) && (!c.imgKey || IMGK[c.id] !== c.imgKey));
     let i = 0;
     for (const c of todo) {
@@ -117,7 +132,7 @@ async function publishMaster() {
     setMS('busy', 'カードの一覧をアップロード中…');
     const cards = DB.map(pubCard).filter(Boolean);
     if (cards.length !== DB.length) toast(`${DB.length - cards.length}枚は形が正しくないため公開しませんでした`);
-    const body = new TextEncoder().encode(JSON.stringify({ v: 1, at: new Date().toISOString(), cards }));
+    const body = new TextEncoder().encode(JSON.stringify({ v: 1, at: new Date().toISOString(), cards, ...(bk ? { back: bk } : {}) }));
     const sha = await sha256Hex(body);
     const jb = new Blob([body], { type: 'application/json' });
     /* もしもの時に戻せるよう、公開した一覧を履歴にも残す */
@@ -131,8 +146,10 @@ async function publishMaster() {
     MASTER = { version: +ver, sha256: sha, at: Date.now() };
     store.set('vbsim.masterMeta', MASTER);
     saveDB();
+    CBACK = bk;
+    store.set('vbsim.back', CBACK);
     unsynced.clear();
-    pubDel = false;
+    pubDel = pubBack = false;
     newerMeta = null;
     saveUnsynced();
     setMS('synced');
@@ -140,6 +157,7 @@ async function publishMaster() {
     store.set('vbsim.masterIds', DB.map(c => c.id));
     logMasterPublish(prevIds, changed);
     if (adminTab === 'pub') renderPublish();
+    drawBack();
     /* 本番の管理者用なら、続けて開発用にも同じマスタを置く */
     if (SBDEV) mirrorToDev();
   } catch (e) {
@@ -198,7 +216,7 @@ async function mirrorToDev() {
     if ((await sha256Hex(buf)) !== meta.sha256) throw new Error('本番のマスタの中身が版と一致しません（公開の途中かもしれません）');
     const j = JSON.parse(new TextDecoder().decode(buf));
     if (!j || !Array.isArray(j.cards)) throw new Error('本番のマスタの形がちがいます');
-    const keys = [...new Set(j.cards.map(o => o && o.imgKey).filter(okImgKey))];
+    const keys = [...new Set([...j.cards.map(o => o && o.imgKey), j.back].filter(okImgKey))];
     step('開発用の画像を確認中…');
     const have = new Set((await SBDEV.list('img')).map(n => 'img/' + n));
     const need = keys.filter(k => !have.has(k));

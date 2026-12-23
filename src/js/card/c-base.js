@@ -12,6 +12,9 @@ function toast(m) {
   t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 2400);
 }
 
+/* カード裏面の画像の名前（管理者の下書き → 公開中 の順。なければ ''）と、使う画像ぜんぶ */
+const backKey = () => { const k = ADMIN && DR.back !== undefined ? DR.back : MA.back; return okImgName(k) ? k : ''; };
+const wantAll = () => [...imgWant(), ...(backKey() ? [['@back', backKey()]] : [])];
 const okImgName = k => typeof k === 'string' && /^[0-9a-f]{64}\.(jpg|png|webp)$/.test(k);
 /* ---- 画像：置き場は master/（ゲームの名前）/img/（名前は中身の sha256）。一度受け取ったら端末の IndexedDB に置く ---- */
 const IMG = {}, imgOf = {};
@@ -37,7 +40,7 @@ async function initMaster() {
   try {
     const r = await SB.rpc(CFG.game + '_master_get', { p_have: MA.version });
     if (r?.data?.cards) {
-      MA = { version: +r.version, cards: r.data.cards, decks: Array.isArray(r.data.decks) ? r.data.decks : [] };
+      MA = { version: +r.version, cards: r.data.cards, decks: Array.isArray(r.data.decks) ? r.data.decks : [], ...(okImgName(r.data.back) ? { back: r.data.back } : {}) };
       store.set('master', MA); buildDB();
       noteNewCards(store.get('masterIds', null), DB);
       store.set('masterIds', DB.map(c => c.id));
@@ -67,10 +70,11 @@ function hideImg(id) { if (IMG[id]) URL.revokeObjectURL(IMG[id]); delete IMG[id]
 async function loadImgs() {
   if (imBusy) { imAgain = true; return; } imBusy = true;
   try {
-    const want = imgWant(), names = new Map(want), need = [];
+    const want = wantAll(), names = new Map(want), need = [];
     for (const id of Object.keys(IMG)) if (!names.has(id)) hideImg(id);
     let have = new Set(); try { have = new Set(await idb('readonly', s => s.getAllKeys())); } catch (e) {}
     for (const [id, key] of want) { if (imgOf[id] === key) continue; const b = have.has(key) && (await idb('readonly', s => s.get(key)).catch(() => null)); if (b) showImg(id, key, b); else need.push([id, key]); }
+    applyBack();
     const keep = new Set(names.values()), old = [...have].filter(k => !keep.has(k)); if (old.length && want.length) await idb('readwrite', s => { old.forEach(k => s.delete(k)); }).catch(() => {});
     let done = 0, bad = 0; const n = need.length;
     if (n && navigator.onLine) {
@@ -80,14 +84,14 @@ async function loadImgs() {
           try {
             const buf = await (await SB.download(CFG.game + '/img/' + key)).arrayBuffer(); if (await sha256Hex(buf) !== key.slice(0, 64)) throw new Error('sha');
             const b = new Blob([buf], { type: { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[key.split('.')[1]] });
-            await idb('readwrite', s => s.put(b, key)).catch(() => {}); if (new Map(imgWant()).get(id) === key) showImg(id, key, b); done++;
+            await idb('readwrite', s => s.put(b, key)).catch(() => {}); if (new Map(wantAll()).get(id) === key) showImg(id, key, b); done++;
           } catch (e) { bad++; }
         }
       }));
       setMS(bad ? 'error' : 'synced', '受け取れなかった画像があります。開き直すと続きから受け取ります');
     }
   } catch (e) { console.warn(e); }
-  imBusy = false; if (imAgain) { imAgain = false; loadImgs(); }
+  applyBack(); imBusy = false; if (imAgain) { imAgain = false; loadImgs(); }
 }
 async function sync() {
   if (!canSync()) return;
