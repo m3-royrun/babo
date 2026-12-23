@@ -92,7 +92,7 @@ function pickH() {
   if (!ch && r.from !== 'stage' && r.from !== 'ostage') cs.sort(handOrd(X));
   return `<div class="winov pkov" role="dialog" aria-label="選ぶ"${isDuo() && OPT.face && r.p === 1 ? ' style="rotate:180deg"' : ''}><div class="pkcard">${clockHTML()}<h3>${G.mode === 'cpu' || G.online ? '' : esc(X.names[r.p]) + '：'}${esc(r.text)}</h3><div class="pkgrid">${cs.map(c => `<div>${cardH(X.db, c, { cls: M.sel.has(c.u) ? 'sel' : '', attr: ch ? '' : `data-pk="${c.u}"` })}${c.rest ? '<small>レスト</small>' : ''}</div>`).join('')}</div>
 <div class="pktx">${ch ? '' : one && r.n === 1 ? `<b>${esc(one.n)}</b>　${esc(one.x1 || descFx(one.f1) || '')}` : `<span class="mute">${r.n > 1 ? `あと${r.n - M.sel.size}枚` : 'カードをタップして選んでください'}</span>`}</div>
-<div class="btns">${ch ? r.opts.map((o, i) => `<button class="hot" data-ch="${i}">${esc(o.label)}</button>`).join('') : `<button class="hot" data-g="pkok"${M.sel.size === r.n ? '' : ' disabled'}>これにする</button>${r.n > 1 || r.from === 'ene' ? '<button data-g="auto">おまかせ</button>' : ''}`}<button data-g="board">盤面を確認</button>${canUndo() ? '<button data-g="undo" class="undo">↶ 戻る</button>' : ''}</div></div></div>`;
+<div class="btns">${ch ? r.opts.map((o, i) => `<button class="hot" data-ch="${i}">${esc(o.label)}</button>`).join('') : `<button class="hot" data-g="pkok"${M.sel.size === r.n ? '' : ' disabled'}>これにする</button>${r.n > 1 || r.from === 'ene' ? '<button data-g="auto">おまかせ</button>' : ''}`}<button data-g="board">盤面を確認</button></div></div></div>`;
 }
 /* 操作の欄 */
 function actH() {
@@ -100,9 +100,9 @@ function actH() {
   if (G.online?.ended) return `<div class="q">${esc(G.online.ended)}</div><div class="btns">${bt('exit', 'ホームへ戻る', 'hot')}</div>`;
   if (G.over) return `<div class="q">${G.over.winner === 2 ? '引き分け' : `${esc(X.names[G.over.winner])}の勝ち`}（${esc(X.reason)}）</div><div class="btns">${bt('seewin', '結果を見る', 'hot')}${bt('exit', 'ホームへ戻る')}</div>`;
   if (!r || M.curtain) return `${recentH()}<div class="q opq"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>${esc(X.names[X.turn])} のターン・${esc(X.phase)}</div>`;
-  const un = canUndo() ? bt('undo', '↶ 戻る', 'undo') : '', q = t => `<div class="q">${G.mode === 'cpu' || G.online ? '' : esc(X.names[r.p]) + '：'}${t}</div>`;
-  if (bigPick()) return `${q(esc(r.text))}<div class="btns">${bt('pick', '選択に戻る', 'hot')}</div>`;
-  if (r.act === 'pick') return `${q(esc(r.text))}<div class="sdt mute">あと${Math.max(0, r.n - M.sel.size)}枚</div><div class="btns"><button class="hot" data-g="pkok"${M.sel.size === r.n ? '' : ' disabled'}>これにする</button>${bt('auto', 'おまかせ')}${un}</div>`;
+  const q = t => `<div class="q">${G.mode === 'cpu' || G.online ? '' : esc(X.names[r.p]) + '：'}${t}</div>`;
+  if (bigPick()) return `${recentH()}${q(esc(r.text))}<div class="btns">${bt('pick', '選択に戻る', 'hot')}</div>`;
+  if (r.act === 'pick') return `${recentH()}${q(esc(r.text))}<div class="sdt mute">あと${Math.max(0, r.n - M.sel.size)}枚</div><div class="btns"><button class="hot" data-g="pkok"${M.sel.size === r.n ? '' : ' disabled'}>これにする</button>${bt('auto', 'おまかせ')}</div>`;
   const p = r.p;
   if (M.at !== null) { // 舞台のカードか機士を選んでいる
     const k = M.at === 'k', c = k ? null : X.find(p, 'stage', M.at), d = k ? X.db[X.P[p].k] : X.d(c), e = k ? X.kEff(p) : X.effOf(c), no = k ? X.canKishi(p) : X.canUse(p, c.u), tx = k ? (X.P[p].aw ? d.x2 : d.x1) : e.up ? d.x2 : d.x1;
@@ -114,7 +114,7 @@ function actH() {
     const one = us.length === 1 && X.find(p, 'hand', us[0]), d = one && X.d(one);
     return `<div class="sdt">${one ? `<b>${esc(d.n)}</b>　${esc(d.x1 || descFx(d.f1) || '効果を確認中です')}` : B.length ? `${us.length}枚で役ができます` : `${us.length}枚：まだ役になっていません（同じ数字3枚か、連番3〜6枚）`}</div><div class="btns">${B.join('')}${one ? `<button data-gi="${esc(one.id)}">ⓘ 詳細</button>` : ''}${bt('clr', '選び直す')}</div>`;
   }
-  return `${recentH()}<div class="sdt mute">手札を選ぶと役ができます。光っているカードは効果が使えます</div><div class="btns">${bt('end', 'ターン終了', 'endm')}${X.canKishi(p) ? '' : bt('kishi', '機士の効果')}${un}</div>`;
+  return `${recentH()}<div class="sdt mute">手札を選ぶと役ができます。光っているカードは効果が使えます</div><div class="btns">${bt('end', 'ターン終了', 'endm')}${X.canKishi(p) ? '' : bt('kishi', '機士の効果')}</div>`;
 }
 const sbH = (up, bot) => { const X = M.G, now = p => (X.turn === p && X.round && !G.over ? 'now' : ''), pn = p => `${X.round ? `<i class="fst">${X.first === p ? '先' : '後'}</i>` : ''}${esc(X.names[p])}`; return `<div class="sb"><button class="menu" data-g="menu" aria-label="メニュー">≡</button><div class="pn ${now(up)}">${pn(up)}</div><div class="mid"><b>${X.round ? `ターン${X.round}` : '準備'}</b>${G.over ? '試合終了' : esc(X.phase)}</div><div class="pn r ${now(bot)}">${pn(bot)}</div><button class="lgb" data-g="log">ログ</button></div>`; };
 function winH() {

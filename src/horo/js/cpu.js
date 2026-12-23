@@ -96,6 +96,7 @@ const Cpu = {
       case 'enaplay': return bestBy(o => { const d = G.d(o.c); return (d.k === 'H' && d.cost <= 2 && P.line.includes(null) ? 5 + d.pow / 1000 : 0) + (o.e.used ? 1 : 0); })[0];
       case 'enahand': return bestBy(o => Cpu.keep(G, p, o.c) + (o.e.used ? 1 : 0))[0];
       case 'enaswap': { const [i, v] = bestBy(o => Cpu.keep(G, p, o.c) + (o.e.used ? 1 : 0)); return v > Math.min(...P.hand.map(c => Cpu.keep(G, p, c))) + 1.5 ? i : no; } // 手札のいらない札と、ほしいエナを入れかえる
+      case 'pay': { const e = G.autoPay(p, r.n || 1, r.need, !r.need)[0]; return Math.max(0, opts.findIndex(o => o.i === P.ena.indexOf(e))); }
       case 'enatrash': return bestBy(o => (o.e.used ? 5 : 0) + P.ena.filter(e => G.d(e.c).c === G.d(o.c).c).length)[0];
       case 'discw': return P.ena.some(e => e.used) && P.hand.length > 5 ? 0 : no;
       case 'gravew': case 'next': case 'enaw': case 'search': return bestBy(o => G.d(o.c).pow)[0];

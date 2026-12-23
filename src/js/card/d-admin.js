@@ -71,7 +71,7 @@ $('#alearn').addEventListener('click', async e => {
   if (a === 'purge') confirmDlg(`${LRN.length}試合の記録を全部消しますか？元に戻せません。`, async () => { try { await SB.rpc(CFG.game + '_learn_purge', {}); toast('消しました'); } catch { toast('消せませんでした'); } renderLearn(); });
   if (a === 'see') { // 種と手の並びから、もう一度動かしてログを作る
     const g = LRN[b.dataset.i]; let t = [];
-    try { const L = g.log.slice(), X = new Game({ decks: g.decks, names: g.names.map(n => String(n).slice(0, 12)), seed: g.seed, first: g.first }, Object.fromEntries(g.cards.map(parseCardLine).map(c => [c.id, c])), { ask: () => (L.length ? L.shift()[0] : Promise.reject(new Error('ここまで'))) }); await X.play().catch(() => {}); t = X.log; } catch {}
+    try { const L = g.log.slice(), X = new Game({ decks: g.decks, names: g.names.map(n => String(n).slice(0, 12)), seed: g.seed, first: g.first, v: g.rv, mode: g.mode }, Object.fromEntries(g.cards.map(parseCardLine).map(c => [c.id, c])), { ask: () => (L.length ? L.shift()[0] : Promise.reject(new Error('ここまで'))) }); await X.play().catch(() => {}); t = X.log; } catch {}
     openDlg(`<h3>${esc(g.dn[0])} 対 ${esc(g.dn[1])}</h3><div class="hlog hlb">${t.map(x => `<div class="p${+x.p}">${esc(x.t)}</div>`).join('') || '再現できませんでした'}</div><button value="x" class="pri">閉じる</button>`);
   }
 });

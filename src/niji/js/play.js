@@ -50,7 +50,7 @@ function pickH() {
   return `<div class="winov pkov" role="dialog" aria-label="カードを選ぶ"${isDuo() && OPT.face && r.p === 1 ? ' style="rotate:180deg"' : ''}><div class="pkcard">${clockHTML()}<h3>${G.mode === 'cpu' || G.online ? '' : esc(X.names[r.p]) + '：'}${esc(r.text)}</h3>
 <div class="pkgrid">${L.join('')}</div>
 <div class="pktx">${sd ? `<b>${esc(sd.n)}</b>　${esc((gameCard(sd.id)?.text || '効果なし').replace(/\n/g, '　'))}` : can.length ? '<span class="mute">カードをタップして選んでください</span>' : ''}</div>
-<div class="btns">${can.length ? `<button class="hot" ${so ? `data-o="${r.opts.indexOf(so)}"` : 'disabled'}>これにする</button><button ${sd ? `data-gi="${esc(sd.id)}"` : 'disabled'}>ⓘ 詳細</button>` : ''}${r.opts.filter(o => !can.includes(o)).map(o => `<button data-o="${r.opts.indexOf(o)}"${can.length ? '' : ' class="hot"'}>${esc(o.label)}</button>`).join('')}<button data-g="board">盤面を確認</button>${canUndo() ? '<button data-g="undo" class="undo">↶ 戻る</button>' : ''}</div></div></div>`;
+<div class="btns">${can.length ? `<button class="hot" ${so ? `data-o="${r.opts.indexOf(so)}"` : 'disabled'}>これにする</button><button ${sd ? `data-gi="${esc(sd.id)}"` : 'disabled'}>ⓘ 詳細</button>` : ''}${r.opts.filter(o => !can.includes(o)).map(o => `<button data-o="${r.opts.indexOf(o)}"${can.length ? '' : ' class="hot"'}>${esc(o.label)}</button>`).join('')}<button data-g="board">盤面を確認</button></div></div></div>`;
 }
 /* 押したらすぐ決まる場面（コストの支払い） */
 const TAPNOW = ['cost'];
@@ -68,7 +68,7 @@ function actH() {
   const go = so.filter(o => o.k === 'play')[0];
   return `${recentH()}<div class="q">${G.mode === 'cpu' || G.online ? '' : esc(X.names[r.p]) + '：'}${esc(r.text)}</div>${tip && !(sd && acts.length && r.act !== 'act') ? `<div class="tip">${tip}</div>` : ''}${sd ? `<div class="sdt"><b>${esc(sd.n)}</b>${sd.k === 'L' ? ` Lv${sd.cost}` : ''}${go ? `・コスト${go.pay}` : ''}　${esc((gameCard(sd.id)?.text || '効果なし').replace(/\n/g, '　'))}</div>` : ''}
 ${cols.length ? `<div class="cbtns">${cols.map(o => `<button data-o="${r.opts.indexOf(o)}" class="${o.v ? 'k' + o.v : 'ur'}" aria-label="${esc(o.label)}">${o.v ? COLN[o.v] : '？'}</button>`).join('')}</div>` : ''}
-<div class="btns">${canUndo() ? '<button data-g="undo" class="undo">↶ 戻る</button>' : ''}${acts.map((o, i) => did(o, i, 1)).join('')}${sd ? `<button data-gi="${esc(sd.id)}">ⓘ 詳細</button>` : ''}${btns.map((o, i) => did(o, i, !acts.length && !i && o.k !== 'no' && o.k !== 'man')).join('')}</div>`;
+<div class="btns">${acts.map((o, i) => did(o, i, 1)).join('')}${sd ? `<button data-gi="${esc(sd.id)}">ⓘ 詳細</button>` : ''}${btns.map((o, i) => did(o, i, !acts.length && !i && o.k !== 'no' && o.k !== 'man')).join('')}</div>`;
 }
 const sbH = (up, bot) => {
   const X = M.G, now = p => (X.turn === p && X.round && !G.over ? 'now' : ''), pn = p => `${X.round ? `<i class="fst">${X.first === p ? '先' : '後'}</i>` : ''}${esc(X.names[p])}`;

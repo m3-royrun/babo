@@ -21,7 +21,7 @@ function pickDeck(v) {
 const newSeed = () => (Math.random() * 2 ** 32) >>> 0, newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8), pickFirst = f => (f === '' ? (Math.random() < 0.5 ? 0 : 1) : +f);
 function makeCfg(mode, d0, d1, names, first) {
   const ids = [...new Set([...Object.keys(d0.cards), ...Object.keys(d1.cards)])];
-  return { gid: newGid(), mode, lv: OPT.lv, seed: newSeed(), first: pickFirst(first), decks: [{ ...d0.cards }, { ...d1.cards }], did: [d0.id, d1.id], dn: [d0.name, d1.name], names, cards: ids.map(i => cardLine(card(i))) };
+  return { v: 2, gid: newGid(), mode, lv: OPT.lv, seed: newSeed(), first: pickFirst(first), decks: [{ ...d0.cards }, { ...d1.cards }], did: [d0.id, d1.id], dn: [d0.name, d1.name], names, cards: ids.map(i => cardLine(card(i))) };
 }
 function startFrom(sel, mode, nm) { // うまくいかない理由（文）を返す
   const d = sel.map(pickDeck);
@@ -73,6 +73,7 @@ function menuDlg() {
 const infoDlg = id => { const c = gameCard(id); if (c) cardDlg(c); };
 const GACT = {
   menu: menuDlg, log: logDlg, undo, zinfo: b => zoneDlg(b.dataset.z), rec: recThis,
+  mok() { const r = M.req?.r, o = r && r.opts.find(o => okey(o) === M.ms[0]); if (!o || !msOk(r)) return; M.plan = Object.assign(M.ms.slice(1), { act: r.act }); answer(o); }, // まとめて選んだ時（ほろるーむ）
   board() { M.board = true; renderGame(); }, pick() { M.board = false; renderGame(); },
   seeboard() { M.hideWin = true; renderGame(); }, seewin() { M.hideWin = false; renderGame(); },
   swok() { if (!M.req) return; M.curtain = false; M.holder = M.req.r.p; renderGame(); },

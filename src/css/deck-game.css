@@ -37,6 +37,7 @@ body{font-family:"Zen Kaku Gothic New","Hiragino Sans",sans-serif;font-weight:50
 /* ワザゾーン：ラインごとに、使ったワザ・ブースト */
 .wz{display:grid;grid-template-columns:repeat(5,var(--cw));gap:4px;height:26px;padding:0 3px;align-items:center}
 .wz>div{display:flex;height:20px}
+.tb .cd,.pkov .cd{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 /* エナゾーン：未使用は縦、使用ずみは横向き。多いときは重ねて収める */
 .ez{display:flex;align-items:center;gap:3px;height:calc(var(--ew)/.716 + 12px);padding:7px 4px 3px;cursor:pointer;width:calc(var(--cw)*5 + 25px)}
 .ez>div{flex:0 1 var(--ew);min-width:0}.ez>div:last-child{flex:none;width:var(--ew)}.ez .cd.pk{outline:3px solid var(--court)}.ez .cd.sel{outline:4px solid #fff}
@@ -63,5 +64,5 @@ body{font-family:"Zen Kaku Gothic New","Hiragino Sans",sans-serif;font-weight:50
 .hh .cd .pw{text-align:left;padding-left:5cqw}
 .wincard .ws{font-size:18px}.actbar .opq{justify-content:flex-start}.actbar:has(.picks) .recent{display:none}.cutin.flip{rotate:180deg}
 /* ---- 山札などからカードを選ぶ大きな画面 ---- */
-.pkov{padding:10px}
+.pkov{padding:10px;grid-template:minmax(0,1fr)/minmax(0,1fr)}
 .pkcard h3{margin:0;font-size:18px;line-height:1.4}.pkgrid .cd.no{filter:brightness(.5)}
