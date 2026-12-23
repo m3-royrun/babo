@@ -23,7 +23,7 @@ const Cpu = {
   bonus(G, c) {
     let v = 0;
     for (const f of parseFx(G.d(c).fx)) {
-      if (f.t === 'enter') v += { draw: 0.8 * (+f.n || 1), healany: 0.4, enatrash: -1.2, playcol: 1.2, searchw: 0.7, reveal: 0.6, swapopp: 0.4 }[f.a] || 0.2;
+      if (f.t === 'enter') v += { draw: 0.8 * (+f.n || 1), healany: 0.4, enatrash: -1.2, playcol: 1.2, searchw: 0.7, reveal: 0.6, swapopp: 0.4, playany: 1.2, gravewany: 0.8, gangdraw: 0.8, gangunuse: 0.2, hurtany: -0.6, hurtgang: -0.6 }[f.a] || 0.2;
       if (f.t === 'win' || f.t === 'end') v += 0.4;
     }
     return v;
@@ -48,11 +48,11 @@ const Cpu = {
   battle(G, r) {
     const { p, opts } = r, l = G.bl, no = opts.length - 1, my = G.pw(p, l), op = G.pw(1 - p, l), b = G.P[1 - p].line[l];
     const now = Cpu.outcome(G, p, l, my, op, G.pdmg(p, l)), up = !G.noup(p, l);
-    const sk = opts.slice(0, -1).map((o, i) => ({ o, i, add: up ? o.add : 0, x: o.as === 'W' && parseFx(G.d(o.c).fx).some(f => f.a === 'X') ? 1 : 0, hit: parseFx(G.d(o.c).fx).some(f => f.a === 'hit') }));
+    const sk = opts.slice(0, -1).map((o, i) => ({ o, i, add: up ? o.add : 0, x: o.as === 'W' && parseFx(G.d(o.c).fx).some(f => f.a === 'X') ? 1 : 0, hit: parseFx(G.d(o.c).fx).some(f => f.a === 'hit'), lose: parseFx(G.d(o.c).fx).some(f => f.a === 'disall') ? Math.max(0, G.P[p].hand.length - 1) * 0.6 : 0 }));
     let best = null;
     const price = (o, m = 1) => o.pay * 0.55 + 0.75 * m;
     for (const s of sk) {
-      const g = Cpu.outcome(G, p, l, my + s.add, op, G.pdmg(p, l) + s.x) - now + (s.hit && G.P[1 - p].hearts.length ? 2 : 0) - price(s.o);
+      const g = Cpu.outcome(G, p, l, my + s.add, op, G.pdmg(p, l) + s.x) - now + (s.hit && G.P[1 - p].hearts.length ? 2 : 0) - price(s.o) - s.lose;
       if (g > 0.2 && (!best || g > best.g)) best = { g, i: s.i };
     }
     if (best) return best.i;
@@ -72,7 +72,7 @@ const Cpu = {
       case 'main': {
         if (opts.length === 1) return 0;
         const base = Cpu.board(G, p), ec = P.hand.length > 7 ? 0.3 : 0.5;
-        const [i, v] = bestBy(o => Cpu.sim(G, p, o, o.c) - base + Cpu.bonus(G, o.c) - o.pay * ec + loose());
+        const [i, v] = bestBy(o => Cpu.sim(G, p, o, o.c) - base + Cpu.bonus(G, o.c) - o.pay * ec - (opts.some(q => q.c && q.c !== o.c) && parseFx(G.d(o.c).fx).some(f => f.a === 'endsum') ? 0.8 : 0) + loose()); // 召喚が終わるカードは、ほかに出すものがあるなら後まわし
         return v > 0.15 ? i : no;
       }
       case 'battle': return !level && Math.random() < 0.4 ? no : Cpu.battle(G, r);
@@ -92,6 +92,9 @@ const Cpu = {
       case 'tuckto': return bestBy(o => G.cost(p, o.l))[0];
       case 'playfree': return bestBy(o => G.d(o.c).pow + Cpu.bonus(G, o.c) * 1000)[0];
       case 'peek': return Cpu.keep(G, p, r.show[0]) < 0.8 ? 1 : 0;
+      case 'hurt': { const [i, v] = bestBy(o => (P.line[o.l].down && !G.stat(p, o.l, 'IND') ? -5 - G.cost(p, o.l) : 0) - G.cost(p, o.l) * 0.1); return v < -5 && no >= 0 ? no : i; } // まだダウンしていないものを選ぶ
+      case 'enaplay': return bestBy(o => { const d = G.d(o.c); return (d.k === 'H' && d.cost <= 2 && P.line.includes(null) ? 5 + d.pow / 1000 : 0) + (o.e.used ? 1 : 0); })[0];
+      case 'enahand': return bestBy(o => Cpu.keep(G, p, o.c) + (o.e.used ? 1 : 0))[0];
       case 'enatrash': return bestBy(o => (o.e.used ? 5 : 0) + P.ena.filter(e => G.d(e.c).c === G.d(o.c).c).length)[0];
       case 'discw': return P.ena.some(e => e.used) && P.hand.length > 5 ? 0 : no;
       case 'gravew': case 'next': case 'enaw': case 'search': return bestBy(o => G.d(o.c).pow)[0];
