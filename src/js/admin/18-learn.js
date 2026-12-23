@@ -75,7 +75,8 @@ async function learnExport() {
     return toast('記録を読み込めませんでした');
   }
   if (!docs.length) return toast('書き出す記録がありません');
-  const txt = JSON.stringify({ v: LEARN_VER, at: Date.now(), games, recs: docs });
+  /* cards：学習でCPU同士を戦わせるための、カードの一覧（記録の盤面には番号だけが入っている） */
+  const txt = JSON.stringify({ v: LEARN_VER, at: Date.now(), cards: DB, games, recs: docs });
   saveFile('learn.txt', new Blob([txt], { type: 'text/plain' }));
   toast(`${docs.length}手（${Math.round(txt.length / 1024)}KB）を保存しました`);
 }
