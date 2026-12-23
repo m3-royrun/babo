@@ -28,7 +28,7 @@ function putCard(c, more = { ok: 1, miss: undefined }) { setEnt(c.id, { ...ENT[c
 async function shrinkImg(f) { const b = await createImageBitmap(f), c = document.createElement('canvas'), s = Math.min(1, 480 / b.width); c.width = b.width * s; c.height = b.height * s; c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); return new Promise(r => c.toBlob(r, 'image/jpeg', 0.85)); }
 const moveMsg = t => { openDlg(`<p role="status">${esc(t)}</p><button value="x" class="pri">閉じる</button>`); };
 async function moveOut() {
-  const names = [...new Set(Object.values(ENT).map(e => e.img).filter(okImgName))], imgs = {}; let i = 0;
+  const names = [...new Set([...Object.values(ENT).map(e => e.img), backKey()].filter(okImgName))], imgs = {}; let i = 0;
   try {
     for (const k of names) {
       if (i++ % 10 === 0) moveMsg(`画像を集めています… ${i} / ${names.length}`);
@@ -36,7 +36,7 @@ async function moveOut() {
       imgs[k] = await new Promise((ok, ng) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = () => ng(r.error); r.readAsDataURL(b); });
     }
     const cards = Object.fromEntries(Object.entries(ENT).map(([id, { up, ...e }]) => [id, e]));
-    saveFile(`${CFG.game}-move-${today()}.json`, new Blob([JSON.stringify({ app: MOVE_APP, v: 1, cards, decks: PRESETS, imgs })], { type: 'application/json' }));
+    saveFile(`${CFG.game}-move-${today()}.json`, new Blob([JSON.stringify({ app: MOVE_APP, v: 1, cards, decks: PRESETS, back: backKey() || undefined, imgs })], { type: 'application/json' }));
     moveMsg(`カード${DB.length}種類・画像${names.length}枚・はじめのデッキ${PRESETS.length}個を書き出しました。もう片方の管理者用アプリの「取り込み / 書き出し」で読み込んでください。`);
   } catch (e) { moveMsg('書き出せませんでした。電波のよいところで、もう一度試してください。'); }
 }
@@ -58,7 +58,8 @@ async function moveIn(f) {
   }
   const decks = (Array.isArray(D.decks) ? D.decks : []).filter(okPreset).slice(0, 50).map(d => ({ id: d.id.slice(0, 40), n: d.n.slice(0, 40), cards: d.cards }));
   if (decks.length) DR.decks = canon(decks) === canon(MA.decks) ? undefined : decks;
-  saveDR(); buildDB(); adminDraw();
+  await moveBack(D);
+  saveDR(); buildDB(); adminDraw(); loadImgs();
   moveMsg(`カード${n}種類・画像${m}枚・はじめのデッキ${decks.length}個を下書きに入れました。「公開」タブの「マスタに公開」で全員に届きます。${bad.length ? `読み込めなかったもの（${bad.length}）：${bad.slice(0, 10).join('、')}` : ''}`);
 }
 let stId = 0;

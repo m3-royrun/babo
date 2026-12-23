@@ -1,6 +1,6 @@
 /* デッキを組むカードゲームの共通部分 — d-publish.js：下書きとマスタの公開（管理者用） */
-const saveDR = () => { store.set('draft', DR); if (canon(store.get('draft', null)) !== canon(DR)) toast('下書きをこの端末に保存できませんでした。先に公開してください'); };
-const drN = () => Object.keys(DR.cards).length + (DR.decks ? 1 : 0);
+const saveDR = () => { store.set('draft', DR); if (canon(store.get('draft', null)) !== canon(DR)) toast('下書きをこの端末に保存できませんでした。先に公開してください'); drawBack(); };
+const drN = () => Object.keys(DR.cards).length + (DR.decks ? 1 : 0) + (DR.back !== undefined ? 1 : 0);
 const isDirty = () => drN() > 0; // デッキ配布（22-dist.js）が使う
 const pure = e => { const { up, ...x } = e || {}; return canon(x); };
 function setEnt(id, e) { // e = null で削除。公開中と同じ内容になったら下書きから外す
@@ -49,9 +49,10 @@ async function publish() {
       }
     }));
     saveDR(); if (bad.length) throw new Error(`送れなかった画像があります（${bad.slice(0, 5).join('、')}${bad.length > 5 ? ' ほか' : ''}）。もう一度押すと続きから送ります`);
+    if (DR.back) { step('カード裏面を送っています…'); await sendBack(); }
     step('カードの一覧を送っています…');
-    const prev = Object.keys(MA.cards), changed = Object.keys(DR.cards), cards = Object.fromEntries(Object.entries(ENT).filter(([id, e]) => okEnt(id, e))), decks = PRESETS, ver = await SB.rpc(CFG.game + '_master_put', { p_base: MA.version, p_data: { v: 1, cards, decks } });
-    MA = { version: +ver, cards, decks }; store.set('master', MA); DR = { cards: {} }; saveDR(); buildDB();
+    const prev = Object.keys(MA.cards), changed = Object.keys(DR.cards), cards = Object.fromEntries(Object.entries(ENT).filter(([id, e]) => okEnt(id, e))), decks = PRESETS, bk = backKey() ? { back: backKey() } : {}, ver = await SB.rpc(CFG.game + '_master_put', { p_base: MA.version, p_data: { v: 1, cards, decks, ...bk } });
+    MA = { version: +ver, cards, decks, ...bk }; store.set('master', MA); DR = { cards: {} }; saveDR(); buildDB();
     logMasterPublish(prev, changed);
     end(`公開しました（版 ${ver}・カード${DB.length}種類${all ? `・画像${all}枚` : ''}）。スマホの${CFG.name}を開き直すと届きます。`);
   } catch (e) {

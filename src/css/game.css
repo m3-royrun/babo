@@ -1639,3 +1639,83 @@ dialog.byhand::backdrop {
     animation: none;
   }
 }
+
+/* ========== カード裏面の画像（全部のゲームで共用。03-ui-common.js の applyBack が .hasback と --cbk を付ける） ========== */
+.bkimg {
+  display: none !important;
+}
+.hasback :is(.cb, div.back, .hbk, .ophand i, .oph > i, .dkb, .stb, .bkimg, .bkpv.on, .hz .h) {
+  background: var(--cbk) center / cover no-repeat !important;
+  color: transparent !important;
+}
+.hasback :is(.stk.set .cb, div.back) {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+.hasback .stk.deck .cb {
+  box-shadow:
+    2px 2px 0 #fff,
+    3px 3px 0 #18181b,
+    5px 5px 0 #fff,
+    6px 6px 0 #18181b;
+}
+.hasback .pl .bkimg {
+  display: block !important;
+  width: 20px;
+  height: 28px;
+  border-radius: 3px;
+}
+.hasback .hz .h svg {
+  display: none;
+}
+/* ダウンしたハートは横向き：絵も横にたおす */
+.hasback .hz .d .h {
+  background: none !important;
+  overflow: hidden;
+  container-type: size;
+}
+.hasback .hz .d .h::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100cqh;
+  height: 100cqw;
+  transform: translate(-50%, -50%) rotate(90deg);
+  background: var(--cbk) center / cover no-repeat;
+}
+.backbox {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.bkpv {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 5 / 7;
+  border-radius: 6px;
+  border: 1.5px dashed var(--line);
+  color: var(--mute);
+  font-size: 12px;
+}
+.bkpv.on {
+  border-style: solid;
+}
+.backbox .filebtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  font-weight: 700;
+  cursor: pointer;
+}
+.backbox .filebtn input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}

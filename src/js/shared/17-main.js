@@ -9,6 +9,7 @@ function startApp() {
   idbOpen()
     .then(loadImgs)
     .then(() => {
+      applyBack();
       if (Object.keys(IMG).length) {
         rerender();
         if (view === 'game') renderGame();

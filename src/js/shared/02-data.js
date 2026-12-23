@@ -162,6 +162,8 @@ async function fetchMeta() {
   return rows && rows[0] ? rows[0] : null;
 }
 /* マスタの cards.json を取ってきて、版の sha256 と一致するか確かめてから使う */
+let CBACK = store.get('vbsim.back', ''), // 公開中のカード裏面の画像の置き場（なければ ''）
+  backNew = ''; // いま取ってきたマスタの裏面
 async function fetchMasterCards(meta) {
   const blob = await SB.download('cards.json');
   const buf = await blob.arrayBuffer();
@@ -169,6 +171,7 @@ async function fetchMasterCards(meta) {
   if (h !== meta.sha256) throw new Error('マスタの中身が版と一致しません（公開の途中かもしれません）');
   const j = JSON.parse(new TextDecoder().decode(buf));
   if (!j || !Array.isArray(j.cards)) throw new Error('マスタの形がちがいます');
+  backNew = okImgKey(j.back) ? j.back : '';
   const seen = new Set(),
     out = [];
   for (const o of j.cards) {
@@ -215,6 +218,8 @@ async function initMaster(force) {
       store.set('vbsim.masterIds', list.map(c => c.id));
       DB = list;
       saveDB();
+      CBACK = backNew;
+      store.set('vbsim.back', CBACK);
       MASTER = { version: meta.version, sha256: meta.sha256, at: Date.now() };
       store.set('vbsim.masterMeta', MASTER);
       if (typeof masterReplaced === 'function') masterReplaced();
@@ -233,10 +238,25 @@ async function initMaster(force) {
 }
 /* 画像：マスタの imgKey とちがう（または無い）ものだけ取ってくる。中身は sha256 で確かめる */
 let imgBusy = false;
+/* マスタの画像を1枚取ってきて、中身を確かめて端末に置く */
+async function getImg(id, key) {
+  const buf = await (await SB.download(key)).arrayBuffer();
+  if (key.slice(4, 68) !== (await sha256Hex(buf))) throw new Error('hash');
+  const t = /\.png$/.test(key) ? 'image/png' : /\.webp$/.test(key) ? 'image/webp' : 'image/jpeg';
+  setImg(id, await blobData(new Blob([buf], { type: t })), key);
+}
+async function syncBack() {
+  if (typeof pubBack !== 'undefined' && pubBack) return; // 管理者がまだ公開していない裏面は残す
+  if (!CBACK) {
+    if (IMG['@back']) delImg('@back');
+  } else if (IMGK['@back'] !== CBACK) await getImg('@back', CBACK).catch(() => {});
+  applyBack();
+}
 async function syncImgs() {
   if (imgBusy) return;
   imgBusy = true;
   try {
+    await syncBack();
     const need = DB.filter(c => c.imgKey && IMGK[c.id] !== c.imgKey);
     /* マスタで画像が外れたカードは、端末の画像も消す（管理者がまだ公開していない画像は残す） */
     for (const c of DB) if (!c.imgKey && IMGK[c.id]) delImg(c.id);
@@ -248,12 +268,7 @@ async function syncImgs() {
       while (q.length) {
         const c = q.shift();
         try {
-          const blob = await SB.download(c.imgKey);
-          const buf = await blob.arrayBuffer();
-          const h = await sha256Hex(buf);
-          if (c.imgKey.slice(4, 68) !== h) throw new Error('hash');
-          const t = /\.png$/.test(c.imgKey) ? 'image/png' : /\.webp$/.test(c.imgKey) ? 'image/webp' : 'image/jpeg';
-          setImg(c.id, await blobData(new Blob([buf], { type: t })), c.imgKey);
+          await getImg(c.id, c.imgKey);
         } catch (e) {
           if (e && e.code === 'offline') q.length = 0;
         }

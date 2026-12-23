@@ -147,3 +147,22 @@ function setCols(el, n) {
 window.addEventListener('resize', () =>
   document.querySelectorAll('[data-cols0]').forEach(el => el.style.setProperty('--cols', +el.dataset.cols0 * gridK())),
 );
+
+/* ========== カード裏面（全部のゲームで共用） ==========
+ * 管理者がマスタに入れた裏面の画像（IMG['@back']）を、デッキ・手札の裏・セットカード・ハートなどにあてる。
+ * 画像がなければ、もとのデザインのまま。見た目は game.css の .hasback、管理者用の画面は 25-back.js */
+let backSrc = '',
+  backUrl = '';
+function applyBack() {
+  const d = IMG['@back'] || '',
+    el = document.documentElement;
+  if (d !== backSrc) {
+    if (backUrl) URL.revokeObjectURL(backUrl);
+    backUrl = d.startsWith('data:') ? URL.createObjectURL(b64Blob(d)) : '';
+    backSrc = d;
+    el.classList.toggle('hasback', !!d);
+    if (d) el.style.setProperty('--cbk', `url("${backUrl || d}")`);
+    else el.style.removeProperty('--cbk');
+  }
+  if (typeof drawBack === 'function') drawBack();
+}

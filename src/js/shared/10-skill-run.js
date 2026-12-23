@@ -738,7 +738,7 @@ const COST_RULES = [
       const f = m[1] + 'カード',
         n = +m[2],
         mx = m[3] ? +m[3] : n;
-      const list = () => p.ev.filter(i => fMatch(i.c, f.replace(/\[=\S+?\]でプレイできる/, '')));
+      const list = () => p.ev.filter(i => fMatch(i.c, f)); // 「[=サーブ]でプレイできる」も fMatch が確かめる（宮 侑 HV-P03-039）
       return {
         kind: 'ev',
         n,

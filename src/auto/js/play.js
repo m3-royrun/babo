@@ -82,7 +82,7 @@ function infoH(p, top) {
 function midH() {
   const X = M.G, t = X.trash[X.trash.length - 1], s = X.side();
   return `<div class="mid0"><div class="trk" role="img" aria-label="舞台結界：${s ? ATN[s] + '舞台' : '均衡'}（${Math.abs(X.mk)}）"><b class="kC${s === 'C' ? ' on' : ''}">狂</b>${Array.from({ length: TRACK_MAX * 2 + 1 }, (_, i) => { const v = i - TRACK_MAX; return `<i class="${v < 0 ? 'c' : v > 0 ? 'k' : 'z'}${v === X.mk ? ' on' : ''}"></i>`; }).join('')}<b class="kK${s === 'K' ? ' on' : ''}">煌</b></div>
-<div class="pl"><small>山札</small><b>${X.deck.length}</b></div><button type="button" class="pl" data-z="trash" aria-label="捨て札${X.trash.length}枚。押すと一覧"><small>捨て札</small><b>${X.trash.length}</b>${t ? `<i class="k${X.d(t).at || X.d(t).t}">${X.d(t).no || 'X'}</i>` : ''}</button></div>`;
+<div class="pl"><i class="bkimg" aria-hidden="true"></i><small>山札</small><b>${X.deck.length}</b></div><button type="button" class="pl" data-z="trash" aria-label="捨て札${X.trash.length}枚。押すと一覧"><small>捨て札</small><b>${X.trash.length}</b>${t ? `<i class="k${X.d(t).at || X.d(t).t}">${X.d(t).no || 'X'}</i>` : ''}</button></div>`;
 }
 function handH(p, open) {
   const X = M.G, r = reqNow(), can = r && r.p === p && r.act === 'pick' && r.from === 'hand' ? new Set(r.us) : null;
