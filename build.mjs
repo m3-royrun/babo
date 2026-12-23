@@ -335,6 +335,8 @@ const DECK_GAME_JS = {
 };
 // ルールの説明（設定の中）を持つゲーム：GUIDE_JS を user に足す
 const GUIDE_JS = ['guide', '=shared/03e-guide'];
+// チュートリアル（設定の中）を持つゲーム：台本 tutor.js と、動かすしくみ d-tutor を d-play の後ろに足す
+const withTutor = js => ({ ...js, user: [...js.user, ...GUIDE_JS], userB: js.userB.flatMap(f => (f === '=card/d-play' ? [f, 'tutor', '=card/d-tutor'] : [f])) });
 const AUTO_JS = {
   head: ['=boot/00-config', '=boot/00-sb', '=shared/01-core', 'data', 'engine', 'cpu', '=card/c-base', 'base', '=shared/03-ui-common', '=shared/03c-nav', '=shared/03b-dialog'],
   user: ['=user/90-stubs'],
@@ -362,7 +364,7 @@ const GAMES = [
     },
   },
   {
-    id: 'niji', dir: 'niji', name: 'にじるーむ', label: 'にじなな', maker: MAKER + '・ANYCOLOR株式会社', short: 'にじ', ver: '0.3.0', prod: true, font: true, js: { ...DECK_GAME_JS, user: [...DECK_GAME_JS.user, ...GUIDE_JS] }, page: { FONT: 'Mochiy+Pop+One', EXDECK: '例：月ノ美兎', FIRST: '先攻', SECOND: '後攻' }, theme: '#0b132c', bg: '#101a3a',
+    id: 'niji', dir: 'niji', name: 'にじるーむ', label: 'にじなな', maker: MAKER + '・ANYCOLOR株式会社', short: 'にじ', ver: '0.4.0', prod: true, font: true, js: withTutor(DECK_GAME_JS), page: { FONT: 'Mochiy+Pop+One', EXDECK: '例：月ノ美兎', FIRST: '先攻', SECOND: '後攻' }, theme: '#0b132c', bg: '#101a3a',
     swap: {
       '01-core': [['（オフライン）', '']],
       '16d-dist': [["'dist_decks'", "'niji_dist_decks'"]],
@@ -374,8 +376,8 @@ const GAMES = [
     },
   },
   {
-    id: 'marvel', dir: 'marvel', name: 'まべるーむ', label: 'マーベル', maker: 'CARDFUN・JASON・MARVEL', short: 'まべ', ver: '0.1.1', prod: false, font: true, page: { FONT: 'Dela+Gothic+One', EXDECK: '例：赤青アイアンマン', FIRST: '先攻', SECOND: '後攻' }, theme: '#d8151f', bg: '#ffffff',
-    js: { ...DECK_GAME_JS, head: DECK_GAME_JS.head.flatMap(f => (f === 'data' ? ['data', 'ja'] : [f])), user: [...DECK_GAME_JS.user, ...GUIDE_JS] },
+    id: 'marvel', dir: 'marvel', name: 'まべるーむ', label: 'マーベル', maker: 'CARDFUN・JASON・MARVEL', short: 'まべ', ver: '0.2.0', prod: false, font: true, page: { FONT: 'Dela+Gothic+One', EXDECK: '例：赤青アイアンマン', FIRST: '先攻', SECOND: '後攻' }, theme: '#d8151f', bg: '#ffffff',
+    js: withTutor({ ...DECK_GAME_JS, head: DECK_GAME_JS.head.flatMap(f => (f === 'data' ? ['data', 'ja'] : [f])) }),
     swap: {
       '01-core': [['（オフライン）', '']],
       '16d-dist': [["'dist_decks'", "'marvel_dist_decks'"]],

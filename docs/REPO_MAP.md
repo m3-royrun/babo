@@ -77,6 +77,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | --- | --- | --- |
 | 上のタブ（アイコン）・設定の画面・ほかのアプリへの切り替え・管理者用のゲームのタブ | `shared/03c-nav.js`（見た目は `base.css` の `#nav`・`#apps`・`.setg`・`.setapps`） | 全部 |
 | ルールの説明（「設定」の中）。中身は各ゲームの `guide.js` の `GUIDE` | `shared/03e-guide.js`（見た目は `deck-game.css` の `#guide`。入れるゲームは `build.mjs` の `GUIDE_JS`） | にじ・まべ |
+| チュートリアル（「設定」の中）。台本は各ゲームの `tutor.js` の `TUTOR` | `card/d-tutor.js`（`Tutor`。見た目は `deck-game.css` の `#tut`。入れるゲームは `build.mjs` の `withTutor`） | にじ・まべ |
 | 公開スイッチと「調整中」の画面 | `boot/00-auth.js`（`loadClosed`・`showClosed`・`closedTick`）・`admin-home/admin-home.js`（`drawAccess`。切り替えの画面） | 全部とホーム |
 | 画面の土台（HTML）・見た目の同じところ | `src/html/deck-game.html`・`src/css/deck-game.css`（言葉は `build.mjs` の `GAMES` の `page`） | ほろ・にじ |
 | ログイン（全部のゲームで共通の控え）・ログアウト・上のユーザー名 | `boot/00-sb.js`（`C.ses`・`C.old`）・`boot/00-auth.js`（`renderWho`・`logoutDlg`） | 全部とホーム |

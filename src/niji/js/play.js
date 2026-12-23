@@ -55,7 +55,7 @@ function zoneDlg(z) {
   const L = P.grave.slice().sort((a, b) => cardOrd(X.d(a), X.d(b))).map(c => [c, '']);
   openDlg(`<h3>${esc(X.names[p])}のログ（${L.length}枚）</h3><div class="zgrid">${L.map(([c, t]) => `<div>${cardH(X.d(c), { attr: `data-gi="${esc(c.id)}"` })}<span class="mute fs13">${t}</span></div>`).join('') || 'まだありません。'}</div><button value="x" class="pri">閉じる</button>`);
 }
-const gameCard = id => { const e = M.G?.db[id]; return card(id) || (e && e.id === id ? { ...e, no: id, name: e.n, rar: '', set: [], grade: '', aff: '', tags: tagsOf(e), sum: true, text: descFx(e).map(x => '・' + x).join('\n') } : null); };
+const gameCard = id => { const e = M.G?.db[id]; return card(id) || (e && e.id === id ? { ...e, no: id, name: e.n, rar: '', set: [], grade: '', aff: '', tags: tagsOf(e), sum: !id.startsWith('TR-'), text: descFx(e).map(x => '・' + x).join('\n') } : null); };
 function tapLine(p, l) {
   const r = M.req?.r, X = M.G;
   if (r && !M.curtain) {

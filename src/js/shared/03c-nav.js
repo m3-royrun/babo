@@ -13,6 +13,7 @@ const ICON = {
   cards: '<path d="M4 7h7M17 7h3M4 17h3M13 17h7"/><circle cx="14" cy="7" r="2.7"/><circle cx="10" cy="17" r="2.7"/>',
   log: '<path d="M4 10v4h3l8 4.5v-13L7 10zM18.5 9.5a4 4 0 0 1 0 5M7.5 14l1.5 5.5"/>',
   guide: '<path d="M12 6.5C10 4.8 7 4 3 4v14.5c4 0 7 .8 9 2.5 2-1.7 5-2.5 9-2.5V4c-4 0-7 .8-9 2.5zM12 6.5V21"/>',
+  tut: '<path d="m2.5 9.5 9.5-4.5 9.5 4.5-9.5 4.5zM6.5 11.5V16c3.5 2.5 7.5 2.5 11 0v-4.5M21.5 9.5V15"/>',
   bk: '<path d="M7 18.5a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.5 1.5 3.8 3.8 0 0 1 0 7.5M12 20v-8M9 14.5l3-3 3 3"/>',
   data: '<path d="M4 4.5h6l2 2.5h8v12.5H4z"/>',
   home: '<path d="m3 11.5 9-8 9 8M5.5 9.5v11h13v-11M10 20.5v-6h4v6"/>',
@@ -42,7 +43,7 @@ function renderSettings() {
   const adm = CFG.app === 'admin',
     auto = typeof sync === 'function', /* デッキや記録がアカウントに自動で残るゲーム */
     n = adm ? 0 : badgeCounts().log;
-  el.innerHTML = `<div class="setg">${adm || typeof GUIDE === 'undefined' ? '' : setRow('setguide', 'guide', GUIDE.name)}${adm ? '' : setRow('setlog', 'log', '更新履歴', n ? `<span class="nbdg" aria-label="新着${n}件">${n > 99 ? '99+' : n}</span>` : '')}
+  el.innerHTML = `<div class="setg">${adm || typeof GUIDE === 'undefined' ? '' : setRow('setguide', 'guide', GUIDE.name)}${adm || typeof TUTOR === 'undefined' ? '' : setRow('settut', 'tut', 'チュートリアル')}${adm ? '' : setRow('setlog', 'log', '更新履歴', n ? `<span class="nbdg" aria-label="新着${n}件">${n > 99 ? '99+' : n}</span>` : '')}
 ${adm && !auto ? setRow('ldopen', 'data', 'データの書き出し・バックアップ') : adm && CFG.nobk ? '' : setRow('bkopen', 'bk', 'バックアップ', auto ? (SY.ok ? '自動で保存中' : '保存できていません') : '', auto && !SY.ok ? 'warn' : '')}</div>
 ${CFG.apps.length > 1 && !adm ? `<h3>ほかのアプリに切り替え</h3><div class="setapps">${CFG.apps.map(a => `<a href="${esc(a.url)}" data-app="${esc(a.id)}"${a.now ? ' class="on" aria-current="page"' : ''}><img src="${esc(a.icon)}" alt=""><b>${esc(a.name)}</b><small>${a.now ? 'いまここ' : isClosed(a.id) ? '調整中' : esc(a.sub)}</small></a>`).join('')}</div>` : ''}
 <div class="setg">${setRow('sethome', 'home', adm ? '管理者用ホームに戻る' : 'ホームに戻る', adm ? '' : 'ちゃむげーむ')}${setRow('logout', 'out', 'ログアウト')}</div>`;
