@@ -44,3 +44,5 @@ input,select,textarea{background:#1c1329}
 /* トリガーで出す場所を選ぶ画面 */
 .pkcard.spcard{grid-template-rows:auto minmax(0,1fr) auto}.pkcard.spcard:has(.tclk){grid-template-rows:auto auto minmax(0,1fr) auto}.sphd{display:flex;align-items:center;gap:12px}.sphd .cd{width:72px;flex:none}
 .splist{display:grid;gap:8px;overflow-y:auto}.splist button{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 12px;text-align:left;font-size:16px;background:#44335f;color:#fff}.splist b{flex:none}.spim{display:flex;gap:3px;flex:none;font-style:normal}.spim .cd,.spim em{width:44px;flex:none}.spim em{aspect-ratio:5/7;border:2px dashed #ffffff55;border-radius:5px}.splist span{min-width:0;line-height:1.3}
+/* 出すラインを選ぶボタン */
+.tb .actbar .btns small{display:block;font-size:11px;font-weight:700}.tb .actbar .btns .lnb{flex:1 1 0;min-width:56px;padding:4px 2px}
