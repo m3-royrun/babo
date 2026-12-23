@@ -1,6 +1,6 @@
 /* デッキを組むカードゲームの共通部分 — d-tutor.js：チュートリアル（「設定」から始める。対戦画面で、案内にそってCPUと戦う）
  * 台本は各ゲームの tutor.js の TUTOR：
- *   cards … 練習用のカード（自作。公式のカードは使わない）／ decks … 2人のデッキ ／ draw … 引く順番 ／ prep(X) … ほかの仕込み
+ *   decks … 2人のデッキ（番号と枚数だけ。カードの名前・数値・絵は、ユーザーに届いているマスタの本物を使う）／ draw … 引く順番 ／ prep(X) … ほかの仕込み
  *   steps … { p: 0 自分・1 CPU, a: 場面（ask の act）, f: 選ばせる物, say: [先に読む説明], do: 操作の案内, at: 説明の時に照らす場所 }
  * 場面が台本の次の段と合えば説明して、合わなければ自動で「しない」を選ぶ。台本が終わったら、続きを自由に遊べる
  * 練習の対戦は、途中の試合・ログ・プレイ学習・プレイ履歴・対戦記録のどれにも残さない（G.tut） */
@@ -12,7 +12,7 @@ const Tutor = (() => {
   function target() {
     const r = M.req?.r, o = r?.opts[0], q = s => document.querySelector('#game ' + s); if (!o) return null; const btn = () => q(`[data-o="${r.opts.indexOf(o)}"]`), k = okey(o);
     if (o.k === 'color') return q(`[data-col="${o.p},${o.i}"]`) || btn(); if (o.k === 'line') return q(`[data-l="${o.p},${o.l}"]`); if (!k || r.act === 'mulligan') return btn();
-    const src = k[0] === 'h' ? q(`[data-h="${k.slice(1)}"]`) : k[0] === 'a' ? q(`[data-l="${r.p},${k.slice(1)}"]`) : q(`[data-pk="${k}"]`); if (r.act === 'cost' || M.sel !== k) return src; return q('.go:not(.zn),.go') || btn() || src;
+    const src = k[0] === 'h' ? q(`[data-h="${k.slice(1)}"]`) || q(`[data-zi="${r.p},set"]`) : k[0] === 'a' ? q(`[data-l="${r.p},${k.slice(1)}"]`) : q(`[data-pk="${k}"]`); if (r.act === 'cost' || M.sel !== k) return src; return q('.go:not(.zn),.go') || btn() || src;
   }
   /* 手札は重なっているので、見えている左側だけを照らす */
   function seenRect(t) { const b = t.getBoundingClientRect(), n = t.dataset.h && t.nextElementSibling?.getBoundingClientRect(), w = n && n.left < b.right && n.left > b.left ? n.left - b.left : b.width; return { left: b.left, top: b.top, width: w, height: b.height }; }
@@ -33,8 +33,9 @@ const Tutor = (() => {
   return {
     draw, on: () => !!G?.tut,
     start() {
-      if (Online.active()) return toast('オンライン対戦が終わってから始めてください'); i = 0; free = false; tip = ''; page = null;
-      startGame({ v: 2, tut: 1, gid: newGid(), mode: 'cpu', lv: '0', seed: 1, first: 0, decks: TUTOR.decks, did: ['', ''], dn: ['れんしゅう', 'れんしゅう'], names: [myName0(), 'れんしゅう相手'], cards: TUTOR.cards }); show('game');
+      if (Online.active()) return toast('オンライン対戦が終わってから始めてください'); const ids = [...new Set(TUTOR.decks.flatMap(d => Object.keys(d)))]; if (!ids.every(card)) return toast('カードのデータがまだ届いていません。少し待ってから、もう一度押してください');
+      i = 0; free = false; tip = ''; page = null;
+      startGame({ v: 2, tut: 1, gid: newGid(), mode: 'cpu', lv: '0', seed: 1, first: 0, decks: TUTOR.decks, did: ['', ''], dn: ['れんしゅう', 'れんしゅう'], names: [myName0(), 'れんしゅう相手'], cards: ids.map(i => cardLine(card(i))) }); show('game');
     },
     /* 引くカードの順番をそろえる（デッキの最後が一番上） */
     prep(X) { TUTOR.draw.forEach((L, p) => { const D = X.P[p].deck, top = L.map(id => { const k = D.findIndex(c => c.id === id); return D.splice(k, 1)[0]; }); D.push(...top.reverse()); }); TUTOR.prep?.(X); },
