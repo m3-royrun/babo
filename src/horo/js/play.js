@@ -92,6 +92,26 @@ function winH() {
   const X = M.G, w = G.over.winner, msg = `<span class="wt">試合終了</span><b>${esc(X.names[w])}の勝利！</b><span class="ws">${esc(X.reason)}・${X.round}ラウンド</span>`;
   return `<div class="winov" role="dialog" aria-label="${esc(X.names[w])}の勝利"><div class="wincard">${isDuo() && OPT.face ? `<div class="wflip">${msg}</div>` : ''}${msg}<div class="btns">${G.online ? '' : '<button class="hot" data-g="again">もう一度</button>'}<button data-g="exit"${G.online ? ' class="hot"' : ''}>ホームへ戻る</button><button data-g="seeboard">盤面を見る</button>${G.mode === 'hot' ? '' : `<button data-g="rec"${M.recd ? ' disabled' : ''}>${M.recd ? '記録しました' : '対戦記録に残す'}</button>`}${canUndo() ? '<button data-g="undo" class="undo">↶ 一手戻る</button>' : ''}</div></div></div>`;
 }
+/* 手札に新しく入ったカードを光らせる（増えた・減ったことがすぐわかるように）。描きなおしても続きから動く */
+const HM = { g: null, seen: new Set(), n: [], at: new Map() };
+function markHand(root) {
+  const X = M.G, t = Date.now(), us = new Set(X.P.flatMap(P => P.hand.map(c => c.u))), n = X.P.map(P => P.hand.length), op = 1 - viewer();
+  if (HM.g === X || (HM.on && G.online)) { us.forEach(u => HM.seen.has(u) || HM.at.set(u, t)); n.forEach((v, p) => v !== HM.n[p] && HM.at.set('n' + p, t)); } else HM.at.clear(); // 子の端末は、盤面が届くたびに新しい試合の形になる
+  Object.assign(HM, { g: X, on: !!G.online, seen: us, n });
+  const play = (b, k, cls) => { const at = HM.at.get(k); if (!b || at == null) return; if (t - at > 1600) return HM.at.delete(k); b.classList.add(cls); b.style.animationDelay = at - t + 'ms'; };
+  root.querySelectorAll('.hh [data-h]').forEach(b => play(b, +b.dataset.h, 'newc')); play(root.querySelector('.ophand b'), 'n' + op, 'chg');
+}
+/* 選ぶ画面を、手札にかぶらない所に収める（手札は暗くしない・タップで詳細）。場所が足りない時は画面いっぱい */
+function placePk(root = $('#game')) {
+  const ov = root.querySelector('.pkov'), hh = root.querySelector('.hh'); if (!ov || !hh || !hh.querySelector('[data-h]')) return;
+  let { left: a, top: b, right: c, bottom: d } = hh.getBoundingClientRect(); const W = innerWidth, H = innerHeight, side = a > W * .35;
+  if (isDuo() && OPT.face && M.req?.r.p === 1) [a, b, c, d] = [W - c, H - d, W - a, H - b]; // 上下逆に出している時
+  if (side ? a < 330 : b < 380) return;
+  ov.classList.add('byhand'); ov.style[side ? 'paddingRight' : 'paddingBottom'] = (side ? W - a : H - b) + 8 + 'px';
+  const q = [a - 2, b - 6, c + 2, d + 2].map(n => Math.round(n) + 'px');
+  ov.style.clipPath = `polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,${q[0]} ${q[1]},${q[2]} ${q[1]},${q[2]} ${q[3]},${q[0]} ${q[3]},${q[0]} ${q[1]})`;
+}
+addEventListener('resize', () => { if (view === 'game' && M.G && !M.board && bigPick()) renderGame(); });
 function renderGame() {
   if (view !== 'game') return;
   const root = $('#game'), X = M.G;
@@ -106,7 +126,7 @@ ${boardH(op, true)}<div class="mid5">${LN.map(l => `<div class="${X.bl === l ? '
 <div class="hh" aria-label="${esc(X.names[me])}の手札">${handH(me, !shut)}</div><div class="actbar ${r?.act === 'main' && !shut ? 'mainp' : ''}" aria-live="polite">${pk ? '' : clockHTML()}${actH()}</div>
 <aside class="side"><b>ログ</b><div class="hlog">${logH(120)}</div></aside></div>${pk}${winH()}${switchH()}`;
   if (pk) root.querySelector('.pkgrid,.splist').scrollTop = py;
-  fitHand(); const sd = root.querySelector('.side'); if (sd) sd.scrollTop = sd.scrollHeight; X.fresh = null; logFill();
+  fitHand(); placePk(root); markHand(root); const sd = root.querySelector('.side'); if (sd) sd.scrollTop = sd.scrollHeight; X.fresh = null; logFill();
 }
 /* 決着のあと、対戦記録に残す（自分＝下側から見た結果） */
 function recThis() {
@@ -140,6 +160,7 @@ $('#game').addEventListener('click', e => {
   if (!M.G) return;
   if (g) return GACT[g.dataset.g]?.(g);
   if (o && M.req) return answer(M.req.r.opts[+o.dataset.o]);
+  if (h && !M.board && bigPick()) { const c = M.G.P.flatMap(P => P.hand).find(c => c.u === +h.dataset.h); return c && infoDlg(c.id); }
   if (h || pk) {
     if (!M.req || (h && isDuo() && M.curtain)) { const c = h && M.G.P.flatMap(P => P.hand).find(c => c.u === +h.dataset.h); return c && infoDlg(c.id); }
     const k = h ? 'h' + h.dataset.h : pk.dataset.pk; M.sel = M.sel === k ? null : k; return renderGame();
@@ -151,7 +172,7 @@ $('#game').addEventListener('click', e => {
 $('#game').addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const t = e.target.closest('[role=button][data-zi],[role=button][data-l]'); if (t) { e.preventDefault(); t.click(); } });
 /* ドラッグで出す */
 $('#game').addEventListener('pointerdown', e => {
-  dragged = false; const h = e.target.closest('[data-h]'); if (!h || !M.req) return;
+  dragged = false; const h = e.target.closest('[data-h]'); if (!h || !M.req || (!M.board && bigPick())) return;
   const u = 'h' + h.dataset.h, x = e.clientX, y = e.clientY; let gh = null;
   const mv = e => {
     if (!gh) { if (Math.hypot(e.clientX - x, e.clientY - y) < 12 || !M.req || !M.req.r.opts.some(o => (o.k === 'play' || (o.k === 'hand' && M.req.r.act === 'charge')) && okey(o) === u)) return; M.sel = u; gh = h.cloneNode(true); gh.id = 'ghost'; renderGame(); document.body.append(gh); }
