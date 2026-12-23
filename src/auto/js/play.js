@@ -59,20 +59,25 @@ function finish() { G.over = { winner: M.G.winner }; M.req = null; M.hideWin = f
 function resign(p) { const X = M.G; M.id++; X.winner = 1 - p; X.reason = `${X.names[p]}が投了した`; X.phase = '決着'; X.say(-1, X.reason); finish(); }
 const answer = a => { const q = M.req; if (!q) return; if (!M.G.valid(q.r, a)) return toast('その選び方はできません'); M.req = null; M.curtain = false; M.holder = q.r.p; clearSel(); q.res(a); };
 const reqNow = () => (M.curtain || G.over || G.online?.ended ? null : M.req?.r);
-const handOrd = X => (a, b) => { const v = X.val(a), w = X.val(b); return v.x - w.x || v.no - w.no || (v.at < w.at ? 1 : v.at > w.at ? -1 : 0) || a.u - b.u; };
+/* 並び順（手札・舞台・エネルギー・捨て札）：数字の小さい順、同じ数字は狂（黒）→煌（白）。創生は最後 */
+const handOrd = X => (a, b) => { const v = X.val(a), w = X.val(b); return v.x - w.x || v.no - w.no || (v.at > w.at ? 1 : v.at < w.at ? -1 : 0) || a.u - b.u; };
+/* カードに重ねる短い効果（舞台・手札で共用）。いまの舞台属性で強化されるなら強化効果のほうを出す */
+const fxH = (X, c) => { const e = X.effOf(c), t = X.d(c).t; return t === 'X' ? '何にでも使える' : `${e.up ? '✦' : ''}${e.cost ? `<i>${e.cost}</i>` : ''}${esc(shortFx(e.fx) || '確認中')}`; };
+/* 小さな数字の札（黒＝狂、白＝煌） */
+const chipH = (X, c) => { const v = X.val(c); return v.x ? '<i class="kX">X</i>' : `<i class="k${v.at}">${v.no}</i>`; };
 function stageH(p) {
-  const X = M.G, P = X.P[p], r = reqNow(), my = r && r.p === p && r.act === 'main';
+  const X = M.G, P = X.P[p], r = reqNow(), my = r && r.p === p && r.act === 'main', S = P.stage.slice().sort(handOrd(X));
   return `<div class="stg${X.turn === p && !G.over ? ' on' : ''}" aria-label="${esc(X.names[p])}の舞台">${Array.from({ length: STAGE_MAX }, (_, i) => {
-    const c = P.stage[i]; if (!c) return '<div class="sl"></div>'; const e = X.effOf(c), go = my && !X.canUse(p, c.u), s = shortFx(e.fx);
-    return `<div class="sl">${cardH(X.db, c, { cls: `${c.rest ? 'rs' : ''} ${go ? 'go' : ''} ${M.at === c.u ? 'sel' : ''} ${X.fresh === c.u ? 'new' : ''}`, attr: `data-s="${p},${c.u}"`, fx: `${e.up ? '✦' : ''}${e.cost ? `<i>${e.cost}</i>` : ''}${esc(s || '確認中')}` })}${c.rest ? '<span class="rt">レスト</span>' : ''}</div>`;
+    const c = S[i]; if (!c) return '<div class="sl"></div>'; const go = my && !X.canUse(p, c.u);
+    return `<div class="sl">${cardH(X.db, c, { cls: `${c.rest ? 'rs' : ''} ${go ? 'go' : ''} ${M.at === c.u ? 'sel' : ''} ${X.fresh === c.u ? 'new' : ''}`, attr: `data-s="${p},${c.u}"`, fx: fxH(X, c) })}${c.rest ? '<span class="rt">レスト</span>' : ''}</div>`;
   }).join('')}</div>`;
 }
 function infoH(p, top) {
   const X = M.G, P = X.P[p], r = reqNow(), go = r && r.p === p && r.act === 'main' && !X.canKishi(p), lp = Math.round((P.life / LIFE_MAX) * 100);
   const open = G.over || (G.mode === 'cpu' && M.peek) || (G.mode === 'hot' && !M.hide);
   return `<div class="inf${top ? ' op' : ''}"><div class="kw">${cardH(X.db, { id: P.k }, { cls: `${P.rest ? 'rs' : ''} ${P.aw ? 'awk' : ''} ${go ? 'go' : ''} ${M.at === 'k' && r?.p === p ? 'sel' : ''}`, attr: `data-k="${p}"`, aw: P.aw })}</div>
-<div class="lf"><div class="lr"><b class="${P.life <= 5 ? 'low' : ''}">${P.life}</b><span>${esc(X.names[p])}${P.aw ? ' <em>覚醒</em>' : ''}</span></div><div class="lb0"><i style="width:${lp}%"></i></div>${top ? `<div class="oph">${P.hand.slice().sort(open && P.hand.every(c => X.db[c.id]) ? handOrd(X) : () => 0).map(c => (open && X.db[c.id] ? `<button type="button" data-gi="${esc(c.id)}">${esc(noStr(X.d(c)))}</button>` : '<i></i>')).join('')}<small>${P.hand.length}枚</small></div>` : `<div class="kfx">${esc(shortFx(X.kEff(p).fx) || '効果を確認中')}</div>`}</div>
-<button type="button" class="ez" data-z="ene,${p}" aria-label="${esc(X.names[p])}のエネルギー${P.ene.length}枚。押すと一覧"><small>エネルギー</small><b>${P.ene.length}</b><span>${P.ene.slice(-7).map(c => `<i class="k${X.d(c).at}">${X.d(c).no}</i>`).join('')}</span></button></div>`;
+<div class="lf"><div class="lr"><b class="${P.life <= 5 ? 'low' : ''}">${P.life}</b><span>${esc(X.names[p])}${P.aw ? ' <em>覚醒</em>' : ''}</span></div><div class="lb0"><i style="width:${lp}%"></i></div>${top ? `<div class="oph">${P.hand.slice().sort(open && P.hand.every(c => X.db[c.id]) ? handOrd(X) : () => 0).map(c => (open && X.db[c.id] ? `<button type="button" data-gi="${esc(c.id)}" aria-label="${esc(noStr(X.d(c)))}">${chipH(X, c)}</button>` : '<i></i>')).join('')}<small>${P.hand.length}枚</small></div>` : `<div class="kfx">${esc(shortFx(X.kEff(p).fx) || '効果を確認中')}</div>`}</div>
+<button type="button" class="ez" data-z="ene,${p}" aria-label="${esc(X.names[p])}のエネルギー${P.ene.length}枚。押すと一覧"><small>エネルギー</small><b>${P.ene.length}</b><span>${P.ene.slice().sort(handOrd(X)).map(c => chipH(X, c)).join('') || '<small>なし</small>'}</span></button></div>`;
 }
 function midH() {
   const X = M.G, t = X.trash[X.trash.length - 1], s = X.side();
@@ -82,14 +87,14 @@ function midH() {
 function handH(p, open) {
   const X = M.G, r = reqNow(), can = r && r.p === p && r.act === 'pick' && r.from === 'hand' ? new Set(r.us) : null;
   if (!open) return X.P[p].hand.map(() => '<div class="hbk"></div>').join('');
-  return X.P[p].hand.slice().sort(handOrd(X)).map(c => cardH(X.db, c, { cls: `${M.sel.has(c.u) ? 'sel' : ''} ${can && !can.has(c.u) ? 'no' : ''}`, attr: `data-h="${c.u}"` })).join('');
+  return X.P[p].hand.slice().sort(handOrd(X)).map(c => cardH(X.db, c, { cls: `${M.sel.has(c.u) ? 'sel' : ''} ${can && !can.has(c.u) ? 'no' : ''}`, attr: `data-h="${c.u}"`, fx: fxH(X, c) })).join('');
 }
 /* 舞台・エネルギー・捨て札から選ぶ場面と、数字の増減は、盤面の上に大きく出す */
 const bigPick = () => { const r = reqNow(); return r && ((r.act === 'pick' && r.from !== 'hand') || r.act === 'choice') ? r : null; };
 const zoneOf = (X, r) => ({ ene: X.P[r.p].ene, oene: X.P[1 - r.p].ene, stage: X.P[r.p].stage, ostage: X.P[1 - r.p].stage, trash: X.trash, hand: X.P[r.p].hand })[r.from || 'hand'];
 function pickH() {
   const r = bigPick(); if (!r || M.board) return ''; const X = M.G, cs = r.us.map(u => zoneOf(X, r).find(c => c.u === u)).filter(Boolean), ch = r.act === 'choice', one = M.sel.size === 1 && X.d(cs.find(c => M.sel.has(c.u)) || cs[0]);
-  if (!ch && r.from !== 'stage' && r.from !== 'ostage') cs.sort(handOrd(X));
+  if (!ch) cs.sort(handOrd(X));
   return `<div class="winov pkov" role="dialog" aria-label="選ぶ"${isDuo() && OPT.face && r.p === 1 ? ' style="rotate:180deg"' : ''}><div class="pkcard">${clockHTML()}<h3>${G.mode === 'cpu' || G.online ? '' : esc(X.names[r.p]) + '：'}${esc(r.text)}</h3><div class="pkgrid">${cs.map(c => `<div>${cardH(X.db, c, { cls: M.sel.has(c.u) ? 'sel' : '', attr: ch ? '' : `data-pk="${c.u}"` })}${c.rest ? '<small>レスト</small>' : ''}</div>`).join('')}</div>
 <div class="pktx">${ch ? '' : one && r.n === 1 ? `<b>${esc(one.n)}</b>　${esc(one.x1 || descFx(one.f1) || '')}` : `<span class="mute">${r.n > 1 ? `あと${r.n - M.sel.size}枚` : 'カードをタップして選んでください'}</span>`}</div>
 <div class="btns">${ch ? r.opts.map((o, i) => `<button class="hot" data-ch="${i}">${esc(o.label)}</button>`).join('') : `<button class="hot" data-g="pkok"${M.sel.size === r.n ? '' : ' disabled'}>これにする</button>${r.n > 1 || r.from === 'ene' ? '<button data-g="auto">おまかせ</button>' : ''}`}<button data-g="board">盤面を確認</button></div></div></div>`;
@@ -123,7 +128,7 @@ function winH() {
   return `<div class="winov" role="dialog" aria-label="試合終了"><div class="wincard">${isDuo() && OPT.face ? `<div class="wflip">${msg}</div>` : ''}${msg}<div class="btns">${G.online ? '' : '<button class="hot" data-g="again">もう一度</button>'}<button data-g="exit"${G.online ? ' class="hot"' : ''}>ホームへ戻る</button><button data-g="seeboard">盤面を見る</button>${G.mode === 'hot' || dr ? '' : `<button data-g="rec"${M.recd ? ' disabled' : ''}>${M.recd ? '記録しました' : '対戦記録に残す'}</button>`}${canUndo() ? '<button data-g="undo" class="undo">↶ 一手戻る</button>' : ''}</div></div></div>`;
 }
 /* 手札を必ず画面に収める：入りきらないときは、同じ幅ずつ重ねる */
-function fitHand() { document.querySelectorAll('#game .hh').forEach(h => { const cs = [...h.children]; if (!cs.length) return; const W = h.clientWidth - 6, w = cs[0].offsetWidth, n = cs.length, st = n > 1 ? Math.min(w + 4, (W - w) / (n - 1)) : 0; cs.forEach((c, i) => (c.style.marginLeft = i ? st - w + 'px' : '0')); }); }
+function fitHand() { document.querySelectorAll('#game .hh').forEach(h => { const cs = [...h.children]; if (!cs.length) return; const W = h.clientWidth - 6, w = cs[0].offsetWidth, n = cs.length, st = n > 1 ? Math.min(w + 4, (W - w) / (n - 1)) : 0; h.classList.toggle('ov', st < w - 1 && n > 1); h.style.setProperty('--vis', Math.min(w, st || w) + 'px'); cs.forEach((c, i) => (c.style.marginLeft = i ? st - w + 'px' : '0')); }); }
 function renderGame() {
   if (view !== 'game') return; const root = $('#game'), X = M.G;
   if (!X || !G) { root.innerHTML = '<div class="wrap"><p>試合がありません。</p><button data-view="play">ホームへ戻る</button></div>'; return; }
