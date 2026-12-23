@@ -88,13 +88,14 @@ const Cpu = {
       }
       case 'move': { const L = P.line, base = Cpu.board(G, p); const [i, v] = bestBy(o => { L[o.l] = L[r.from]; L[r.from] = null; const v = Cpu.board(G, p); L[r.from] = L[o.l]; L[o.l] = null; return v; }); return v > base + 0.2 ? i : no; }
       case 'heal': return bestBy(o => (P.line[o.l].down ? 10 + G.cost(p, o.l) : 0))[0];
-      case 'discard': case 'tuck': return bestBy(o => -Cpu.keep(G, p, o.c))[0];
+      case 'discard': case 'tuck': case 'enaput': return bestBy(o => -Cpu.keep(G, p, o.c))[0];
       case 'tuckto': return bestBy(o => G.cost(p, o.l))[0];
       case 'playfree': return bestBy(o => G.d(o.c).pow + Cpu.bonus(G, o.c) * 1000)[0];
       case 'peek': return Cpu.keep(G, p, r.show[0]) < 0.8 ? 1 : 0;
       case 'hurt': { const [i, v] = bestBy(o => (P.line[o.l].down && !G.stat(p, o.l, 'IND') ? -5 - G.cost(p, o.l) : 0) - G.cost(p, o.l) * 0.1); return v < -5 && no >= 0 ? no : i; } // まだダウンしていないものを選ぶ
       case 'enaplay': return bestBy(o => { const d = G.d(o.c); return (d.k === 'H' && d.cost <= 2 && P.line.includes(null) ? 5 + d.pow / 1000 : 0) + (o.e.used ? 1 : 0); })[0];
       case 'enahand': return bestBy(o => Cpu.keep(G, p, o.c) + (o.e.used ? 1 : 0))[0];
+      case 'enaswap': { const [i, v] = bestBy(o => Cpu.keep(G, p, o.c) + (o.e.used ? 1 : 0)); return v > Math.min(...P.hand.map(c => Cpu.keep(G, p, c))) + 1.5 ? i : no; } // 手札のいらない札と、ほしいエナを入れかえる
       case 'enatrash': return bestBy(o => (o.e.used ? 5 : 0) + P.ena.filter(e => G.d(e.c).c === G.d(o.c).c).length)[0];
       case 'discw': return P.ena.some(e => e.used) && P.hand.length > 5 ? 0 : no;
       case 'gravew': case 'next': case 'enaw': case 'search': return bestBy(o => G.d(o.c).pow)[0];
