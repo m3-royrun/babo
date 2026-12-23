@@ -291,6 +291,7 @@ function moveTo(list, zone, bottom = false) {
     pull(i);
     bottom ? zone.unshift(i) : zone.push(i);
   }
+  handSoon();
   return list;
 }
 /* デッキの上から n 枚をドロップする（デッキは配列の最後が一番上） */
@@ -532,7 +533,9 @@ function pick(who, title, items, min, max, mode) {
         $('#pkopen').onclick = () => {
           opened = true;
           G.holder = who;
+          if (view === 'game') renderGame();
           draw();
+          placePick(who);
         };
         return;
       }
@@ -583,6 +586,7 @@ function pick(who, title, items, min, max, mode) {
             b.remove();
             window.peeking = false;
             showDlg(dlg);
+            placePick(who);
           };
           document.body.appendChild(b);
         };
@@ -595,7 +599,9 @@ function pick(who, title, items, min, max, mode) {
         done(cpuPickVals(items, min, max, mode0));
       });
     draw();
+    handSoon();
     showDlg(dlg);
+    placePick(who);
     Online.paint();
   });
 }

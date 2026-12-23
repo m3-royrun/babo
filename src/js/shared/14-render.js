@@ -461,7 +461,10 @@ function renderGame() {
   playTick();
   /* オンライン対戦の親：描きなおすたびに、子の端末へいまの盤面を送る */
   if (G.online && G.online.role === 'host') Online.queueState();
-  if (isDuo()) return renderDuo(el);
+  if (isDuo()) {
+    renderDuo(el);
+    return markHand(el);
+  }
   const me = meIx(),
     op = me ^ 1,
     P1 = G.p[op];
@@ -480,6 +483,7 @@ ${clockHTML()}<div class="actbar">${actBarInner()}</div>${winHTML()}`;
   if (G.online) Online.paint();
   fitHands();
   markFresh(el, op, hw);
+  markHand(el);
   const lp = $('#logp');
   if (lp) lp.scrollTop = lp.scrollHeight;
 }
@@ -518,6 +522,82 @@ function markFresh(el, op, hw) {
   }
   freshMine = mine;
 }
+/* 手札が増えた・減った時は、スキルの処理の途中でもすぐ描きなおす（引く・ドロップするなどの処理から呼ばれる）。
+   前に描いた時と手札が同じなら何もしない。CPUの先読み（裏の試合）では描かない */
+let handT = null,
+  handSig = '',
+  handG = null,
+  handSeen = new Set(),
+  handAt = new Map(),
+  handN = [];
+const handKey = () => G.p.map(p => p.hand.map(i => i.u).join()).join('/');
+function handSoon() {
+  if (SIM || CPU_DRY || handT || view !== 'game' || window.selfTestBusy) return;
+  handT = setTimeout(() => {
+    handT = null;
+    if (G && !SIM && !CPU_DRY && view === 'game' && handSig !== handKey()) renderGame();
+  }, 0);
+}
+/* 手札に新しく入ったカードを光らせ、枚数が変わったら枚数の表示も動かす */
+function markHand(el) {
+  const t = Date.now(),
+    ns = G.p.map(p => p.hand.length),
+    us = new Set(G.p.flatMap(p => p.hand.map(i => String(i.u))));
+  handSig = handKey();
+  if (handG && handG.p.length && sameGame(handG)) {
+    for (const u of us) if (!handSeen.has(u)) handAt.set(u, t);
+    ns.forEach((n, ix) => n !== handN[ix] && handAt.set('n' + ix, t));
+  } else handAt = new Map();
+  handG = G;
+  handSeen = us;
+  handN = ns;
+  /* 描きなおしても続きから動くように、変わってからの時間だけ進めた所から再生する */
+  const play = (b, k, cls) => {
+    const at = handAt.get(k);
+    if (at == null || !b) return;
+    if (t - at > 1600) return void handAt.delete(k);
+    b.classList.add(cls);
+    b.style.animationDelay = -(t - at) + 'ms';
+  };
+  el.querySelectorAll('.hrow.me .hc').forEach(b => play(b, b.dataset.u, 'newc'));
+  for (const ix of [0, 1]) play(handRow(ix, el)?.querySelector('.vb'), 'n' + ix, 'chg');
+}
+/* 同じ試合の続きか（オンライン対戦の子は、盤面が届くたびに G が新しくなる） */
+const sameGame = g => g === G || (!!g.online && !!G.online);
+/* その人の手札の行 */
+function handRow(ix, el = $('#game')) {
+  if (isDuo()) return el.querySelector(ix === 1 ? '.duoTop .hrow.me' : '.duoBot .hrow.me');
+  return el.querySelector(ix === meIx() ? '.hrow.me' : '.hrow.op');
+}
+/* 選ぶ画面を、選ぶ人の手札にかぶらない所に出す（手札は暗くしない）。場所が足りない時はいつもの真ん中 */
+function placePick(who) {
+  dlg.classList.remove('byhand');
+  if (!G || view !== 'game' || !dlg.open || !showHand(who)) return;
+  const row = handRow(who);
+  if (!row || !row.classList.contains('me')) return;
+  const r = row.getBoundingClientRect(),
+    W = innerWidth,
+    H = innerHeight,
+    g = 8;
+  let box;
+  if (r.left > W * 0.4) box = [g, g, r.left - g, H - g]; /* 横長の画面：手札は右の列 */
+  else if (flipFor(who)) box = [0, r.bottom + g, W, H - g]; /* 2人対面の上側 */
+  else box = [0, g, W, r.top - g];
+  const [x0, y0, x1, y1] = box.map(Math.round);
+  if (x1 - x0 < 300 || y1 - y0 < 300) return;
+  const st = dlg.style,
+    q = [r.left - 4, r.top - 4, r.right + 4, r.bottom + 4].map(n => Math.round(n) + 'px');
+  st.setProperty('--pk-in', `${y0}px ${W - x1}px ${H - y1}px ${x0}px`);
+  st.setProperty('--pk-h', y1 - y0 + 'px');
+  st.setProperty('--pk-w', x1 - x0 - 2 * g + 'px');
+  st.setProperty(
+    '--pk-hole',
+    `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${q[0]} ${q[1]}, ${q[2]} ${q[1]}, ${q[2]} ${q[3]}, ${q[0]} ${q[3]}, ${q[0]} ${q[1]})`,
+  );
+  dlg.classList.add('byhand');
+  pickWho = who;
+}
+let pickWho = 0;
 /* 2人対面：操作する人が変わる時の「画面切り替え」（OKを押すまで両方の手札は隠す） */
 function switchHTML() {
   if (G.switchTo == null || G.over || G.picking) return '';
@@ -599,6 +679,7 @@ function fitHands() {
 }
 window.addEventListener('resize', () => {
   if (view === 'game') fitHands();
+  if (G && G.picking && dlg.classList.contains('byhand')) placePick(pickWho);
 });
 function menuDlg() {
   const w = humanWait(),
