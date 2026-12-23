@@ -92,7 +92,7 @@ function pickH() {
   if (!ch && r.from !== 'stage' && r.from !== 'ostage') cs.sort(handOrd(X));
   return `<div class="winov pkov" role="dialog" aria-label="選ぶ"${isDuo() && OPT.face && r.p === 1 ? ' style="rotate:180deg"' : ''}><div class="pkcard">${clockHTML()}<h3>${G.mode === 'cpu' || G.online ? '' : esc(X.names[r.p]) + '：'}${esc(r.text)}</h3><div class="pkgrid">${cs.map(c => `<div>${cardH(X.db, c, { cls: M.sel.has(c.u) ? 'sel' : '', attr: ch ? '' : `data-pk="${c.u}"` })}${c.rest ? '<small>レスト</small>' : ''}</div>`).join('')}</div>
 <div class="pktx">${ch ? '' : one && r.n === 1 ? `<b>${esc(one.n)}</b>　${esc(one.x1 || descFx(one.f1) || '')}` : `<span class="mute">${r.n > 1 ? `あと${r.n - M.sel.size}枚` : 'カードをタップして選んでください'}</span>`}</div>
-<div class="btns">${ch ? r.opts.map((o, i) => `<button class="hot" data-ch="${i}">${esc(o.label)}</button>`).join('') : `<button class="hot" data-g="pkok"${M.sel.size === r.n ? '' : ' disabled'}>これにする</button>${r.n > 1 || r.from === 'ene' ? '<button data-g="auto">おまかせ</button>' : ''}`}<button data-g="board">盤面を確認</button>${canUndo() ? '<button data-g="undo" class="undo">↶ 戻る</button>' : ''}</div></div></div>`;
+<div class="btns">${ch ? r.opts.map((o, i) => `<button class="hot" data-ch="${i}">${esc(o.label)}</button>`).join('') : `<button class="hot" data-g="pkok"${M.sel.size === r.n ? '' : ' disabled'}>これにする</button>${r.n > 1 || r.from === 'ene' ? '<button data-g="auto">おまかせ</button>' : ''}`}<button data-g="board">盤面を確認</button></div></div></div>`;
 }
 /* 操作の欄 */
 function actH() {
@@ -100,9 +100,9 @@ function actH() {
   if (G.online?.ended) return `<div class="q">${esc(G.online.ended)}</div><div class="btns">${bt('exit', 'ホームへ戻る', 'hot')}</div>`;
   if (G.over) return `<div class="q">${G.over.winner === 2 ? '引き分け' : `${esc(X.names[G.over.winner])}の勝ち`}（${esc(X.reason)}）</div><div class="btns">${bt('seewin', '結果を見る', 'hot')}${bt('exit', 'ホームへ戻る')}</div>`;
   if (!r || M.curtain) return `${recentH()}<div class="q opq"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>${esc(X.names[X.turn])} のターン・${esc(X.phase)}</div>`;
-  const un = canUndo() ? bt('undo', '↶ 戻る', 'undo') : '', q = t => `<div class="q">${G.mode === 'cpu' || G.online ? '' : esc(X.names[r.p]) + '：'}${t}</div>`;
-  if (bigPick()) return `${q(esc(r.text))}<div class="btns">${bt('pick', '選択に戻る', 'hot')}</div>`;
-  if (r.act === 'pick') return `${q(esc(r.text))}<div class="sdt mute">あと${Math.max(0, r.n - M.sel.size)}枚</div><div class="btns"><button class="hot" data-g="pkok"${M.sel.size === r.n ? '' : ' disabled'}>これにする</button>${bt('auto', 'おまかせ')}${un}</div>`;
+  const q = t => `<div class="q">${G.mode === 'cpu' || G.online ? '' : esc(X.names[r.p]) + '：'}${t}</div>`;
+  if (bigPick()) return `${recentH()}${q(esc(r.text))}<div class="btns">${bt('pick', '選択に戻る', 'hot')}</div>`;
+  if (r.act === 'pick') return `${recentH()}${q(esc(r.text))}<div class="sdt mute">あと${Math.max(0, r.n - M.sel.size)}枚</div><div class="btns"><button class="hot" data-g="pkok"${M.sel.size === r.n ? '' : ' disabled'}>これにする</button>${bt('auto', 'おまかせ')}</div>`;
   const p = r.p;
   if (M.at !== null) { // 舞台のカードか機士を選んでいる
     const k = M.at === 'k', c = k ? null : X.find(p, 'stage', M.at), d = k ? X.db[X.P[p].k] : X.d(c), e = k ? X.kEff(p) : X.effOf(c), no = k ? X.canKishi(p) : X.canUse(p, c.u), tx = k ? (X.P[p].aw ? d.x2 : d.x1) : e.up ? d.x2 : d.x1;
@@ -114,7 +114,7 @@ function actH() {
     const one = us.length === 1 && X.find(p, 'hand', us[0]), d = one && X.d(one);
     return `<div class="sdt">${one ? `<b>${esc(d.n)}</b>　${esc(d.x1 || descFx(d.f1) || '効果を確認中です')}` : B.length ? `${us.length}枚で役ができます` : `${us.length}枚：まだ役になっていません（同じ数字3枚か、連番3〜6枚）`}</div><div class="btns">${B.join('')}${one ? `<button data-gi="${esc(one.id)}">ⓘ 詳細</button>` : ''}${bt('clr', '選び直す')}</div>`;
   }
-  return `${recentH()}<div class="sdt mute">手札を選ぶと役ができます。光っているカードは効果が使えます</div><div class="btns">${bt('end', 'ターン終了', 'endm')}${X.canKishi(p) ? '' : bt('kishi', '機士の効果')}${un}</div>`;
+  return `${recentH()}<div class="sdt mute">手札を選ぶと役ができます。光っているカードは効果が使えます</div><div class="btns">${bt('end', 'ターン終了', 'endm')}${X.canKishi(p) ? '' : bt('kishi', '機士の効果')}</div>`;
 }
 const sbH = (up, bot) => { const X = M.G, now = p => (X.turn === p && X.round && !G.over ? 'now' : ''), pn = p => `${X.round ? `<i class="fst">${X.first === p ? '先' : '後'}</i>` : ''}${esc(X.names[p])}`; return `<div class="sb"><button class="menu" data-g="menu" aria-label="メニュー">≡</button><div class="pn ${now(up)}">${pn(up)}</div><div class="mid"><b>${X.round ? `ターン${X.round}` : '準備'}</b>${G.over ? '試合終了' : esc(X.phase)}</div><div class="pn r ${now(bot)}">${pn(bot)}</div><button class="lgb" data-g="log">ログ</button></div>`; };
 function winH() {
@@ -122,7 +122,6 @@ function winH() {
   if (!G.over) return ''; const X = M.G, w = G.over.winner, dr = w === 2, msg = `<span class="wt">試合終了</span><b>${dr ? '引き分け' : esc(X.names[w]) + 'の勝利！'}</b><span class="ws">${esc(X.reason)}</span>`;
   return `<div class="winov" role="dialog" aria-label="試合終了"><div class="wincard">${isDuo() && OPT.face ? `<div class="wflip">${msg}</div>` : ''}${msg}<div class="btns">${G.online ? '' : '<button class="hot" data-g="again">もう一度</button>'}<button data-g="exit"${G.online ? ' class="hot"' : ''}>ホームへ戻る</button><button data-g="seeboard">盤面を見る</button>${G.mode === 'hot' || dr ? '' : `<button data-g="rec"${M.recd ? ' disabled' : ''}>${M.recd ? '記録しました' : '対戦記録に残す'}</button>`}${canUndo() ? '<button data-g="undo" class="undo">↶ 一手戻る</button>' : ''}</div></div></div>`;
 }
-function switchH() { if (!M.curtain || !M.req || G.over) return ''; const p = M.req.r.p, [n, o] = [p, 1 - p].map(k => esc(M.G.names[k])); return `<div class="winov" role="dialog" aria-label="画面切り替え"><div class="wincard"${p === 1 && OPT.face ? ' style="rotate:180deg"' : ''}><span class="wt">画面切り替え</span><b>${n} の番です</b><span class="sw">${o} は画面を見ないでね。<br>${n} が OK を押すと、手札が表示されます。</span><div class="btns"><button class="hot" data-g="swok">OK</button></div></div></div>`; }
 /* 手札を必ず画面に収める：入りきらないときは、同じ幅ずつ重ねる */
 function fitHand() { document.querySelectorAll('#game .hh').forEach(h => { const cs = [...h.children]; if (!cs.length) return; const W = h.clientWidth - 6, w = cs[0].offsetWidth, n = cs.length, st = n > 1 ? Math.min(w + 4, (W - w) / (n - 1)) : 0; cs.forEach((c, i) => (c.style.marginLeft = i ? st - w + 'px' : '0')); }); }
 function renderGame() {
@@ -138,16 +137,8 @@ function banner(k, d) {
   const X = M.G; if (view !== 'game' || !X || !+OPT.sp) return; const t = k === 'turn' ? [X.names[d.p] + ' のターン', ''] : k === 'atk' ? ['直接攻撃', `${d.n}ダメージ`] : k === 'awaken' ? ['覚醒', d.n] : null; if (!t) return;
   $('.bn')?.remove(); const e = document.createElement('div'); e.className = 'bn ' + k; const ms = EVMS[k] * +OPT.sp; e.style.setProperty('--ms', ms + 'ms'); e.innerHTML = `<div><b>${esc(t[0])}</b>${t[1] ? `<span>${esc(t[1])}</span>` : ''}</div>`; document.body.appendChild(e); clearTimeout(bnT); bnT = setTimeout(() => e.remove(), ms);
 }
-function logDlg() { FLIPNEXT = isDuo() && !!OPT.face && viewer() === 1; openDlg('<h3>対戦ログ</h3><div class="hlog hlb" id="hlogv"></div><button value="x" class="pri">閉じる</button>'); logFill(true); }
 const RULEH = '<details class="rl"><summary>ルールのまとめ</summary><ul><li>同じ属性・同じ数字を3枚：<b>共鳴召喚</b>。1枚を舞台に置き、ゆらぎがその属性へ数字ぶん動きます</li><li>同じ数字を3枚：<b>直接攻撃</b>。2ダメージ（同じ属性なら1回復）。創生を使うと、1枚につきダメージが1減ります</li><li>連番を3〜6枚：<b>エネルギー変換</b>。全部同じ属性なら1枚引きます</li><li>創生は好きな属性・数字になりますが、創生だけの役は作れません</li><li>舞台のカードは、舞台の属性が同じだと必ず強化効果（✦）になります</li><li>ターンの終わりに手札を3枚まで減らし、7枚になるまで引きます。エネルギーは7枚までです</li></ul></details>';
-function menuDlg() {
-  openDlg(`<h3>メニュー</h3>${G.mode === 'hot' ? `<label class="ckl"><input type="checkbox" id="ghide"${M.hide ? ' checked' : ''}>操作していない側の手札を隠す</label>` : G.mode === 'cpu' ? `<label class="ckl"><input type="checkbox" id="gpeek"${M.peek ? ' checked' : ''}>CPUの手札を見る</label>` : isDuo() ? `<label class="ckl"><input type="checkbox" id="gface"${OPT.face ? ' checked' : ''}>向かい合って座る（P2の番は画面を上下逆にする）</label>` : ''}${RULEH}
-<div class="row"><button value="x" class="pri">閉じる</button>${canUndo() ? '<button type="button" id="gundo">↶ 一手戻る</button>' : ''}<button type="button" id="gexit">ホームへ戻る</button>${G.over || G.online?.ended ? '' : '<button type="button" class="ng" id="gresign">投了</button>'}</div>`);
-  const on = (id, f) => { if ($(id)) $(id).onclick = f; };
-  on('#ghide', e => { M.hide = e.target.checked; renderGame(); }); on('#gface', e => { OPT.face = e.target.checked ? 1 : 0; store.set('opt', OPT); renderGame(); }); on('#gpeek', e => { M.peek = e.target.checked; renderGame(); });
-  on('#gundo', () => { dlg.close(); undo(); }); on('#gexit', () => { dlg.close(); show('play'); });
-  on('#gresign', () => confirmDlg('投了しますか？', () => { if (!G || G.over) return; if (G.online?.role === 'child') return Online.send({ t: 'resign' }); resign(G.mode === 'cpu' || G.online ? 0 : M.req ? M.req.r.p : M.G.turn); }));
-}
+const menuMid = () => RULEH; // メニューの真ん中に出すもの（c-play.js の menuDlg）
 /* 決着のあと、対戦記録に残す（自分＝下側から見た結果。引き分けは残せない） */
 function recThis() {
   if (M.recd || !G.over || G.over.winner === 2) return; const X = M.G, me = G.online ? G.online.me : 0, k = p => X.P[p].k, r = { id: 'r' + Date.now() + Math.random().toString(36).slice(2, 6), t: Date.now(), date: today(), deckId: k(me), deckName: X.db[k(me)].n, opp: X.db[k(1 - me)].n, first: X.first === me, win: G.over.winner === me, name: X.names[1 - me], memo: `おとるーむ・${X.round}ターン`, env: '' };
@@ -155,13 +146,11 @@ function recThis() {
 }
 function zoneDlg(z) { const [k, p] = z.split(','), X = M.G, L = (k === 'ene' ? X.P[p].ene : X.trash).slice().sort(handOrd(X)); openDlg(`<h3>${k === 'ene' ? esc(X.names[p]) + 'のエネルギー' : '捨て札'}（${L.length}枚）</h3><div class="zgrid">${L.map(c => cardH(X.db, c, { attr: `data-gi="${esc(c.id)}"` })).join('') || 'まだありません。'}</div><button value="x" class="pri">閉じる</button>`); }
 const infoDlg = id => { const e = M.G?.db[id]; if (card(id) || e) cardDlg(card(id) || { id, e, name: e.n, no: noStr(e) }); };
-const GACT = {
-  menu: menuDlg, log: logDlg, undo, rec: recThis, clr() { clearSel(); renderGame(); }, board() { M.board = true; renderGame(); }, pick() { M.board = false; renderGame(); },
+Object.assign(GACT, {
+  clr() { clearSel(); renderGame(); },
   pkok() { answer({ u: [...M.sel] }); }, auto() { const r = M.req?.r; if (r) answer(Cpu.pick(M.G, r, 1)); }, use() { answer(M.at === 'k' ? { a: 'kishi' } : { a: 'use', s: M.at }); }, kishi() { M.at = 'k'; renderGame(); }, end() { answer({ a: 'end' }); },
-  seeboard() { M.hideWin = true; renderGame(); }, seewin() { M.hideWin = false; renderGame(); }, swok() { if (!M.req) return; M.curtain = false; M.holder = M.req.r.p; renderGame(); },
-  exit() { const fin = G.over || G.online?.ended; if (G.online && fin) Online.leave(); if (fin) { M.id++; M.G = G = null; } show('play'); },
   again() { const f = M.cfg.from; if (f && !startFrom(f.sel, M.cfg.mode, f.nm)) renderGame(); },
-};
+});
 $('#game').addEventListener('click', e => {
   const q = s => e.target.closest(s), g = q('[data-g]'), h = q('[data-h]'), pk = q('[data-pk]'), ch = q('[data-ch]'), ro = q('[data-role]'), gi = q('[data-gi]'), s = q('[data-s]'), k = q('[data-k]'), z = q('[data-z]'); if (!M.G) return; const r = reqNow();
   if (g) return GACT[g.dataset.g]?.(g); if (ch && r) return answer({ v: r.opts[+ch.dataset.ch].v }); if (ro) return answer({ a: ro.dataset.role, u: [...M.sel] });

@@ -12,7 +12,7 @@ function cardInfo(c) {
 function cardH(db, c, o = {}) {
   const d = db[c.id], tag = o.tag || 'button', at = c.ma || d.at, no = c.mn || d.no, mod = c.ma || c.mn, ik = o.aw ? c.id + '@2' : c.id, im = IMG[ik], k = d.t === 'A' ? at : d.t;
   const big = d.t === 'A' ? no : d.t === 'X' ? 'X' : d.t === 'G' ? '原' : '機';
-  return `<${tag} class="cd k${k}${im ? ' im' : ''}${mod ? ' mod' : ''} ${o.cls || ''}" ${o.attr || ''}${o.tag ? '' : ' type="button"'} aria-label="${esc(d.n)}${d.t === 'A' ? ` ${ATN[at]}${no}` : ''}${c.rest ? ' レスト' : ''}">${im ? `<img src="${im}" alt="">` : ''}<span class="no">${big}</span>${d.t === 'A' ? `<span class="at">${ATN[at]}</span>` : ''}<span class="md">${d.t === 'A' ? ATN[at] : d.t === 'X' ? '創生' : d.t === 'G' ? '原初' : ''}</span>${o.fx ? `<span class="fx">${o.fx}</span>` : ''}<span class="nm">${esc(d.t === 'A' || d.t === 'X' ? d.n : d.t === 'G' ? '原初' : d.n.split('・')[0])}</span></${tag}>`;
+  return `<${tag} data-cid="${esc(c.id)}" class="cd k${k}${im ? ' im' : ''}${mod ? ' mod' : ''} ${o.cls || ''}" ${o.attr || ''}${o.tag ? '' : ' type="button"'} aria-label="${esc(d.n)}${d.t === 'A' ? ` ${ATN[at]}${no}` : ''}${c.rest ? ' レスト' : ''}">${im ? `<img src="${im}" alt="">` : ''}<span class="no">${big}</span>${d.t === 'A' ? `<span class="at">${ATN[at]}</span>` : ''}<span class="md">${d.t === 'A' ? ATN[at] : d.t === 'X' ? '創生' : d.t === 'G' ? '原初' : ''}</span>${o.fx ? `<span class="fx">${o.fx}</span>` : ''}<span class="nm">${esc(d.t === 'A' || d.t === 'X' ? d.n : d.t === 'G' ? '原初' : d.n.split('・')[0])}</span></${tag}>`;
 }
 /* 「設定」のバックアップ：自動でアカウントに保存されるので、状態を見る・いま保存する */
 function backupDlg() {

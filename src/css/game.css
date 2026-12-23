@@ -779,8 +779,34 @@ body.ingame {
   line-height: 1.35;
   color: var(--mute);
   cursor: pointer;
+  flex: 1 1 0;
+  min-width: 0;
+}
+/* ログと、その右下の「戻る」（全ゲーム共通） */
+.actbar .rcw {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  min-width: 0;
   border-bottom: 1px dashed var(--line);
-  padding-bottom: 4px;
+  padding-bottom: 5px;
+}
+.actbar .rcw .undo {
+  flex: none;
+  margin-left: auto;
+  min-height: 34px;
+  padding: 2px 10px;
+  font-size: 13px;
+}
+/* 背の低い画面では、操作欄が手札にかぶらないよう詰める */
+@media (max-height: 740px) {
+  .actbar .rcw {
+    padding-bottom: 2px;
+  }
+  .actbar .rcw .undo {
+    min-height: 28px;
+    margin-top: -3px;
+  }
 }
 .actbar .recent div {
   white-space: nowrap;

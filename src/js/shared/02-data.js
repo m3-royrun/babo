@@ -302,14 +302,3 @@ function rerender() {
 }
 
 /* ファイルを端末に保存する（ダウンロード） */
-function saveFile(name, blob) {
-  const u = URL.createObjectURL(blob),
-    a = document.createElement('a');
-  a.href = u;
-  a.download = name;
-  a.rel = 'noopener';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(u), 30000);
-}

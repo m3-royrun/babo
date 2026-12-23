@@ -18,6 +18,12 @@ function peekDialog() {
   }
   return d;
 }
+/* 開いた時は、中のボタンではなくダイアログ自体にフォーカスを置く */
+function showDlg(D) {
+  if (!D.open) D.showModal();
+  D.tabIndex = -1;
+  D.focus({ preventScroll: true });
+}
 function openDlg(html, onSubmit) {
   const D = window.peeking ? peekDialog() : dlg,
     F = D.querySelector('form');

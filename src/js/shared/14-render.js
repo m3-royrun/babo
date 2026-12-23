@@ -354,7 +354,7 @@ function actHTML() {
   if (p.cpu && G.mode === 'cvc')
     return `<div class="q">${esc(p.name)} が考えています…<span>${G.pause ? '一時停止中' : G.fast ? '速い' : 'ふつう'}</span></div><div class="btns"><button class="hot" data-g="pause">${G.pause ? '▶ 再開' : '⏸ 一時停止'}</button><button data-g="speed">${G.fast ? 'ふつうの速さ' : '速くする'}</button><button data-g="menu">ログ</button></div>`;
   if (p.cpu)
-    return `<div class="q">CPU が考えています…</div><div class="btns"><button disabled>待機中</button>${canUndo() ? '<button data-g="undo">↶ 戻る</button>' : ''}</div>`;
+    return `<div class="q">CPU が考えています…</div><div class="btns"><button disabled>待機中</button></div>`;
   const who = modeOf(G.mode).named ? `${esc(p.name)}：` : '';
   const sel = G.sel.map(u => p.hand.find(i => i.u === u)).filter(Boolean);
   const info = sel.length === 1 ? `<button data-g="info">ⓘ 詳細</button>` : '';
@@ -443,12 +443,11 @@ function recentHTML() {
     ? `<div class="recent">${rows.join('')}</div>`
     : `<button type="button" class="recent" data-g="log" aria-label="直近のできごと（タップでログを開く）">${rows.join('')}</button>`;
 }
-/* 操作バーの中身（戻れる時は「戻る」ボタンを先頭に） */
+/* 操作バーの中身。「戻る」は、ほかのボタンと離して、いつもログの右下に出す（押しまちがいを防ぐ） */
 function actBarInner() {
-  const h = recentHTML() + actHTML();
-  return canUndo() && (humanWait() || G.over)
-    ? h.replace('<div class="btns">', '<div class="btns"><button data-g="undo" class="undo">↶ 戻る</button>')
-    : h;
+  const un = canUndo() && (humanWait() || G.over) ? '<button data-g="undo" class="undo">↶ 戻る</button>' : '',
+    log = recentHTML();
+  return (log || un ? `<div class="rcw">${log}${un}</div>` : '') + actHTML();
 }
 function renderGame() {
   const el = $('#game');

@@ -6,16 +6,11 @@ const canon = o => JSON.stringify(o, (k, v) => (v && typeof v === 'object' && !A
 let imT;
 /* 裏で中身が変わったとき：対戦中・入力中・ダイアログを開いている間は描き直さない */
 function calm() { if (view !== 'game' && !$('#dlg').open && !document.activeElement?.matches('input,textarea,select')) rerender(); }
-function saveFile(name, blob) {
-  const u = URL.createObjectURL(blob), a = document.createElement('a');
-  a.href = u; a.download = name; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000);
-}
 let toastT;
 function toast(m) {
   let t = $('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
   t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 2400);
 }
-function showDlg(D) { if (!D.open) D.showModal(); D.tabIndex = -1; D.focus({ preventScroll: true }); }
 
 const okImgName = k => typeof k === 'string' && /^[0-9a-f]{64}\.(jpg|png|webp)$/.test(k);
 /* ---- 画像：置き場は master/（ゲームの名前）/img/（名前は中身の sha256）。一度受け取ったら端末の IndexedDB に置く ---- */

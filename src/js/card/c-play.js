@@ -13,16 +13,17 @@ $('#resume').addEventListener('click', e => { if (e.target.id !== 'regame') retu
 /* ========== 試合を動かす ========== */
 const M = { id: 0, G: null };
 const keepGame = () => { if (!G?.online) store.set('game', M.G.winner === null ? { cfg: M.cfg, log: M.log } : null); };
-const canUndo = () => !!M.G && !G.online && M.log.some(x => x[1]);
+const canUndo = () => !!M.G && !G.online && M.log.some(x => x[1]); // 記録の2つ目：0＝CPU、1＝人の手、2＝その手の続き（支払いなど。戻す時は、もとの手ごと戻す）
 function undo() {
-  let i = M.log.length - 1; while (i >= 0 && !M.log[i][1]) i--; if (i < 0) return toast('これより前には戻れません');
+  let i = M.log.length - 1; while (i >= 0 && M.log[i][1] !== 1) i--; if (i < 0) return toast('これより前には戻れません');
   const { peek, hide } = M; startGame(M.cfg, M.log.slice(0, i)); Object.assign(M, { peek, hide });
 }
 /* 下側に見せるプレイヤー。1台で2人分を動かす時は、いま操作する人の盤面が下に来る */
 const viewer = () => (G.online ? G.online.me : G.mode === 'cpu' ? 0 : M.curtain || !M.req ? M.holder : M.req.r.p);
 const logH = n => M.G.log.slice(-n).map(x => `<div class="p${x.p}${/^― /.test(x.t) ? ' rd' : ''}">${esc(x.t)}</div>`).join('');
 addEventListener('resize', () => view === 'game' && fitHand());
-const recentH = () => { const L = M.G.log.slice(-2); return L.length ? `<button type="button" class="recent" data-g="log" aria-label="直近のできごと（タップでログを開く）">${L.map(x => `<div>${esc(x.t)}</div>`).join('')}</button>` : ''; };
+/* 直近のできごと。「戻る」は、ほかのボタンと離して、いつもこの右下に出す（押しまちがいを防ぐ） */
+const recentH = () => { const L = M.G.log.slice(-2), un = M.req && !M.curtain && canUndo() ? '<button type="button" data-g="undo" class="undo">↶ 戻る</button>' : ''; return L.length || un ? `<div class="rcw"><button type="button" class="recent" data-g="log" aria-label="直近のできごと（タップでログを開く）">${L.map(x => `<div>${esc(x.t)}</div>`).join('')}</button>${un}</div>` : ''; };
 /* 対戦中のログ（右上の「ログ」）。開いたまま試合が進んだら、中身も新しくする */
 function logFill(end) {
   const l = $('#hlogv'); if (!l || !M.G) return;
@@ -30,3 +31,41 @@ function logFill(end) {
   l.innerHTML = logH(400) || '<div>まだありません</div>'; if (low) l.scrollTop = l.scrollHeight;
 }
 $('#dlg').addEventListener('click', e => { const g = e.target.closest('[data-gi]'); if (g) { e.preventDefault(); infoDlg(g.dataset.gi); } });
+/* 盤面・手札・選ぶ画面のカードを長押しすると詳細を出す（どの場面でも。動かしたらやめる） */
+{
+  const root = $('#game'); let t = 0, x = 0, y = 0, held = 0;
+  const off = () => { clearTimeout(t); t = 0; };
+  root.addEventListener('pointerdown', e => {
+    off(); held = 0; const c = e.target.closest('[data-cid]'), id = c?.dataset.cid; if (!id || id === '?' || !M.G) return; [x, y] = [e.clientX, e.clientY];
+    t = setTimeout(() => { t = 0; if (view !== 'game' || !M.G || dlg.open) return; dispatchEvent(new PointerEvent('pointercancel')); held = Date.now(); infoDlg(id); }, 450); // pointercancel：スワイプの途中だったらやめる
+  });
+  addEventListener('pointermove', e => { if (t && Math.hypot(e.clientX - x, e.clientY - y) > 10) off(); });
+  addEventListener('pointerup', () => { off(); if (held) held = Date.now(); }); addEventListener('pointercancel', off);
+  root.addEventListener('click', e => { if (held && Date.now() - held < 600) { e.stopImmediatePropagation(); e.preventDefault(); } held = 0; }, true); // 指を離した時のタップは無視する
+  root.addEventListener('contextmenu', e => { if (e.target.closest('[data-cid]')) e.preventDefault(); }); // 端末のメニュー（画像の保存など）を出さない
+}
+
+/* ========== 画面切り替え・ログ・メニュー ========== */
+/* 2人対面：操作する人が変わる時の「画面切り替え」 */
+function switchH() {
+  if (!M.curtain || !M.req || G.over) return '';
+  const p = M.req.r.p, [n, o] = [p, 1 - p].map(k => esc(M.G.names[k]));
+  return `<div class="winov" role="dialog" aria-label="画面切り替え"><div class="wincard"${p === 1 && OPT.face ? ' style="rotate:180deg"' : ''}><span class="wt">画面切り替え</span><b>${n} の番です</b><span class="sw">${o} は画面を見ないでね。<br>${n} が OK を押すと、手札が表示されます。</span><div class="btns"><button class="hot" data-g="swok">OK</button></div></div></div>`;
+}
+function logDlg() { FLIPNEXT = isDuo() && !!OPT.face && viewer() === 1; openDlg('<h3>対戦ログ</h3><div class="hlog hlb hlv" id="hlogv"></div><button value="x" class="pri">閉じる</button>'); logFill(true); }
+function menuDlg() {
+  openDlg(`<h3>メニュー</h3>${G.mode === 'hot' ? `<label class="ckl"><input type="checkbox" id="ghide"${M.hide ? ' checked' : ''}>操作していない側の手札を隠す</label>` : G.mode === 'cpu' ? `<label class="ckl"><input type="checkbox" id="gpeek"${M.peek ? ' checked' : ''}>CPUの手札を見る</label>` : isDuo() ? `<label class="ckl"><input type="checkbox" id="gface"${OPT.face ? ' checked' : ''}>向かい合って座る（P2の番は画面を上下逆にする）</label>` : ''}${menuMid()}
+<div class="row"><button value="x" class="pri">閉じる</button>${canUndo() ? '<button type="button" id="gundo">↶ 一手戻る</button>' : ''}<button type="button" id="gexit">ホームへ戻る</button>${G.over || G.online?.ended ? '' : '<button type="button" class="ng" id="gresign">投了</button>'}</div>`);
+  const l = $('#glog'), on = (id, f) => { if ($(id)) $(id).onclick = f; }; if (l) l.scrollTop = l.scrollHeight;
+  on('#ghide', e => { M.hide = e.target.checked; renderGame(); }); on('#gface', e => { OPT.face = e.target.checked ? 1 : 0; store.set('opt', OPT); renderGame(); }); on('#gpeek', e => { M.peek = e.target.checked; renderGame(); });
+  on('#gundo', () => { dlg.close(); undo(); }); on('#gexit', () => { dlg.close(); show('play'); });
+  on('#gresign', () => confirmDlg('投了しますか？', () => { if (!G || G.over) return; if (G.online?.role === 'child') return Online.send({ t: 'resign' }); resign(G.mode === 'cpu' || G.online ? 0 : M.req ? M.req.r.p : M.G.turn); }));
+}
+/* 対戦画面のボタン（data-g）。ゲームごとのものは play.js・d-play.js で足す */
+const GACT = {
+  menu: () => menuDlg(), log: () => logDlg(), undo, rec: () => recThis(),
+  board() { M.board = true; renderGame(); }, pick() { M.board = false; renderGame(); },
+  seeboard() { M.hideWin = true; renderGame(); }, seewin() { M.hideWin = false; renderGame(); },
+  swok() { if (!M.req) return; M.curtain = false; M.holder = M.req.r.p; renderGame(); },
+  exit() { const fin = G.over || G.online?.ended; if (G.online && fin) Online.leave(); if (fin) { M.id++; M.G = G = null; } show('play'); },
+};
