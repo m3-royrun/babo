@@ -13,7 +13,7 @@ function mvBookmarklet() {
   var el = function (tag, text, css) { var e = document.createElement(tag); if (text) { e.textContent = text; } if (css) { e.style.cssText = css; } return e; };
   var btn = function (text, hot, fn) { var b = el('button', text, 'min-height:44px;padding:6px 14px;margin:8px 8px 0 0;border:0;border-radius:8px;font:bold 15px sans-serif;cursor:pointer;' + (hot ? 'background:#d8151f;color:#fff' : 'background:#e8e8ec;color:#1b1b1f')); b.type = 'button'; b.onclick = fn; return b; };
   var msg = el('div', '', 'margin-top:10px'); msg.setAttribute('role', 'status'); var say = function (t) { msg.textContent = t; };
-  box.append(el('b', 'まべるーむ カード取り込み v2', 'display:block;font-size:17px')); document.body.append(box);
+  box.append(el('b', 'まべるーむ カード取り込み v3', 'display:block;font-size:17px')); document.body.append(box);
   var shut = function () { return btn('閉じる', false, function () { stop = true; box.remove(); }); };
   if (!/(^|\.)marvelherorush\.com$/.test(location.hostname) || location.pathname.indexOf('/en/cards') !== 0) {
     var a = el('a', '公式のカードリスト（英語）を開く', 'color:#d8151f;font-weight:bold'); a.href = 'https://www.marvelherorush.com/en/cards';
@@ -63,7 +63,6 @@ function mvBookmarklet() {
   box.append(el('div', 'いまの検索結果 ' + (total() || '?') + '件を、1枚ずつ開いて集めます。新しい弾だけ集めたい時は、先に公式の「Product Series」で絞ってください。終わるまで、この画面を開いたままにしてください。', 'margin-top:6px;font-size:14px'));
   var lb = el('label', '', 'display:flex;gap:8px;align-items:center;min-height:36px'), pic = document.createElement('input'); pic.type = 'checkbox'; pic.checked = true; pic.style.cssText = 'width:20px;height:20px;flex:none;appearance:auto;margin:0'; lb.append(pic, el('span', 'カード画像も入れる（自分用）')); box.append(lb);
   var act = el('div'); box.append(act, msg);
-  var RANK = ['C', 'R', 'SR', 'GR', 'UR', 'MR', 'SEC', 'PR', 'ER', 'TR', 'HR'], rank = function (r) { var i = RANK.indexOf(r); return i < 0 ? 50 : i; };
   var run = async function () {
     stop = false; act.replaceChildren(btn('やめる', false, function () { stop = true; })); var map = {}, skip = 0, miss = 0, all = total(), done1 = 0;
     var trouble = ''; canShut = true;
@@ -82,7 +81,7 @@ function mvBookmarklet() {
           if (was) { await nap(60); }
           await wait(function () { m = modal(); return m && tx(m.no.previousElementSibling); }, 1500); var c = read(m); await closeIt(m);
           if (/RUSH ?POINT/i.test(c.name) || !c.level || !c.power) { skip++; continue; }
-          var o = map[c.no]; if (!o) { o = map[c.no] = Object.assign(c, { rar: c.rar ? [c.rar] : [], rk: rank(c.rar) }); } else { if (c.rar && o.rar.indexOf(c.rar) < 0) { o.rar.push(c.rar); } if (rank(c.rar) < o.rk) { o.rk = rank(c.rar); o.src = c.src || o.src; } if (!o.text) { o.text = c.text; } }
+          var id = c.no + '|' + c.rar; if (!map[id]) { map[id] = Object.assign(c, { rar: c.rar ? [c.rar] : [] }); }
         }
       }
       } catch (e) { trouble = e.message; }
@@ -92,15 +91,15 @@ function mvBookmarklet() {
         for (var q = 0; q < A.length && !stop; q++) { say('画像を入れています… ' + (q + 1) + ' / ' + A.length + (bad ? '（失敗' + bad + '）' : '')); try { A[q].img = await shrink(A[q].src); } catch (e) { bad++; why = e.message; if (bad > 5 && bad === q + 1) { break; } } }
       }
       if (stop) { say('やめました。'); menu(); return; }
-      A.forEach(function (o) { delete o.rk; delete o.src; }); A.sort(function (a, b) { return a.no < b.no ? -1 : 1; }); count = A.length; out = JSON.stringify({ app: 'marveroom', v: 1, at: new Date().toISOString(), cards: A });
-      say(count + '種類を集めました（' + (out.length / 1048576).toFixed(1) + 'MB・画像' + A.filter(function (o) { return o.img; }).length + '枚・ラッシュポイントなど' + skip + '件はのぞきました' + (miss ? '・開けなかったカード' + miss + '件' : '') + '）。ファイルに保存して、まべるーむの管理者用で取り込んでください。');
+      A.forEach(function (o) { delete o.src; }); A.sort(function (a, b) { return a.no < b.no ? -1 : a.no > b.no ? 1 : 0; }); count = A.length; out = JSON.stringify({ app: 'marveroom', v: 2, at: new Date().toISOString(), cards: A });
+      say(count + '枚を集めました（' + (out.length / 1048576).toFixed(1) + 'MB・画像' + A.filter(function (o) { return o.img; }).length + '枚・ラッシュポイントなど' + skip + '件はのぞきました' + (miss ? '・開けなかったカード' + miss + '件' : '') + '）。ファイルに保存して、まべるーむの管理者用で取り込んでください。');
       if (trouble) { msg.append(el('div', '途中で止まりました（' + trouble + '）。ここまでの分は、このまま取り込めます。', 'margin-top:8px;font-size:13px;font-weight:bold;color:#b3121b')); }
       if (bad) { msg.append(el('div', '画像は公式サイトの都合で入れられないことがあります（' + why + '）。カードの文と日本語訳は、このまま取り込めます。', 'margin-top:8px;font-size:13px;background:#f3f3f5;padding:8px;border-radius:8px')); }
       act.replaceChildren(btn('ファイルに保存', true, file), btn('コピー', false, copy), btn('もう一度', false, function () { say(''); menu(); }), shut());
     } catch (e) { say('うまくいきませんでした：' + e.message); menu(); }
   };
   var file = function () { var d = document.createElement('a'), u = URL.createObjectURL(new Blob([out], { type: 'application/json' })); d.href = u; d.download = 'marveroom-cards.json'; document.body.append(d); d.click(); d.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); say('ファイル「marveroom-cards.json」を保存しました。'); };
-  var copy = async function () { try { await navigator.clipboard.writeText(out); say(count + '種類をコピーしました。まべるーむに貼り付けてください。'); } catch (e) { say('コピーできませんでした。「ファイルに保存」を使ってください。'); } };
+  var copy = async function () { try { await navigator.clipboard.writeText(out); say(count + '枚をコピーしました。まべるーむに貼り付けてください。'); } catch (e) { say('コピーできませんでした。「ファイルに保存」を使ってください。'); } };
   var menu = function () { act.replaceChildren(btn('カードを集める', true, run), shut()); };
   menu();
 }
@@ -108,46 +107,22 @@ const bmURL = () => 'javascript:' + encodeURIComponent('(' + mvBookmarklet.toStr
 
 /* ---- 取り込み ---- */
 const normFx = s => (s || '').split(';').sort().join(';');
-const str = (v, n) => String(v ?? '').normalize('NFC').replace(/[|\r\n]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n), arr = v => (Array.isArray(v) ? v : [v]).map(x => str(x, 80)).filter(Boolean).slice(0, 12);
+
 const colsOf = v => { const s = String(v ?? '').toLowerCase(), w = { R: 'red', Y: 'yellow', B: 'blue', G: 'green', P: 'purple', O: 'orange' }; return [...COLS].filter(k => s.includes(w[k])).join(''); };
 function fromOfficial(o) { // ブックマークレットの1枚 → まべるーむのカード
-  const tx = String(o.text ?? '').normalize('NFC').replace(/\r/g, '').replace(/[<>]/g, '').trim().slice(0, 2000), t = /^(?:[-—/]*|none|no effect\.?)$/i.test(tx) ? '' : tx, r = readText(t), num = v => { const s = String(v ?? '').replace(/[,\s]|lv|r-/gi, ''); return /^\d+$/.test(s) ? +s : NaN; }, id = str(o.no, 24).toUpperCase(), er = fxErrors(r.fx).length > 0;
-  return { c: { id, n: str(o.name, 80), c: colsOf(o.color), cost: num(o.level), pow: num(o.power), rg: num(o.range), tg: str(o.trait, 160).split(/\s*[/、,]\s*/).filter(Boolean).join('/'), fx: er ? '' : r.fx }, miss: (er ? ['効果コードを作れませんでした'] : r.fxmiss).slice(0, 8).map(x => x.slice(0, 300)), jm: r.miss.slice(0, 8).map(x => x.slice(0, 300)), tx: t, ja: r.ja, meta: { rar: arr(o.rar), set: [id.replace(/-[^-]*$/, '')] }, img: o.img };
+  const tx = String(o.text ?? '').normalize('NFC').replace(/\r/g, '').replace(/[<>]/g, '').trim().slice(0, 2000), t = /^(?:[-—/]*|none|no effect\.?)$/i.test(tx) ? '' : tx, r = readText(t), ja = t ? String(o.ja ?? '').normalize('NFC').replace(/[<>]/g, '').trim().slice(0, 2000) : '', /* ja：訳を付けたデータ（訳の補足ファイル）ならそれを使う */ num = v => { const s = String(v ?? '').replace(/[,\s]|lv|r-/gi, ''); return /^\d+$/.test(s) ? +s : NaN; }, id = str(o.no, 24).toUpperCase(), er = fxErrors(r.fx).length > 0;
+  return { c: { id, n: str(o.name, 80), c: colsOf(o.color), cost: num(o.level), pow: num(o.power), rg: num(o.range), tg: str(o.trait, 160).split(/\s*[/、,]\s*/).filter(Boolean).join('/'), fx: er ? '' : r.fx }, miss: (er ? ['効果コードを作れませんでした'] : r.fxmiss).slice(0, 8).map(x => x.slice(0, 300)), jm: (ja ? [] : r.miss).slice(0, 8).map(x => x.slice(0, 300)), tx: t, ja: ja || r.ja, meta: { rar: arr(o.rar), set: [id.replace(/-[^-]*$/, '')] }, img: o.img };
 }
-const FIELD = { n: '名前', c: '色', cost: 'レベル', pow: 'パワー', rg: 'レンジ', tg: '特徴' };
-function planImport(text) {
-  const j = JSON.parse(text); if (!j || j.app !== 'marveroom' || !Array.isArray(j.cards)) throw new Error('まべるーむ用のブックマークレットのデータではありません');
-  const P = { add: [], diff: [], same: 0, fx: [], ja: [], bad: [], all: [] };
-  for (const o of j.cards.slice(0, 5000)) {
-    if (!o || typeof o !== 'object') continue; const x = fromOfficial(o), c = x.c, e = [...([c.cost, c.pow, c.rg].every(Number.isFinite) ? [] : ['レベル・パワー・レンジが数字ではありません']), ...cardErr(c)]; if (e.length) { P.bad.push(`${c.id} ${c.n}：${e[0]}`); continue; }
-    const ex = BY[c.id], E = ENT[c.id]; if (!ex) { P.add.push(x); if (x.miss.length) P.fx.push(x); } else { x.dif = Object.keys(FIELD).filter(k => ex[k] !== c[k]); if (x.dif.length) P.diff.push(x); else P.same++; if (!E.ok && (normFx(ex.fx) !== normFx(c.fx) || canon(E.miss || []) !== canon(x.miss))) { x.keep = true; if (x.miss.length) P.fx.push(x); } }
-    /* 手で直した訳（ok のカード）は、公式の文が変わらないかぎり残す */
-    x.jaKeep = !!(E?.ja && E.ok && (E.tx || '') === x.tx); if (x.jm.length && !x.jaKeep) P.ja.push(x); P.all.push(x);
-  }
-  if (!P.all.length && !P.bad.length) throw new Error('カードが入っていません'); return P;
-}
-async function applyImport(P, fix) {
-  let pics = 0, ng = 0; const put = (c, x) => putCard(c, { ok: undefined, miss: x.miss.length ? x.miss : undefined });
-  for (const x of P.add) put(x.c, x); for (const x of P.diff) if (fix) put({ ...x.c, fx: BY[x.c.id].fx }, x);
-  for (const x of P.all) if (x.keep) put({ ...(fix ? x.c : BY[x.c.id]), fx: x.c.fx }, x); // 手で直していない効果は、いまの読み取り方に合わせて新しくする
-  for (const x of P.all) {
-    const id = x.c.id, m = ENT[id], u = (a = [], b) => [...new Set([...a, ...b])]; setEnt(id, { ...m, tx: x.tx || m.tx, ...(x.jaKeep ? {} : { ja: x.ja || m.ja, jm: x.jm.length ? x.jm : undefined }), rar: u(m.rar, x.meta.rar), set: u(m.set, x.meta.set) });
-    const g = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(typeof x.img === 'string' ? x.img : ''); if (g) try { if (await putImg(id, new Blob([Uint8Array.from(atob(g[2]), c => c.charCodeAt(0))], { type: g[1] }))) pics++; } catch { ng++; }
-  }
-  saveDR(); buildDB(); return { pics, ng };
-}
-const needCheck = () => Object.entries(ENT).filter(([, v]) => v.miss?.length);
-/* 取り込みの画面（取り込み / 書き出し の中） */
-const officialH = () => `<div class="box"><h3 class="mb6">公式のカードリストから取り込む</h3><ol class="ol"><li>「ブックマークレットをコピー」を押し、ブラウザのブックマーク（お気に入り）のURL欄に貼り付けて保存します。最初の1回だけです。</li><li><a href="https://www.marvelherorush.com/en/cards" target="_blank" rel="noopener">公式のカードリスト（英語）</a>を開き、カードが並んだら、そのブックマークを押します。</li><li>出てきた画面でカードを集め、ファイルに保存して、下の欄に入れます。日本語訳は、取り込む時に自動で付きます。</li></ol>
-<button type="button" id="iobm">ブックマークレットをコピー</button><label>コピーした内容を貼り付け<textarea id="o-t" rows="3" spellcheck="false"></textarea></label><label>または、保存したファイル<input type="file" id="o-f" accept=".json,application/json"></label><button type="button" class="hot" id="ioread">中身を確認する</button></div>`;
-async function readOfficial(b) {
-  const f = $('#o-f').files[0]; let P; b.disabled = true;
-  try { const t = f ? await f.text() : $('#o-t').value.trim(); if (!t) throw new Error('貼り付けるか、ファイルを選んでください'); P = planImport(t); } catch (e) { return toast(e instanceof SyntaxError ? 'データが途中で切れているか、形がちがいます' : e.message); } finally { b.disabled = false; }
-  const li = (h, L) => (L.length ? `<b>${h}（${L.length}）</b><div class="mute fs13">${L.slice(0, 40).join('<br>')}${L.length > 40 ? '<br>ほか' : ''}</div>` : ''), nm = x => esc(`${x.c.id} ${x.c.n}`), ims = P.all.filter(x => x.img).length, val = (k, c) => (k === 'c' ? colN(c.c) : c[k] || (c[k] === 0 ? 0 : 'なし'));
-  openDlg(`<h3>取り込む内容</h3><p>新しいカード<b>${P.add.length}</b>・登録ずみと同じ<b>${P.same}</b>・ちがいあり<b>${P.diff.length}</b>${ims ? `・画像<b>${ims}</b>枚` : ''}<br>日本語訳：<b>${P.all.length - P.ja.length}</b> / ${P.all.length}種類が自動で完成</p>${li('新しいカード', P.add.map(nm))}${li('登録ずみとちがうところ', P.diff.map(x => `${nm(x)}：${x.dif.map(k => esc(`${FIELD[k]} ${val(k, BY[x.c.id])}→${val(k, x.c)}`)).join('、')}`))}${P.diff.length ? '<label class="ckl"><input type="checkbox" id="o-x" checked>公式の内容に合わせる</label>' : ''}${li('日本語訳の確認が必要', P.ja.map(nm))}${li('対戦中に手動で補う効果があるカード', P.fx.map(nm))}${li('取り込めないカード', P.bad.map(esc))}<div class="row"><button type="button" class="hot" id="o-ok">取り込む</button><button value="x">やめる</button></div>`);
-  $('#o-ok').onclick = async e => {
-    e.target.disabled = true; e.target.textContent = '取り込んでいます…'; const r = await applyImport(P, $('#o-x')?.checked), nc = needCheck().length, nj = jaTodo().length; adminDraw();
-    openDlg(`<p>この端末の下書きに取り込みました。新しいカードは${P.add.length}種類${r.pics ? `、新しい画像は${r.pics}枚` : ''}です。</p>${drN() ? '<p>公開すると、スマホやほかの人のアプリにも届きます。</p>' : '<p>公開中の内容と同じなので、公開しなくて大丈夫です。</p>'}${r.ng ? `<p>画像${r.ng}枚は、この端末の空きが足りないなどで保存できませんでした。</p>` : ''}${nj ? `<p>日本語訳の確認が必要なカードが${nj}種類あります。「点検」から直せます。</p>` : ''}${nc ? `<p>対戦中に手動で補う効果があるカードが${nc}種類あります。</p>` : ''}<div class="row">${drN() ? '<button type="button" class="hot" id="o-pub">マスタに公開</button>' : ''}<button value="x">閉じる</button></div>`);
-    if ($('#o-pub')) $('#o-pub').onclick = publish;
-  };
-}
+/* 共通の取り込み（card/d-import.js）に渡す、このゲームだけの値 */
+const IMP = {
+  app: 'marveroom', title: '公式のカードリスト', link: '公式のカードリスト（英語）', url: 'https://www.marvelherorush.com/en/cards',
+  open: 'を開き、カードが並んだら、そのブックマークを押します。', save: '出てきた画面でカードを集め、ファイルに保存して、下の欄に入れます。日本語訳は、取り込む時に自動で付きます。',
+  field: { n: '名前', c: '色', cost: 'レベル', pow: 'パワー', rg: 'レンジ', tg: '特徴' }, val: (k, c) => (k === 'c' ? colN(c.c) : c[k] || (c[k] === 0 ? 0 : 'なし')),
+  bad: c => ([c.cost, c.pow, c.rg].every(Number.isFinite) ? '' : 'レベル・パワー・レンジが数字ではありません'),
+  /* 手で直した訳（ok のカード）は、公式の文が変わらないかぎり残す */
+  plan(x, E, P) { x.jaKeep = !!((E?.ja && E.ok && (E.tx || '') === x.tx) || (x.from && (ENT[x.from].tx || '') === x.tx)); if (x.jm.length && !x.jaKeep) P.ja.push(x); },
+  more: (x, m) => (x.jaKeep ? {} : { ja: x.ja || m.ja, jm: x.jm.length ? x.jm : undefined }),
+  head: P => { const n = L => new Set(L.map(x => noOf(x.c.id))).size; return `<br>日本語訳：<b>${n(P.all) - n(P.ja)}</b> / ${n(P.all)}種類が自動で完成`; },
+  done: () => (jaTodo().length ? `<p>日本語訳の確認が必要なカードが${jaTodo().length}種類あります。「点検」から直せます。</p>` : ''),
+  fxName: '対戦中に手動で補う効果があるカード', fxDone: '対戦中に手動で補う効果があるカードが#種類あります。',
+};

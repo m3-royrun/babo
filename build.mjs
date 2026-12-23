@@ -20,7 +20,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // アプリの版（直したら上げる。画面の左上に「Ver.」で出る）
-const APP_VERSION = '1.2.40';
+const APP_VERSION = '1.2.41';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ROOT, 'src');
@@ -34,6 +34,7 @@ const JS = {
   mid: [
     'shared/05a-sortable.js',
     'shared/05b-deck-common.js',
+    'shared/05c-deck-image.js',
     'shared/05-deck.js',
     'shared/19-cardlist.js',
     'shared/06-records.js',
@@ -326,11 +327,11 @@ function buildNyankoAdmin(env) {
 // 読み込む順。'=' … src/js/ の中（ばぼるーむと共用の shared・admin・boot と、カードゲーム共通の card）／なし … src/<ゲーム>/js/ の中
 // card/c- … カードゲーム全部の共通、card/d- … デッキを組むゲームの共通
 const DECK_GAME_JS = {
-  head: ['=boot/00-config', '=boot/00-sb', '=shared/01-core', 'data', 'engine', 'cpu', '=card/c-base', 'base', '=card/d-base', '=shared/03-ui-common', '=shared/03c-nav', '=shared/03b-dialog', 'filter', '=card/d-filter'],
+  head: ['=boot/00-config', '=boot/00-sb', '=shared/01-core', 'data', '=card/d-engine', 'engine', 'cpu', '=card/c-base', 'base', '=card/d-base', '=shared/03-ui-common', '=shared/03c-nav', '=shared/03b-dialog', 'filter', '=card/d-filter'],
   user: ['=user/90-stubs'],
-  mid: ['=shared/05a-sortable', '=shared/05b-deck-common', 'deck', '=card/d-deck', '=card/d-cardlist', '=shared/06-records', '=shared/16a-backup', '=shared/16d-dist', '=shared/16e-changelog'],
+  mid: ['=shared/05a-sortable', '=shared/05b-deck-common', '=shared/05c-deck-image', 'deck', '=card/d-deck', '=card/d-cardlist', '=shared/06-records', '=shared/16a-backup', '=shared/16d-dist', '=shared/16e-changelog'],
   userB: ['=shared/16f-playlog', '=shared/16i-clock', 'board', 'cutin', '=card/c-play', 'play', '=card/d-play', '=shared/16g-playhist', '=shared/16b-deck-lock', '=card/d-online', 'online', '=card/c-online', '=shared/16h-room', '=card/d-learn'],
-  adminB: ['=card/d-publish', 'import', 'admin', '=card/d-admin', '=admin/22-dist', '=admin/23-changelog', '=admin/24-playlog', '=admin/25-back'],
+  adminB: ['=card/d-publish', 'import', '=card/d-import', 'admin', '=card/d-admin', '=admin/22-dist', '=admin/23-changelog', '=admin/24-playlog', '=admin/25-back'],
   tail: ['=boot/00-auth', 'ui', '=card/d-ui', '=card/c-main'],
 };
 // ルールの説明（設定の中）を持つゲーム：GUIDE_JS を user に足す
@@ -350,7 +351,7 @@ const AUTO_JS = {
 // swap … 共用ファイルの言葉や表の名前の置きかえ（置きかえる文字が見つからなければビルドを止める）
 const GAMES = [
   {
-    id: 'horo', dir: 'horo', name: 'ほろるーむ', label: 'ホロビート', maker: MAKER, short: 'ほろ', ver: '2.6.5', prod: true, font: true, js: DECK_GAME_JS, page: { FONT: 'Yuji+Boku', EXDECK: '例：赤単七尾', FIRST: '先手', SECOND: '後手' }, theme: '#1a1127', bg: '#251a35',
+    id: 'horo', dir: 'horo', name: 'ほろるーむ', label: 'ホロビート', maker: MAKER, short: 'ほろ', ver: '2.7.0', prod: true, font: true, js: DECK_GAME_JS, page: { FONT: 'Yuji+Boku', EXDECK: '例：赤単七尾', FIRST: '先手', SECOND: '後手' }, theme: '#1a1127', bg: '#251a35',
     swap: {
       '01-core': [['（オフライン）', '']],
       '06-records': [['先攻', '先手'], ['後攻', '後手']],
@@ -364,7 +365,7 @@ const GAMES = [
     },
   },
   {
-    id: 'niji', dir: 'niji', name: 'にじるーむ', label: 'にじなな', maker: MAKER + '・ANYCOLOR株式会社', short: 'にじ', ver: '0.4.0', prod: true, font: true, js: withTutor(DECK_GAME_JS), page: { FONT: 'Mochiy+Pop+One', EXDECK: '例：月ノ美兎', FIRST: '先攻', SECOND: '後攻' }, theme: '#0b132c', bg: '#101a3a',
+    id: 'niji', dir: 'niji', name: 'にじるーむ', label: 'にじなな', maker: MAKER + '・ANYCOLOR株式会社', short: 'にじ', ver: '0.5.0', prod: true, font: true, js: withTutor(DECK_GAME_JS), page: { FONT: 'Mochiy+Pop+One', EXDECK: '例：月ノ美兎', FIRST: '先攻', SECOND: '後攻' }, theme: '#0b132c', bg: '#101a3a',
     swap: {
       '01-core': [['（オフライン）', '']],
       '16d-dist': [["'dist_decks'", "'niji_dist_decks'"]],
@@ -376,7 +377,7 @@ const GAMES = [
     },
   },
   {
-    id: 'marvel', dir: 'marvel', name: 'まべるーむ', label: 'マーベル', maker: 'CARDFUN・JASON・MARVEL', short: 'まべ', ver: '0.2.1', prod: false, font: true, page: { FONT: 'Dela+Gothic+One', EXDECK: '例：赤青アイアンマン', FIRST: '先攻', SECOND: '後攻' }, theme: '#d8151f', bg: '#ffffff',
+    id: 'marvel', dir: 'marvel', name: 'まべるーむ', label: 'マーベル', maker: 'CARDFUN・JASON・MARVEL', short: 'まべ', ver: '0.3.0', prod: false, font: true, page: { FONT: 'Dela+Gothic+One', EXDECK: '例：赤青アイアンマン', FIRST: '先攻', SECOND: '後攻' }, theme: '#d8151f', bg: '#ffffff',
     js: withTutor({ ...DECK_GAME_JS, head: DECK_GAME_JS.head.flatMap(f => (f === 'data' ? ['data', 'ja'] : [f])) }),
     swap: {
       '01-core': [['（オフライン）', '']],
@@ -389,7 +390,7 @@ const GAMES = [
     },
   },
   {
-    id: 'autorica', dir: 'auto', nobk: true, name: 'おとるーむ', label: 'オートリカ', maker: 'amii games. ', short: 'おと', ver: '0.2.6', prod: true, font: false, js: AUTO_JS, theme: '#3f4751', bg: '#24282e',
+    id: 'autorica', dir: 'auto', nobk: true, name: 'おとるーむ', label: 'オートリカ', maker: 'amii games. ', short: 'おと', ver: '0.2.7', prod: true, font: false, js: AUTO_JS, theme: '#3f4751', bg: '#24282e',
     swap: {
       '06-records': [['デッキ', '機士']],
       '16g-playhist': [['デッキ', '機士']],

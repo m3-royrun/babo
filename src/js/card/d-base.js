@@ -5,6 +5,41 @@ let DR = (ADMIN && store.get('draft', null)) || { cards: {} };
 let ENT = {}, DB = [], BY = {}, PRESETS = [];
 let G = null; // いまの対戦（共用ファイルが見る形）：{ mode, over: { winner } | null, online: { role, me, ended } | null }
 const card = id => BY[id];
+/* ---- 番号＋レアリティ ---- 1つの番号に何枚か（C と SEC など）あるので、レアリティごとに1枚ずつ分けて管理する。
+ * いちばんふつうのレアリティの ID は番号そのまま（前からあるデッキ・記録がそのまま使える）。ほかは「番号_レアリティ」 */
+const RAR_RE = /^[A-Z0-9★☆+]{1,8}$/, rarStr = r => String(r ?? '').normalize('NFKC').toUpperCase().replace(/[^A-Z0-9★☆+]/g, '').slice(0, 8);
+const idOk = id => { const [no, r, x] = String(id).split('_'); return x === undefined && NO_RE.test(no) && (r === undefined || RAR_RE.test(r)); };
+const rarRank = r => { const i = RARS.indexOf(r); return i < 0 ? 99 : i; }, byRar = (a, b) => rarRank(a) - rarRank(b);
+const sibs = id => Object.keys(ENT).filter(i => sameNo(i, id)); // 同じ番号の全部のレアリティ
+const oneNo = (L, id = x => x[0]) => { const s = new Set(); return L.filter(x => { const n = noOf(id(x)); return !s.has(n) && s.add(n); }); }; // 同じ番号は1つだけにする
+const kindN = () => new Set(DB.map(c => c.no)).size, cntText = () => `${kindN()}種類（レアリティ別 ${DB.length}枚）`;
+/* 1つにまとめてあった前の形（rar が2つ以上）を、レアリティごとに分ける */
+function splitRar(cards) {
+  const out = {};
+  for (const [id, e] of Object.entries(cards || {})) {
+    const L = e && typeof e.l === 'string' && !id.includes('_') ? [...new Set(strs(e.rar).map(rarStr).filter(Boolean))].sort(byRar) : [];
+    if (L.length < 2) { out[id] = e; continue; }
+    out[id] = { ...e, rar: [L[0]] };
+    for (const r of L.slice(1)) { const i = `${id}_${r}`; if (!cards[i]) out[i] = { ...e, rar: [r], l: e.l.replace(/^[^|]*/, i) }; }
+  }
+  return out;
+}
+function buildDB() {
+  MA.cards = splitRar(MA.cards); DR.cards = splitRar(DR.cards); ENT = {}; BY = {};
+  for (const [id, e] of Object.entries(MA.cards)) if (okEnt(id, e)) ENT[id] = e;
+  for (const [id, e] of Object.entries(DR.cards)) if (e) ENT[id] = e; else delete ENT[id];
+  for (const [id, e] of Object.entries(ENT)) {
+    const c = parseCardLine(e.l); c.edited = id in DR.cards; c.rars = strs(e.rar); c.rar = c.rars.join('/'); c.set = strs(e.set); c.no = noOf(id); c.name = c.n;
+    fillCard(c, e); BY[id] = c;
+  }
+  DB = Object.values(BY).sort((a, b) => (a.no < b.no ? -1 : a.no > b.no ? 1 : byRar(a.rar, b.rar)));
+  PRESETS = (Array.isArray(DR.decks) ? DR.decks : Array.isArray(MA.decks) ? MA.decks : []).filter(okPreset);
+}
+/* 効果の文：公式の文（取り込んだもの）をそのまま。まだ無いカードだけ、効果コードから作った要約を出す */
+function jaText(c, e) {
+  const tx = typeof e.tx === 'string' ? e.tx.slice(0, 1500).trim() : '';
+  c.sum = !tx && !!c.fx; c.text = tx ? tx.replace(/\s*([■●])/g, '\n$1').trim() : descFx(c).map(x => '・' + x).join('\n');
+}
 const okPreset = d => d && typeof d.id === 'string' && typeof d.n === 'string' && d.cards && typeof d.cards === 'object' && Object.entries(d.cards).every(([i, n]) => idOk(i) && Number.isInteger(n) && n > 0 && n <= 4);
 
 const imgWant = () => Object.entries(ENT).filter(([, e]) => okImgName(e.img)).map(([id, e]) => [id, e.img]); // 使う画像 [カード番号, 画像の名前]

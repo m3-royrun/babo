@@ -7,11 +7,11 @@ function onEncode(X) {
     dk: X.P[p].deck.length, h: p === 1 ? X.P[p].hand.map(c) : X.P[p].hand.length, g: X.P[p].grave.map(c), v: X.P[p].void.map(c), tl: X.P[p].tl,
     l: X.P[p].line.map(s => s && [s.set && p === 0 ? 0 : c(s.c), +!!s.set, s.in, s.un.map(c), Object.fromEntries(TMPK.filter(k => s.tmp[k]).map(k => [k, s.tmp[k]]))]),
   });
-  return { r: X.round, ph: X.phase, t: X.turn, f: X.first, bt: X.bt && [X.bt.p, X.bt.l, X.bt.l2], fr: X.fresh, w: X.winner, rs: X.reason, n: X.names, lg: X.log.slice(-60).map(x => [x.p, x.t]), P: [P(0), P(1)] };
+  return { ...onHead(X), bt: X.bt && [X.bt.p, X.bt.l, X.bt.l2], P: [P(0), P(1)] };
 }
 function onDecode(s) { // 形がおかしければ null
   try {
-    const int = (v, a, b) => { if (!Number.isInteger(v) || v < a || v > b) throw 0; return v; }, arr = (a, n) => { if (!Array.isArray(a) || a.length > n) throw 0; return a; };
+    const int = onInt, arr = onArr;
     const c = a => { if (!Array.isArray(a) || !card(a[1])) throw 0; return { u: int(a[0], 1, 9999), id: a[1], o: int(a[2], 0, 1) }; };
     let hu = -1; const hid = (n, o) => Array.from({ length: int(n, 0, 100) }, () => ({ u: hu--, id: '?', o })), X = Object.create(Game.prototype);
     X.db = new Proxy({}, { get: (_, id) => (id === '?' ? HID : card(id) || HID) });
@@ -21,7 +21,7 @@ function onDecode(s) { // 形がおかしければ null
     }));
     if (X.P.length !== 2 || X.P.some(p => p.line.length !== 10)) return null;
     const bt = Array.isArray(s.bt) ? { p: int(s.bt[0], 0, 1), l: int(s.bt[1], 0, 3), l2: int(s.bt[2], 0, 3) } : null;
-    return Object.assign(X, { round: int(s.r, 0, 999), phase: onStr(s.ph, 20), turn: int(s.t, 0, 1), first: int(s.f, 0, 1), bt, once: new Set(), deep: 0, fresh: s.fr, winner: s.w === 0 || s.w === 1 ? s.w : null, reason: onStr(s.rs, 80), names: arr(s.n, 2).map(x => onStr(x, 12)), log: arr(s.lg, 60).map(a => ({ p: a[0] === 0 || a[0] === 1 ? a[0] : -1, t: onStr(a[1]) })) });
+    return Object.assign(X, onBack(s), { bt, once: new Set(), deep: 0 });
   } catch (e) { return null; }
 }
 /* 選ぶ場面を送る形に（カードは番号だけ。相手のセットカードは中身を送らない） */

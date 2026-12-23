@@ -52,7 +52,7 @@ function zoneDlg(z) {
   const [p, k] = z.split(','), X = M.G, L = X.P[p][k].slice().sort((a, b) => cardOrd(X.d(a), X.d(b)));
   openDlg(`<h3>${esc(X.names[p])}の${k === 'grave' ? 'リトリート' : 'ヴォイド'}（${L.length}枚）</h3><div class="zgrid">${L.map(c => `<div>${cardH(X.d(c), { attr: `data-gi="${esc(c.id)}"` })}</div>`).join('') || 'まだありません。'}</div><button value="x" class="pri">閉じる</button>`);
 }
-const gameCard = id => { const e = M.G?.db[id]; return card(id) || (e && e.id === id ? { ...e, no: id, name: e.n, rar: '', set: [], grade: '', aff: '', tags: tagsOf(e), sum: !id.startsWith('TR-'), text: descFx(e).join('\n'), ja: descFx(e).join('\n') } : null); };
+const gameCard = id => { const e = M.G?.db[id]; return card(id) || (e && e.id === id ? { ...e, no: noOf(id), name: e.n, rar: '', set: [], grade: '', aff: '', tags: tagsOf(e), sum: !id.startsWith('TR-'), text: descFx(e).join('\n'), ja: descFx(e).join('\n') } : null); };
 function tapLine(p, l) {
   const r = M.req?.r, X = M.G, st = X.P[p].line[l];
   if (r && !M.curtain) {

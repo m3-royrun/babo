@@ -95,7 +95,7 @@ function zoneDlg(z) {
   const [p, k] = z.split(','), X = M.G, P = X.P[p], w = +k[1], by = (a, b) => cardOrd(X.d(a), X.d(b)), L = k[0] === 'w' ? P.zone[w].slice().sort((a, b) => by(a.c, b.c)).map(q => [q.c, `${q.as === 'W' ? 'ワザ' : 'ブースト'} +${X.zpow(+p, w, q)}`]) : k === 'ena' ? P.ena.slice().sort((a, b) => by(a.c, b.c)).map(e => [e.c, e.used ? '使用済み' : '未使用']) : P.grave.slice().sort(by).map(c => [c, '']);
   openDlg(`<h3>${esc(X.names[p])}の${k[0] === 'w' ? `第${w + 1}ラインのワザゾーン` : k === 'ena' ? 'エナ' : '墓地'}（${L.length}枚）</h3><div class="zgrid">${L.map(([c, t]) => `<div>${cardH(X.d(c), { attr: `data-gi="${esc(c.id)}"` })}<span class="mute fs13">${t}</span></div>`).join('') || 'まだありません。'}</div><button value="x" class="pri">閉じる</button>`);
 }
-const gameCard = id => { const e = M.G?.db[id]; return card(id) || (e && e.id === id ? { ...e, no: id, name: e.n, rar: '', set: [], grade: '', aff: raceN(e.r), sum: true, text: descFx(e).map(x => '・' + x).join('\n') } : null); };
+const gameCard = id => { const e = M.G?.db[id]; return card(id) || (e && e.id === id ? { ...e, no: noOf(id), name: e.n, rar: '', set: [], grade: '', aff: raceN(e.r), sum: true, text: descFx(e).map(x => '・' + x).join('\n') } : null); };
 function tapLine(p, l) {
   const r = M.req?.r, X = M.G;
   if (r && !M.curtain) {

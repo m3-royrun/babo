@@ -4,7 +4,7 @@
 const TY = { trig: '誘発（TRIG）', auto: '常時（AUTO）', acti: '起動（ACTI）', cacti: '対抗起動（COUNTER·ACTI）', none: '効果なし' };
 const tyOf = c => (c._ty ??= !c.text ? ['none'] : Object.keys(TY).filter(k => ({ trig: /TRIG ?【|誘発【/, auto: /AUTO ?【|常時【/, acti: /(^|[^·])ACTI ?【|(^|[^抗])起動【/, cacti: /COUNTER ?· ?ACTI|対抗起動【/ })[k]?.test(c.text)));
 const kwOf = c => (c._kw ??= Object.keys(KWN).filter(k => parseFx(c.fx).some(f => f.a === k && f.ty === 'kw')));
-const RARS = ['C', 'R', 'SR', 'GR', 'UR', 'MR', 'SEC', 'PR', 'ER', 'TR', 'HR'];
+const RARS = ['C', 'R', 'SR', 'GR', 'UR', 'MR', 'SEC', 'PR', 'ER', 'CR', 'TR', 'HR'];
 const uniqOf = f => [...new Set(DB.flatMap(f))];
 const FROWS = [
   ['c', '色', c => [...c.c], () => Object.entries(COLN).filter(([k]) => DB.some(c => c.c.includes(k)))],

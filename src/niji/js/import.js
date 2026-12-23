@@ -57,7 +57,6 @@ function njBookmarklet() {
     F.set = by('set', /product|series|pack|recorded|release|^set/i);
     return F;
   };
-  var RANK = ['CH', 'C', 'N', 'R', 'SR', 'SDR', 'IO'], rank = function (r) { var i = RANK.indexOf(r); return i < 0 ? 50 + r.length : i; };
   /* 画像の場所：データに画像の項目はなく、公式は managementNo（パラレルは末尾に S）から thumb/番号.png を組み立てている。画面に出ている絵から前後の文字を読み取り、読めなければ今わかっている場所を使う */
   var DIR = PATH + '/images/card/', seen = Array.from(document.images).map(function (i) { return i.getAttribute('data-src') || i.getAttribute('src') || ''; }), form = null;
   full.slice(0, 200).some(function (c) { var n = str(c.managementNo); if (n) { seen.some(function (s) { var a = s.lastIndexOf('/' + n + '.'); if (a >= 0) { form = [s.slice(0, a + 1), s.slice(a + 1 + n.length)]; } return form; }); } return form; });
@@ -78,9 +77,9 @@ function njBookmarklet() {
     try {
       L.forEach(function (c) {
         var raw = str(c.cardNo), m = raw.normalize('NFKC').toUpperCase().match(/NJ-[A-Z0-9]+-\d{2,3}/), type = str(c.cardType).toUpperCase(); if (!m || /COLOR|カラー/.test(type)) { skip++; return; }
-        var rar = str(c.rarity), g = function (k) { return F0[k] ? str(c[F0[k]]) : ''; }, o = map[m[0]], one = { no: m[0], name: str(c.name), kana: g('kana'), type: type, cls: g('cls'), level: str(c.level), power: str(c.power), color: g('color'), tag: g('tag'), limit: g('limit'), text: g('text'), src: c, rk: rank(rar) };
+        var rar = str(c.rarity), g = function (k) { return F0[k] ? str(c[F0[k]]) : ''; }, id = m[0] + '|' + rar, o = map[id], one = { no: m[0], name: str(c.name), kana: g('kana'), type: type, cls: g('cls'), level: str(c.level), power: str(c.power), color: g('color'), tag: g('tag'), limit: g('limit'), text: g('text'), src: c };
         var add = function (k, v) { String(v || '').split('|').forEach(function (x) { x = x.trim(); if (x && o[k].indexOf(x) < 0) { o[k].push(x); } }); };
-        if (!o) { o = map[m[0]] = Object.assign(one, { rar: [], illust: [], set: [] }); } else if (one.rk < o.rk) { o.rk = one.rk; o.src = one.src || o.src; if (one.text) { o.text = one.text; } }
+        if (!o) { o = map[id] = Object.assign(one, { rar: [], illust: [], set: [] }); }
         add('rar', rar); add('illust', str(c.illustrator)); add('set', g('set') || m[0].split('-')[1]);
       });
       var A = Object.values(map); if (!A.length) { throw new Error('カードが見つかりませんでした'); }
@@ -93,16 +92,16 @@ function njBookmarklet() {
         }
       }
       if (stop) { say('やめました。'); menu(); return; }
-      A.forEach(function (o) { delete o.src; delete o.rk; }); A.sort(function (a, b) { return a.no < b.no ? -1 : 1; });
+      A.forEach(function (o) { delete o.src; }); A.sort(function (a, b) { return a.no < b.no ? -1 : a.no > b.no ? 1 : 0; });
       var lost = Object.keys(JP).filter(function (k) { return !F0[k]; }).map(function (k) { return JP[k]; });
-      count = A.length; out = JSON.stringify({ app: 'nijiroom', v: 1, at: new Date().toISOString(), keys: keysOf(full).slice(0, 60), map: F0, cards: A });
-      say(count + '種類を集めました（' + (out.length / 1048576).toFixed(1) + 'MB' + (wantPic ? '・画像' + A.filter(function (o) { return o.img; }).length + '枚' : '') + '）。' + (wantPic ? 'ファイルに保存して、' : 'コピーかファイル保存をして、') + 'にじるーむで取り込んでください。' + (lost.length ? '【注意】公式ページから見つけられなかった項目：' + lost.join('・') : ''));
+      count = A.length; out = JSON.stringify({ app: 'nijiroom', v: 2, at: new Date().toISOString(), keys: keysOf(full).slice(0, 60), map: F0, cards: A });
+      say(count + '枚を集めました（' + (out.length / 1048576).toFixed(1) + 'MB' + (wantPic ? '・画像' + A.filter(function (o) { return o.img; }).length + '枚' : '') + '）。' + (wantPic ? 'ファイルに保存して、' : 'コピーかファイル保存をして、') + 'にじるーむで取り込んでください。' + (lost.length ? '【注意】公式ページから見つけられなかった項目：' + lost.join('・') : ''));
       if (bad) { msg.append(el('div', '画像が入らなかったカードが' + bad + '枚あります。この下の文字をスクショで送ってください：' + why, 'margin-top:8px;font-size:12px;word-break:break-all;background:#0006;padding:8px;border-radius:8px')); }
       done(wantPic);
     } catch (e) { say('うまくいきませんでした：' + e.message); menu(); }
   };
   var file = function () { var d = document.createElement('a'), u = URL.createObjectURL(new Blob([out], { type: 'application/json' })); d.href = u; d.download = 'nijiroom-cards.json'; document.body.append(d); d.click(); d.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); say('ファイル「nijiroom-cards.json」を保存しました。'); };
-  var copy = async function () { try { await navigator.clipboard.writeText(out); say(count + '種類をコピーしました。にじるーむに貼り付けてください。'); } catch (e) { say('コピーできませんでした。「ファイルに保存」を使ってください。'); } };
+  var copy = async function () { try { await navigator.clipboard.writeText(out); say(count + '枚をコピーしました。にじるーむに貼り付けてください。'); } catch (e) { say('コピーできませんでした。「ファイルに保存」を使ってください。'); } };
   var shut = function () { return btn('閉じる', false, function () { stop = true; box.remove(); }); };
   var menu = function () { act.replaceChildren(btn('カードを集める', true, run), shut()); };
   var done = function (p) { act.replaceChildren.apply(act, (p ? [] : [btn('コピー', true, copy)]).concat([btn('ファイルに保存', p, file), btn('もう一度', false, function () { say(''); menu(); }), shut()])); };
@@ -202,7 +201,7 @@ const text2fx = (() => {
 })();
 const normFx = s => (s || '').split(';').sort().join(';');
 /* ---- 取り込み ---- */
-const str = (v, n) => String(v ?? '').normalize('NFC').replace(/[|\r\n]/g, ' ').trim().slice(0, n), arr = v => (Array.isArray(v) ? v : [v]).map(x => str(x, 80)).filter(Boolean).slice(0, 12);
+
 const clsOf = v => { const s = String(v ?? '').replace(/彗星|コメット|comet/gi, 'ⓒ'); return [['S', /太陽|ソル|sol|sun/i], ['L', /月|ルナ|luna|moon/i], ['C', /ⓒ/], ['T', /星|ステラ|stella|star/i]].filter(([, r]) => r.test(s)).map(x => x[0]).join('').slice(0, 2); };
 const colsOf = v => { const s = String(v ?? '').normalize('NFKC'), w = { red: 'R', orange: 'O', yellow: 'Y', green: 'G', blue: 'B', indigo: 'I', violet: 'V', purple: 'V' }; let t = s; for (const [k, c] of Object.entries(w)) t = t.replace(new RegExp(k, 'gi'), c); for (const [c, k] of Object.entries(COLN)) t = t.replaceAll(k, c); return [...COLS7].filter(c => t.toUpperCase().includes(c)).join(''); };
 const none = v => (/^(?:[-ー－―‐]*|なし|無し|null)$/.test(v) ? '' : v);
@@ -212,50 +211,11 @@ function fromOfficial(o) { // ブックマークレットの1枚 → にじる�
   const c = { id, n: str(o.name, 40), k, c: clsOf(str(o.cls, 40)), cost: k === 'C' ? 0 : num(o.level), pow: k === 'L' ? num(o.power) : 0, cl: k === 'L' ? colsOf(o.color) : '', tg: str(String(o.tag ?? '').replace(/[|#＃,、\s\/]+/g, ' '), 120), lim: none(str(o.limit, 80).replace(/^限定[：:\s]*/, '')), io: rar.some(x => /^IO/i.test(x)) ? 1 : 0, fx: r.fx }, miss = r.miss.slice(0, 8).map(x => x.slice(0, 200));
   return { c, miss, tx: none(tx), meta: { kana: str(o.kana, 60), rar, set: arr(o.set), il: arr(o.illust) }, img: o.img };
 }
-const FIELD = { n: '名前', k: '種類', c: 'クラス', cost: 'レベル', pow: 'パワー', cl: '色', tg: 'タグ', lim: '限定', io: 'IRIS ONE' };
-function planImport(text) {
-  const j = JSON.parse(text); if (!j || j.app !== 'nijiroom' || !Array.isArray(j.cards)) throw new Error('にじるーむ用のブックマークレットのデータではありません');
-  const P = { add: [], diff: [], same: 0, fx: [], bad: [], all: [], lost: Object.entries({ cls: 'クラス', color: '色', tag: 'タグ', limit: '限定', text: '効果' }).filter(([k]) => j.map && !j.map[k]).map(x => x[1]), keys: arr(j.keys).join('、') };
-  for (const o of j.cards.slice(0, 5000)) {
-    if (!o || typeof o !== 'object') continue; const x = fromOfficial(o), c = x.c, e = [...(Number.isFinite(c.cost) && Number.isFinite(c.pow) ? [] : ['レベルかパワーが数字ではありません']), ...cardErr(c)];
-    if (e.length) { P.bad.push(`${c.id} ${c.n}：${e[0]}`); continue; }
-    const ex = BY[c.id]; x.to = c.id;
-    if (!ex) { P.add.push(x); if (x.miss.length) P.fx.push(x); }
-    else {
-      x.dif = Object.keys(FIELD).filter(k => ex[k] !== c[k]); if (x.dif.length) P.diff.push(x); else P.same++;
-      if (normFx(ex.fx) !== normFx(c.fx) && !ENT[c.id]?.ok) { x.keep = true; P.fx.push(x); }
-    }
-    P.all.push(x);
-  }
-  if (!P.all.length && !P.bad.length) throw new Error('カードが入っていません'); return P;
-}
-async function applyImport(P, fix) {
-  let pics = 0, ng = 0;
-  const put = (c, x) => putCard(c, { ok: undefined, ...(x.miss.length || x.keep ? { miss: x.miss.length ? x.miss : ['登録ずみの効果コードと、公式の文の読み取りがちがいます'] } : { miss: undefined }) });
-  for (const x of P.add) put(x.c, x);
-  for (const x of P.diff) if (fix) put({ ...x.c, fx: BY[x.c.id].fx }, x);
-  for (const x of P.fx) if (x.keep) put({ ...BY[x.c.id], fx: x.c.fx }, { miss: x.miss }); // 手で直していない効果は、いまの読み取り方に合わせて新しくする
-  for (const x of P.all) {
-    const m = ENT[x.to], u = (a = [], b) => [...new Set([...a, ...b])];
-    setEnt(x.to, { ...m, tx: (x.to === x.c.id && x.tx) || m.tx || x.tx, kana: x.meta.kana || m.kana, rar: u(m.rar, x.meta.rar), set: u(m.set, x.meta.set), il: u(m.il, x.meta.il) });
-    const g = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(typeof x.img === 'string' ? x.img : '');
-    if (g && (x.to === x.c.id || !ENT[x.to].img)) try { if (await putImg(x.to, new Blob([Uint8Array.from(atob(g[2]), c => c.charCodeAt(0))], { type: g[1] }))) pics++; } catch { ng++; }
-  }
-  saveDR(); buildDB(); return { pics, ng };
-}
-const needCheck = () => Object.entries(ENT).filter(([, v]) => v.miss?.length);
-/* 取り込みの画面（取り込み / 書き出し の中） */
-const officialH = () => `<div class="box"><h3 class="mb6">公式のカード検索から取り込む</h3><ol class="ol"><li>「ブックマークレットをコピー」を押し、ブラウザのブックマーク（お気に入り）のURL欄に貼り付けて保存します。最初の1回だけです。</li><li><a href="https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/" target="_blank" rel="noopener">公式のカード検索</a>を開き、カードが並んだら、そのブックマークを押します。</li><li>出てきた画面でカードを集め、コピーかファイル保存をして、下の欄に入れます。</li></ol>
-<button type="button" id="iobm">ブックマークレットをコピー</button><label>コピーした内容を貼り付け<textarea id="o-t" rows="3" spellcheck="false"></textarea></label><label>または、保存したファイル<input type="file" id="o-f" accept=".json,application/json"></label><button type="button" class="hot" id="ioread">中身を確認する</button></div>`;
-async function readOfficial(b) {
-  const f = $('#o-f').files[0]; let P; b.disabled = true;
-  try { const t = f ? await f.text() : $('#o-t').value.trim(); if (!t) throw new Error('貼り付けるか、ファイルを選んでください'); P = planImport(t); } catch (e) { return toast(e instanceof SyntaxError ? 'データが途中で切れているか、形がちがいます' : e.message); } finally { b.disabled = false; }
-  const li = (h, L) => (L.length ? `<b>${h}（${L.length}）</b><div class="mute fs13">${L.slice(0, 40).join('<br>')}${L.length > 40 ? '<br>ほか' : ''}</div>` : ''), nm = x => esc(`${x.c.id} ${x.c.n}`), ims = P.all.filter(x => x.img).length;
-  const val = (k, c) => (k === 'k' ? KINDN[c.k] : k === 'c' ? clsN(c.c) : k === 'io' ? (c.io ? 'はい' : 'いいえ') : c[k] || (c[k] === 0 ? 0 : 'なし'));
-  openDlg(`<h3>取り込む内容</h3><p>新しいカード<b>${P.add.length}</b>・登録ずみと同じ<b>${P.same}</b>・ちがいあり<b>${P.diff.length}</b>${ims ? `・画像<b>${ims}</b>枚` : ''}</p>${P.lost.length ? `<p class="bad">公式ページから見つけられなかった項目：${P.lost.join('・')}</p><p class="mute fs13">ページにあった項目名：${esc(P.keys)}</p>` : ''}${li('新しいカード', P.add.map(nm))}${li('登録ずみとちがうところ', P.diff.map(x => `${nm(x)}：${x.dif.map(k => esc(`${FIELD[k]} ${val(k, BY[x.c.id])}→${val(k, x.c)}`)).join('、')}`))}${P.diff.length ? '<label class="ckl"><input type="checkbox" id="o-x" checked>公式の内容に合わせる</label>' : ''}${li('効果の確認が必要', P.fx.map(nm))}${li('取り込めないカード', P.bad.map(esc))}<div class="row"><button type="button" class="hot" id="o-ok">取り込む</button><button value="x">やめる</button></div>`);
-  $('#o-ok').onclick = async e => {
-    e.target.disabled = true; e.target.textContent = '取り込んでいます…'; const r = await applyImport(P, $('#o-x')?.checked), nc = needCheck().length; adminDraw();
-    openDlg(`<p>この端末の下書きに取り込みました。新しいカードは${P.add.length}種類${r.pics ? `、新しい画像は${r.pics}枚` : ''}です。</p>${drN() ? '<p>公開すると、スマホやほかの人のアプリにも届きます。</p>' : '<p>公開中の内容と同じなので、公開しなくて大丈夫です。</p>'}${r.ng ? `<p>画像${r.ng}枚は、この端末の空きが足りないなどで保存できませんでした。</p>` : ''}${nc ? `<p>効果の確認が必要なカードが${nc}種類あります。「点検」から直せます。</p>` : ''}<div class="row">${drN() ? '<button type="button" class="hot" id="o-pub">マスタに公開</button>' : ''}<button value="x">閉じる</button></div>`);
-    if ($('#o-pub')) $('#o-pub').onclick = publish;
-  };
-}
+/* 共通の取り込み（card/d-import.js）に渡す、このゲームだけの値 */
+const IMP = {
+  app: 'nijiroom', title: '公式のカード検索', link: '公式のカード検索', url: 'https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/',
+  open: 'を開き、カードが並んだら、そのブックマークを押します。', save: '出てきた画面でカードを集め、コピーかファイル保存をして、下の欄に入れます。',
+  field: { n: '名前', k: '種類', c: 'クラス', cost: 'レベル', pow: 'パワー', cl: '色', tg: 'タグ', lim: '限定', io: 'IRIS ONE' }, val: (k, c) => (k === 'k' ? KINDN[c.k] : k === 'c' ? clsN(c.c) : k === 'io' ? (c.io ? 'はい' : 'いいえ') : c[k] || (c[k] === 0 ? 0 : 'なし')),
+  bad: c => (Number.isFinite(c.cost) && Number.isFinite(c.pow) ? '' : 'レベルかパワーが数字ではありません'),
+  head({ j }) { const L = j.map && typeof j.map === 'object' ? Object.entries({ cls: 'クラス', color: '色', tag: 'タグ', limit: '限定', text: '効果' }).filter(([k]) => !j.map[k]).map(x => x[1]) : []; return L.length ? `</p><p class="bad">公式ページから見つけられなかった項目：${L.join('・')}</p><p class="mute fs13">ページにあった項目名：${esc(arr(j.keys).join('、'))}` : ''; },
+};

@@ -11,7 +11,7 @@ const Cpu = {
   val(G, p, l) { const s = G.P[p].line[l], d = G.d(s.c); return G.pw(p, l) / 2500 + d.cl.length * 0.7 + Cpu.bonus(G, d) * 0.5; }, // 場のライバーの価値
   keep(G, p, c) { // 手札に残したい度合い
     const d = G.d(c), P = G.P[p]; if (d.k !== 'L') return parseFx(d.fx).length ? 1.6 : 0.3;
-    return d.pow / 3000 + d.cl.length * 0.5 + Cpu.bonus(G, d) * 0.5 - Math.max(0, d.cost - 5) * 0.5 - P.hand.filter(x => x.id === c.id).length * 0.2;
+    return d.pow / 3000 + d.cl.length * 0.5 + Cpu.bonus(G, d) * 0.5 - Math.max(0, d.cost - 5) * 0.5 - P.hand.filter(x => sameNo(x.id, c.id)).length * 0.2;
   },
   call(G, p, cols) { // カラーコールの当たりやすさと、いちばんよいねらい
     const O = G.P[1 - p], L = O.col.map((z, i) => ({ z, i })).filter(x => x.z), hid = L.filter(x => !x.z.up), up = L.find(x => x.z.up && cols.includes(x.z.c)); if (up) return { r: 1, i: up.i };

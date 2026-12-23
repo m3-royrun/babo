@@ -73,37 +73,20 @@ function descFx(c) {
     return `${TYPEN[f.ty]}【${ZONEN[f.z] || f.z}${f.once ? '・ターン1回' : ''}】：` + (f.t ? String(TIMING[f.t] || f.t).replace('［対象］', descF(f.tf)) + '、' : '') + (cs ? `${cs}なら、` : '') + f.steps.map((k, i) => (i ? (k.sep === '/' ? '。そうした（そうである）場合、' : '。その後、') : '') + descStep(k, f.ty === 'auto' ? STATN : ACTN)).join('') + (x ? `（X＝${String(XDEF[x.a] || '').replace('［対象］', descF(x.f)).replace(/（n.*/, '')}）` : '');
   });
 }
-class GameOver extends Error {}
-function rng(seed) {
-  let a = seed >>> 0;
-  return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-}
 const PHN = ['ドロー', 'アクション', 'バトル', 'カウンター', 'エンド'];
 const FLD = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], BT = [0, 1, 2, 3], BS = [4, 5, 6, 7, 8, 9], WIN_N = 9, HAND_N = 9;
 const STEP = [0, 1, 1, 2], distOf = (l, l2) => STEP[l] + STEP[l2] + 1; // レンジ：フロント→フロント＝1、ウィングは＋1、バックは＋2
-class Game {
+class Game extends GameBase {
   // cfg: {decks:[{番号:枚数},…], names, seed, first?}   io: {ask(req)→番号, ev(種類)}
   constructor(cfg, db, io) {
-    this.db = db; this.io = io; this.names = cfg.names; this.rand = rng(cfg.seed);
-    this.round = 0; this.phase = 'じゅんび'; this.turn = 0; this.bt = null; this.log = []; this.winner = null; this.reason = ''; this.fresh = null; this.once = new Set(); this.depth = 0; this.calls = 0;
+    super(cfg, db, io);
+    this.bt = null; this.once = new Set(); this.depth = 0; this.calls = 0;
     let u = 1;
     this.P = cfg.decks.map((d, o) => ({ deck: this.shuffle(Object.keys(d).sort().flatMap(id => Array.from({ length: d[id] }, () => ({ u: u++, id, o })))), hand: [], grave: [], void: [], tl: 0, line: FLD.map(() => null) }));
-    this.first = cfg.first === 0 || cfg.first === 1 ? cfg.first : this.rand() < 0.5 ? 0 : 1;
+    this.first = this.pickFirst(cfg);
   }
-  shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-  d(c) { return this.db[c.id]; }
-  nm(c) { return `《${this.d(c).n}》`; }
-  say(t, p = -1) { this.log.push({ t, p, r: this.round }); }
-  order() { return [this.turn, 1 - this.turn]; }
   at(p, l) { return this.P[p].line[l]; }
   ch(p, l) { const s = this.P[p].line[l]; return s && !s.set ? s : null; } // 表のキャラ
-  ev(k, d) { return this.io.ev ? this.io.ev(k, d) : undefined; }
-  async ask(p, act, text, opts, extra = {}) {
-    if (!opts.length) return null; if (opts.length === 1 && !extra.force) return opts[0];
-    const i = await this.io.ask({ p, act, text, opts, ...extra }); if (!opts[i]) throw new Error('bad answer'); return opts[i];
-  }
-  async may(p, act, text, opts, no = 'しない', extra = {}) { if (!opts.length) return null; const o = await this.ask(p, act, text, [...opts, { k: 'no', label: no }], extra); return o.k === 'no' ? null : o; }
-  take(a, c) { const i = a.indexOf(c); if (i >= 0) a.splice(i, 1); return c; }
   find(c) { if (c) for (const p of [0, 1]) { const l = this.P[p].line.findIndex(s => s && (s.c === c || s.un.includes(c))); if (l >= 0) return { p, l, un: this.P[p].line[l].c !== c }; } return null; }
   free(p, z) { return (z === 'b' ? BT : z === 's' ? BS : FLD).filter(l => !this.P[p].line[l]); }
   /* 置ける場所：バトルの空き＋ベース（空きが何か所あっても1つとして出す） */

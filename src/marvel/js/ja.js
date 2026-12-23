@@ -4,7 +4,7 @@
  * 新しい言い回しが出たら、下の表に1行足す。手で直した訳は、マスタの ja に入れたものがいつも優先 */
 const TYJ = { TRIG: '誘発', AUTO: '常時', ACTI: '起動', 'COUNTER·ACTI': '対抗起動' };
 const TYC = { TRIG: 'trig', AUTO: 'auto', ACTI: 'acti', 'COUNTER·ACTI': 'cacti' };
-const ZJ = { FIELD: 'フィールド', BATTLE: 'バトル', BASE: 'ベース', HAND: '手札', RETREAT: 'リトリート', VOID: 'ヴォイド', DECK: 'デッキ', TIMELINE: 'タイムライン', FRONT: 'フロント', WING: 'ウィング', BACK: 'バック', 'ONCE PER TURN': 'ターン1回', 'YOUR TURN': '自分のターン', "OPPONENT'S TURN": '相手のターン', "YOUR OPPONENT'S TURN": '相手のターン' };
+const ZJ = { FIELD: 'フィールド', BATTLE: 'バトル', BASE: 'ベース', HAND: '手札', RETREAT: 'リトリート', VOID: 'ヴォイド', DECK: 'デッキ', TIMELINE: 'タイムライン', FRONT: 'フロント', WING: 'ウィング', BACK: 'バック', 'ONCE PER TURN': 'ターン1回', 'TWICE PER TURN': 'ターン2回', 'YOUR TURN': '自分のターン', "OPPONENT'S TURN": '相手のターン', "YOUR OPPONENT'S TURN": '相手のターン' };
 /* 能力：[日本語, 効果コード, 説明] */
 const KWJ = {
   COUNTER: ['カウンター', 'COUNTER', 'カウンターフェイズかカウンターステップにもコールできる'],
@@ -21,7 +21,7 @@ const readText = (() => {
   const KWR = 'UNIQUE|BLOCK|COUNTER(?!·)|DOUBLE ATTACK|ASSAULT|AIR STRIKE|QUICK ATTACK|ONSLAUGHT', KN = "[^,.【】]+?";
   const ZW = { battle: 'b', base: 's', field: '', front: 'b', wing: 'b', back: 'b' };
   const norm = t => String(t || '').replace(/：/g, ':').replace(/（/g, '(').replace(/）/g, ')').replace(/，/g, ', ').replace(/。/g, '. ').replace(/[’‘`]/g, "'").replace(/[“”"]/g, '').replace(/[・‧•∙⋅]/g, '·').replace(/[−–—]/g, '-').replace(/[［\[]/g, '【').replace(/[］\]]/g, '】').replace(/[\s\u3000]+/g, ' ')
-    .replace(/characrers/gi, 'characters').replace(/COUNTER ?· ?ACTI/g, 'COUNTER·ACTI').replace(/ +([.,:;)】])/g, '$1').replace(/([.,])(?=[A-Za-z])/g, '$1 ').replace(/\b(Power|Lv|R) ?([+-]) ?(?=[\dX])/g, '$1$2').replace(/\bLv ?(?=[\dX])/g, 'Lv').replace(/\bin this turn\b/gi, 'this turn').replace(/\b(?:Double Attack|Quick Attack|Air Strike|Assault|Onslaught|Block|Unique)\b/g, s => s.toUpperCase()).trim();
+    .replace(/characrers|charcaters|chracters/gi, 'characters').replace(/callling/g, 'calling').replace(/ONCR PER/g, 'ONCE PER').replace(/COUNTER ?· ?ACTI/g, 'COUNTER·ACTI').replace(/ +([.,:;)】])/g, '$1').replace(/([.,])(?=[A-Za-z])/g, '$1 ').replace(/\b(Power|Lv|R) ?([+-]) ?(?=[\dX])/g, '$1$2').replace(/\bLv ?(?=[\dX])/g, 'Lv').replace(/\bin this turn\b/gi, 'this turn').replace(/\b(?:Double Attack|Quick Attack|Air Strike|Assault|Onslaught|Block|Unique)\b/g, s => s.toUpperCase()).trim();
   const low = s => s.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase());
   const te = s => (/(する)$/.test(s) ? s.replace(/する$/, 'して') : /(捨て|付け|加え|入れ替え|変え|見|得|数え|並べ)る$/.test(s) ? s.replace(/る$/, 'て') : /る$/.test(s) ? s.replace(/る$/, 'って') : /く$/.test(s) ? s.replace(/く$/, 'いて') : /す$/.test(s) ? s.replace(/す$/, 'して') : /[ぶむぬ]$/.test(s) ? s.replace(/.$/, 'んで') : /う$/.test(s) ? s.replace(/う$/, 'って') : s + '、');
   const ren = s => te(s) + '、'; // つなぎ
@@ -89,6 +89,7 @@ const readText = (() => {
   const EV = [
     [/^this card enters the field by calling$/i, () => ['このカードがコールされて場に出た時', '.call']], [/^this card (?:enters|is placed (?:in|into|on|onto)) (?:the )?(?:field|your field)$/i, () => ['このカードが場に出た時', '.enter']],
     [/^this card enters (?:your )?(BATTLE|BASE|HAND|RETREAT|VOID)(?: from (?:your )?(BATTLE|BASE|HAND|RETREAT|VOID|field|the field|DECK|deck))?$/, m => [`このカードが${m[2] ? ZJ[m[2].replace(/^the /, '').toUpperCase()] + 'から' : ''}${ZJ[m[1]]}に置かれた時`, m[1] === 'RETREAT' && (!m[2] || /field|BATTLE|BASE/.test(m[2])) ? '.ret' : m[1] === 'VOID' && m[2] === 'RETREAT' ? '.void' : null]],
+    [/^this card takes BATTLE-BASE Move$/i, () => ['このカードがバトルとベースの間を移った時', null]], [/^this card enters RETREAT by discarding of effect$/i, () => ['このカードが効果で捨てられてリトリートに置かれた時', null]], [/^this card enters RETREAT from the field by calling$/i, () => ['このカードがコールされて場に出たあと、場からリトリートに置かれた時', null]],
     [/^this card enters RETREAT from (?:BATTLE|the field) by losing the fight$|^this card loses the fight$/i, () => ['このカードがバトルに負けた時', '.lose']],
     [/^this card wins the fight( by attacking)?$/i, m => [`このカードが${m[1] ? '攻撃して' : ''}バトルに勝った時`, m[1] ? '.awin' : '.win']], [/^this card attacks$/i, () => ['このカードが攻撃する時', '.atk']], [/^this card is attacked$/i, () => ['このカードが攻撃された時', '.atkd']],
     [/^this card (?:successfully attacks|attacks) (?:the |your opponent's )?weakness(?: successfully)?$/i, () => ['このカードがウィークネスへの攻撃に成功した時', '.hit']],
@@ -142,7 +143,8 @@ const readText = (() => {
     [/^(.+?) gets? (.+)$/i, m => { const n = NP(m[1]), g = GET(m[2]); if (!n || !g) return null; return [`${n.ja}${g.ja}`, n.f === null || !g.fx ? null : g.fx.map(([a, v]) => st(a, n, v)).join(',')]; }],
     [/^(.+?) (?:can ?not|can't) (attack|be attacked|be affected by the effects? of (.+)|take BATTLE-BASE Move|be retreated|be pruned)$/i, m => { const n = NP(m[1]); if (!n) return null; const k = m[2].toLowerCase(), b = m[3] && (/^your opponent$/i.test(m[3]) ? { ja: '相手' } : NP(m[3])); if (m[3] && !b) return null; return [`${n.ja}は${k === 'attack' ? '攻撃できない' : k === 'be attacked' ? '攻撃されない' : m[3] ? `${b.base || b.ja}の効果を受けない` : /move/.test(k) ? 'バトルとベースの間を移れない' : /ret/.test(k) ? 'リトリートされない' : 'ヴォイドへ送られない'}`, k === 'attack' ? st('noatk', n) : null]; }],
     [/^places? (?:the )?(?:top (?:(\d+) )?cards? of your rush deck|(\d+) Rush Points?(?: cards?)?)(?: (?:face ?-?up )?(?:into|in|onto|on) your TIMELINE)?$/i, m => [`ラッシュデッキの上から${m[1] || m[2] || 1}枚をタイムラインに置く`, `point${m[1] || m[2] || 1}`]],
-    [/^(?:look at|check|view|reveal) (?:the )?top (?:(\d+|X) )?cards? of your deck$/i, m => [`自分のデッキの上から${m[1] || 1}枚を見る`, null]], [/^shuffles? your deck$/i, () => ['デッキをシャッフルする', 'shuffle']], [/^reveals? (.+)$/i, m => { const n = NP(m[1]); return n && [`${n.ja}を公開する`, null]; }], [/^chooses? (.+)$/i, m => { const n = NP(m[1]); return n && [`${n.ja}を選ぶ`, null]; }],
+    [/^(?:look at|check|view|reveal) (?:the )?top (?:(\d+|X) )?cards? of your deck$/i, m => [`自分のデッキの上から${m[1] || 1}枚を見る`, null]], [/^covers? (.+)$/i, m => { const n = NP(m[1]); return n && [`${n.ja}を裏向きにする`, null]; }], [/^flips? (.+)$/i, m => { const n = NP(m[1]); return n && [`${n.ja}を表向きにする`, null]; }], [/^moves? (.+?) (?:from (HAND|RETREAT|VOID|BATTLE|BASE|the field) )?back to the (top|bottom) of your deck$/i, m => { const n = NP(m[1]); return n && [`${n.ja}を${m[2] ? ZJ[m[2].replace(/^the /, '').toUpperCase()] + 'から' : ''}デッキの${/^t/i.test(m[3]) ? '上' : '下'}に戻す`, null]; }], [/^(.+?) takes? BATTLE-BASE Move(?: once)?$/i, m => { const n = NP(m[1]); return n && [`${n.ja}をバトルとベースの間で1回移す`, null]; }],
+    [/^shuffles? your deck$/i, () => ['デッキをシャッフルする', 'shuffle']], [/^reveals? (.+)$/i, m => { const n = NP(m[1]); return n && [`${n.ja}を公開する`, null]; }], [/^chooses? (.+)$/i, m => { const n = NP(m[1]); return n && [`${n.ja}を選ぶ`, null]; }],
     [/^changes? (?:the )?(?:attack )?target to this card$/i, () => ['攻撃の対象をこのカードに変える', null]], [/^this effect cannot be lost$/i, () => ['この効果は失われない', '-']],
   ];
   function GET(s) { // Power+1000 and R+1 など
