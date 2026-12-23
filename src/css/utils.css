@@ -152,6 +152,23 @@
   min-width: 0;
 }
 
+/* 管理者用の表（ログ・プレイ学習） */
+.ltab {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.ltab th,
+.ltab td {
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--line, #e4e4e7);
+  text-align: left;
+}
+.ltab td:not(:first-child),
+.ltab th:not(:first-child) {
+  text-align: right;
+  white-space: nowrap;
+}
 /* 管理者用「ログ」：横に長い表はスクロール */
 .plscroll {
   overflow-x: auto;

@@ -137,22 +137,6 @@ dialog .cimg {
 }
 
 /* ========== 管理者のプレイを学習 ========== */
-.ltab {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
-}
-.ltab th,
-.ltab td {
-  padding: 6px 4px;
-  border-bottom: 1px solid var(--line, #e4e4e7);
-  text-align: left;
-}
-.ltab td:not(:first-child),
-.ltab th:not(:first-child) {
-  text-align: right;
-  white-space: nowrap;
-}
 .llist {
   display: grid;
   gap: 4px;

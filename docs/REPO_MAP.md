@@ -54,7 +54,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | アプリ | 本番／開発の場所 | 元 | 通信 |
 | --- | --- | --- | --- |
 | **ホーム「ちゃむげーむ」** | `/`・`/dev/` | `src/home/`（`home.js`・`home.css`） | ログインだけ |
-| **管理者用ホーム** | `/admin/`・`/dev/admin/` | `src/admin-home/`（公開スイッチ・アカウント管理もここ） | Supabase |
+| **管理者用ホーム** | `/admin/`・`/dev/admin/` | `src/admin-home/`（公開スイッチ・アカウント・全部のゲームのログもここ） | Supabase |
 | ばぼるーむ（ユーザー用） | `/app/`・`/dev/app/` | `src/index.html`、`src/js/`、`src/css/` | Supabase |
 | ばぼるーむ（管理者用） | `/admin/app/`・`/dev/admin/app/` | 同上＋`src/js/admin/` | Supabase |
 | ドロボーにゃんこ | 開発だけ：`/dev/nyanko/` | `src/nyanko/` | Supabase |
@@ -120,7 +120,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | 配布デッキ | `shared/16d-dist.js`（受け取り）・`admin/22-dist.js`（配布） |
 | 更新履歴 | `shared/16e-changelog.js`（表示）・`admin/23-changelog.js`（管理） |
 | プレイ履歴（「試合開始」の下。自動でこの端末に残る。4つのゲームで共用） | `shared/16g-playhist.js`（並べ替え `PLH_SORT`・絞り込み `PLH_FLT`・削除 `plhDelete`）。スコアなどゲームごとの値は `playInfo`・`PLH_UNIT`（ばぼるーむは `07-setup.js`、ほかは各ゲームの `play.js`） |
-| 対戦のログ | `shared/16f-playlog.js`（送信）・`admin/24-playlog.js`（閲覧） |
+| 対戦のログ | `shared/16f-playlog.js`（送信）・`admin/24-playlog.js`（閲覧。管理者用ホームの「ログ」では全部のゲームをまとめて出す） |
 | プレイ学習 | `shared/18-learn-rec.js`（記録）・`admin/18-learn.js`（閲覧・書き出し） |
 | 起動 | `shared/17-main.js` |
 | カード管理・点検 | `admin/04-admin.js` |
