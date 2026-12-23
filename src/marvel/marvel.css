@@ -1,0 +1,54 @@
+/* まべるーむ — marvel.css：ばぼるーむの見た目（src/css/）に、ヒーローラッシュ用の部品を足す */
+/* 色：本番は白と赤、開発は黄と赤（管理者用は上の帯だけ、本番は青・開発は黄色） */
+:root:root:root:root{color-scheme:light;--bg:#f7f5f4;--panel:#ffffff;--ink:#1b1b1f;--mute:#5d5a5f;--line:#ddd6d4;--court:#d8151f;--sel:#d8151f;--accent-rgb:216,21,31;--on-accent:#ffffff;--ok:#1d8a4c;--ng:#b3121b;--head-bg:#d8151f;--head-ink:#fff;--head-chip:#ffffff2b;--head-mute:#ffffffd0;--head-line:#8f0b12;--logo:#fff;--logo2:#fff;--nav-on-bg:#fff;--nav-on-ink:#c8101a;--envtag-bg:#c8101a;--envtag-ink:#fff;--zb:#ffffff}
+:root:root:root:root[data-env=dev]{--bg:#fff9e2;--line:#ecdca6;--mute:#635a40;--court:#c8101a;--sel:#c8101a;--accent-rgb:200,16,26;--head-bg:#f5c400;--head-ink:#4a0508;--head-chip:rgba(120,0,0,.1);--head-mute:rgba(74,5,8,.78);--head-line:#c8101a;--logo:#c8101a;--logo2:#c8101a;--nav-on-bg:#c8101a;--nav-on-ink:#fff}
+.logo .l2,.vtitle{font-family:"Dela Gothic One","Zen Kaku Gothic New",sans-serif;font-weight:400;text-shadow:none!important;letter-spacing:.02em}
+.sb{background:#1b1b1f}.wincard{background:#fff;color:#1b1b1f}.wincard .wt,.wincard .sw{color:#5d5a5f}.wincard b{color:var(--court);text-shadow:none;font-family:"Dela Gothic One",sans-serif;font-weight:400}.wincard .ws{color:#1b1b1f}.wincard .btns button:not(.hot){background:#ececef;color:#1b1b1f}
+.tb .sb .pn.now{color:#ffb3b7}
+.fchip{min-height:36px;padding:2px 12px;border-radius:99px;font-size:14px;font-weight:700;background:transparent;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--ink)}.fchip.on{background:var(--court);color:var(--on-accent);box-shadow:none}.fnow .fchip{min-height:32px;font-size:13px;padding:2px 10px}.hlog .p1{border-color:#6b6f78}
+.hlog .rd{margin-top:6px;font-weight:900;color:var(--court);text-align:center}.sb .lgb{min-height:36px;margin:0;padding:0 12px;font-size:14px;font-weight:900;background:#3a3a42;color:#fff;box-shadow:inset 0 0 0 1.5px #ffffff80}
+/* カードの色 */
+:root{--cR:#d8232a;--cY:#b87a00;--cB:#1d6fd1;--cG:#1f8a4c;--cP:#7b3fc4;--cO:#cf5a08}
+.cR{--c:var(--cR);--k:#8f1015}.cY{--c:var(--cY);--k:#7a5000}.cB{--c:var(--cB);--k:#0f3f80}.cG{--c:var(--cG);--k:#0d4d2b}.cP{--c:var(--cP);--k:#48207a}.cO{--c:var(--cO);--k:#873800}
+.tag{background:#ececef;color:#1b1b1f}.tag.kw{background:var(--court);color:#fff}
+.tag.hc-R,.fchip.hc-R.on,.cti.hc-R:not(.pic),.rchip.hc-R{background:var(--cR);color:#fff}.tag.hc-Y,.fchip.hc-Y.on,.cti.hc-Y:not(.pic),.rchip.hc-Y{background:var(--cY);color:#fff}.tag.hc-B,.fchip.hc-B.on,.cti.hc-B:not(.pic),.rchip.hc-B{background:var(--cB);color:#fff}.tag.hc-G,.fchip.hc-G.on,.cti.hc-G:not(.pic),.rchip.hc-G{background:var(--cG);color:#fff}.tag.hc-P,.fchip.hc-P.on,.cti.hc-P:not(.pic),.rchip.hc-P{background:var(--cP);color:#fff}.tag.hc-O,.fchip.hc-O.on,.cti.hc-O:not(.pic),.rchip.hc-O{background:var(--cO);color:#fff}
+.fchip.hc-R{box-shadow:inset 0 0 0 2px var(--cR)}.fchip.hc-Y{box-shadow:inset 0 0 0 2px var(--cY)}.fchip.hc-B{box-shadow:inset 0 0 0 2px var(--cB)}.fchip.hc-G{box-shadow:inset 0 0 0 2px var(--cG)}.fchip.hc-P{box-shadow:inset 0 0 0 2px var(--cP)}.fchip.hc-O{box-shadow:inset 0 0 0 2px var(--cO)}
+.cd .m{position:absolute;inset:16cqw 0 auto;height:92cqw;display:grid;place-items:center;font:400 56cqw/1 "Dela Gothic One",sans-serif;color:#ffffffe0;padding-bottom:12cqw}
+.cd .nm{background:#1b1b1fd9}.cd .pw{background:#1b1b1f}.zgrid .cd .pw,.pkgrid .cd .pw{font-size:16cqw}
+/* ---- カードの文：カードと同じ、色つきの種類の札と、黒い場所の札 ---- */
+.fk,.fz{display:inline-block;font-style:normal;font-weight:900;font-size:.82em;line-height:1.45;padding:0 .45em;color:#fff;border-radius:3px 0 0 3px;vertical-align:.06em}.fz{background:#17171b;border-radius:0 3px 3px 0;margin-right:.35em}.fk.t{background:#d3122a}.fk.a{background:#15824a}.fk.c{background:#1769c7}.fk.k{background:#17171b;border-radius:3px;margin-right:.2em}
+.mtx{position:relative;line-height:1.7}.jbt{float:right;min-height:34px;margin:0 0 4px 8px;padding:2px 12px;font-size:13px;font-weight:900;background:var(--court);color:#fff;border-radius:99px}
+.cimg{position:relative;container-type:inline-size}
+.jov{position:absolute;left:3.6%;right:3.6%;bottom:9.4%;min-height:calc(var(--ln)*2.95% + 3%);display:grid;align-content:center;background:linear-gradient(#26262bf5,#141417f5);border-radius:2cqw;padding:1.6cqw 2.6cqw;color:#fff;font:700 3.35cqw/1.5 "Zen Kaku Gothic New","Hiragino Sans",sans-serif;text-align:left;text-shadow:0 0 1.2cqw #000}.jov .fk,.jov .fz{line-height:1.4}
+.jpk span{display:grid;line-height:1.35}.jpk small{font-size:13px}
+/* ---- 盤面 ---- */
+.zn{position:relative;border:1.5px solid var(--zl);border-radius:9px;background:var(--zb);color:var(--ink)}.lb{color:#fff}
+.bd{--zl:#6b6f78}.bd.on .zn{box-shadow:0 0 0 1.5px var(--zl)}
+.sl{position:relative;display:grid;place-items:center;width:var(--cw);height:calc(var(--cw)/.716);padding:0;border-radius:calc(var(--cw)*.06);box-shadow:inset 0 0 0 1.5px #1b1b1f33;background:#1b1b1f0a;font-size:12px;line-height:1.3;color:var(--mute);text-align:center;cursor:pointer}
+.sl em{font-style:normal;font-weight:900;font-size:max(10px,calc(var(--cw)*.17));opacity:.75}.sl .hr{position:absolute;inset:auto 0 12%;font-weight:900;color:var(--court)}
+.sl.go{background:rgba(var(--accent-rgb),.16);box-shadow:0 0 0 3px var(--court);color:var(--ink)}.sl.bt{box-shadow:0 0 0 3px #ff9f1c}.can{outline:2.5px solid #ff9f1c;outline-offset:1px}.sl.can{outline-offset:-2px;touch-action:none}.sl.sel{outline:4px solid var(--court);outline-offset:-2px;z-index:4}
+.sl .pv{inset:auto 0 0;background:#1b1b1f;color:#fff;font-size:max(12px,calc(var(--cw)*.21));border-radius:0 0 4px 4px;display:flex;justify-content:center;gap:.3em;align-items:baseline}.sl .pv small{font-size:.78em;color:#d4d4d8}.sl .pv.up,.sl .pv small.up{color:#7fe3a5}.sl .pv.low{color:#ff9aa2}.sl .dw{background:#1b1b1fb8;text-shadow:none}
+.sl.bs{width:var(--bw);height:calc(var(--bw)/.716)}.sl.bs .pv{font-size:max(10px,calc(var(--bw)*.24))}.sl.bs .pv small{display:none}.sl.bs .cs{font-size:max(11px,calc(var(--bw)*.26))}
+.stb{width:100%;aspect-ratio:.716;border-radius:4px;background:repeating-linear-gradient(45deg,#c8101a 0 5px,#e23a42 5px 10px);box-shadow:inset 0 0 0 1.5px #fff}
+.b4{display:grid;grid-template-columns:repeat(4,var(--cw));gap:4px;padding:7px 5px;justify-content:center}.me .w0,.op .w3{transform:translateY(-4px)}.me .w3,.op .w0{transform:translateY(4px)}
+.b6{display:grid;grid-template-columns:repeat(6,var(--bw));gap:4px;padding:9px 5px 4px;justify-content:center}
+.tl{display:flex;flex-direction:column;gap:2px;padding:10px 4px 1px}.tl i{flex:1;min-height:0;border-radius:3px;background:#1b1b1f12;box-shadow:inset 0 0 0 1px #1b1b1f2b}.tl i.on{background:linear-gradient(120deg,#ff5a4d,#d8151f);box-shadow:0 0 0 1px #8f0b12}.tl strong{text-align:center;font-size:max(15px,calc(var(--sw)*.42));line-height:1.15}.tl small{font-size:.6em;color:var(--mute)}.tl.hot{box-shadow:0 0 0 2.5px var(--court)!important}.tl.hot strong{color:var(--court)}
+.bdr.r3{grid-template-rows:repeat(3,1fr);gap:8px}.r3 .zn{padding:7px 1px 0;align-content:center;min-height:0}.r3 .cd,.r3 .dkb{width:calc(var(--sw)*.56)}.r3 strong{line-height:1}.r3 .lb{padding:0 6px;font-size:max(8.5px,calc(var(--sw)*.19));letter-spacing:-.04em}
+.dkb{display:grid;place-items:center;aspect-ratio:.716;border-radius:4px;background:#d8151f;box-shadow:0 0 0 1px #fff,1px 1px 0 1px #8f0b12;font:400 calc(var(--sw)*.26)/1 "Dela Gothic One",sans-serif;color:#fff}
+.ophand i,.hbk{border-radius:3px;background:#d8151f;box-shadow:0 0 0 1px #fff,0 0 0 2px #0004}.ophand button{flex:none;min-height:24px;padding:0 8px;font-size:12px;border-radius:6px}
+.tb{--sw:max(38px,calc(var(--cw)*.62));--bw:calc((var(--cw)*4 - 8px)/6);--fx:446px;--cw:clamp(34px,min((100cqw - var(--side) - 124px)/4,(100cqw - var(--side) - 48px)/5.26,(100cqh - var(--fx) - var(--ck,0px))/4.72),150px)}
+@container (max-height:740px){.tb{--fx:402px}}@container (min-height:800px){.tb{--fx:474px}}
+@container (min-aspect-ratio:1.35) and (max-height:520px){.tb{--fx:92px;--cw:clamp(26px,min((60cqw - 100px)/5,(100cqh - var(--fx) - var(--ck,0px))/4.72),90px)}}
+/* 操作欄とお知らせを小さくまとめる（手札・盤面を隠さないように） */
+.actbar .tip{font-size:13px;line-height:1.4;margin:0;color:var(--mute);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.actbar .sdt{-webkit-line-clamp:2}.actbar button.endm{color:#b3121b;box-shadow:inset 0 0 0 2.5px #d8151f}
+body.ingame .toast{top:calc(env(safe-area-inset-top) + 52px);max-width:min(92vw,420px);padding:4px 12px;font-size:13px;line-height:1.35}
+.tb,#ghost{user-select:none;-webkit-user-select:none}
+.pkcard{width:min(100%,640px);max-height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:10px;padding:14px 12px;background:var(--panel);border-radius:16px;border-bottom:6px solid var(--court);box-shadow:0 14px 40px #000a}.pkcard:has(.tclk){grid-template-rows:auto auto minmax(0,1fr) auto auto}.pkgrid{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 10px;overflow-y:auto;padding:5px}.pkgrid>div{width:clamp(88px,29%,150px);text-align:center}.pkgrid .cd{width:100%}.pkgrid span:not(.cd *){display:block;font-size:13px;font-weight:700;line-height:1.3;margin-top:4px}
+/* ---- カットイン：赤い帯が左から走る ---- */
+.cutin{position:fixed;inset:0;z-index:60;display:grid;place-items:center;pointer-events:none;animation:cutout var(--ms) linear forwards}
+.cband{width:100vw;min-height:clamp(112px,30vw,170px);display:grid;place-items:center;padding:14px;background:#d8151ff2;border-block:7px solid #fff;box-shadow:0 0 0 5px #1b1b1f;transform:skewY(-3deg);animation:cutin calc(var(--ms)*.25) cubic-bezier(.2,.8,.3,1) both}.battle .cband{background:#1b1b1ff2;box-shadow:0 0 0 5px #d8151f}.point .cband{background:#fffffff5;border-color:#d8151f;box-shadow:0 0 0 5px #fff}.point .ctxt{color:#c8101a}
+.ctxt{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;justify-content:center;color:#fff;transform:skewY(3deg);text-align:center;font-family:"Dela Gothic One",sans-serif}.ctxt>div{display:grid}.ctxt b{font-weight:400;font-size:clamp(28px,8.6vw,54px);line-height:1.2;overflow-wrap:anywhere}.ct2{font-size:clamp(16px,4.8vw,28px)}
+@keyframes cutout{0%,82%{opacity:1}100%{opacity:0}}@keyframes cutin{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}@media(prefers-reduced-motion:reduce){.cutin *{animation:none!important}}
+.sl .cd .nm{bottom:31cqw;-webkit-line-clamp:1}.mid5{grid-template-columns:repeat(5,calc(var(--cw)*.94))}
+@container (max-height:740px){.tb .actbar .tip{display:none}}
+.tb .actbar .btns:has(button:nth-child(9)) button{min-height:34px;padding:2px 9px;font-size:12.5px}

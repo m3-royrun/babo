@@ -39,6 +39,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 │   ├── admin-home/         管理者用ホーム
 │   ├── horo/               ほろるーむ（ホロビートカードゲーム。ユーザー用・管理者用）
 │   ├── niji/               にじるーむ（にじなな。ユーザー用・管理者用）
+│   ├── marvel/             まべるーむ（マーベル ヒーローラッシュ。ユーザー用・管理者用。いまは開発だけ）
 │   └── auto/               おとるーむ（オートリカ。ユーザー用・管理者用）
 └── supabase/
     ├── migrations/         データベースの変更（SQL。番号順に当てる）
@@ -63,6 +64,8 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | ほろるーむ（管理者用） | `/admin/horo/`・`/dev/admin/horo/` | 同上 | Supabase |
 | にじるーむ（ユーザー用） | `/niji/`・`/dev/niji/` | `src/niji/` | Supabase |
 | にじるーむ（管理者用） | `/admin/niji/`・`/dev/admin/niji/` | 同上 | Supabase |
+| まべるーむ（ユーザー用） | 開発だけ：`/dev/marvel/` | `src/marvel/` | Supabase |
+| まべるーむ（管理者用） | 開発だけ：`/dev/admin/marvel/` | 同上 | Supabase |
 | おとるーむ（ユーザー用） | `/autorica/`・`/dev/autorica/` | `src/auto/` | Supabase |
 | おとるーむ（管理者用） | `/admin/autorica/`・`/dev/admin/autorica/` | 同上 | Supabase |
 
@@ -73,6 +76,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | 部品 | ファイル | 使うゲーム |
 | --- | --- | --- |
 | 上のタブ（アイコン）・設定の画面・ほかのアプリへの切り替え・管理者用のゲームのタブ | `shared/03c-nav.js`（見た目は `base.css` の `#nav`・`#apps`・`.setg`・`.setapps`） | 全部 |
+| ルールの説明（「設定」の中）。中身は各ゲームの `guide.js` の `GUIDE` | `shared/03e-guide.js`（見た目は `deck-game.css` の `#guide`。入れるゲームは `build.mjs` の `GUIDE_JS`） | にじ・まべ |
 | 公開スイッチと「調整中」の画面 | `boot/00-auth.js`（`loadClosed`・`showClosed`・`closedTick`）・`admin-home/admin-home.js`（`drawAccess`。切り替えの画面） | 全部とホーム |
 | 画面の土台（HTML）・見た目の同じところ | `src/html/deck-game.html`・`src/css/deck-game.css`（言葉は `build.mjs` の `GAMES` の `page`） | ほろ・にじ |
 | ログイン（全部のゲームで共通の控え）・ログアウト・上のユーザー名 | `boot/00-sb.js`（`C.ses`・`C.old`）・`boot/00-auth.js`（`renderWho`・`logoutDlg`） | 全部とホーム |
@@ -228,6 +232,21 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 
 効果の種類を足す時に触る場所：`engine.js` の表と `cond()`・`step()`、`import.js` の `text2fx`、必要なら `cpu.js`。
 
+## まべるーむ（`src/marvel/`）
+
+カードゲーム「MARVEL HERO RUSH」（英語版）の対戦シミュレーター。ファイルの分け方・共用ファイルの使い方は**にじるーむと同じ**（上の表と同じ名前のファイルが同じ役割。「共用する部品」の「ほろ・にじ」は、まべるーむも使う）。**いまは開発用だけ**。ちがうところだけ書く。
+
+| 機能 | 担当ファイル（`src/marvel/js/`） | 入るアプリ |
+| --- | --- | --- |
+| 英語のカード文 → 日本語訳と効果コード | `ja.js`（`readText`。何を＝`NP`・いつ＝`EV`・もし＝`CO`・どうする＝`AC`） | 両方 |
+| 日本語訳の切りかえ・カードの文の見た目・絵への重ね表示 | `ui.js`（`setJP`・`richH`・`jaOver`）。対戦のメニューは `play.js` の `PL.menu` | 両方 |
+| ルール・進行・効果コード | `engine.js`（表は `TIMING`・`XDEF`・`FILT`・`CONDN`・`STATN`・`ACTN`。`call`・`attack`・`counter`・`judge`・`manual`） | 両方 |
+| 盤面（場所の番号：0 フロント・1/2 ウィング・3 バック・4〜9 ベース） | `board.js` | ユーザー用 |
+| ルールの説明 | `guide.js` | ユーザー用 |
+| ブックマークレット・取り込み | `import.js`（`mvBookmarklet`・`planImport`） | 管理者用 |
+
+効果の種類を足す時に触る場所：`engine.js` の表と `can()`・`step()`、`ja.js` の表、必要なら `cpu.js`。
+
 ## サーバー側（`supabase/`）
 
 `functions/admin-users/index.ts` はアカウントの発行・停止・削除をする Edge Function です。表は直接さわらせず、下の関数を通します。
@@ -248,5 +267,6 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | ほろるーむ（配布デッキ・更新履歴・対戦のログ・ルーム・プレイ学習） | `horo_dist_decks`・`horo_changelog`・`horo_play_log`・`horo_rooms`・`horo_learn` | `horo_dist_*`・`horo_log_*`・`horo_play_*`・`horo_create_room`・`horo_join_room`・`horo_close_room`・`horo_learn_*`・`horo_save_times` | `…0019_horo_all` |
 | おとるーむ | `autorica_master`・`autorica_master_history`・`autorica_saves`・`autorica_changelog`・`autorica_play_log`・`autorica_rooms` | `autorica_master_*`・`autorica_save`・`autorica_load`・`autorica_save_times`・`autorica_log_*`・`autorica_play_*`・`autorica_create_room`・`autorica_join_room`・`autorica_close_room` | `…0020_autorica` |
 | にじるーむ | `niji_master`・`niji_master_history`・`niji_saves`・`niji_dist_decks`・`niji_changelog`・`niji_play_log`・`niji_rooms`・`niji_learn` | ほろるーむの `horo_*` と同じ役割の `niji_*` | `…0021_niji` |
+| まべるーむ | `marvel_master` など（にじるーむと同じ8つ） | ほろるーむの `horo_*` と同じ役割の `marvel_*` | `…0024_marvel` |
 | ゲームごとの公開スイッチ | `app_access` | `app_access_get`・`app_access_set` | `20261223000022_app_access` |
 | 関数の権限の整理 | ― | ― | `…0005_explicit_grants`・`…0010_revoke_rls_auto_enable_execute`・`…0014_align_function_grants` |

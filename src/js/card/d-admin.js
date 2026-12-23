@@ -101,7 +101,7 @@ function ioDlg() {
 }
 
 /* 引っ越しファイル：{ app, v, cards: { 番号: 情報 }, decks, imgs: { 画像の名前: base64 } }。外から来たデータなので、形と画像の中身（sha256）を確かめたものだけ下書きに入れる */
-const MOVE_APP = CFG.game + 'room-move', MOVE_KEYS = ['l', 'img', 'kana', 'rar', 'set', 'il', 'rc', 'tx', 'miss', 'ok'], imgType = k => ({ jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' })[k.split('.')[1]];
+const MOVE_APP = CFG.game + 'room-move', MOVE_KEYS = ['l', 'img', 'kana', 'rar', 'set', 'il', 'rc', 'tx', 'ja', 'jm', 'miss', 'ok'], imgType = k => ({ jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' })[k.split('.')[1]];
 
 /* ========== 点検・自己テスト ========== */
 function renderCheck() {
@@ -109,6 +109,7 @@ function renderCheck() {
   $('#achk').innerHTML = `<div class="box"><p class="mute fs14">カードの情報とアプリの状態を確かめます。番号を押すと直せます。</p>${it(!bad.length, bad.length ? `直したほうがよいカード ${bad.length}件` : `カード${DB.length}種類の形に問題はありません`, bad.length ? ed(bad.map(([c, e]) => [c.id, `${c.id} ${c.n}：${e}`])) : '')}
 ${it(!nc.length, nc.length ? `効果の確認が必要なカード ${nc.length}種類` : '効果はすべて読み取れています', nc.length ? '<p class="mute fs13 m0">自動で読み取れなかった効果があります。公式の文を見て効果コードを直し、保存すると一覧から消えます。</p>' + ed(nc.map(([id, v]) => [id, `${id} ${BY[id].n}（${v.miss[0]}）`])) : '')}
 ${it(!noTx.length, noTx.length ? `公式の文がまだないカード ${noTx.length}種類` : '効果の文はすべて公式の文です', noTx.length ? `<p class="mute fs13 m0">いまは要約が出ています。「取り込み / 書き出し」で${AD.list}をもう一度取り込んで公開すると、公式の文に変わります。</p>` : '')}
+${AD.check?.(it, ed) || ''}
 ${it(!noImg.length, noImg.length ? `画像のないカード ${noImg.length}種類` : 'すべてのカードに画像があります', noImg.length ? `<p class="mute fs13 m0">${noImg.slice(0, 40).map(c => esc(c.id)).join('、')}${noImg.length > 40 ? ' ほか' : ''}</p>` : '')}
 ${it(!pd.length, pd.length ? `調整が必要なはじめのデッキ：${pd.map(d => esc(d.n)).join('、')}` : 'はじめのデッキに問題はありません')}
 ${it(!ERRLOG.length, ERRLOG.length ? `この端末で起きたエラー ${ERRLOG.length}件` : 'エラーは起きていません', ERRLOG.length ? `<p class="mute fs13 m0">${ERRLOG.slice(-10).map(esc).join('<br>')}</p>` : '')}</div>`;
