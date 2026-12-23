@@ -92,7 +92,7 @@ body{font-family:"Zen Kaku Gothic New","Hiragino Sans",sans-serif;font-weight:50
 .hz strong{margin-top:auto;font-size:max(16px,calc(var(--sw)*.42));line-height:1.15;color:#ff8fa8}.hz .zero{color:var(--court);font-size:11px;font-weight:900;line-height:1.3;text-align:center;margin:auto 0}.bdr .cd{width:calc(var(--sw) - 10px)}.bdr .cd .co,.bdr .cd .pw{display:none!important}.bdr strong{font-size:max(14px,calc(var(--sw)*.32));line-height:1.1}
 /* ---- 対戦画面の割り付け。--cw＝ラインのカードの幅：横幅と高さの、きついほうに合わせる ---- */
 #v-game #game.hbg{display:block;max-width:none;padding:4px 0 6px;height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));container-type:size;color:var(--ink)}
-.tb>*{min-width:0}/* 操作欄：スクロールさせない。中身が多い時は上（手札のほう）へのびる。決定のボタンはいつも見える */
+.tb>*{min-width:0}.tb>.bd{isolation:isolate}/* ハートの重なり順を盤面の中だけにする（操作欄より上に出さない） *//* 操作欄：スクロールさせない。中身が多い時は上（手札のほう）へのびる。決定のボタンはいつも見える */
 .tb .actbar{position:relative;z-index:6;align-self:end;min-height:100%;overflow:visible;align-content:start}.tb .actbar .btns button{flex:0 1 auto;font-size:14px;padding:4px 12px;line-height:1.25}
 .actbar button.endm{box-shadow:inset 0 0 0 3px #ff3b4e;color:#ff8c98;font-weight:900}
 .ez.go{box-shadow:0 0 0 2px var(--court)!important;background:rgba(var(--accent-rgb),.16)}

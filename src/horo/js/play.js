@@ -64,6 +64,15 @@ function pickH() {
 <div class="pktx">${sd ? `<b>${esc(sd.n)}</b>　${esc((gameCard(sd.id)?.text || '効果なし').replace(/\n/g, '　'))}` : can.length ? `<span class="mute">${hint}</span>` : ''}</div>
 <div class="btns">${mu ? `<button class="hot" data-g="mok"${msOk(r) ? '' : ' disabled'}>${ord ? (msOk(r) ? 'この順番で置く' : `あと${r.opts.length - 1 - M.ms.length}枚選ぶ`) : M.ms.length < r.n ? `あと${r.n - M.ms.length}枚選ぶ` : msOk(r) ? `エナ${r.n}枚を使う` : `${COLN[r.need]}が1枚必要`}</button>${!ord && canUndo() ? '<button data-g="undo">やめる</button>' : ''}` : can.length ? `<button class="hot" ${so ? `data-o="${r.opts.indexOf(so)}"` : 'disabled'}>これにする</button><button ${sd ? `data-gi="${esc(sd.id)}"` : 'disabled'}>ⓘ 詳細</button>` : ''}${r.opts.filter(o => !can.includes(o)).map(o => `<button data-o="${r.opts.indexOf(o)}"${can.length ? '' : ' class="hot"'}>${esc(o.label)}</button>`).join('')}<button data-g="board">盤面を確認</button></div></div></div>`;
 }
+/* 出せる場所が多い時（ダブルオーバービートなど）：先にラインを選び、そのラインでの出し方（3通りまで）を選ぶ。盤面が隠れないようにするため */
+const spotNow = r => (M.spot && M.spot.r === r && M.spot.sel === M.sel ? M.spot.l : null);
+const setSpot = l => { M.spot = l == null ? null : { r: M.req?.r, sel: M.sel, l }; renderGame(); };
+const lineBtns = (r, L) => {
+  const at = spotNow(r), ix = o => r.opts.indexOf(o);
+  if (at != null) return L.filter(o => o.l === at).map(o => `<button data-o="${ix(o)}">${o.mode === 'dbl' ? `第${o.l2 + 1}と重ねてダブル` : o.mode === 'new' ? '新しく出す' : 'オーバービート'}<small>エナ${o.pay}</small></button>`).join('') + '<button data-g="spot">← ライン</button>';
+  return [...new Set(L.map(o => o.l))].sort().map(l => { const q = L.filter(o => o.l === l); return `<button class="lnb" ${q.length > 1 ? `data-g="spot" data-n="${l}"` : `data-o="${ix(q[0])}"`}>第${l + 1}<small>${q.length > 1 ? `${q.length}通り` : `エナ${q[0].pay}`}</small></button>`; }).join('');
+};
+Object.assign(GACT, { spot: b => setSpot(b.dataset.n == null ? null : +b.dataset.n), desel() { M.sel = null; renderGame(); } });
 /* 操作の欄 */
 function actH() {
   const X = M.G, r = M.req?.r;
@@ -73,13 +82,14 @@ function actH() {
   if (bigPick()) return `${recentH()}<div class="q">${esc(r.text)}</div><div class="btns"><button class="hot" data-g="pick">選択に戻る</button></div>`;
   const so = selOpts(), btn = r.opts.filter(o => ['no', 'yes', 'bot', 're', 'draw', 'last'].includes(o.k) || (o.k === 'play' && r.act === 'trigger')), pick = r.opts.filter(o => o.k === 'ena' || o.k === 'card');
   const sc = M.sel && (r.opts.find(o => okey(o) === M.sel)?.c || X.P[r.p].hand.find(c => 'h' + c.u === M.sel)), sd = sc && X.d(sc);
+  const pl = so.filter(o => o.k === 'play'), few = pl.length > 3 || (pl.length && spotNow(r) != null), at = spotNow(r);
   const tip = { main: '光ったラインへスワイプ（タップでもOK）', charge: 'エナゾーンへスワイプ（1ラウンドに1枚だけ）' }[r.act];
   const did = (o, i) => `<button data-o="${r.opts.indexOf(o)}" class="${['main', 'battle'].includes(r.act) && o.k === 'no' ? 'endm' : i === 0 && o.k !== 'no' ? 'hot' : ''}">${esc(o.k === 'sk' ? `${o.as === 'W' ? 'ワザを使う' : 'ブーストする'}（エナ${o.pay}・+${o.add}）` : ['hand', 'ena', 'card'].includes(o.k) ? 'これにする' : o.label.replace(/^第(\d)ラインの.+にオーバービート/, '第$1ラインにオーバービート'))}</button>`;
   const others = pick.filter(o => !(r.show || []).includes(o.c)).sort((a, b) => cardOrd(X.d(a.c), X.d(b.c)));
-  return `${sd ? '' : recentH()}<div class="q">${G.mode === 'cpu' || G.online ? '' : esc(X.names[r.p]) + '：'}${esc(r.text)}</div>
+  return `${sd ? '' : recentH()}<div class="q">${G.mode === 'cpu' || G.online ? '' : esc(X.names[r.p]) + '：'}${few ? (at != null ? `第${at + 1}ラインへの出し方を選んでください` : 'どのラインに出しますか？（盤面をタップでもOK）') : esc(r.text)}</div>
 ${(r.show || []).length || pick.length ? `<div class="picks" style="--n:${(r.show || []).length + others.length}">${(r.show || []).map(c => { const o = pick.find(o => o.c === c); return cardH(X.d(c), { cls: o && okey(o) === M.sel ? 'sel' : '', attr: o ? `data-pk="${okey(o)}"` : `data-gi="${esc(c.id)}"` }); }).join('')}${others.map(o => cardH(X.d(o.c), { cls: okey(o) === M.sel ? 'sel' : '', attr: `data-pk="${okey(o)}" title="${esc(o.label)}"` })).join('')}</div>` : ''}
 ${sd ? `<div class="sdt"><b>${esc(sd.n)}</b>　${esc((gameCard(sd.id)?.text || '効果なし').replace(/\n/g, '　'))}</div>` : tip ? `<div class="sdt mute tip">${tip}</div>` : ''}
-<div class="btns">${so.map(did).join('')}${sd ? `<button data-gi="${esc(sd.id)}">ⓘ 詳細</button>` : ''}${(so.length && r.act === 'main' ? [] : btn).map((o, i) => did(o, so.length ? 1 : i)).join('')}</div>`;
+<div class="btns">${few ? lineBtns(r, pl) : so.map(did).join('')}${few && at == null ? '<button data-g="desel">やめる</button>' : ''}${sd ? `<button data-gi="${esc(sd.id)}">ⓘ 詳細</button>` : ''}${(so.length && r.act === 'main' ? [] : btn).map((o, i) => did(o, so.length ? 1 : i)).join('')}</div>`;
 }
 function zoneDlg(z) {
   const [p, k] = z.split(','), X = M.G, P = X.P[p], w = +k[1], by = (a, b) => cardOrd(X.d(a), X.d(b)), L = k[0] === 'w' ? P.zone[w].slice().sort((a, b) => by(a.c, b.c)).map(q => [q.c, `${q.as === 'W' ? 'ワザ' : 'ブースト'} +${X.zpow(+p, w, q)}`]) : k === 'ena' ? P.ena.slice().sort((a, b) => by(a.c, b.c)).map(e => [e.c, e.used ? '使用済み' : '未使用']) : P.grave.slice().sort(by).map(c => [c, '']);
@@ -90,7 +100,7 @@ function tapLine(p, l) {
   const r = M.req?.r, X = M.G;
   if (r && !M.curtain) {
     const o = r.opts.find(o => o.k === 'line' && o.p === p && o.l === l); if (o) return answer(o);
-    const s = r.p === p ? selOpts().filter(o => o.k === 'play' && o.l === l) : []; if (s.length === 1) return answer(s[0]); if (s.length) return toast('出し方が2つあります。下のボタンから選んでください');
+    const s = r.p === p ? selOpts().filter(o => o.k === 'play' && o.l === l) : []; if (s.length === 1) return answer(s[0]); if (s.length) return setSpot(l); // 出し方が2つ以上あれば、下の欄で選ぶ
   }
   const st = X.P[p].line[l]; if (!st) return; const k = gameCard(X.top(p, l).id);
   openDlg(`${k ? cardInfo(k) : ''}<p class="m0">いまのパワー <b>${X.pw(p, l)}</b>・コスト <b>${X.cost(p, l)}</b>・${st.down ? 'ダウンしている' : 'ダウンしていない'}</p>${st.cs.length > 1 ? `<b>下に重なっているカード</b><div class="zgrid">${st.cs.slice(0, -1).reverse().map(c => `<div>${cardH(X.d(c), { attr: `data-gi="${esc(c.id)}"` })}</div>`).join('')}</div>` : ''}<button value="x" class="pri">閉じる</button>`);
