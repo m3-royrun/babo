@@ -370,6 +370,7 @@ $('#game').addEventListener('click', e => {
       return show('play');
     }
     if (k === 'again') {
+      if (G.tut) return Tutor.start();
       /* 同じ選び方でもう一度（ランダムならデッキを選び直す） */
       const from = G.from || {
         sel: [0, 1].map(k => DECKS.find(d => d.name === G.p[k].deckName)?.id || ''),

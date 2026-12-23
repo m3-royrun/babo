@@ -1,5 +1,5 @@
-/* ゲームで共用 — 03e-guide.js：「設定」から開くルールの説明（まべるーむの「ルール」・にじるーむの「遊び方」）
- * 中身は各ゲームの guide.js の GUIDE。{ name, lead, secs: [[見出し, 前置き, { cards, list, steps, phases, table, board, note, after }]] }
+/* ゲームで共用 — 03e-guide.js：「設定」から開くルールの説明（にじるーむは「遊び方」、ほかは「ルール」）
+ * 中身は各ゲームの guide.js（ばぼるーむは user/91-guide.js）の GUIDE。{ name, lead, secs: [[見出し, 前置き, { cards, list, steps, phases, table, board, note, after }]] }
  * 中身は自分たちで書いた文（外からの文字は入れない）なので、<b> や <ul> をそのまま使ってよい */
 function guideBody(o) {
   const tb = L => `<dl class="gtb">${L.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`;

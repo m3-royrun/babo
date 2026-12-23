@@ -64,8 +64,8 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | ほろるーむ（管理者用） | `/admin/horo/`・`/dev/admin/horo/` | 同上 | Supabase |
 | にじるーむ（ユーザー用） | `/niji/`・`/dev/niji/` | `src/niji/` | Supabase |
 | にじるーむ（管理者用） | `/admin/niji/`・`/dev/admin/niji/` | 同上 | Supabase |
-| まべるーむ（ユーザー用） | 開発だけ：`/dev/marvel/` | `src/marvel/` | Supabase |
-| まべるーむ（管理者用） | 開発だけ：`/dev/admin/marvel/` | 同上 | Supabase |
+| まべるーむ（ユーザー用） | `/marvel/`・開発 `/dev/marvel/` | `src/marvel/` | Supabase |
+| まべるーむ（管理者用） | `/admin/marvel/`・開発 `/dev/admin/marvel/` | 同上 | Supabase |
 | おとるーむ（ユーザー用） | `/autorica/`・`/dev/autorica/` | `src/auto/` | Supabase |
 | おとるーむ（管理者用） | `/admin/autorica/`・`/dev/admin/autorica/` | 同上 | Supabase |
 
@@ -76,8 +76,10 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | 部品 | ファイル | 使うゲーム |
 | --- | --- | --- |
 | 上のタブ（アイコン）・設定の画面・ほかのアプリへの切り替え・管理者用のゲームのタブ | `shared/03c-nav.js`（見た目は `base.css` の `#nav`・`#apps`・`.setg`・`.setapps`） | 全部 |
-| ルールの説明（「設定」の中）。中身は各ゲームの `guide.js` の `GUIDE` | `shared/03e-guide.js`（見た目は `deck-game.css` の `#guide`。入れるゲームは `build.mjs` の `GUIDE_JS`） | にじ・まべ |
-| チュートリアル（「設定」の中）。台本は各ゲームの `tutor.js` の `TUTOR` | `card/d-tutor.js`（`Tutor`。見た目は `deck-game.css` の `#tut`。入れるゲームは `build.mjs` の `withTutor`） | にじ・まべ |
+| ルールの説明（「設定」の中）。中身は各ゲームの `guide.js`（ばぼるーむは `user/91-guide.js`）の `GUIDE` | `shared/03e-guide.js`（見た目は `css/guide.css` の `#guide`） | 全部 |
+| チュートリアル（「設定」の中）の吹き出し・照らす枠・指 | `shared/03f-coach.js`（`Coach`。見た目は `css/guide.css` の `#tut`） | 全部 |
+| チュートリアルの進行。台本は各ゲームの `tutor.js` の `TUTOR` | `card/d-tutor.js`（`Tutor`。入れるゲームは `build.mjs` の `withTutor`） | ほろ・にじ・まべ |
+| 同（台本も進行も同じファイル） | `auto/js/tutor.js`／`user/92-tutor.js`（使うカードは `tutCast` がマスタから探す） | おと／ばぼ |
 | 公開スイッチと「調整中」の画面 | `boot/00-auth.js`（`loadClosed`・`showClosed`・`closedTick`）・`admin-home/admin-home.js`（`drawAccess`・`limitDlg`。切り替えと、限定公開で入れる人を選ぶ画面） | 全部とホーム |
 | 画面の土台（HTML）・見た目の同じところ | `src/html/deck-game.html`・`src/css/deck-game.css`（言葉は `build.mjs` の `GAMES` の `page`） | ほろ・にじ |
 | ログイン（全部のゲームで共通の控え）・ログアウト・上のユーザー名 | `boot/00-sb.js`（`C.ses`・`C.old`）・`boot/00-auth.js`（`renderWho`・`logoutDlg`） | 全部とホーム |

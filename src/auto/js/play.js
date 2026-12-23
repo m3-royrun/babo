@@ -40,24 +40,25 @@ const clearSel = () => { M.sel = new Set(); M.at = null; };
 function startGame(cfg, log = []) {
   const id = ++M.id, db = structuredClone(cfg.cards), rep = log.slice(); clearSel();
   Object.assign(M, { cfg, log: [], req: null, holder: firstOf(db, cfg.kishi), curtain: false, board: false, peek: false, hide: false, hideWin: false, recd: false });
-  G = { mode: cfg.mode, over: null, online: cfg.mode === 'online' ? { role: 'host', me: 0, ended: '' } : null };
+  G = { mode: cfg.mode, over: null, online: cfg.mode === 'online' ? { role: 'host', me: 0, ended: '' } : null, ...(cfg.tut ? { tut: 1 } : {}) };
   const live = () => id === M.id, never = new Promise(() => {});
   M.G = new Game(cfg, db, {
     async ask(r) {
       if (!live()) return never; if (rep.length) { const x = rep.shift(); M.log.push(x); M.holder = r.p; return x[0]; }
       let a; const cpu = cfg.mode === 'cpu' && r.p === 1;
-      if (cpu) { renderGame(); await wait(r.act === 'main' ? 650 : 250); if (!live()) return never; a = Cpu.pick(M.G, r, +cfg.lv); }
+      if (cpu) { renderGame(); await wait(r.act === 'main' ? 650 : 250); if (!live()) return never; a = cfg.tut ? await Tutor.cpu(r) : Cpu.pick(M.G, r, +cfg.lv); }
       else if (G.online && r.p === 1) a = await Online.askRemote(r);
-      else a = await new Promise(res => { M.req = { r, res }; clearSel(); M.board = false; M.curtain = cfg.mode === 'duo' && M.holder !== r.p; keepGame(); Online.asked(); renderGame(); });
+      else { const wt = () => new Promise(res => { M.req = { r, res }; clearSel(); M.board = false; M.curtain = cfg.mode === 'duo' && M.holder !== r.p; keepGame(); Online.asked(); renderGame(); }); a = cfg.tut ? await Tutor.ask(r, wt) : await wt(); }
       if (!live()) return never; M.req = null; M.log.push([a, cpu ? 0 : 1]); keepGame(); return a;
     },
     async ev(k, d) { if (!live()) return never; if (rep.length) return; if (k === 'over') return finish(); renderGame(); banner(k, d); Online.sendCut(k, d); await wait(EVMS[k] || 100); if (!live()) return never; },
   });
+  if (cfg.tut) Tutor.prep(M.G);
   M.G.play().catch(e => { console.error(e); ERRLOG.push(String(e?.message || e)); if (!live()) return; store.set('game', null); M.id++; M.G = G = null; show('play'); toast('試合を続けられませんでした。もう一度始めてください'); });
 }
-function finish() { G.over = { winner: M.G.winner }; M.req = null; M.hideWin = false; if (!G.online) store.set('game', null); playTick(); renderGame(); Online.sendState(); }
+function finish() { G.over = { winner: M.G.winner }; M.req = null; M.hideWin = false; if (!G.online && !G.tut) store.set('game', null); if (!G.tut) playTick(); renderGame(); Online.sendState(); }
 function resign(p) { const X = M.G; M.id++; X.winner = 1 - p; X.reason = `${X.names[p]}が投了した`; X.phase = '決着'; X.say(-1, X.reason); finish(); }
-const answer = a => { const q = M.req; if (!q) return; if (!M.G.valid(q.r, a)) return toast('その選び方はできません'); M.req = null; M.curtain = false; M.holder = q.r.p; clearSel(); q.res(a); };
+const answer = a => { const q = M.req; if (!q) return; if (!M.G.valid(q.r, a)) return toast('その選び方はできません'); if (G.tut && !Tutor.ok(a)) return toast('いまは、案内のとおりに進めてみましょう'); M.req = null; M.curtain = false; M.holder = q.r.p; clearSel(); q.res(a); };
 const reqNow = () => (M.curtain || G.over || G.online?.ended ? null : M.req?.r);
 /* 並び順（手札・舞台・エネルギー・捨て札）：数字の小さい順、同じ数字は狂（黒）→煌（白）。創生は最後 */
 const handOrd = X => (a, b) => { const v = X.val(a), w = X.val(b); return v.x - w.x || v.no - w.no || (v.at > w.at ? 1 : v.at < w.at ? -1 : 0) || a.u - b.u; };
@@ -125,16 +126,16 @@ const sbH = (up, bot) => { const X = M.G, now = p => (X.turn === p && X.round &&
 function winH() {
   if (M.hideWin) return ''; if (G.online?.ended) return `<div class="winov" role="dialog" aria-label="対戦終了"><div class="wincard"><span class="wt">対戦終了</span><b>${esc(G.online.ended)}</b><div class="btns"><button class="hot" data-g="exit">ホームへ戻る</button><button data-g="seeboard">盤面を見る</button></div></div></div>`;
   if (!G.over) return ''; const X = M.G, w = G.over.winner, dr = w === 2, msg = `<span class="wt">試合終了</span><b>${dr ? '引き分け' : esc(X.names[w]) + 'の勝利！'}</b><span class="ws">${esc(X.reason)}</span>`;
-  return `<div class="winov" role="dialog" aria-label="試合終了"><div class="wincard">${isDuo() && OPT.face ? `<div class="wflip">${msg}</div>` : ''}${msg}<div class="btns">${G.online ? '' : '<button class="hot" data-g="again">もう一度</button>'}<button data-g="exit"${G.online ? ' class="hot"' : ''}>ホームへ戻る</button><button data-g="seeboard">盤面を見る</button>${G.mode === 'hot' || dr ? '' : `<button data-g="rec"${M.recd ? ' disabled' : ''}>${M.recd ? '記録しました' : '対戦記録に残す'}</button>`}${canUndo() ? '<button data-g="undo" class="undo">↶ 一手戻る</button>' : ''}</div></div></div>`;
+  return `<div class="winov" role="dialog" aria-label="試合終了"><div class="wincard">${isDuo() && OPT.face ? `<div class="wflip">${msg}</div>` : ''}${msg}<div class="btns">${G.online ? '' : '<button class="hot" data-g="again">もう一度</button>'}<button data-g="exit"${G.online ? ' class="hot"' : ''}>ホームへ戻る</button><button data-g="seeboard">盤面を見る</button>${G.mode === 'hot' || dr || G.tut ? '' : `<button data-g="rec"${M.recd ? ' disabled' : ''}>${M.recd ? '記録しました' : '対戦記録に残す'}</button>`}${canUndo() ? '<button data-g="undo" class="undo">↶ 一手戻る</button>' : ''}</div></div></div>`;
 }
 /* 手札を必ず画面に収める：入りきらないときは、同じ幅ずつ重ねる */
 function fitHand() { document.querySelectorAll('#game .hh').forEach(h => { const cs = [...h.children]; if (!cs.length) return; const W = h.clientWidth - 6, w = cs[0].offsetWidth, n = cs.length, st = n > 1 ? Math.min(w + 4, (W - w) / (n - 1)) : 0; h.classList.toggle('ov', st < w - 1 && n > 1); h.style.setProperty('--vis', Math.min(w, st || w) + 'px'); cs.forEach((c, i) => (c.style.marginLeft = i ? st - w + 'px' : '0')); }); }
 function renderGame() {
   if (view !== 'game') return; const root = $('#game'), X = M.G;
   if (!X || !G) { root.innerHTML = '<div class="wrap"><p>試合がありません。</p><button data-view="play">ホームへ戻る</button></div>'; return; }
-  playTick(); if (G.online?.role === 'host') Online.queueState(); const me = viewer(), op = 1 - me, pk = pickH(), py = root.querySelector('.pkgrid')?.scrollTop || 0;
+  if (!G.tut) playTick(); if (G.online?.role === 'host') Online.queueState(); const me = viewer(), op = 1 - me, pk = pickH(), py = root.querySelector('.pkgrid')?.scrollTop || 0;
   root.innerHTML = `<div class="tb ${isDuo() && OPT.face && me === 1 ? 'face' : ''}">${sbH(op, me)}${infoH(op, true)}${stageH(op)}${midH()}${stageH(me)}${infoH(me, false)}<div class="hh" aria-label="${esc(X.names[me])}の手札">${handH(me, !(isDuo() && M.curtain))}</div><div class="actbar" aria-live="polite">${pk ? '' : clockHTML()}${actH()}</div><aside class="side"><b>ログ</b><div class="hlog">${logH(120)}</div></aside></div>${pk}${winH()}${switchH()}`;
-  if (pk) root.querySelector('.pkgrid').scrollTop = py; fitHand(); const sd = root.querySelector('.side'); if (sd) sd.scrollTop = sd.scrollHeight; X.fresh = null; logFill();
+  if (pk) root.querySelector('.pkgrid').scrollTop = py; fitHand(); const sd = root.querySelector('.side'); if (sd) sd.scrollTop = sd.scrollHeight; X.fresh = null; logFill(); if (G.tut) Coach.draw();
 }
 /* 大きな知らせ（直接攻撃・覚醒・ターンの始まり） */
 let bnT;
@@ -154,7 +155,7 @@ const infoDlg = id => { const e = M.G?.db[id]; if (card(id) || e) cardDlg(card(i
 Object.assign(GACT, {
   clr() { clearSel(); renderGame(); },
   pkok() { answer({ u: [...M.sel] }); }, auto() { const r = M.req?.r; if (r) answer(Cpu.pick(M.G, r, 1)); }, use() { answer(M.at === 'k' ? { a: 'kishi' } : { a: 'use', s: M.at }); }, kishi() { M.at = 'k'; renderGame(); }, end() { answer({ a: 'end' }); },
-  again() { const f = M.cfg.from; if (f && !startFrom(f.sel, M.cfg.mode, f.nm)) renderGame(); },
+  again() { if (G.tut) return Tutor.start(); const f = M.cfg.from; if (f && !startFrom(f.sel, M.cfg.mode, f.nm)) renderGame(); },
 });
 $('#game').addEventListener('click', e => {
   const q = s => e.target.closest(s), g = q('[data-g]'), h = q('[data-h]'), pk = q('[data-pk]'), ch = q('[data-ch]'), ro = q('[data-role]'), gi = q('[data-gi]'), s = q('[data-s]'), k = q('[data-k]'), z = q('[data-z]'); if (!M.G) return; const r = reqNow();
