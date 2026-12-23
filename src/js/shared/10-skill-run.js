@@ -153,10 +153,20 @@ async function runSentence(ctx, s) {
     if (g.cond != null) {
       const r = await evalCond(ctx, g.cond);
       ok = ok && r;
+      /* 種類が足りず効果がない時は、ログに理由を出す（だまって何も起きないと、処理もれに見えるため） */
+      const lack = !r && ctx.live && dropKindsLack(ctx, g.cond);
+      if (lack) log(`${ctx.self ? ctx.self.c.name : ctx.p.name}：${lack}のため、効果なし`);
     }
     if (ok && g.eff) await runEffects(ctx, g.eff.replace(/\u0001/g, '、'));
     if (ctx.stop) return;
   }
+}
+/* 「ドロップエリアにあるカード名の異なる〇〇のキャラカードが合計N種類以上」が足りない時の説明（宮 治 HV-PR-048 など）。足りていれば '' */
+function dropKindsLack(ctx, s) {
+  const m = String(s || '').match(/自分のドロップエリアにあるカード名の異なる([^。]*?)キャラカードが合計(\d+)種類以上/);
+  if (!m) return '';
+  const n = new Set(ctx.p.drop.filter(i => i.c.type === 'char' && fMatch(i.c, m[1])).map(i => nameKey(i.c.name))).size;
+  return n < +m[2] ? `ドロップエリアの${m[1].replace(/の$/, '')}のキャラはいま${n}種類（${m[2]}種類以上で追加の効果）` : '';
 }
 /* 条件の文を「Aか、B」（どれか）と「AでB」（全部）に分ける：[[A1, A2], [B1], …]（CPUの evCondOk でも使う） */
 const condGroups = cond =>
@@ -503,9 +513,11 @@ async function gate(ctx, s) {
     return;
   }
   if (!costs.every(c => c.free)) {
+    /* 払っても種類が足りない時は、払う前に知らせる */
+    const lack = dropKindsLack(ctx, normT((ctx.self && ctx.self.c.text) || ''));
     const ok = await ask2(
       ctx.pi,
-      `${ctx.self ? `「${ctx.self.c.name}」：` : ''}${t}ば使えます。使いますか？`,
+      `${ctx.self ? `「${ctx.self.c.name}」：` : ''}${t}ば使えます。使いますか？${lack ? `\n※${lack}` : ''}`,
       '使う',
       '使わない',
       cpuWants(ctx, costs),

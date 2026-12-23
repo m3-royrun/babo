@@ -556,6 +556,9 @@ async function resolveEvPlay(ev) {
     const sk = skillsOf(x.i.c)[0],
       tp = trigParse(sk);
     if (!tp || !tp.evPlay || (tp.phase && tp.phase !== G.phase)) continue;
+    /* 本文が「サーブフェイズ中で、」から始まるスキル（宮 侑 HV-P03-039）は、そのフェイズ以外では起きない */
+    const ph = normT(sk.body).match(rx`^(${RX_PH})フェイズ中で、`);
+    if (ph && PHK[ph[1]] !== G.phase) continue;
     if (!fMatch(ev.c, tp.f) || !selfRoleOk(x.i, sk) || skillNull(x.i)) continue;
     if (!courtTops(p).some(t => t.i === x.i)) continue;
     log(`${p.name}：「${x.i.c.name}」のスキル（${sk.trigger}）`);
