@@ -112,7 +112,7 @@ const readText = (() => {
     [/^the number of (.+?) is (\d+)( or (?:more|less|lower|fewer|below|higher|above))?$/i, m => { const up = /more|higher|above/.test(m[3] || ''), k = m[3] ? CMP[m[3].trim()] : ''; if (/^Rush Points?(?: cards?)? in your TIMELINE$/i.test(m[1])) return [`自分のタイムラインのラッシュポイントが${m[2]}枚${k}`, m[3] ? (up ? 'tl' : '!tl') + (up ? m[2] : +m[2] + 1) : null]; if (/^Rush Points?(?: cards?)? in your opponent's TIMELINE$/i.test(m[1])) return [`相手のタイムラインのラッシュポイントが${m[2]}枚${k}`, m[3] ? (up ? 'otl' : '!otl') + (up ? m[2] : +m[2] + 1) : null]; const n = NP(m[1]); if (!n) return null; const N = up ? +m[2] : +m[2] + 1, no = up ? '' : '!', f = noz(n.f)?.split('.').filter(t => !['a', 'o', 'A'].includes(t)).join('.'); let c = null; if (m[3] && n.f !== null) c = n.z === 'hand' ? (f ? null : `${no}${n.poss === 'o' ? 'ohand' : 'nhand'}${N}`) : n.z === 'retreat' ? `${no}inre${f ? `[${f}]` : ''}${N}` : ['field', 'battle', 'base'].includes(n.z) ? `${no}${n.poss === 'o' ? 'opp' : 'own'}${n.f ? `[${n.f.split('.').filter(t => t !== 'o' && t !== 'a').join('.')}]` : ''}${N}` : null; return [`${n.base}が${m[2]}枚${k}`, c]; }],
     [/^the number of (.+?) is (odd|even)$/i, m => { const n = NP(m[1]); return n && [`${n.base}の枚数が${/^o/i.test(m[2]) ? '奇数' : '偶数'}`, n.z === 'hand' && n.poss !== 'o' ? (/^o/i.test(m[2]) ? 'odd' : '!odd') : null]; }],
     [/^the number of (.+?) is (less|more|fewer|greater) than your opponent's$/i, m => { const n = NP(m[1]), less = /less|fewer/i.test(m[2]); return n && [`${n.base}が相手より${less ? '少ない' : '多い'}`, n.f !== null && ['battle', 'base', 'field'].includes(n.z) ? `${less ? 'less' : 'moreo'}[${n.f.split('.').filter(t => t !== 'a').join('.')}]` : null]; }],
-    [/^you have only (.+?)$/i, m => { const n = NP(m[1]); return n && [`${n.base.replace(/^自分の/, '')}だけが${n.z === 'field' ? '自分のフィールドに' : ''}いる`, n.f !== null ? `only[${n.f.split('.').filter(t => t !== 'a').join('.')}]` : null]; }],
+    [/^you have only (.+?)$/i, m => { const n = NP(m[1]); return n && [`${String(n.base ?? n.ja).replace(/^自分の/, '')}だけが${n.z === 'field' ? '自分のフィールドに' : ''}いる`, n.f !== null ? `only[${n.f.split('.').filter(t => t !== 'a').join('.')}]` : null]; }],
     [/^you (?:do not|don't) have (?:any )?(.+)$/i, m => { const n = NP(m[1]); return n && [`${n.at || n.ja}がいない`, ow(n, '!own')]; }], [/^your opponent (?:does not|doesn't) have (?:any )?(.+)$/i, m => { const n = NP(m[1]); return n && [`${opAt(n)}がいない`, ow(n, '!opp')]; }],
     [/^you have (.+)$/i, m => { const n = NP(m[1]); return n && [`${n.at || n.ja}${n.n > 1 ? `が${n.n}枚以上いる` : 'がいる'}`, ow(n, 'own')]; }], [/^your opponent has (.+)$/i, m => { const n = NP(m[1]); return n && [`${opAt(n)}${n.n > 1 ? `が${n.n}枚以上いる` : 'がいる'}`, ow(n, 'opp')]; }],
     [/^this card is in (?:the )?(BATTLE|BASE|field|FRONT|WING|BACK)$/i, m => [`このカードが${ZJ[m[1].toUpperCase()]}にいる`, /battle/i.test(m[1]) ? 'atb' : /base/i.test(m[1]) ? '!atb' : null]], [/^it is your turn$/i, () => ['自分のターン', 'myturn']], [/^it is your opponent's turn$/i, () => ['相手のターン', '!myturn']],
@@ -154,7 +154,7 @@ const readText = (() => {
     }
     const kw = ja.some(x => /^[【「]/.test(x)); return { ja: kw ? `は${ja.join('と')}を得る` : `の${ja.join('、')}する`, fx: ok ? fx : null };
   }
-  const tryT = (tb, s) => { for (const [re, g] of tb) { const m = re.exec(s); if (m) { const v = g(m); if (v) return v; } } return null; };
+  const tryT = (tb, s) => { for (const [re, g] of tb) { const m = re.exec(s); if (m) try { const v = g(m); if (v) return v; } catch (e) { /* 知らない言い回し：次の行へ。1枚のせいで取り込み全体を止めない */ } } return null; };
 
   /* 1つの動き（「and」でつながっていれば分ける）→ { ja, fx:[…] | null } */
   function act(s) {
@@ -208,7 +208,7 @@ const readText = (() => {
   const HEAD = /^(COUNTER·ACTI|TRIG|AUTO|ACTI) ?【([^】]*)】 ?:? ?/, REM = /^ ?\((?:[^()]|\([^()]*\))*\)[.,]?/, KW0 = new RegExp(`^【?(${KWR})】?(?![A-Za-z])`);
   const NEXT = new RegExp(`(?:COUNTER·ACTI|(?<![·A-Z])(?:TRIG|AUTO|ACTI)) ?【|(?<=^|[.)] ?)(?:${KWR}) ?(?:\\(|$|(?=(?:TRIG|AUTO|ACTI|COUNTER)))`);
   const cache = new Map();
-  return text => {
+  const read = text => {
     const key = String(text || ''); if (cache.has(key)) return cache.get(key);
     let s = norm(key); const L = [], miss = [], fx = [], fxmiss = [];
     for (let k = 0; s && k < 20; k++) {
@@ -224,5 +224,6 @@ const readText = (() => {
     }
     const r = { ja: L.join('\n'), miss, fx: fx.join(';'), fxmiss }; cache.set(key, r); return r;
   };
+  return text => { try { return read(text); } catch (e) { const t = String(text || ''); return { ja: t, miss: [t], fx: '', fxmiss: [t] }; } };
 })();
 if (typeof module !== 'undefined') module.exports = { readText };
