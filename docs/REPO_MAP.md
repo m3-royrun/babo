@@ -78,7 +78,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | 上のタブ（アイコン）・設定の画面・ほかのアプリへの切り替え・管理者用のゲームのタブ | `shared/03c-nav.js`（見た目は `base.css` の `#nav`・`#apps`・`.setg`・`.setapps`） | 全部 |
 | ルールの説明（「設定」の中）。中身は各ゲームの `guide.js` の `GUIDE` | `shared/03e-guide.js`（見た目は `deck-game.css` の `#guide`。入れるゲームは `build.mjs` の `GUIDE_JS`） | にじ・まべ |
 | チュートリアル（「設定」の中）。台本は各ゲームの `tutor.js` の `TUTOR` | `card/d-tutor.js`（`Tutor`。見た目は `deck-game.css` の `#tut`。入れるゲームは `build.mjs` の `withTutor`） | にじ・まべ |
-| 公開スイッチと「調整中」の画面 | `boot/00-auth.js`（`loadClosed`・`showClosed`・`closedTick`）・`admin-home/admin-home.js`（`drawAccess`。切り替えの画面） | 全部とホーム |
+| 公開スイッチと「調整中」の画面 | `boot/00-auth.js`（`loadClosed`・`showClosed`・`closedTick`）・`admin-home/admin-home.js`（`drawAccess`・`limitDlg`。切り替えと、限定公開で入れる人を選ぶ画面） | 全部とホーム |
 | 画面の土台（HTML）・見た目の同じところ | `src/html/deck-game.html`・`src/css/deck-game.css`（言葉は `build.mjs` の `GAMES` の `page`） | ほろ・にじ |
 | ログイン（全部のゲームで共通の控え）・ログアウト・上のユーザー名 | `boot/00-sb.js`（`C.ses`・`C.old`）・`boot/00-auth.js`（`renderWho`・`logoutDlg`） | 全部とホーム |
 | オンライン対戦の通信・ルームを作る／入る画面 | `shared/16h-room.js`（`RT`・`onlineSetup`） | 全部 |
@@ -269,5 +269,5 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | おとるーむ | `autorica_master`・`autorica_master_history`・`autorica_saves`・`autorica_changelog`・`autorica_play_log`・`autorica_rooms` | `autorica_master_*`・`autorica_save`・`autorica_load`・`autorica_save_times`・`autorica_log_*`・`autorica_play_*`・`autorica_create_room`・`autorica_join_room`・`autorica_close_room` | `…0020_autorica` |
 | にじるーむ | `niji_master`・`niji_master_history`・`niji_saves`・`niji_dist_decks`・`niji_changelog`・`niji_play_log`・`niji_rooms`・`niji_learn` | ほろるーむの `horo_*` と同じ役割の `niji_*` | `…0021_niji` |
 | まべるーむ | `marvel_master` など（にじるーむと同じ8つ） | ほろるーむの `horo_*` と同じ役割の `marvel_*` | `…0024_marvel` |
-| ゲームごとの公開スイッチ | `app_access` | `app_access_get`・`app_access_set` | `20261223000022_app_access` |
+| ゲームごとの公開のしかた（非公開・公開中・限定公開） | `app_access`・`app_access_users`（限定公開で入れる人） | `app_access_get`・`app_access_all`・`app_access_put`・`app_access_set`（前の版用） | `20261223000022_app_access`・`20261223000025_app_access_limited` |
 | 関数の権限の整理 | ― | ― | `…0005_explicit_grants`・`…0010_revoke_rls_auto_enable_execute`・`…0014_align_function_grants` |

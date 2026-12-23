@@ -1,39 +1,94 @@
 /* ちゃむげーむ 管理者用ホーム — admin-home.js（/admin/）
  * どのゲームの管理を開くかを選ぶ画面と、ゲームごとの公開スイッチ（全部のゲームをここで切り替える。本番と開発は別々）
  * 「アカウント」は users.js、「ログ」は js/admin/24-playlog.js（全部のゲームの対戦のログを1つにまとめる）。ユーザー用の画面へのボタン・リンクは置かない */
+/* 公開のしかた：非公開・公開中・限定公開（選んだ人だけ）。選ばれていない人には、非公開と同じ「調整中」が出る（サーバーの app_access_get が決める） */
+const ACC_MODE = { closed: '非公開', open: '公開中', limited: '限定公開' };
 let accOk = false,
-  accBusy = false;
+  accBusy = false,
+  ACC = new Map(), // ゲームのid → { mode, users: [user_id] }。行が無いゲームは公開中
+  ACCU = []; // 選べるユーザー { id, login, name, role, disabled }
+const accOf = id => ACC.get(id) || { mode: 'open', users: [] };
+const accName = u => u.name || u.login;
 function drawHome() {
   $('#games').innerHTML = CFG.apps
     .map(a => {
-      const off = isClosed(a.id);
+      const x = accOf(a.id),
+        us = ACCU.filter(u => x.users.includes(u.id));
       return `<div class="gm"><a href="${esc(a.url)}"><img src="${esc(a.icon)}" alt=""><span><b>${esc(a.name)}</b><small>${esc(a.sub)}</small></span><i>管理する</i></a>${
-        accOk ? `<button type="button" role="switch" aria-checked="${!off}" data-acc="${esc(a.id)}"><span>ユーザー用アプリ</span><b class="${off ? 'bad' : 'ok'}">${off ? '調整中' : '公開中'}</b><i class="swt"></i></button>` : ''
+        accOk
+          ? `<div class="gacc" role="group" aria-label="${esc(a.name)}の公開のしかた">${Object.entries(ACC_MODE)
+              .map(([k, n]) => `<button type="button" class="m-${k}" data-acc="${esc(a.id)}" data-m="${k}" aria-pressed="${x.mode === k}">${n}</button>`)
+              .join('')}</div>${
+              x.mode === 'limited' ? `<button type="button" class="gwho" data-acc="${esc(a.id)}" data-m="limited"><span><b>入れる人（${us.length}人）</b>${us.length ? us.map(u => esc(accName(u))).join('、') : 'だれもいません'}</span><i>選び直す</i></button>` : ''
+            }`
+          : ''
       }</div>`;
     })
     .join('');
-  $('#accmsg').textContent = accOk ? 'スイッチを切ると、ユーザー用では開けなくなり「○○は現在調整中です」と出ます。' : accOk === null ? '公開の状態を確認できませんでした。電波のよいところで開き直してください。' : '公開の状態を確認しています…';
+  $('#accmsg').textContent = accOk ? '非公開のゲームは、ユーザー側に「○○は現在調整中です」と出て開けません。限定公開は、選んだ人だけが遊べます（ほかの人には「調整中」と出ます）。' : accOk === null ? '公開の状態を確認できませんでした。電波のよいところで開き直してください。' : '公開の状態を確認しています…';
 }
 async function drawAccess() {
-  accOk = (await loadClosed()) || null;
+  try {
+    const r = await SB.rpc('app_access_all', {}),
+      L = v => (Array.isArray(v) ? v : []);
+    ACC = new Map(L(r.apps).filter(x => x && typeof x.app === 'string' && Object.hasOwn(ACC_MODE, x.mode)).map(x => [x.app, { mode: x.mode, users: L(x.users).map(String) }]));
+    ACCU = L(r.users)
+      .filter(u => u && /^[0-9a-f-]{36}$/.test(String(u.id)))
+      .map(u => ({ id: String(u.id), login: String(u.login || ''), name: String(u.name || ''), role: u.role, disabled: !!u.disabled }));
+    accOk = true;
+  } catch (e) {
+    accOk = null;
+  }
   drawHome();
+}
+async function putAccess(a, mode, users) {
+  if (accBusy) return;
+  accBusy = true;
+  try {
+    await SB.rpc('app_access_put', { p_app: a.id, p_mode: mode, p_users: users || null });
+    toast(mode === 'open' ? `${a.name}を公開しました` : mode === 'closed' ? `${a.name}を非公開にしました` : `${a.name}を、選んだ${users.length}人だけに公開しました`);
+  } catch (x) {
+    toast('切り替えられませんでした');
+  }
+  accBusy = false;
+  drawAccess();
+}
+/* 限定公開で入れる人を選ぶ */
+function limitDlg(a) {
+  const on = new Set(accOf(a.id).users),
+    me = SB.session && SB.session.uid;
+  openDlg(
+    `<h3>「${esc(a.name)}」に入れる人</h3><p class="mute m0">選んだ人だけが遊べます。選ばなかった人には「${esc(closedText(a))}」と表示されます。</p>
+<div class="lusers">${ACCU.map(u => `<label><input type="checkbox" value="${esc(u.id)}"${on.has(u.id) ? ' checked' : ''}><span><b>${esc(accName(u))}</b><small class="mute">${esc(u.login)}${u.id === me ? '・あなた' : ''}${u.role === 'admin' ? '・管理者' : ''}${u.disabled ? '・停止中' : ''}</small></span></label>`).join('')}</div>
+<div class="row"><button class="hot" id="lok" value="ok"></button><button type="button" id="lall">全員を選ぶ</button><button value="x">やめる</button></div>`,
+    v => {
+      if (v === 'ok') putAccess(a, 'limited', picked());
+    },
+  );
+  const boxes = [...dlg.querySelectorAll('.lusers input')],
+    picked = () => boxes.filter(b => b.checked).map(b => b.value),
+    upd = () => {
+      const n = picked().length;
+      $('#lok').disabled = !n;
+      $('#lok').textContent = n ? `${n}人に限定公開する` : '1人以上選んでください';
+      $('#lall').textContent = n === boxes.length ? '全部はずす' : '全員を選ぶ';
+    };
+  boxes.forEach(b => (b.onchange = upd));
+  $('#lall').onclick = () => {
+    const v = picked().length !== boxes.length;
+    boxes.forEach(b => (b.checked = v));
+    upd();
+  };
+  upd();
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-acc]'),
     a = b && CFG.apps.find(x => x.id === b.dataset.acc);
   if (!a || accBusy) return;
-  const open = isClosed(a.id);
-  confirmDlg(open ? `「${a.name}」を公開しますか？` : `「${a.name}」を止めますか？ ユーザー側には「${closedText(a)}」と表示されます。`, async () => {
-    accBusy = true;
-    try {
-      await SB.rpc('app_access_set', { p_app: a.id, p_open: open });
-      toast(open ? `${a.name}を公開しました` : `${a.name}を調整中にしました`);
-    } catch (x) {
-      toast('切り替えられませんでした');
-    }
-    accBusy = false;
-    drawAccess();
-  });
+  const m = b.dataset.m;
+  if (m === 'limited') return limitDlg(a);
+  if (accOf(a.id).mode === m) return;
+  confirmDlg(m === 'open' ? `「${a.name}」を全員に公開しますか？` : `「${a.name}」を非公開にしますか？ ユーザー側には「${closedText(a)}」と表示されます。`, () => putAccess(a, m));
 });
 /* 「ゲーム」「アカウント」「ログ」の切り替え。アカウントとログは、開くたびに読み直す */
 $('#htabs').addEventListener('click', e => {
