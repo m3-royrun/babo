@@ -1,6 +1,6 @@
 /* おとるーむ — cpu.js：CPU の判断。自分の手札と、見えている盤面だけで選ぶ（相手の手札の中身・山札の順は見ない） */
 const Cpu = {
-  W: { dmg: 3, self: -2.4, heal: 1.8, draw: 2.2, dis: -1.2, odis: 1.8, osteal: 3, oene: 1.1, enetop: 1.1, enehand: 0.1, enetrash: 1.2, untap: 2.5, attr: 0.4, num: 0.5, take: 9, summon: 6, exile: 0, mk: 0.2, mc: 0.2 },
+  W: { dmg: 3, self: -2.4, heal: 1.8, draw: 2.2, dis: -1.2, odis: 1.8, osteal: 3, oene: 1.1, enetop: 1.1, enehand: 0.1, enetrash: 1.2, untap: 2.5, attr: 0.4, num: 0.5, take: 9, summon: 6, tstage: -3, disdmg: 1.8, exile: 0, mk: 0.2, mc: 0.2 },
   fx: s => parseFx(s).acts.reduce((t, o) => t + (Cpu.W[o.a] || 0) * o.n, 0),
   worth: d => (d.t === 'A' ? Math.max(1, Cpu.fx(d.f1) - (d.c1 || 0) * 0.7, Cpu.fx(d.f2) - (d.c2 || 0) * 0.7) : 0.3), // 舞台にいる時の強さ
   /* 手札からできる役を全部ならべる */
@@ -33,6 +33,8 @@ const Cpu = {
     const P = X.P[p], O = X.P[1 - p]; let s = -cost * 0.75, dm = 0, sf = 0;
     for (const o of parseFx(fx).acts) {
       if (o.a === 'dmg') dm += o.n; if (o.a === 'self') sf += o.n;
+      if (o.a === 'disdmg') { const k = Math.min(o.n, P.hand.length); dm += k; s += Cpu.W.disdmg * k; continue; }
+      if (o.a === 'tstage') { s -= P.stage.map(c => Cpu.worth(X.d(c)) - (c.rest ? 0.5 : 0)).sort((a, b) => a - b).slice(0, o.n).reduce((t, v) => t + v, 0); continue; }
       if (o.a === 'attr' || o.a === 'num') { s += (Cpu.modPlan(X, p, o.a)?.g || 0) - 0.3; continue; }
       if (o.a === 'heal' && P.life >= LIFE_MAX) continue; if (o.a === 'untap') { s += Math.max(...P.stage.filter(c => c.rest).map(c => Cpu.worth(X.d(c))), 0) - 0.6; continue; }
       s += (Cpu.W[o.a] || 0) * o.n;
@@ -47,6 +49,7 @@ const Cpu = {
   },
   pick(X, r, lv = 1) {
     const { p } = r; if (r.act === 'main') return Cpu.main(X, p, lv);
+    if (r.act === 'choice' && /何枚捨て/.test(r.text)) return { v: r.opts[r.opts.length - 1].v };
     if (r.act === 'choice') { const c = X.find(p, 'hand', r.us[0]), pl = c && Cpu.modPlan(X, p, 'num'); return { v: pl && pl.u === c.u && r.opts.some(o => o.v === pl.v) ? pl.v : r.opts[0].v }; }
     const P = X.P[p], O = X.P[1 - p], Z = { hand: P.hand, ene: P.ene, oene: O.ene, stage: P.stage, ostage: O.stage, trash: X.trash }[r.from], cs = r.us.map(u => Z.find(c => c.u === u)), best = f => ({ u: cs.slice().sort((a, b) => f(b) - f(a)).slice(0, r.n).map(c => c.u) });
     if (/属性を変える|数字を変える/.test(r.text)) { const pl = Cpu.modPlan(X, p, /属性/.test(r.text) ? 'attr' : 'num'); return { u: [pl && r.us.includes(pl.u) ? pl.u : r.us[0]] }; }

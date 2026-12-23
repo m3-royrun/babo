@@ -371,7 +371,7 @@ const GAMES = [
     },
   },
   {
-    id: 'autorica', dir: 'auto', nobk: true, name: 'おとるーむ', label: 'オートリカ', maker: 'amii games. ', short: 'おと', ver: '0.2.4', prod: true, font: false, js: AUTO_JS, theme: '#1b1b1f', bg: '#0e0e10',
+    id: 'autorica', dir: 'auto', nobk: true, name: 'おとるーむ', label: 'オートリカ', maker: 'amii games. ', short: 'おと', ver: '0.2.5', prod: true, font: false, js: AUTO_JS, theme: '#1b1b1f', bg: '#0e0e10',
     swap: {
       '06-records': [['デッキ', '機士']],
       '16g-playhist': [['デッキ', '機士']],

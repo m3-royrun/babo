@@ -29,6 +29,8 @@ const ACTS = {
   num: () => '自分の手札1枚の数字を、このターンだけ1増やすか減らす（変えたカードは共鳴召喚で舞台に置けない）',
   take: () => '相手の舞台のオートリカを1体選び、自分の舞台にアクティブで共鳴召喚する（原初は選べない）',
   summon: () => '手札を1枚選び、自分の舞台にアクティブで共鳴召喚する',
+  tstage: n => `自分の舞台のオートリカを${n}体捨て札にする`,
+  disdmg: n => `手札を${n}枚まで捨て札にして、相手に捨て札にした枚数×1ダメージ`,
   exile: () => 'このカードをゲームから除外する',
   mk: n => `ゆらぎを煌へ${n}動かす`,
   mc: n => `ゆらぎを狂へ${n}動かす`,
@@ -57,7 +59,7 @@ const awErr = s => { if (!s) return []; const o = op1(s); return !o || !Object.h
 const descFx = s => { const { conds, acts } = parseFx(s), f = (o, T) => (o && T[o.a] ? T[o.a](o.n) : ''); return [...conds.map(o => f(o, CONDS)), ...acts.map(o => f(o, ACTS))].filter(Boolean).map(x => x + '。').join(''); };
 const descAw = s => { const o = op1(s); return o && AWAKE[o.a] ? AWAKE[o.a](o.n) : ''; };
 /* 短く（舞台のボタン・カードの上に出す） */
-const SHORT = { dmg: n => `${n}ダメージ`, self: n => `自分に${n}`, heal: n => `${n}回復`, draw: n => `${n}枚引く`, dis: n => `${n}枚捨てる`, odis: n => `手札破壊${n}`, osteal: n => `手札を奪う${n}`, oene: n => `エネ破壊${n}`, enetop: n => `エネ+${n}`, enehand: n => `エネ+${n}`, enetrash: n => `エネ+${n}`, untap: () => '再起動', attr: () => '属性変更', num: () => '数字±1', take: () => '奪う', summon: () => '召喚', exile: () => '', mk: n => `煌へ${n}`, mc: n => `狂へ${n}` };
+const SHORT = { dmg: n => `${n}ダメージ`, self: n => `自分に${n}`, heal: n => `${n}回復`, draw: n => `${n}枚引く`, dis: n => `${n}枚捨てる`, odis: n => `手札破壊${n}`, osteal: n => `手札を奪う${n}`, oene: n => `エネ破壊${n}`, enetop: n => `エネ+${n}`, enehand: n => `エネ+${n}`, enetrash: n => `エネ+${n}`, untap: () => '再起動', attr: () => '属性変更', num: () => '数字±1', take: () => '奪う', summon: () => '召喚', tstage: n => `舞台${n}体捨てる`, disdmg: n => `${n}枚まで捨てて同じ数ダメージ`, exile: () => '', mk: n => `煌へ${n}`, mc: n => `狂へ${n}` };
 const shortFx = s => parseFx(s).acts.map(o => (o && SHORT[o.a] ? SHORT[o.a](o.n) : '')).filter(Boolean).join('・');
 
 const CARD_KEYS = ['t', 'n', 'at', 'no', 'q', 'c1', 'f1', 'x1', 'c2', 'f2', 'x2', 'sp', 'lv', 'aw', 'ax', 'p1', 'p2', 'n2', 'img', 'img2', 'ok'];

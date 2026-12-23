@@ -61,25 +61,25 @@ async function setBack(blob) {
   applyBack();
   toast(blob ? 'カード裏面を下書きに入れました' : 'カード裏面を外しました（下書き）');
 }
-/* カードゲーム：公開の時に、裏面の画像を送る（d-publish.js・おとるーむの admin.js から） */
-async function sendBack() {
-  const b = await idb('readonly', s => s.get(DR.back));
-  if (!b) throw new Error('この端末にカード裏面の画像がありません。もう一度選んでください');
-  await SB.upload(CFG.game + '/img/' + DR.back, b, false).catch(x => {
+/* カードゲーム：公開の時に、裏面の画像を送る（d-publish.js・おとるーむの admin.js から。f … 'back' か 'board'） */
+async function sendBack(f = 'back') {
+  const b = await idb('readonly', s => s.get(DR[f]));
+  if (!b) throw new Error('この端末に裏面・舞台の画像がありません。もう一度選んでください');
+  await SB.upload(CFG.game + '/img/' + DR[f], b, false).catch(x => {
     if (!(x.status === 409 || /duplicate|exists/i.test(x.message))) throw x;
   });
 }
 /* 引っ越しファイルの裏面：名前と中身（sha256）が合う時だけ下書きに入れる */
-async function moveBack(D) {
-  const k = D.back;
-  if (!okImgName(k) || k === MA.back) return;
+async function moveBack(D, f = 'back') {
+  const k = D[f];
+  if (!okImgName(k) || k === MA[f]) return;
   try {
     const buf = Uint8Array.from(atob(String(Object.hasOwn(D.imgs || {}, k) ? D.imgs[k] : '')), c => c.charCodeAt(0));
     if ((await sha256Hex(buf)) !== k.slice(0, 64)) return;
     await idb('readwrite', s => {
       s.put(new Blob([buf], { type: { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[k.split('.')[1]] }), k);
     });
-    DR.back = k;
+    DR[f] = k;
   } catch (e) {}
 }
 drawBack();

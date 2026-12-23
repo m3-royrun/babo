@@ -67,6 +67,7 @@ class Game {
       if (o.a === 'attr' && !mods(() => true)) return '変えられる手札がありません'; if (o.a === 'num' && !mods(() => true)) return '変えられる手札がありません';
       if (o.a === 'untap' && !P.stage.some(c => c.rest)) return 'レストのオートリカがいません';
       if (o.a === 'take' && !O.stage.some(c => this.d(c).t !== 'G')) return '相手の舞台に選べるオートリカがいません';
+      if (o.a === 'tstage' && P.stage.length < o.n) return `舞台にオートリカが${o.n}体必要です`; if (o.a === 'disdmg' && !P.hand.length) return '捨てる手札がありません';
       if (o.a === 'oene' && !O.ene.length) return '相手のエネルギーがありません';
       if ((o.a === 'odis' || o.a === 'osteal') && !O.hand.length) return '相手の手札がありません';
       if (o.a === 'enetrash' && !this.trash.some(c => this.d(c).t !== 'X')) return '捨て札に置けるカードがありません';
@@ -121,6 +122,11 @@ class Game {
       else if (a === 'heal') await this.heal(p, n);
       else if (a === 'draw') this.drawN(p, n);
       else if (a === 'dis') { const L = await this.pick(p, 'hand', P.hand, n, `捨てる手札を${n}枚選んでください`); for (const c of L) { this.say(p, `${this.nm(c)}を捨てた`); this.toTrash(grab(P.hand, c)); } }
+      else if (a === 'disdmg') { // 枚数を決めてから捨てて、その枚数だけダメージ
+        const m = Math.min(n, P.hand.length), k = m > 1 ? (await this.ask({ p, act: 'choice', opts: Array.from({ length: m }, (_, i) => ({ v: i + 1, label: `${i + 1}枚` })), us: [], text: '手札を何枚捨てますか？（1枚につき1ダメージ）' })).v : m;
+        const L = await this.pick(p, 'hand', P.hand, k, `捨てる手札を${k}枚選んでください`); for (const c of L) { this.say(p, `${this.nm(c)}を捨てた`); this.toTrash(grab(P.hand, c)); } await this.hit(p, 1 - p, L.length);
+      }
+      else if (a === 'tstage') for (const c of await this.pick(p, 'stage', P.stage, n, `捨て札にする自分のオートリカを${n}体選んでください`)) { this.say(p, `舞台の${this.nm(c)}を捨て札にした`); this.toTrash(grab(P.stage, c)); }
       else if (a === 'odis' || a === 'osteal') for (let i = 0; i < n && O.hand.length; i++) { const c = this.clean(O.hand.splice((this.rnd() * O.hand.length) | 0, 1)[0]); if (a === 'odis') { this.say(p, `${this.names[1 - p]}の${this.nm(c)}を捨てさせた`); this.toTrash(c); } else { this.say(p, `${this.names[1 - p]}の手札を1枚、自分の手札に加えた`); P.hand.push(c); } }
       else if (a === 'oene') for (const c of await this.pick(p, 'oene', O.ene, n, `捨てさせる相手のエネルギーを${n}枚選んでください`)) { this.say(p, `${this.names[1 - p]}のエネルギー${this.nm(c)}を捨てさせた`); this.toTrash(grab(O.ene, c)); }
       else if (a === 'enetop') for (let i = 0; i < n; i++) { const c = this.popDeck(); if (!c) break; this.say(p, this.d(c).t === 'X' ? `山札から${this.nm(c)}を公開。エネルギーに置けず捨て札になった` : `山札から${this.nm(c)}をエネルギーに置いた`); this.toEne(p, c); }

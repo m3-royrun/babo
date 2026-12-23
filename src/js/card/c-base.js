@@ -14,7 +14,9 @@ function toast(m) {
 
 /* カード裏面の画像の名前（管理者の下書き → 公開中 の順。なければ ''）と、使う画像ぜんぶ */
 const backKey = () => { const k = ADMIN && DR.back !== undefined ? DR.back : MA.back; return okImgName(k) ? k : ''; };
-const wantAll = () => [...imgWant(), ...(backKey() ? [['@back', backKey()]] : [])];
+/* 対戦画面のゲージの絵（おとるーむの舞台。マスタの board） */
+const boardKey = () => { const k = ADMIN && DR.board !== undefined ? DR.board : MA.board; return okImgName(k) ? k : ''; };
+const wantAll = () => [...imgWant(), ...(backKey() ? [['@back', backKey()]] : []), ...(boardKey() ? [['@board', boardKey()]] : [])];
 const okImgName = k => typeof k === 'string' && /^[0-9a-f]{64}\.(jpg|png|webp)$/.test(k);
 /* ---- 画像：置き場は master/（ゲームの名前）/img/（名前は中身の sha256）。一度受け取ったら端末の IndexedDB に置く ---- */
 const IMG = {}, imgOf = {};
@@ -40,7 +42,7 @@ async function initMaster() {
   try {
     const r = await SB.rpc(CFG.game + '_master_get', { p_have: MA.version });
     if (r?.data?.cards) {
-      MA = { version: +r.version, cards: r.data.cards, decks: Array.isArray(r.data.decks) ? r.data.decks : [], ...(okImgName(r.data.back) ? { back: r.data.back } : {}) };
+      MA = { version: +r.version, cards: r.data.cards, decks: Array.isArray(r.data.decks) ? r.data.decks : [], ...(okImgName(r.data.back) ? { back: r.data.back } : {}), ...(okImgName(r.data.board) ? { board: r.data.board } : {}) };
       store.set('master', MA); buildDB();
       noteNewCards(store.get('masterIds', null), DB);
       store.set('masterIds', DB.map(c => c.id));

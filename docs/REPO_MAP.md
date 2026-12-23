@@ -86,6 +86,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | オンライン対戦のデッキの部分・プレイ学習の送信 | `card/d-online.js`・`d-learn.js` | ほろ・にじ |
 | 対戦画面の本体（`startGame`・`renderGame`・決着・手札を光らせる `markHand`・選ぶ画面を手札によけて出す `placePk`）。ゲームごとの値は各 `play.js` の `PL` | `card/d-play.js` | ほろ・にじ |
 | カード裏面（デッキ・手札の裏・セット・ハートなどの絵） | 管理者用で選ぶ画面：`admin/25-back.js`／あてる：`shared/03-ui-common.js` の `applyBack`／見た目：`game.css` の `.hasback`。マスタの `back` に画像の名前を入れる（ばぼは `02-data.js` の `syncBack`、ほかは `c-base.js` の `backKey`） | 全部 |
+| 舞台の絵（おとるーむの「狂 ↔ 煌」のゲージの背景） | 管理者用で選ぶ画面：`auto/js/admin.js` の `drawBoard`／あてる：`auto/js/play.js` の `midH`・`auto.css` の `.trk.bd`。マスタの `board` に画像の名前を入れる | おと |
 | カードの絞り込み・並べ替えの画面。項目は各 `filter.js` | `card/d-filter.js` | ほろ・にじ |
 | 管理者用：カード一覧・取り込み／書き出し・引っ越し・点検・自己テスト・プレイ学習の一覧・下書きと公開。ゲームごとの値は各 `admin.js` の `AD` | `card/d-admin.js`・`d-publish.js` | ほろ・にじ |
 

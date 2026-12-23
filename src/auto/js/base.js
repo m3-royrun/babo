@@ -18,7 +18,7 @@ function buildDB() {
 }
 
 const imgWant = () => Object.entries(ENT).flatMap(([id, e]) => [[id, e.img], [id + '@2', e.img2]]).filter(x => okImgName(x[1]));
-function showImg(k, key, blob) { if (imgOf[k] === key && IMG[k]) return; if (IMG[k]) URL.revokeObjectURL(IMG[k]); IMG[k] = URL.createObjectURL(blob); imgOf[k] = key; if (!imgT) imgT = setTimeout(() => { imgT = 0; calm(); if (view === 'game') renderGame(); }, 900); }
+function showImg(k, key, blob) { if (imgOf[k] === key && IMG[k]) return; if (IMG[k]) URL.revokeObjectURL(IMG[k]); IMG[k] = URL.createObjectURL(blob); imgOf[k] = key; if (k === '@board' && typeof drawBoard === 'function') drawBoard(); if (!imgT) imgT = setTimeout(() => { imgT = 0; calm(); if (view === 'game') renderGame(); }, 900); }
 const canSync = () => !ADMIN;
 let RECAT = store.get('recAt', {}), DEAD = store.get('dead', {});
 const packAll = () => ({ v: 1, recs: RECS, dead: DEAD, recAt: RECAT });
