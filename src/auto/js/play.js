@@ -9,7 +9,7 @@ function renderSetup() {
     const e = $('#sd' + k), v = (e.options.length > 1 && e.value) || last[k]; e.innerHTML = opts; e.value = DECKS.some(d => d.id === v) ? v : RANDOM; $(`#sd${k}l`).textContent = X.label[k] + 'の機士';
     const n = $('#sn' + k); n.placeholder = k === 0 && (m === 'cpu' || m === 'online') ? myName0() : X.names[k]; if (document.activeElement !== n) n.value = nm[k] || '';
   });
-  $('#lvw').hidden = m !== 'cpu'; $('#slv').value = OPT.lv; $('#ssp').value = OPT.sp;
+  $('#lvw').hidden = m !== 'cpu'; lvInit(); $('#slv').value = OPT.lv; $('#ssp').value = OPT.sp;
   $('#resume').innerHTML = G && !G.over && !G.online?.ended ? '<button data-view="game">対戦中の試合に戻る</button>' : store.get('game', null) ? '<button id="regame">途中の試合を再開</button>' : '';
   setupHint(); onlineSetup();
 }
@@ -33,7 +33,7 @@ $('#sgo').addEventListener('click', () => {
 });
 /* プレイ履歴（16g-playhist.js）に出す値 */
 const PLH_UNIT = { name: '残りライフ', label: '残りライフ' };
-const playInfo = () => M.G && { lv: M.cfg && G.mode === 'cpu' ? (M.cfg.lv === '0' ? 'よわい' : 'ふつう') : '', names: M.G.names, decks: M.G.P.map(p => M.G.db[p.k]?.n || ''), score: M.G.P.map(p => p.life), round: M.G.round ? `${M.G.round}ターン` : '', first: M.G.first, why: M.G.reason };
+const playInfo = () => M.G && { lv: M.cfg && G.mode === 'cpu' ? LVN[M.cfg.lv] || '' : '', names: M.G.names, decks: M.G.P.map(p => M.G.db[p.k]?.n || ''), score: M.G.P.map(p => p.life), round: M.G.round ? `${M.G.round}ターン` : '', first: M.G.first, why: M.G.reason };
 const wait = ms => new Promise(r => setTimeout(r, ms * +OPT.sp)), isDuo = () => !!G && G.mode === 'duo';
 const EVMS = { start: 300, turn: 600, use: 450, ene: 450, atk: 950, hit: 450, heal: 250, summon: 650, awaken: 1500, end: 200 };
 const clearSel = () => { M.sel = new Set(); M.at = null; };
@@ -46,7 +46,7 @@ function startGame(cfg, log = []) {
     async ask(r) {
       if (!live()) return never; if (rep.length) { const x = rep.shift(); M.log.push(x); M.holder = r.p; return x[0]; }
       let a; const cpu = cfg.mode === 'cpu' && r.p === 1;
-      if (cpu) { renderGame(); await wait(r.act === 'main' ? 650 : 250); if (!live()) return never; a = cfg.tut ? await Tutor.cpu(r) : Cpu.pick(M.G, r, +cfg.lv); }
+      if (cpu) { renderGame(); const ms = r.act === 'main' ? 650 : 250; if (cfg.tut) { await wait(ms); if (!live()) return never; a = await Tutor.cpu(r); } else a = await cpuAnswer(cfg, r, ms, live); }
       else if (G.online && r.p === 1) a = await Online.askRemote(r);
       else { const wt = () => new Promise(res => { M.req = { r, res }; clearSel(); M.board = false; M.curtain = cfg.mode === 'duo' && M.holder !== r.p; keepGame(); Online.asked(); renderGame(); }); a = cfg.tut ? await Tutor.ask(r, wt) : await wt(); }
       if (!live()) return never; M.req = null; M.log.push([a, cpu ? 0 : 1]); keepGame(); return a;

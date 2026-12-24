@@ -18,7 +18,7 @@ const STATN = {
   P: n => `パワー+${n}`, DD: () => 'ダブルダメージ', TD: () => 'トリプルダメージ', BAR: n => `${n}バリア`, IND: () => '破壊されない', NOV: () => 'この上にオーバービートできない', NHO: () => '手札からはオーバービートで出せない',
   COSTUP: () => 'ラインではコスト+1', COSTDOWN: () => 'ラインではコスト-1', NOUP: () => 'ワザ・ブーストでパワーが上がらない', NOUPB: () => '自分も正面もワザ・ブーストでパワーが上がらない', NOWAZA: () => 'ワザを使えない',
   NOBOOPP: () => '正面はブーストを使えない', NODMG: () => 'バトルに負けてもこのホロビトは無傷', X: n => `勝ったら相手プレイヤーへのダメージ+${n}`, DBL: () => 'ダブルオーバービートできる', TOENA: () => '破壊されたら墓地ではなくエナへ（未使用）', TOENAU: () => '破壊されたら墓地ではなくエナへ（使用済み）',
-  KP: n => `下のカード1種類につきパワー+${n}`, STAY: () => '相手の「バトルラインを離れる効果」を受けない', ADJP: n => `両隣の自分のホロビトのパワー+${n}`, ADJX: n => `両隣の自分のホロビトが勝ったら相手プレイヤーへのダメージ+${n}`, FRX: n => `第1ラインの自分の他のホロビトが勝ったら相手プレイヤーへのダメージ+${n}`,
+  KP: n => `下のカード1種類につきパワー+${n}`, STAY: () => '相手の「バトルラインを離れる効果」を受けない', NOBAR: () => '正面のホロビトはバリアを失う', BLP: n => `自分のすべてのブラッドのパワー+${n}`, ADJP: n => `両隣の自分のホロビトのパワー+${n}`, ADJX: n => `両隣の自分のホロビトが勝ったら相手プレイヤーへのダメージ+${n}`, FRX: n => `第1ラインの自分の他のホロビトが勝ったら相手プレイヤーへのダメージ+${n}`,
 };
 const ACTN = {
   draw: n => `${n}枚引く`, healself: () => 'このホロビトを回復', healany: () => '自分のホロビト1体を回復', healopp: () => '正面のホロビトを回復', dmgself: () => 'このホロビトに1ダメージ', hit: n => `相手プレイヤーに${n}ダメージ（トドメ不可）`,
@@ -26,7 +26,7 @@ const ACTN = {
   swapany: () => '自分の別のホロビトと位置を交換できる', swapadj: () => '隣の自分のホロビトと位置を交換できる', swapopp: () => '相手のホロビト1体を正面のホロビトと交換できる', peek: () => '山札の上を見て、一番下に送れる',
   tuck: n => `手札のコスト${n}以下のホロビトを自分のホロビトの一番下に入れ、1枚引ける`, reveal: n => `手札のコスト${n}以上のホロビトを見せ、1枚引ける`, discopp: () => '相手は手札を1枚選んで捨てる', crush: () => 'パワーが正面の2倍以上なら正面を破壊（バリアなども無効）',
   barhit: () => 'バリアの数だけ相手プレイヤーにダメージ（トドメ不可）', unuse: n => `エナを${n}枚未使用に戻す`, nextline: n => `使ったコスト${n}のワザ1枚を次のラインでも使える`, discw: n => `コスト${n}以上のワザを捨てて、エナ1枚を未使用に戻せる`,
-  graveena: () => 'お互い、墓地のワザ1枚を使用済みエナにできる', topena: () => 'お互い、山札の上1枚を使用済みエナに置く', searchw: n => `山札の上${n}枚からワザ1枚を手札に加えられる`, selfhand: () => 'このカードを手札に戻す', gravew: n => `墓地のコスト${n}のワザ1枚を手札に戻せる`,
+  graveena: () => 'お互い、墓地のワザ1枚を使用済みエナにできる', topena: () => 'お互い、山札の上1枚を使用済みエナに置く', searchw: n => `山札の上${n}枚からワザ1枚を手札に加えられる`, searchdbl: n => `山札の上${n}枚からダブルオーバービートを持つカード1枚を手札に加えられる`, selfhand: () => 'このカードを手札に戻す', gravew: n => `墓地のコスト${n}のワザ1枚を手札に戻せる`,
   enaw: n => `エナにあるコスト${n}以下の青ワザ1枚を無料で使える`, bounce: n => `正面がコスト${n}以下なら、一番上のカードを手札に戻す`, heartup: () => 'ダウンしたハートを回復。なければ山札の上をダウン状態のハートに加える', reuse: n => `エナを全部未使用にし、そのあと${n}枚を使用済みにする`,
   moveopen: () => '相手だけがいるラインに移動できる', bothheart: () => 'お互いのハートを回復', silence: () => '正面の一番上のカードはこのラウンド効果を失う',
   hitfin: n => `相手プレイヤーに${n}ダメージ（トドメも可）`, heartheal: () => '自分のハートを回復', unusecol: n => `同じ色のエナを${n}枚未使用に戻す`, playany: n => `手札からコスト${n}以下のホロビトを無料で新しいラインに出せる`,
@@ -124,7 +124,7 @@ class Game extends GameBase {
   }
   ok(f, x) { return f.conds.every(c => this.cond(c, x)); }
   stat(p, l, key) {
-    const c = this.top(p, l); if (!c) return 0;
+    const c = this.top(p, l); if (!c || (key === 'BAR' && this.stat(1 - p, l, 'NOBAR'))) return 0;
     let v = 0;
     for (const f of this.fx(c)) if (!f.t && f.a === key && this.ok(f, { p, l, c })) v += +f.n || 1;
     return v;
@@ -141,6 +141,7 @@ class Game extends GameBase {
   pw(p, l) {
     const c = this.top(p, l); if (!c) return 0;
     let v = this.d(c).pow + this.stat(p, l, 'P') + this.stat(p, l, 'KP') * this.kinds(p, l) + this.near(p, l, 'ADJP');
+    if (RACE_OF(this.d(c).r) === 'ブラッド') for (let i = 0; i < 5; i++) v += this.stat(p, i, 'BLP');
     if (!this.noup(p, l)) for (const q of this.P[p].zone[l]) v += this.zpow(p, l, q);
     return Math.max(0, v);
   }
@@ -235,10 +236,10 @@ class Game extends GameBase {
       case 'discw': { const o = await this.may(p, 'discw', `捨てるワザを選んでください（コスト${n}以上）`, this.hands(p, d => d.k === 'W' && d.cost >= n), '捨てない'); if (o) { P.grave.push(this.take(P.hand, o.c)); this.say(`${this.names[p]}：${this.nm(o.c)}を捨てた`, p); await this.unuse(p); } break; }
       case 'graveena': for (const r of this.order()) { const o = await this.may(r, 'graveena', 'エナに置く墓地のワザを選んでください', this.P[r].grave.filter(g => this.d(g).k === 'W').map(g => ({ k: 'card', c: g, label: this.d(g).n })), '置かない'); if (o) { this.P[r].ena.push({ c: this.take(this.P[r].grave, o.c), used: true }); this.say(`${this.names[r]}：墓地の${this.nm(o.c)}をエナへ`, r); } } break;
       case 'topena': for (const r of this.order()) if (this.P[r].deck.length) { const t = this.P[r].deck.pop(); this.P[r].ena.push({ c: t, used: true }); this.say(`${this.names[r]}：山札の${this.nm(t)}がエナへ`, r); } break;
-      case 'searchw': {
+      case 'searchw': case 'searchdbl': {
         const s = P.deck.splice(-n).reverse(); if (!s.length) break;
-        const w = s.filter(t => this.d(t).k === 'W').map(t => ({ k: 'card', c: t, label: this.d(t).n })); // ワザが1枚もなくても、見た札は必ず見せる
-        const o = await this.ask(p, 'search', `${me}：山札の上${s.length}枚です。${w.length ? 'ワザを1枚手札に加えられます' : 'ワザはありませんでした'}`, [...w, { k: 'no', label: w.length ? '加えない' : 'OK' }], { show: s, force: true });
+        const W = f.a === 'searchw' ? 'ワザ' : 'ダブルオーバービートを持つカード', w = s.filter(t => (f.a === 'searchw' ? this.d(t).k === 'W' : parseFx(this.d(t).fx).some(g => !g.t && g.a === 'DBL'))).map(t => ({ k: 'card', c: t, label: this.d(t).n })); // 1枚もなくても、見た札は必ず見せる
+        const o = await this.ask(p, 'search', `${me}：山札の上${s.length}枚です。${W}${w.length ? 'を1枚手札に加えられます' : 'はありませんでした'}`, [...w, { k: 'no', label: w.length ? '加えない' : 'OK' }], { show: s, force: true });
         if (o.k !== 'no') { P.hand.push(this.take(s, o.c)); this.say(`${this.names[p]}：${this.nm(o.c)}を手札に加えた`, p); } else this.say(`${this.names[p]}：手札に加えなかった`, p);
         if (this.v < 2 || p === this.auto || s.every(c => sameNo(c.id, s[0].id))) { P.deck.unshift(...this.shuffle(s)); break; }
         const down = []; while (s.length > 1) down.push(this.take(s, (await this.ask(p, 'order', '山札の下に置く順番を、上にしたいカードから選んでください', s.map(t => ({ k: 'card', c: t, label: this.d(t).n })))).c));

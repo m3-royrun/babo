@@ -259,12 +259,14 @@ const DECK_GAME_JS = {
 // ルールの説明（設定の中）：GUIDE_JS を user に足す
 const GUIDE_JS = ['guide', '=shared/03e-guide'];
 // デッキを組むゲームのチュートリアル（設定の中）：台本 tutor.js と、動かすしくみ d-tutor を d-play の後ろに足す
+const LOOK_JS = '=card/c-look'; // CPUの先読み（ほろ・おと）
+const withLook = js => ({ ...js, userB: [LOOK_JS, ...js.userB] });
 const withTutor = js => ({ ...js, user: [...js.user, ...GUIDE_JS], userB: js.userB.flatMap(f => (f === '=card/d-play' ? [f, 'tutor', '=shared/03f-coach', '=card/d-tutor'] : [f])) });
 const AUTO_JS = {
   head: ['=boot/00-config', '=boot/00-sb', '=shared/01-core', 'data', 'engine', 'cpu', '=card/c-base', 'base', '=shared/03-ui-common', '=shared/03c-nav', '=shared/03b-dialog'],
   user: ['=user/90-stubs', ...GUIDE_JS],
   mid: ['cardlist', '=shared/06-records', '=shared/16a-backup', '=shared/16e-changelog'],
-  userB: ['=shared/16f-playlog', '=shared/16i-clock', '=card/c-play', 'play', '=shared/03f-coach', 'tutor', '=shared/16g-playhist', 'online', '=card/c-online', '=shared/16h-room'],
+  userB: [LOOK_JS, '=shared/16f-playlog', '=shared/16i-clock', '=card/c-play', 'play', '=shared/03f-coach', 'tutor', '=shared/16g-playhist', 'online', '=card/c-online', '=shared/16h-room'],
   adminB: ['=admin/23-changelog', '=admin/24-playlog', 'admin', '=admin/25-back'],
   tail: ['=boot/00-auth', 'ui', '=card/c-main'],
 };
@@ -276,7 +278,7 @@ const DB_NAMES = { '16d-dist': ['dist_decks'], '16e-changelog': ['changelog'], '
 const dbSwap = id => Object.fromEntries(Object.entries(DB_NAMES).map(([f, L]) => [f, L.map(n => [`'${n}'`, `'${id}_${n}'`])]));
 const GAMES = [
   {
-    id: 'horo', dir: 'horo', name: 'ほろるーむ', label: 'ホロビート', maker: MAKER, short: 'ほろ', ver: '2.8.3', prod: true, font: true, js: withTutor(DECK_GAME_JS), page: { FONT: 'Yuji+Boku', EXDECK: '例：赤単七尾', FIRST: '先手', SECOND: '後手' }, theme: '#1a1127', bg: '#251a35',
+    id: 'horo', dir: 'horo', name: 'ほろるーむ', label: 'ホロビート', maker: MAKER, short: 'ほろ', ver: '2.9.1', prod: true, font: true, js: withLook(withTutor(DECK_GAME_JS)), page: { FONT: 'Yuji+Boku', EXDECK: '例：赤単七尾', FIRST: '先手', SECOND: '後手' }, theme: '#1a1127', bg: '#251a35',
     swap: {
       ...dbSwap('horo'),
       '01-core': [['（オフライン）', '']],
@@ -300,7 +302,7 @@ const GAMES = [
     },
   },
   {
-    id: 'autorica', dir: 'auto', nobk: true, name: 'おとるーむ', label: 'オートリカ', maker: 'amii games. ', short: 'おと', ver: '0.3.2', prod: true, font: false, js: AUTO_JS, theme: '#3f4751', bg: '#24282e',
+    id: 'autorica', dir: 'auto', nobk: true, name: 'おとるーむ', label: 'オートリカ', maker: 'amii games. ', short: 'おと', ver: '0.4.0', prod: true, font: false, js: AUTO_JS, theme: '#3f4751', bg: '#24282e',
     swap: {
       '06-records': [['デッキ', '機士']],
       '16g-playhist': [['デッキ', '機士']],
