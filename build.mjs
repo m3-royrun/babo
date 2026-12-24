@@ -365,7 +365,7 @@ const GAMES = [
     },
   },
   {
-    id: 'niji', dir: 'niji', name: 'にじるーむ', label: 'にじなな', maker: MAKER + '・ANYCOLOR株式会社', short: 'にじ', ver: '0.5.2', prod: true, font: true, js: withTutor(DECK_GAME_JS), page: { FONT: 'Mochiy+Pop+One', EXDECK: '例：月ノ美兎', FIRST: '先攻', SECOND: '後攻' }, theme: '#0b132c', bg: '#101a3a',
+    id: 'niji', dir: 'niji', name: 'にじるーむ', label: 'にじなな', maker: MAKER + '・ANYCOLOR株式会社', short: 'にじ', ver: '0.5.3', prod: true, font: true, js: withTutor(DECK_GAME_JS), page: { FONT: 'Mochiy+Pop+One', EXDECK: '例：月ノ美兎', FIRST: '先攻', SECOND: '後攻' }, theme: '#0b132c', bg: '#101a3a',
     swap: {
       ...dbSwap('niji'),
       '01-core': [['（オフライン）', '']],
