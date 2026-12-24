@@ -508,7 +508,7 @@ function buildGame(g, env, isAdmin) {
 }
 
 // ホーム：ユーザー用（src/home/）は環境のいちばん上（/ と /dev/）、管理者用（src/admin-home/）は admin/ に置く。2つはつながない
-const HOME_VERSION = '1.6.0';
+const HOME_VERSION = '1.7.0';
 function buildHome(env, isAdmin) {
   const conf = ENVS[env];
   noSecrets(env, conf);
