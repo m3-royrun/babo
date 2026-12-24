@@ -1,9 +1,9 @@
 /* ほろるーむ — cpu.js：CPU の判断。見えている情報（自分の手札・盤面・エナ）だけで選ぶ */
-const BONUS = new Set(['healany', 'enatrash', 'playcol', 'searchw', 'reveal', 'swapopp', 'playany', 'gravewany', 'gangdraw', 'gangunuse', 'hurtany', 'hurtgang']);
+const BONUS = new Set(['healany', 'enatrash', 'playcol', 'searchw', 'searchdbl', 'reveal', 'swapopp', 'playany', 'gravewany', 'gangdraw', 'gangunuse', 'hurtany', 'hurtgang']);
 const Cpu = {
   /* 点の付け方。自己対戦で少しずつ変えて、前より勝てた時だけ残した値（先読みなしどうしで、前の値に約61%）。
    * bs bd bc bdn bl kill cris＝盤面の見こみ / draw〜we＝登場時などの効果 / kp〜kd＝手札に残す度合い / o1 oc on od＝ラインの結果 / pe pc bt hit＝ワザ・ブースト / en〜enh＝エナに置くか / ec ec7 es mt tt＝出すか */
-  W: { bs: 1283.47, bd: 1.54, bc: 0.245, bdn: -0.793, bl: 0.4, kill: 2.9, cris: 3, hl: 0, dl: 0, draw: 0.8, healany: 0.4, enatrash: -1.883, playcol: 1.2, searchw: 0.469, reveal: 0.6, swapopp: 0.4, playany: 1.2, gravewany: 0.8, gangdraw: 1.362, gangunuse: 0.2, hurtany: -0.751, hurtgang: -0.6, etc: 0.2, we: 0.4, kp: 2500, kb: 0.5, kw: 0.8, kwn: -0.09, kc: 4.442, kcv: 2.5, kl: 0.747, kh: 1.5, kd: 0.303, oc: 0.45, on: 0.4, o1: 1, od: 2.2, pe: 0.55, pc: 0.845, bt: 0.2, hit: 2, en: 9, en2: 6, enh: 2.253, ec: 0.5, ec7: 0.621, es: 0.8, mt: 0.15, tt: 0.246 },
+  W: { bs: 1283.47, bd: 1.54, bc: 0.245, bdn: -0.793, bl: 0.4, kill: 2.9, cris: 3, hl: 0, dl: 0, draw: 0.8, healany: 0.4, enatrash: -1.883, playcol: 1.2, searchw: 0.469, searchdbl: 0.469, reveal: 0.6, swapopp: 0.4, playany: 1.2, gravewany: 0.8, gangdraw: 1.362, gangunuse: 0.2, hurtany: -0.751, hurtgang: -0.6, etc: 0.2, we: 0.4, kp: 2500, kb: 0.5, kw: 0.8, kwn: -0.09, kc: 4.442, kcv: 2.5, kl: 0.747, kh: 1.5, kd: 0.303, oc: 0.45, on: 0.4, o1: 1, od: 2.2, pe: 0.55, pc: 0.845, bt: 0.2, hit: 2, en: 9, en2: 6, enh: 2.253, ec: 0.5, ec7: 0.621, es: 0.8, mt: 0.15, tt: 0.246 },
   // 盤面の見こみ：各ラインの勝ちやすさ × ダメージ
   board(G, p) {
     const q = 1 - p, W = Cpu.W, hp = 1 + W.hl * (1 - G.P[p].hearts.filter(h => !h.down).length / 5), hq = 1 + W.dl * (1 - G.P[q].hearts.filter(h => !h.down).length / 5); let v = 0;
