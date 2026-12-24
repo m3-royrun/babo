@@ -35,6 +35,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 │   │   └── user/           ユーザー用だけ（管理者機能の空の呼び出し口）
 │   ├── nyanko/             ドロボーにゃんこ
 │   ├── nyanko-admin/       ドロボーにゃんこの管理者用
+│   ├── hyoten/             氷点（1人用の冒険カードゲーム）
 │   ├── home/               全体のホーム「ちゃむげーむ」（ユーザー用。`ui.js` は管理者用ホームと共用）
 │   ├── admin-home/         管理者用ホーム
 │   ├── horo/               ほろるーむ（ホロビートカードゲーム。ユーザー用・管理者用）
@@ -46,7 +47,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
     └── functions/          Edge Function
 ```
 
-ドロボーにゃんこ（`src/nyanko/`・`src/nyanko-admin/`・`…0015`・`…0016` の SQL）は develop ブランチだけにあり、main にはありません。
+ドロボーにゃんこ（`src/nyanko/`・`src/nyanko-admin/`・`…0015`・`…0016` の SQL）は develop ブランチだけにあり、main にはありません。氷点（`src/hyoten/`）も同じです。
 
 `dist/` はビルドで作られるので、手で直しません（Git にも入りません）。
 
@@ -60,6 +61,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | ばぼるーむ（管理者用） | `/admin/app/`・`/dev/admin/app/` | 同上＋`src/js/admin/` | Supabase |
 | ドロボーにゃんこ | 開発だけ：`/dev/nyanko/` | `src/nyanko/` | Supabase |
 | にゃんこ管理者用 | 開発だけ：`/dev/nyanko-admin/` | `src/nyanko-admin/` | Supabase |
+| 氷点 | 開発だけ：`/dev/hyoten/` | `src/hyoten/`（`engine.js` ルール・カード・敵 ／ `art.js` 絵 ／ `fx.js` 雪・破片・音 ／ `app.js` 画面と操作） | ログインだけ（途中の冒険と記録は端末の中） |
 | ほろるーむ（ユーザー用） | `/horo/`・`/dev/horo/` | `src/horo/` | Supabase |
 | ほろるーむ（管理者用） | `/admin/horo/`・`/dev/admin/horo/` | 同上 | Supabase |
 | にじるーむ（ユーザー用） | `/niji/`・`/dev/niji/` | `src/niji/` | Supabase |

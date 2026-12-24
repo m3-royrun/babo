@@ -9,6 +9,7 @@
 /*DEV*/
 //   dist/dev/nyanko/        開発だけ・ドロボーにゃんこ（ばぼるーむと同じアカウントで遊ぶミニゲーム）
 //   dist/dev/nyanko-admin/  開発だけ・ドロボーにゃんこ 管理者用（ログ・コイン調整・ガチャ金額）
+//   dist/dev/hyoten/        開発だけ・氷点（1人用の冒険カードゲーム。ログインは共通、記録は端末の中だけ）
 /*/DEV*/
 //   dist/autorica/・dist/niji/ など  おとるーむ（オートリカ）・にじるーむ（にじなな）。開発は dist/dev/ の下
 //   dist/dev/marvel/ など  まべるーむ（マーベル ヒーローラッシュ）
@@ -322,6 +323,44 @@ function buildNyankoAdmin(env) {
   putManifest(dir, { title, short, bg: env === 'prod' ? '#f4f7fd' : '#fffdf3', theme: theme });
   console.log(`${env}/nyanko-admin: ${R}`);
 }
+
+// 氷点（src/hyoten/）。1人用の冒険カードゲーム。ログインの画面とダイアログは共用、ルールは engine.js だけで動く
+const HYOTEN_VERSION = '0.1.0';
+const HYOTEN = { id: 'hyoten', name: '氷点', sub: '一人用' };
+const hasHyoten = env => env === 'dev' && existsSync(join(SRC, 'hyoten'));
+const hyotenApp = (up, now) => ({ ...HYOTEN, url: `${up}hyoten/`, icon: `${up}hyoten/icons/icon-192.png`, ...(now ? { now } : {}) });
+function buildHyoten(env) {
+  const conf = ENVS[env];
+  noSecrets(env, conf);
+  const N = join(SRC, 'hyoten');
+  const at = 'hyoten/';
+  const dir = join(OUT, 'dev', at);
+  const ns = `babo:${env}:hyoten:`;
+  const files = [];
+  const S = site(env, at, 'hyoten', false);
+  const cfg = configJs({ env, app: 'app', url: conf.url, key: conf.key, ns, title: '一人用カードゲーム', sub: '氷点', maker: '', ver: HYOTEN_VERSION, ...S, apps: [...S.apps, hyotenApp(S.home, true)] });
+  const list = ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'shared/03b-dialog.js', 'engine.js', 'art.js', 'fx.js', 'boot/00-auth.js', 'app.js'];
+  const js = f => 'js/' + f.split('/').pop();
+  const R = putAssets(dir, [
+    ...list.map(f => [js(f), f === 'boot/00-config.js' ? cfg : readFileSync(f.includes('/') ? join(SRC, 'js', f) : join(N, f), 'utf8')]),
+    ...['base', 'dialog', 'utils', 'auth'].map(c => [`css/${c}.css`, readFileSync(join(SRC, 'css', c + '.css'), 'utf8')]),
+    ['css/hyoten.css', readFileSync(join(N, 'hyoten.css'), 'utf8')],
+  ], files);
+  putIcons(dir, env, join(N, 'icons'), files);
+  const title = '氷点（開発）';
+  const html = readFileSync(join(N, 'index.html'), 'utf8')
+    .replace('%CSP%', csp(conf, null))
+    .replace('%TITLE%', title)
+    .replace('%SHORT%', '氷点dev')
+    .replace('%SCRIPTS%', list.map(f => `<script src="${R}/${js(f)}"></script>`).join('\n    '))
+    .replace(/href="css\//g, `href="${R}/css/`);
+  if (/%[A-Z]+%/.test(html)) throw new Error('hyoten/index.html に置きかえ忘れがあります');
+  writeFileSync(join(dir, 'index.html'), html);
+  files.push('./', 'index.html');
+  putManifest(dir, { title, short: '氷点dev', bg: '#07182c', theme: '#07182c', portrait: true, scope: '../' }, files);
+  putSw(dir, ns, files);
+  console.log(`${env}/hyoten: ${files.length} files, ${R}`);
+}
 /*/DEV*/
 // カードゲーム（ほろるーむ など）。それぞれユーザー用と管理者用を作る
 // カードの一覧と画像はリポジトリに入れない（Supabase の ○○_master と master/○○/img/ から読む）
@@ -481,7 +520,11 @@ function buildHome(env, isAdmin) {
   const maker = [...new Set([MAKER, ...GAMES.filter(g => gameOn(g, env)).flatMap(g => g.maker.split('・'))])].join('・');
   const files = [];
   const list = ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'shared/03b-dialog.js', 'shared/16a-backup.js', 'boot/00-auth.js', 'ui.js', ...(isAdmin ? ['users.js', 'admin/24-playlog.js'] : []), main + '.js'];
-  const cfg = configJs({ env, app: isAdmin ? 'admin' : 'home', url: conf.url, key: conf.key, ns, title: isAdmin ? '管理者用' : 'カードゲームのあつまり', sub: 'ちゃむげーむ', maker, ...(isAdmin ? { logAll: true } : {}), ...site(env, at, main, isAdmin) });
+  const links = site(env, at, main, isAdmin);
+/*DEV*/
+  if (!isAdmin && hasHyoten(env)) links.apps.push(hyotenApp(links.home)); // ユーザー用のホームにだけカップを足す（管理の画面はない）
+/*/DEV*/
+  const cfg = configJs({ env, app: isAdmin ? 'admin' : 'home', url: conf.url, key: conf.key, ns, title: isAdmin ? '管理者用' : 'カードゲームのあつまり', sub: 'ちゃむげーむ', maker, ...(isAdmin ? { logAll: true } : {}), ...links });
   const js = f => 'js/' + f.split('/').pop();
   const read = f => (f === 'boot/00-config.js' ? cfg : readFileSync(f === 'ui.js' ? join(SRC, 'home', f) : f === 'users.js' || f === main + '.js' ? join(N, f) : join(SRC, 'js', f), 'utf8'));
   const R = putAssets(dir, [
@@ -523,6 +566,7 @@ for (const env of only ? [only] : ['prod', 'dev']) {
   if (env === 'dev') {
     if (existsSync(join(SRC, 'nyanko'))) buildNyanko(env);
     if (existsSync(join(SRC, 'nyanko-admin'))) buildNyankoAdmin(env);
+    if (hasHyoten(env)) buildHyoten(env);
   }
 /*/DEV*/
 }
