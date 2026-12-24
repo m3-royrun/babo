@@ -14,7 +14,7 @@ function drawHome() {
     .map(a => {
       const x = accOf(a.id),
         us = ACCU.filter(u => x.users.includes(u.id));
-      return `<div class="gm"><a href="${esc(a.url)}"><img src="${esc(a.icon)}" alt=""><span><b>${esc(a.name)}</b><small>${esc(a.sub)}</small></span><i>管理する</i></a>${
+      return `<div class="gm">${a.url ? `<a class="gh" href="${esc(a.url)}">` : '<div class="gh">'}<img src="${esc(a.icon)}" alt=""><span><b>${esc(a.name)}</b><small>${esc(a.sub)}</small></span>${a.url ? '<i>管理する</i></a>' : '</div>'}${
         accOk
           ? `<div class="gacc" role="group" aria-label="${esc(a.name)}の公開のしかた">${Object.entries(ACC_MODE)
               .map(([k, n]) => `<button type="button" class="m-${k}" data-acc="${esc(a.id)}" data-m="${k}" aria-pressed="${x.mode === k}">${n}</button>`)

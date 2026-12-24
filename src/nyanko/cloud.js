@@ -82,6 +82,37 @@ const NYA = {
     document.body.append(box);
   }
 
+  /* 公開スイッチ（管理者用ホームで切り替える）。確かめられない時は、前に確かめた結果を使う */
+  const CK = CFG.ns + 'closed';
+  const APP = CFG.apps.find(a => a.now);
+  async function isClosed(online) {
+    if (online)
+      try {
+        const r = await SB.rpc('app_access_get', {});
+        const c = Array.isArray(r) && r.includes(APP.id);
+        try {
+          localStorage.setItem(CK, c ? '1' : '');
+        } catch (e) {}
+        return c;
+      } catch (e) {}
+    try {
+      return localStorage.getItem(CK) === '1';
+    } catch (e) {
+      return false;
+    }
+  }
+  let gate = false; /* 「調整中」の画面を出しているか */
+  function showClosed() {
+    gate = true;
+    const old = document.getElementById('auth');
+    if (old) old.remove();
+    const box = el('div', { id: 'auth' }),
+      f = el('div', { class: 'authbox glass' });
+    f.append(el('h1', {}, APP.name), el('p', { class: 'bad' }, `${APP.name}は現在調整中です`), el('p', { class: 'note' }, '終わるまで、しばらくお待ちください。'), el('a', { class: 'go golink', href: CFG.home }, 'ホームに戻る'));
+    box.append(f);
+    document.body.append(box);
+  }
+
   async function loadProfile() {
     const uid = SB.session && SB.session.uid;
     if (!okUid(uid)) return null;
@@ -113,6 +144,7 @@ const NYA = {
     }
     const uid = SB.session.uid;
     setP({ login_id: String(p.login_id), display_name: String(p.display_name || ''), disabled: false });
+    if (!started && (await isClosed(online))) return showClosed();
     const a = document.getElementById('auth');
     if (a) a.remove();
     if (started) return;
@@ -159,6 +191,11 @@ const NYA = {
     },
     10 * 60 * 1000,
   );
+
+  /* 調整中の間は、戻ってきた時に確かめて、再開していたら開き直す（遊んでいる途中では止めない） */
+  document.addEventListener('visibilitychange', async () => {
+    if (gate && document.visibilityState === 'visible' && navigator.onLine && !(await isClosed(true))) location.reload();
+  });
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   check(false);

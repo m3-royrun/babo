@@ -21,7 +21,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // アプリの版（直したら上げる。画面の左上に「Ver.」で出る）
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.5.1';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ROOT, 'src');
@@ -101,6 +101,13 @@ function csp(conf, mirror) {
  * 管理者用は1つのアプリ：admin/ が管理者用ホーム、admin/app/・admin/horo/ などが各ゲームの管理（上のタブ #apps で切り替え） */
 const MAKER = '株式会社タカラトミー';
 const allApps = env => [{ id: 'app', name: 'バボカ', sub: 'ばぼるーむ' }, ...GAMES.filter(g => gameOn(g, env)).map(g => ({ id: g.id, name: g.label, sub: g.name }))];
+/*DEV*/
+// 開発だけの、1人で遊ぶゲーム（solo … 対戦のログ・バックアップの一覧には出さない / admin … 管理の画面の場所。なければ公開スイッチだけ）
+const DEV_GAMES = [
+  { id: 'nyanko', name: 'ドロボーにゃんこ', sub: 'ねこるーむ', solo: true, admin: 'nyanko-admin/' },
+  { id: 'hyoten', name: '氷点', sub: 'ひょてるーむ', solo: true },
+];
+/*/DEV*/
 const gameOn = (g, env) => (g.prod || env === 'dev') && existsSync(join(SRC, g.dir));
 const adminPath = id => `admin/${id}/`;
 // 1つのページ（at：環境の中での場所。例 'admin/horo/'）に渡す、共通の設定
@@ -108,11 +115,17 @@ function site(env, at, now, isAdmin) {
   const up = '../'.repeat(at.split('/').length - 1) || './';
   const apps = allApps(env);
   const own = isAdmin ? (now === 'app' ? 'admin' : now + '-admin') : now;
+/*DEV*/
+  if (env === 'dev' && (!isAdmin || now === 'admin-home' || !apps.some(a => a.id === now))) apps.push(...DEV_GAMES.filter(g => existsSync(join(SRC, g.id))).map(({ admin, ...g }) => (isAdmin ? { ...g, admin } : g))); // 管理者用は、ホームの公開スイッチにだけ出す
+/*/DEV*/
   return {
     home: isAdmin ? up + 'admin/' : up, // 「ホームに戻る」の行き先。管理者用は管理者用ホームへ
     ...(isAdmin ? { share: up } : {}), // 友達に渡すURL（アカウント発行の案内文だけに使う）
     apps: apps.map(a => {
       const p = isAdmin ? adminPath(a.id) : a.id + '/';
+/*DEV*/
+      if (isAdmin && a.solo) return { ...a, admin: undefined, url: a.admin ? up + a.admin : '', icon: `${up}${a.id}/icons/icon-192.png`, ...(a.id === now ? { now: true } : {}) };
+/*/DEV*/
       return { ...a, url: up + p, icon: `${up}${p}icons/icon-192.png`, ...(a.id === now ? { now: true } : {}) };
     }),
     // ログインの控え：ユーザー用（ホームと全部のゲーム）で1つ、管理者用で1つ。2つは別々（ユーザー用でログインしていても、管理者用には入れない）
@@ -251,7 +264,7 @@ function build(env, app) {
 /*DEV*/
 // ドロボーにゃんこ（src/nyanko/）。ゲーム本体は1つ、ログインとセーブは cloud.js
 // 管理者の機能は別のアプリ（nyanko-admin）に分ける。ゲームのほうには入れない（アカウントは管理者用ホームで発行する）
-const NYANKO_VERSION = '1.3.0';
+const NYANKO_VERSION = '1.4.0';
 function buildNyanko(env) {
   const conf = ENVS[env];
   noSecrets(env, conf);
@@ -259,7 +272,8 @@ function buildNyanko(env) {
   const dir = join(OUT, env === 'prod' ? '' : 'dev', 'nyanko');
   const ns = `babo:${env}:nyanko:`;
   const files = [];
-  const cfg = configJs({ env, app: 'nyanko', url: conf.url, key: conf.key, ns });
+  const S = site(env, 'nyanko/', 'nyanko', false);
+  const cfg = configJs({ env, app: 'nyanko', url: conf.url, key: conf.key, ns, ...S, old: [ns, ...S.old] }); // ログインは全部のゲームと共通（前の、別々だった時の控えも1回だけ引きつぐ）
   const assets = [
     ['js/00-config.js', cfg],
     ['js/00-sb.js', readFileSync(join(SRC, 'js/boot/00-sb.js'), 'utf8')],
@@ -287,7 +301,7 @@ function buildNyanko(env) {
   if (/%[A-Z]+%/.test(html)) throw new Error('nyanko/index.html に置きかえ忘れがあります');
   writeFileSync(join(dir, 'index.html'), html);
   files.push('./', 'index.html');
-  putManifest(dir, { title, short, bg: '#0e1a21', theme: '#0e1a21', portrait: true }, files);
+  putManifest(dir, { title, short, bg: '#0e1a21', theme: '#0e1a21', portrait: true, scope: '../' }, files);
   const ver = putSw(dir, ns, files);
   console.log(`${env}/nyanko: ${files.length} files, v${ver}`);
 }
@@ -300,7 +314,8 @@ function buildNyankoAdmin(env) {
   const N = join(SRC, 'nyanko-admin');
   const dir = join(OUT, env === 'prod' ? '' : 'dev', 'nyanko-admin');
   const ns = `babo:${env}:nyanko-admin:`;
-  const cfg = configJs({ env, app: 'nyanko-admin', url: conf.url, key: conf.key, ns });
+  const S = site(env, 'nyanko-admin/', 'nyanko', true);
+  const cfg = configJs({ env, app: 'nyanko-admin', url: conf.url, key: conf.key, ns, ...S, old: [ns, ...S.old] });
   const assets = [
     ['js/00-config.js', cfg],
     ['js/00-sb.js', readFileSync(join(SRC, 'js/boot/00-sb.js'), 'utf8')],
@@ -326,9 +341,6 @@ function buildNyankoAdmin(env) {
 
 // 氷点（src/hyoten/）。1人用の冒険カードゲーム。ログインの画面とダイアログは共用、ルールは engine.js だけで動く
 const HYOTEN_VERSION = '0.2.0';
-const HYOTEN = { id: 'hyoten', name: '氷点', sub: '一人用' };
-const hasHyoten = env => env === 'dev' && existsSync(join(SRC, 'hyoten'));
-const hyotenApp = (up, now) => ({ ...HYOTEN, url: `${up}hyoten/`, icon: `${up}hyoten/icons/icon-192.png`, ...(now ? { now } : {}) });
 function buildHyoten(env) {
   const conf = ENVS[env];
   noSecrets(env, conf);
@@ -338,7 +350,7 @@ function buildHyoten(env) {
   const ns = `babo:${env}:hyoten:`;
   const files = [];
   const S = site(env, at, 'hyoten', false);
-  const cfg = configJs({ env, app: 'app', url: conf.url, key: conf.key, ns, title: '一人用カードゲーム', sub: '氷点', maker: '', ver: HYOTEN_VERSION, ...S, apps: [...S.apps, hyotenApp(S.home, true)] });
+  const cfg = configJs({ env, app: 'app', url: conf.url, key: conf.key, ns, title: '一人用カードゲーム', sub: '氷点', maker: '', ver: HYOTEN_VERSION, ...S });
   const list = ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'shared/03b-dialog.js', 'data.js', 'engine.js', 'art.js', 'fx.js', 'save.js', 'boot/00-auth.js', 'app.js'];
   const js = f => 'js/' + f.split('/').pop();
   const R = putAssets(dir, [
@@ -397,7 +409,7 @@ const DB_NAMES = { '16d-dist': ['dist_decks'], '16e-changelog': ['changelog'], '
 const dbSwap = id => Object.fromEntries(Object.entries(DB_NAMES).map(([f, L]) => [f, L.map(n => [`'${n}'`, `'${id}_${n}'`])]));
 const GAMES = [
   {
-    id: 'horo', dir: 'horo', name: 'ほろるーむ', label: 'ホロビート', maker: MAKER, short: 'ほろ', ver: '2.10.0', prod: true, font: true, js: withLook(withTutor(DECK_GAME_JS)), page: { FONT: 'Yuji+Boku', EXDECK: '例：赤単七尾', FIRST: '先手', SECOND: '後手' }, theme: '#1a1127', bg: '#251a35',
+    id: 'horo', dir: 'horo', name: 'ほろるーむ', label: 'ホロビート', maker: MAKER, short: 'ほろ', ver: '2.10.1', prod: true, font: true, js: withLook(withTutor(DECK_GAME_JS)), page: { FONT: 'Yuji+Boku', EXDECK: '例：赤単七尾', FIRST: '先手', SECOND: '後手' }, theme: '#1a1127', bg: '#251a35',
     swap: {
       ...dbSwap('horo'),
       '01-core': [['（オフライン）', '']],
@@ -406,14 +418,14 @@ const GAMES = [
     },
   },
   {
-    id: 'niji', dir: 'niji', name: 'にじるーむ', label: 'にじなな', maker: MAKER + '・ANYCOLOR株式会社', short: 'にじ', ver: '0.7.0', prod: true, font: true, js: withTutor(DECK_GAME_JS), page: { FONT: 'Mochiy+Pop+One', EXDECK: '例：月ノ美兎', FIRST: '先攻', SECOND: '後攻' }, theme: '#0b132c', bg: '#101a3a',
+    id: 'niji', dir: 'niji', name: 'にじるーむ', label: 'にじなな', maker: MAKER + '・ANYCOLOR株式会社', short: 'にじ', ver: '0.7.1', prod: true, font: true, js: withTutor(DECK_GAME_JS), page: { FONT: 'Mochiy+Pop+One', EXDECK: '例：月ノ美兎', FIRST: '先攻', SECOND: '後攻' }, theme: '#0b132c', bg: '#101a3a',
     swap: {
       ...dbSwap('niji'),
       '01-core': [['（オフライン）', '']],
     },
   },
   {
-    id: 'marvel', dir: 'marvel', name: 'まべるーむ', label: 'マーベル', maker: 'CARDFUN・JASON・MARVEL', short: 'まべ', ver: '0.6.0', prod: true, font: true, page: { FONT: 'Dela+Gothic+One', EXDECK: '例：赤青アイアンマン', FIRST: '先攻', SECOND: '後攻' }, theme: '#d8151f', bg: '#ffffff',
+    id: 'marvel', dir: 'marvel', name: 'まべるーむ', label: 'マーベル', maker: 'CARDFUN・JASON・MARVEL', short: 'まべ', ver: '0.6.1', prod: true, font: true, page: { FONT: 'Dela+Gothic+One', EXDECK: '例：赤青アイアンマン', FIRST: '先攻', SECOND: '後攻' }, theme: '#d8151f', bg: '#ffffff',
     js: withTutor({ ...DECK_GAME_JS, head: DECK_GAME_JS.head.flatMap(f => (f === 'data' ? ['data', 'ja'] : [f])) }),
     swap: {
       ...dbSwap('marvel'),
@@ -421,7 +433,7 @@ const GAMES = [
     },
   },
   {
-    id: 'autorica', dir: 'auto', nobk: true, name: 'おとるーむ', label: 'オートリカ', maker: 'amii games. ', short: 'おと', ver: '0.5.0', prod: true, font: false, js: AUTO_JS, theme: '#3f4751', bg: '#24282e',
+    id: 'autorica', dir: 'auto', nobk: true, name: 'おとるーむ', label: 'オートリカ', maker: 'amii games. ', short: 'おと', ver: '0.5.1', prod: true, font: false, js: AUTO_JS, theme: '#3f4751', bg: '#24282e',
     swap: {
       '06-records': [['デッキ', '機士']],
       '16g-playhist': [['デッキ', '機士']],
@@ -508,7 +520,7 @@ function buildGame(g, env, isAdmin) {
 }
 
 // ホーム：ユーザー用（src/home/）は環境のいちばん上（/ と /dev/）、管理者用（src/admin-home/）は admin/ に置く。2つはつながない
-const HOME_VERSION = '1.7.0';
+const HOME_VERSION = '1.8.0';
 function buildHome(env, isAdmin) {
   const conf = ENVS[env];
   noSecrets(env, conf);
@@ -521,9 +533,6 @@ function buildHome(env, isAdmin) {
   const files = [];
   const list = ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'shared/03b-dialog.js', 'shared/16a-backup.js', 'boot/00-auth.js', 'ui.js', ...(isAdmin ? ['users.js', 'admin/24-playlog.js'] : []), main + '.js'];
   const links = site(env, at, main, isAdmin);
-/*DEV*/
-  if (!isAdmin && hasHyoten(env)) links.apps.push(hyotenApp(links.home)); // ユーザー用のホームにだけカップを足す（管理の画面はない）
-/*/DEV*/
   const cfg = configJs({ env, app: isAdmin ? 'admin' : 'home', url: conf.url, key: conf.key, ns, title: isAdmin ? '管理者用' : 'カードゲームのあつまり', sub: 'ちゃむげーむ', maker, ...(isAdmin ? { logAll: true } : {}), ...links });
   const js = f => 'js/' + f.split('/').pop();
   const read = f => (f === 'boot/00-config.js' ? cfg : readFileSync(f === 'ui.js' ? join(SRC, 'home', f) : f === 'users.js' || f === main + '.js' ? join(N, f) : join(SRC, 'js', f), 'utf8'));
@@ -566,7 +575,7 @@ for (const env of only ? [only] : ['prod', 'dev']) {
   if (env === 'dev') {
     if (existsSync(join(SRC, 'nyanko'))) buildNyanko(env);
     if (existsSync(join(SRC, 'nyanko-admin'))) buildNyankoAdmin(env);
-    if (hasHyoten(env)) buildHyoten(env);
+    if (env === 'dev' && existsSync(join(SRC, 'hyoten'))) buildHyoten(env);
   }
 /*/DEV*/
 }

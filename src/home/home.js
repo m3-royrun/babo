@@ -10,6 +10,7 @@ const TASTE = {
   marvel: ['#e5383b', '#a80d17', '<g fill="#d8151f"><circle cx="68" cy="27" r="11"/><circle cx="93" cy="27" r="11"/></g><path d="M68 17C70 6 78-2 88-3M93 17C93 8 92 2 88-3" fill="none" stroke="#4f8a3c" stroke-width="3" stroke-linecap="round"/><path d="M88-3c6-5 14-4 18 0-5 5-13 5-18 0z" fill="#6fb557"/><g fill="#fff" opacity=".6"><circle cx="64" cy="23" r="3"/><circle cx="89" cy="23" r="3"/></g>'],
   autorica: ['#6f9fe8', '#2a5cb0', '<g fill="#4a78c8"><circle cx="66" cy="24" r="13"/><circle cx="92" cy="25" r="13"/></g><g fill="#8d97a5"><circle cx="79" cy="11" r="12"/></g><g fill="none" stroke="#dfe8f7" stroke-width="2.500"><circle cx="66" cy="20" r="4"/><circle cx="92" cy="21" r="4"/><circle cx="79" cy="7" r="4"/></g>'],
 /*DEV*/
+  nyanko: ['#5cc79a', '#1f7a55', '<path d="M60-2l5 14h12zM100-2l-5 14H83z" fill="#16262b"/><circle cx="80" cy="20" r="19" fill="#2f9c70"/><circle cx="80" cy="22" r="12.500" fill="#10191d"/><circle cx="75" cy="22" r="2.500" fill="#fff"/><circle cx="85" cy="22" r="2.500" fill="#fff"/>'],
   hyoten: ['#9fd3ec', '#1f5f8a', '<path d="M80-6 104 34H56z" fill="#5ea3cc"/><path d="M80-6 56 34h18l6-14z" fill="#a9d8ee"/><path d="m80-6-9 15 5 4 4-4 5 4 4-4z" fill="#fff"/>'],
 /*/DEV*/
 };

@@ -22,6 +22,7 @@ function markDirty() {
 }
 function saveDraft() {
   if (!draft) return;
+  draft.name = draft.name.trim() || '無題'; /* 名前を入れずに保存した時 */
   draft.updated = Date.now();
   const i = DECKS.findIndex(x => x.id === draft.id),
     c = structuredClone(draft);
@@ -231,7 +232,7 @@ $('#dback').addEventListener('click', () =>
   }),
 );
 $('#dnew').addEventListener('click', () => {
-  const d = { id: 'd' + Date.now(), name: '新しいデッキ', cards: {}, updated: Date.now() };
+  const d = { id: 'd' + Date.now(), name: '', cards: {}, updated: Date.now() };
   openDeck(d, true);
   deckTab = 'pool';
   renderDecks();

@@ -906,12 +906,13 @@ function settingsScreen(){
   <button class="srow glass" id="sn">✏️ <span>名前</span><em>${esc(nameOf())}</em></button>
   <button class="srow glass" id="si">🏷️ <span>アイコン</span><em>${icOf(S.icon)[1]}</em></button>
   <button class="srow glass" id="sh">📖 <span>あそびかた</span></button>
+  <button class="srow glass" id="sm">🏠 <span>ちゃむげーむのホームに戻る</span></button>
   <button class="srow glass" id="so">🚪 <span>ログアウト</span><em>${esc(NYA.who)}</em></button>
   <button class="srow glass del" id="sd">🗑️ <span>セーブデータを削除</span></button></div>
   <p class="best">${cloud==='on'?'☁️ セーブデータはサーバーに自動保存中':cloud==='wait'?'セーブデータを読み込み中…':'セーブデータはこの端末に保存'}</p>
   `;
   showOv();bindVol();
-  $('sn').onclick=()=>nameScreen(settingsScreen);$('si').onclick=iconScreen;$('sh').onclick=howScreen;$('sd').onclick=()=>delScreen(1);$('so').onclick=()=>NYA.logout();if($('bk'))$('bk').onclick=home;
+  $('sn').onclick=()=>nameScreen(settingsScreen);$('si').onclick=iconScreen;$('sh').onclick=howScreen;$('sd').onclick=()=>delScreen(1);$('sm').onclick=()=>{location.href=CFG.home};$('so').onclick=()=>NYA.logout();if($('bk'))$('bk').onclick=home;
 }
 let ICP=null;
 function iconScreen(){

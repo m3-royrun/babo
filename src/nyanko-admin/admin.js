@@ -98,7 +98,7 @@
   function start() {
     document.body.querySelectorAll('#auth,header,main').forEach(e => e.remove());
     const h = document.createElement('header');
-    h.innerHTML = `<div class="hd"><h1>ドロボーにゃんこ 管理者用${CFG.env !== 'prod' ? '<span class="envtag">開発用</span>' : ''}<small>ログ・コイン調整・ガチャ金額</small></h1><span class="who">${esc(ME.display_name || ME.login_id)}</span><button id="out">ログアウト</button></div>
+    h.innerHTML = `<div class="hd"><h1>ドロボーにゃんこ 管理者用${CFG.env !== 'prod' ? '<span class="envtag">開発用</span>' : ''}<small>ログ・コイン調整・ガチャ金額</small></h1><span class="who">${esc(ME.display_name || ME.login_id)}</span><a class="homelink" href="${esc(CFG.home)}">ホームに戻る</a><button id="out">ログアウト</button></div>
       <nav><button data-tab="users">👥 ユーザー</button><button data-tab="log">📜 ログ</button><button data-tab="cost">🎰 ガチャ金額</button></nav>`;
     const m = document.createElement('main');
     m.id = 'main';
