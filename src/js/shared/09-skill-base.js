@@ -355,21 +355,32 @@ function matchRe(re, s) {
   }
   return null;
 }
+/* ルール表の中で、文 s に合うルール（合った結果つき）。表と文が同じなら答えも同じなので、控えておく（CPUの先読みで何万回も使うため） */
+const RULE_HIT = new Map();
+function ruleHits(rules, s) {
+  let m = RULE_HIT.get(rules);
+  if (!m) RULE_HIT.set(rules, (m = new Map()));
+  let r = m.get(s);
+  if (!r) {
+    r = [];
+    rules.forEach(([re, fn], n) => {
+      const x = matchRe(re, s);
+      if (x) r.push([fn, x, n]);
+    });
+    if (m.size > 4000) m.clear();
+    m.set(s, r);
+  }
+  return r;
+}
 /* 同期で処理するルール表を使う。処理が false を返したら「当てはまらなかった」として次のルールを試す */
 function applyRule(rules, s, ...args) {
-  for (const [re, fn] of rules) {
-    const m = matchRe(re, s);
-    if (m && fn(...args, m, s) !== false) return true;
-  }
+  for (const [fn, m] of ruleHits(rules, s)) if (fn(...args, m, s) !== false) return true;
   return false;
 }
 /* 最初に合ったルールの処理の戻り値を返す（どれにも合わなければ null） */
 function ruleValue(rules, s, ...args) {
-  for (const [re, fn] of rules) {
-    const m = matchRe(re, s);
-    if (m) return fn(...args, m, s);
-  }
-  return null;
+  const h = ruleHits(rules, s)[0];
+  return h ? h[0](...args, h[1], s) : null;
 }
 /* イベントエリアに置けるカード：イベントカードと、ボール拾いのキャラカードだけ */
 const canEvArea = c => c.type === 'event' || /ボール/.test(c.pos);
@@ -446,6 +457,7 @@ const thumbs = list =>
 /* 選択肢のカード表示。オンライン対戦で相手の端末に同じ表示を作れるよう、どのカードかの印（pk）も付けておく
    （文字列として使えるオブジェクト。HTML そのものは相手に送らない） */
 const pkHTML = (i, sub) =>
+  SIM ? '' :
   Object.assign(
     new String(
       `<span class="pk">${IMG[i.c.id] ? `<span class="pth" style="${imgCss(i.c.id)}"></span>` : ''}<span><b>${esc(i.c.name)}</b><br><span class="mute">${esc(sub || stStr(i.c))}</span></span></span>`,
@@ -506,6 +518,11 @@ function cpuPickVals(items, min, max, mode) {
   }
   return r.slice(0, mode === 'worst' ? min : max).map(x => x.val);
 }
+/* 学習した判断（13b-cpu-deep.js）を使うCPUは、ふだんの選び方を材料に、勝ちにつながるものを選ぶ */
+function cpuPickN(who, items, min, max, mode) {
+  const base = cpuPickVals(items, min, max, mode);
+  return cpuW(G.p[who]).net && !CPU_DRY ? netItems(who, items, base, mode) : base;
+}
 /* ダイアログを開いて、最初の選択肢に枠が付かないよう、ダイアログ自体にフォーカスを置く */
 /* 選択ダイアログ（CPUは自動で選ぶ）。min が0なら「選択しない」も出す */
 const BACK = Symbol('back');
@@ -513,7 +530,7 @@ function pick(who, title, items, min, max, mode) {
   max = Math.min(max, items.length);
   min = Math.min(min, max);
   if (!items.length || max <= 0) return Promise.resolve([]);
-  if (G.p[who].cpu) return Promise.resolve(cpuPickVals(items, min, max, mode));
+  if (G.p[who].cpu) return Promise.resolve(cpuPickN(who, items, min, max, mode));
   /* オンライン対戦：相手が選ぶ時は、相手の端末に選ぶ画面を出してもらう */
   if (onlineRemote(who)) return Online.remotePick(who, title, items, min, max, mode);
   /* 学習用の対戦：選ぶ前の盤面と、CPUならどれを選ぶかを控えておく */
@@ -645,7 +662,7 @@ function pick(who, title, items, min, max, mode) {
   });
 }
 function ask2(who, q, yes = 'はい', no = 'いいえ', cpuDef = true) {
-  if (G.p[who].cpu) return Promise.resolve(cpuDef);
+  if (G.p[who].cpu) return Promise.resolve(cpuPickN(who, [{ val: true, label: yes }, { val: false, label: no }], 1, 1, { cpuVal: cpuDef })[0]);
   return pick(
     who,
     q,

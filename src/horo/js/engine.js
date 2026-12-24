@@ -77,7 +77,7 @@ class Game extends GameBase {
   // cfg: {decks:[{番号:枚数},…], names, seed, first?}   io: {ask(req)→番号, ev(種類)}
   constructor(cfg, db, io) {
     super(cfg, db, io);
-    this.v = cfg.v || 1; this.auto = cfg.mode === 'cpu' ? 1 : -1; // v 2＝使うエナ・山札の下に置く順番を選ぶ（前の版の記録は、自動のまま再現する）。auto＝聞かずに自動で決める人
+    this.v = cfg.v || 1; this.auto = cfg.mode === 'cpu' ? 1 : -1; // v 3＝1ダメージを与える相手が1体でも聞く。v 2＝使うエナ・山札の下に置く順番を選ぶ（前の版の記録は、自動のまま再現する）。auto＝聞かずに自動で決める人
     this.bl = -1;
     let u = 1;
     this.P = cfg.decks.map(d => ({
@@ -284,9 +284,9 @@ class Game extends GameBase {
       case 'gravewaza': { const o = await this.may(p, 'enaw', '無料で使う墓地のワザを選んでください', P.grave.filter(g => { const d = this.d(g); return d.k === 'W' && d.c === this.d(c).c && d.cost === n && this.canWaza(p, l, g); }).map(g => ({ k: 'card', c: g, label: this.d(g).n })), '使わない'); if (o) await this.useWaza(p, l, this.take(P.grave, o.c), 'W'); break; }
       case 'discwcol': { const o = await this.may(p, 'discw', '捨てるワザを選んでください', this.hands(p, d => d.k === 'W'), '捨てない'); if (o) { P.grave.push(this.take(P.hand, o.c)); this.say(`${this.names[p]}：${this.nm(o.c)}を捨てた`, p); await this.unuseCol(p, c, n || 1); } break; }
       case 'endsum': if (this.phase === '召喚' && this.turn === p) { this.endSum = true; this.say(`${this.names[p]}：召喚フェイズを終えた`, p); } break;
-      case 'hurtany': case 'hurtgang': { const o = await this.ask(p, 'hurt', '1ダメージを与える自分のホロビトを選んでください', this.gang(p, f.a === 'hurtany')); if (o) await this.hurt(p, o.l); break; }
+      case 'hurtany': case 'hurtgang': { const o = await this.ask(p, 'hurt', `${me}が出たので効果：1ダメージを与える自分のホロビトを選んでください`, this.gang(p, f.a === 'hurtany'), { force: this.v > 2 && p !== this.auto }); /* v 3：選べるのが1体（このホロビト自身など）でも、だまって決めずに見せる */ if (o) await this.hurt(p, o.l); break; }
       case 'gangdraw': case 'gangunuse': case 'gangena': {
-        const o = await this.may(p, 'hurt', '1ダメージを与える自分のギャングを選んでください', this.gang(p).filter(o => f.a !== 'gangena' || o.l !== l), '与えない'); if (!o) break;
+        const o = await this.may(p, 'hurt', `${me}の効果${f.t === 'sumstart' ? '（召喚フェイズのはじめ）' : ''}：1ダメージを与える自分のギャングを選んでください`, this.gang(p).filter(o => f.a !== 'gangena' || o.l !== l), '与えない'); if (!o) break;
         await this.hurt(p, o.l, f.a === 'gangena');
         if (f.a === 'gangunuse') await this.unuseCol(p, c, n || 1); else this.draw(p, n || 1); break;
       }
