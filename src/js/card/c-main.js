@@ -10,5 +10,12 @@ function startApp() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - last > 5000) { last = Date.now(); fresh(); } });
   addEventListener('online', fresh);
 }
-if (!ADMIN && 'serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+/* 新しいアプリが届いたら、対戦・デッキ編集・入力のじゃまにならない時に開き直す（古い本体のまま新しいカードの情報だけ届いて、効果が動かなくなるのを防ぐ） */
+if (!ADMIN && 'serviceWorker' in navigator) {
+  const SW = navigator.serviceWorker, had = !!SW.controller; let reg = null, t = 0;
+  const free = () => !['game', 'decks'].includes(view) && !$('#dlg').open && !document.activeElement?.matches('input,textarea,select') && !(typeof Online !== 'undefined' && Online.active());
+  SW.register('./sw.js', { scope: './' }).then(r => (reg = r)).catch(() => {});
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg?.update().catch(() => {}); });
+  SW.addEventListener('controllerchange', () => { if (had && !t) t = setInterval(() => { if (free()) { clearInterval(t); location.reload(); } }, 1500); });
+}
 authCheck();
