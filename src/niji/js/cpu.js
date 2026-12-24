@@ -4,7 +4,7 @@ const Cpu = {
     let v = 0;
     for (const f of parseFx(d.fx)) {
       if (!f.t) { v += f.a === 'BLOCK' ? 0.9 : 0.4; continue; }
-      for (const k of f.steps) v += ({ draw: 0.8, look: 0.7, sum: 0.9, sumlog: 0.9, sumdeck: 1.1, looksum: 0.9, sp: 1.1, log: 1, hand: 0.8, bottom: 0.9, tate: 0.7, flip: 0.4, rec: 0.6 }[k.a] || 0.2) * (f.t === 'enter' ? 1 : 0.6);
+      for (const k of f.steps) v += ({ draw: 0.8, look: 0.7, sum: 0.9, sumlog: 0.9, sumdeck: 1.1, looksum: 0.9, sp: 1.1, sumit: 0.5, useit: 0.4, pkhand: 0.7, pksum: 0.9, pkset: 0.5, sumhs: 0.9, sumset: 1, sumdead: 1, find: 0.8, oyoko: 0.6, log: 1, hand: 0.8, bottom: 0.9, tate: 0.7, flip: 0.4, rec: 0.6 }[k.a] || 0.2) * (f.t === 'enter' ? 1 : 0.6);
     }
     return Math.min(3, v);
   },
@@ -26,7 +26,7 @@ const Cpu = {
         const F = parseF(k.f), opp = F.o || k.f === 'a' || F.a, tg = opp ? G.field(q, F, { p, c: { u: -1, id: d.id } }) : [];
         if (['log', 'hand', 'bottom', 'set'].includes(k.a) && opp) { const a = tg.map(l => Cpu.val(G, q, l)); v += F.a ? a.reduce((x, y) => x + y, 0) - (F.o ? 0 : G.P[p].line.reduce((t, s, l) => t + (s ? Cpu.val(G, p, l) : 0), 0)) : Math.max(0, ...a); }
         else if (k.a === 'pow' && +k.n < 0) v += tg.length ? 1 : 0; else if (k.a === 'pow') v += G.P[p].line.some(s => s && !s.yoko) && G.P[q].line.some(s => s && s.yoko) && G.round > 1 ? 1.2 : 0;
-        else if (['draw', 'drawto', 'look', 'flip', 'oflip', 'mill', 'sum', 'sumlog', 'sumdeck', 'looksum', 'rec', 'sp', 'tate', 'yoko', 'nostand'].includes(k.a)) v += 0.8;
+        else if (['draw', 'drawto', 'look', 'flip', 'oflip', 'mill', 'sum', 'sumlog', 'sumdeck', 'looksum', 'rec', 'sp', 'tate', 'yoko', 'nostand', 'sumit', 'useit', 'pkhand', 'pksum', 'pkset', 'find', 'sumset', 'sumhs', 'sumeach'].includes(k.a)) v += 0.8; else if (k.a === 'duel') v += G.P[q].line.some(Boolean) ? 2 : 0; else if (k.a === 'reveal') v += 0.3;
       }
     }
     return v;
@@ -57,7 +57,9 @@ const Cpu = {
       case 'color': { const own = opts[0].p === p; if (own) return r.bad === 'flipme' && no >= 0 ? no : 0; const cols = r.cols || ''; return Math.max(0, opts.findIndex(o => o.up && cols.includes(o.v)) >= 0 ? opts.findIndex(o => o.up && cols.includes(o.v)) : opts.findIndex(o => o.k === 'color' && !o.up)); }
       case 'block': { const a = G.pw(q, r.from), mv = Cpu.val(G, q, r.from), hot = r.to === null ? (P.niji.length >= 6 ? 50 : P.niji.length * 0.3) : Cpu.val(G, p, r.to) * 0.5; return best(o => { const b = G.pw(p, o.l), v = Cpu.val(G, p, o.l); return (b > a ? mv + 0.6 : b === a ? mv - v + 0.4 : -v) + hot; }, 0.1); }
       case 'set': return P.set ? no : best(o => Cpu.keep(G, p, o.c));
-      case 'tgt': case 'slot': return best(o => { const v = Cpu.val(G, o.p, o.l), s = G.P[o.p].line[o.l], b = r.bad || ''; if (o.p === q) return v + (b.startsWith('dmg') && G.pw(q, o.l) <= +b.slice(3) ? 2 : 0) + ((b === 'yoko' || b === 'tate') && s.yoko ? -5 : 0) + (b === 'hold' && !s.yoko ? -2 : 0); return b === 'kill' || b === 'yoko' ? -v + (no >= 0 ? 1.2 : 0) : v + (b === 'tate' && !s.yoko ? -9 : 0) + (b === '' && s.yoko ? -2 : 0); }, no >= 0 ? 0 : -1e9);
+      case 'btn': if (r.bad === 'name') { const seen = [...G.P[q].niji, ...G.P[q].col.filter(z => z && z.up).map(z => z.c)]; return Math.max(0, opts.findIndex(o => !seen.includes(o.v))); } return 0; // 宣言は、まだ出ていない色から
+      case 'tgt': case 'slot': if (r.bad === 'duel') return /1枚目/.test(r.text) ? best(o => G.pw(o.p, o.l) + (o.p === p ? 1 : 0)) : best(o => (o.p === q ? Cpu.val(G, q, o.l) : -Cpu.val(G, p, o.l)));
+         return best(o => { const v = Cpu.val(G, o.p, o.l), s = G.P[o.p].line[o.l], b = r.bad || ''; if (o.p === q) return v + (b.startsWith('dmg') && G.pw(q, o.l) <= +b.slice(3) ? 2 : 0) + ((b === 'yoko' || b === 'tate') && s.yoko ? -5 : 0) + (b === 'hold' && !s.yoko ? -2 : 0); return b === 'kill' || b === 'yoko' ? -v + (no >= 0 ? 1.2 : 0) : v + (b === 'tate' && !s.yoko ? -9 : 0) + (b === '' && s.yoko ? -2 : 0); }, no >= 0 ? 0 : -1e9);
       case 'card': return best(o => (['disc', 'topdeck', 'bothand', 'underhand', 'botlog'].includes(r.bad) ? 3 - Cpu.keep(G, p, o.c) : Cpu.keep(G, p, o.c) + G.d(o.c).cost * 0.2 + 1), no >= 0 ? 0 : -1e9);
       case 'yn': return 0;
     }
