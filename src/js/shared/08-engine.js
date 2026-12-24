@@ -133,6 +133,7 @@ function schedCpu(ms = cpuDelay()) {
   cpuT = setTimeout(cpuStep, ms);
 }
 function ask(who, kind, x = {}) {
+  CUR_SELF = null;
   if (kind === 'free' && !G.over && !G.busy && !hasOpts(G.p[who])) {
     G.wait = { who, kind, ...x };
     return passFree();

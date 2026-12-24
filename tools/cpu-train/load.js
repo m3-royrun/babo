@@ -1,0 +1,12 @@
+// ばぼるーむの共用ファイルを、画面なしで読み込む
+const fs=require('fs'),vm=require('vm'),path=require('path');
+module.exports=function(src=process.env.SRC||'/home/claude/babo/src/js/shared'){
+ const f=()=>px,px=new Proxy(function(){},{get:(t,k)=>k===Symbol.toPrimitive?()=>'':k===Symbol.iterator?[][Symbol.iterator].bind([]):k==='length'?0:k==='forEach'?()=>{}:k==='open'||k==='checked'?false:k==='value'||k==='innerHTML'||k==='textContent'?'':k==='then'?undefined:px,set:()=>true,apply:()=>px,construct:()=>px,has:()=>false});
+ const doc={querySelector:()=>px,querySelectorAll:()=>[],addEventListener(){},createElement:()=>px,body:px,head:px,documentElement:px,elementFromPoint:()=>null,visibilityState:'visible'};
+ const w={console,performance,structuredClone,setTimeout:(f,t,...a)=>setImmediate(f,...a),clearTimeout:t=>{t&&t.constructor&&t.constructor.name==='Immediate'&&clearImmediate(t)},setInterval:()=>0,clearInterval(){},MessageChannel:function(){const p={onmessage:null};this.port1=p;this.port2={postMessage(){queueMicrotask(()=>p.onmessage&&p.onmessage())}}},setImmediate0:setImmediate,Promise,URL,Blob,TextEncoder,crypto:globalThis.crypto,document:doc,addEventListener(){},removeEventListener(){},localStorage:{getItem:()=>null,setItem(){},removeItem(){}},atob,DataView,queueMicrotask,navigator:{onLine:true},location:{href:'',protocol:'http:'},matchMedia:()=>({matches:false,addEventListener(){}}),requestAnimationFrame:f=>0,getComputedStyle:()=>px,innerWidth:400,innerHeight:800,indexedDB:{open:()=>px},fetch:()=>Promise.reject(0),ResizeObserver:function(){return{observe(){}}},CFG:{ns:'x:',app:'app',env:'dev',apps:[]},SB:px,ME:null,confirm:()=>true,FormData:function(){},Image:function(){return px}};
+ w.window=w;w.self=w;w.globalThis=w;const c=vm.createContext(w);
+ const L=['01-core','02-data','03-ui-common','03b-dialog','05a-sortable','05b-deck-common','05-deck','06-records','07-setup','08-engine','09-skill-base','10-skill-run','11-skill-effects','12-skill-trigger','13-cpu',...(fs.existsSync(path.join(src,'13b-cpu-deep.js'))?['13b-cpu-deep','13c-cpu-net']:[]),'16i-clock','14-render','16b-deck-lock','16c-online','18-learn-rec'];
+ let code='';for(const n of L)code+=fs.readFileSync(path.join(src,n+'.js'),'utf8')+'\n';
+ code+=fs.readFileSync(__dirname+(fs.existsSync(path.join(src,'13b-cpu-deep.js'))?'/api2.js':'/api.js'),'utf8');
+ new vm.Script(code,{filename:'babo.js'}).runInContext(c);return w.API;
+};

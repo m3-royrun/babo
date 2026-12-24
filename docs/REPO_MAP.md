@@ -20,7 +20,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 ├── build.mjs               ビルド（dist/ に全アプリを作る）。各アプリの版の番号もここ
 ├── config/envs.json        本番・開発の Supabase の URL と公開キー
 ├── docs/REPO_MAP.md        このファイル
-├── tools/                  release.mjs：develop から main（本番）の中身を作る
+├── tools/                  release.mjs：develop から main（本番）の中身を作る ／ cpu-train/：バボカのCPUの学習（説明は中の README.md）
 ├── .github/workflows/      deploy.yml：main と develop を GitHub Pages に置く
 ├── src/
 │   ├── index.html          ばぼるーむの画面の土台（ユーザー用・管理者用で共通）
@@ -125,7 +125,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | 対戦の準備 | `shared/07-setup.js` |
 | ゲームの進行・一手戻す | `shared/08-engine.js` |
 | スキル | `shared/09-skill-base.js`（読み取り）・`10-skill-run.js`（条件・コスト）・`11-skill-effects.js`（効果）・`12-skill-trigger.js`（発動・誘発） |
-| CPU の判断 | `shared/13-cpu.js` |
+| CPU の判断 | `shared/13-cpu.js`（ふだんの考え方・裏で進める部品）・`13b-cpu-deep.js`（候補の手・学習した判断・先読み）・`13c-cpu-net.js`（学習した値。手で直さない） |
 | 対戦画面 | `shared/14-render.js`（描画。手札が変わった時の描きなおし＝`handSoon`・光らせる＝`markHand`・選ぶ画面を手札によけて出す＝`placePick`）・`15-input.js`（操作） |
 | サーバーへのバックアップ | `shared/16a-backup.js` |
 | 端末データの書き出し・読み込み | `shared/16b-localdata.js`（管理者用だけに入る） |

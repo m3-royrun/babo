@@ -23,12 +23,15 @@ const srcOf = (self, sk) =>
 async function runSkill(pi, sk, self, extra = {}) {
   SK_DEPTH++;
   SK_SRC.push(srcOf(self, sk));
+  const self0 = CUR_SELF;
+  CUR_SELF = self;
   let ctx;
   try {
     ctx = await runSkill0(pi, sk, self, extra);
   } finally {
     SK_DEPTH--;
     SK_SRC.pop();
+    CUR_SELF = self0;
   }
   /* スキルの途中で起きた「〜するたび」などは、スキルを最後まで処理してから（割り込み禁止） */
   if (!SK_DEPTH) await flushLater();

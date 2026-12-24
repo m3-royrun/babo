@@ -117,7 +117,7 @@ async function stCheckCard(c, groups) {
   const own = groups.find(g => g.aff === affsOf(c)[0]) || groups[0],
     other = groups.find(g => g !== own) || own;
   startGame(stDeck(own), stDeck(other), 'cvc');
-  G.p.forEach(q => (q.cpuW = { ...CPU_W, look: 0 })); // 自己テストは先読みなしで速く
+  G.p.forEach(q => (q.cpuW = { ...CPU_W, deep: 0 })); // 自己テストは先読みなしで速く
   G.pause = true;
   clearTimeout(cpuT);
   stBoard();
@@ -172,7 +172,7 @@ async function stGame(d0, d1) {
   const e0 = ERRLOG.length,
     t0 = Date.now();
   startGame(d0, d1, 'cvc');
-  G.p.forEach(q => (q.cpuW = { ...CPU_W, look: 0 })); // 自己テストは先読みなしで速く
+  G.p.forEach(q => (q.cpuW = { ...CPU_W, deep: 0 })); // 自己テストは先読みなしで速く
   G.fast = true;
   let last = -1,
     still = 0,

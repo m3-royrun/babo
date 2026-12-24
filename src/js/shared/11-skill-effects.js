@@ -253,11 +253,10 @@ async function moveFrom(ctx, zone, f, n, upto, title) {
  * （「カード1枚を引き、…を手札に加える」のように1つの文に2つの効果があるとき）。
  * どのルールにも合わない文は manualNote（手動調整のお知らせ）になる */
 async function clause(ctx, c) {
-  for (const [re, fn] of CLAUSE_RULES) {
-    const m = matchRe(re, c);
-    if (!m) continue;
-    const rest = await fn(ctx, m, c);
+  for (let n = -1, h; (h = ruleHits(CLAUSE_RULES, c).find(x => x[2] > n)); ) {
+    const rest = await h[0](ctx, h[1], c);
     if (typeof rest !== 'string') return;
+    n = h[2];
     c = rest;
   }
   manualNote(ctx, c);
