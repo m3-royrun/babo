@@ -29,7 +29,7 @@ function planImport(text) {
 async function applyImport(P, fix, say) {
   let pics = 0, ng = 0, i = 0;
   const put = (c, x, miss = x.miss) => putCard(c, { ok: x.fix ? 1 : undefined, ...(x.rc ? { rc: x.rc } : {}), miss: miss.length ? miss : undefined });
-  for (const x of P.add) if (x.from && !x.fix) { const s = ENT[x.from]; putCard({ ...x.c, fx: BY[x.from].fx }, { ok: 1, ja: s.ja, rc: s.rc }); } else put(x.c, x); // 手で直した番号の別レアリティは、直した内容を引きつぐ
+  for (const x of P.add) if (x.from && !x.fix) { const s = ENT[x.from]; putCard({ ...x.c, fx: BY[x.from].fx }, { ok: 1, ja: s.ja, jn: s.jn, rc: s.rc }); } else put(x.c, x); // 手で直した番号の別レアリティは、直した内容を引きつぐ
   for (const x of P.diff) if (fix) put({ ...x.c, fx: BY[x.c.id].fx }, x);
   for (const x of P.all) if (x.keep) { // 手で直していない効果：いまの読み取り方に合わせて新しくする（keepFx のゲームは、登録ずみを残して確認に出す）
     if (!IMP.keepFx) put({ ...(fix ? x.c : BY[x.c.id]), fx: x.c.fx }, x); else if (!(fix && x.dif.length)) put(BY[x.c.id], x, x.miss.length ? x.miss : ['登録ずみの効果コードと、公式の文の読み取りがちがいます']);

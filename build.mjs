@@ -372,7 +372,7 @@ const GAMES = [
     },
   },
   {
-    id: 'marvel', dir: 'marvel', name: 'まべるーむ', label: 'マーベル', maker: 'CARDFUN・JASON・MARVEL', short: 'まべ', ver: '0.4.2', prod: true, font: true, page: { FONT: 'Dela+Gothic+One', EXDECK: '例：赤青アイアンマン', FIRST: '先攻', SECOND: '後攻' }, theme: '#d8151f', bg: '#ffffff',
+    id: 'marvel', dir: 'marvel', name: 'まべるーむ', label: 'マーベル', maker: 'CARDFUN・JASON・MARVEL', short: 'まべ', ver: '0.5.0', prod: true, font: true, page: { FONT: 'Dela+Gothic+One', EXDECK: '例：赤青アイアンマン', FIRST: '先攻', SECOND: '後攻' }, theme: '#d8151f', bg: '#ffffff',
     js: withTutor({ ...DECK_GAME_JS, head: DECK_GAME_JS.head.flatMap(f => (f === 'data' ? ['data', 'ja'] : [f])) }),
     swap: {
       ...dbSwap('marvel'),

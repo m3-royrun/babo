@@ -125,7 +125,7 @@ function ioDlg() {
 }
 
 /* 引っ越しファイル：{ app, v, cards: { 番号: 情報 }, decks, imgs: { 画像の名前: base64 } }。外から来たデータなので、形と画像の中身（sha256）を確かめたものだけ下書きに入れる */
-const MOVE_APP = CFG.game + 'room-move', MOVE_KEYS = ['l', 'img', 'kana', 'rar', 'set', 'il', 'rc', 'tx', 'ja', 'jm', 'miss', 'ok'], imgType = k => ({ jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' })[k.split('.')[1]];
+const MOVE_APP = CFG.game + 'room-move', MOVE_KEYS = ['l', 'img', 'kana', 'rar', 'set', 'il', 'rc', 'tx', 'ja', 'jn', 'jm', 'miss', 'ok'], imgType = k => ({ jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' })[k.split('.')[1]];
 
 /* ========== 点検・自己テスト ========== */
 function renderCheck() {

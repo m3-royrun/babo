@@ -9,7 +9,7 @@ const playInfo = () => M.G && { lv: M.cfg && G.mode === 'cpu' ? (M.cfg.lv === '0
 const PL = {
   turn: 'ターン', slow: ['main', 'act', 'counter'], fast: 160, ev: { note: 450, place: 350, atk: 450, destroy: 350 },
   sub: X => (X.bt ? '攻撃' : X.phase), mid: X => PHN.map(n => `<div class="${X.phase === n ? 'on' : ''}">${n}</div>`).join(''),
-  menu: () => `<label class="ckl jpk"><input type="checkbox" id="gjp"${JP ? ' checked' : ''}><span><b>日本語訳</b><small class="mute">カードの文を日本語で表示する</small></span></label>`,
+  menu: () => `<label class="ckl jpk"><input type="checkbox" id="gjp"${JP ? ' checked' : ''}><span><b>日本語訳</b><small class="mute">カードの名前と文を日本語で表示する</small></span></label>`,
   grab: (e, r) => { const sl = e.target.closest('[data-l]'), h = e.target.closest('.hh [data-h]') || (sl && +sl.dataset.l[0] === r.p && sl.querySelector('.cd')); return h && [h, h.dataset.h ? 'h' + h.dataset.h : 'a' + sl.dataset.l.split(',')[1]]; },
   drag: o => ['play', 'atk', 'mv', 'sw'].includes(o.k),
 };
@@ -30,10 +30,10 @@ const txLine = c => esc(textOf(c) || '効果なし').replace(/\n/g, '　');
 function pickH() {
   const r = bigPick(); if (!r || M.board) return '';
   const X = M.G, can = r.opts.filter(o => o.k === 'card'), s0 = selOpts()[0], sd = s0?.c && X.d(s0.c);
-  const L = can.slice().sort((a, b) => cardOrd(X.d(a.c), X.d(b.c))).map(o => `<div>${cardH(X.d(o.c), { cls: okey(o) === M.sel ? 'sel' : '', attr: `data-pk="${okey(o)}"` })}<span>${esc(charName(X.d(o.c).n))}</span></div>`);
-  return `${pkOpen(r, 'カードを選ぶ')}<h3>${whoQ(r)}${esc(r.text)}</h3>
-<div class="pkgrid">${L.join('')}</div><div class="pktx">${sd ? `<b>${esc(sd.n)}</b>　${txLine(gameCard(sd.id) || {})}` : '<span class="mute">カードをタップして選んでください</span>'}</div>
-<div class="btns"><button class="hot" ${s0 ? `data-o="${r.opts.indexOf(s0)}"` : 'disabled'}>これにする</button><button ${sd ? `data-gi="${esc(sd.id)}"` : 'disabled'}>ⓘ 詳細</button>${r.opts.filter(o => o.k !== 'card').map(o => `<button data-o="${r.opts.indexOf(o)}">${esc(o.label)}</button>`).join('')}<button data-g="board">盤面を確認</button></div></div></div>`;
+  const L = can.slice().sort((a, b) => cardOrd(X.d(a.c), X.d(b.c))).map(o => `<div>${cardH(X.d(o.c), { cls: okey(o) === M.sel ? 'sel' : '', attr: `data-pk="${okey(o)}"` })}<span>${esc(charName(trN(X.d(o.c).n)))}</span></div>`);
+  return `${pkOpen(r, 'カードを選ぶ')}<h3>${whoQ(r)}${esc(trN(r.text))}</h3>
+<div class="pkgrid">${L.join('')}</div><div class="pktx">${sd ? `<b>${esc(trN(sd.n))}</b>　${txLine(gameCard(sd.id) || {})}` : '<span class="mute">カードをタップして選んでください</span>'}</div>
+<div class="btns"><button class="hot" ${s0 ? `data-o="${r.opts.indexOf(s0)}"` : 'disabled'}>これにする</button><button ${sd ? `data-gi="${esc(sd.id)}"` : 'disabled'}>ⓘ 詳細</button>${r.opts.filter(o => o.k !== 'card').map(o => `<button data-o="${r.opts.indexOf(o)}">${esc(trN(o.label))}</button>`).join('')}<button data-g="board">盤面を確認</button></div></div></div>`;
 }
 /* 押したらすぐ決まる場面（引き直すカード選び） */
 const TAPNOW = ['mulligan'];
@@ -47,8 +47,8 @@ function actH() {
   const sk0 = skOpts(r), many = !sc && r.act === 'main' && sk0.length > 1, seen = u => X.P[r.p].hand.some(c => c.u === u) || X.P[r.p].line.some(s => s && (s.c.u === u || s.un.some(c => c.u === u)));
   const sk = sk0.filter(o => (many ? !seen(o.c.u) : !sc || o.c.u === sc.u || at?.un?.some(u => u.u === o.c.u))), btns = r.opts.filter(o => ['yes', 'btn', 'slot', 'block'].includes(o.k)), end = r.opts.filter(o => o.k === 'no' || (o.k === 'man' && !sd));
   const tip = { main: sd && !at ? '光った場所へスワイプ（タップでもOK）' : at ? '光った場所へ移動できます' : '手札か、場のカードをタップ', act: so.length ? '光った相手をタップ（ウィークネス＝空いている場所）' : '攻撃するキャラをタップ', cost: '場のカードをタップ', mulligan: '引き直すカードをタップ', adj: at ? '光った場所と入れ替えます' : '動かすキャラをタップ', counter: '光っているカードか、下のボタンから' }[r.act];
-  const lab = o => (o.k === 'hand' ? 'これにする' : o.k === 'skill' && sc && sk.length === 1 ? '起動の効果を使う' : o.label), did = (o, hot) => `<button data-o="${r.opts.indexOf(o)}" class="${o.k === 'no' && free ? 'endm' : hot ? 'hot' : ''}">${esc(lab(o))}</button>`;
-  return `${recentH()}<div class="q">${whoQ(r)}${esc(r.text)}</div>${many ? '<div class="skt"><i>起動</i>の印のカードをタップすると、効果を使えます</div>' : tip ? `<div class="tip">${tip}</div>` : ''}${sd ? `<div class="sdt"><b>${esc(sd.n)}</b> Lv${sd.cost}・${sd.pow}・R${sd.rg}　${txLine(gameCard(sd.id) || {})}</div>` : ''}
+  const lab = o => (o.k === 'hand' ? 'これにする' : o.k === 'skill' && sc && sk.length === 1 ? '起動の効果を使う' : o.label), did = (o, hot) => `<button data-o="${r.opts.indexOf(o)}" class="${o.k === 'no' && free ? 'endm' : hot ? 'hot' : ''}">${esc(trN(lab(o)))}</button>`;
+  return `${recentH()}<div class="q">${whoQ(r)}${esc(trN(r.text))}</div>${many ? '<div class="skt"><i>起動</i>の印のカードをタップすると、効果を使えます</div>' : tip ? `<div class="tip">${tip}</div>` : ''}${sd ? `<div class="sdt"><b>${esc(trN(sd.n))}</b> Lv${sd.cost}・${sd.pow}・R${sd.rg}　${txLine(gameCard(sd.id) || {})}</div>` : ''}
 <div class="btns">${acts.map(o => did(o, 1)).join('')}${sk.map(o => did(o, 1)).join('')}${sd ? `<button data-gi="${esc(sd.id)}">ⓘ 詳細</button>` : ''}${btns.map((o, i) => did(o, o.k !== 'btn' && !i)).join('')}${end.map(o => did(o)).join('')}</div>`;
 }
 function zoneDlg(z) {

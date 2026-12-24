@@ -20,10 +20,10 @@ function undo() {
 }
 /* 下側に見せるプレイヤー。1台で2人分を動かす時は、いま操作する人の盤面が下に来る */
 const viewer = () => (G.online ? G.online.me : G.mode === 'cpu' ? 0 : M.curtain || !M.req ? M.holder : M.req.r.p);
-const logH = n => M.G.log.slice(-n).map(x => `<div class="p${x.p}${/^― /.test(x.t) ? ' rd' : ''}">${esc(x.t)}</div>`).join('');
+const logH = n => M.G.log.slice(-n).map(x => `<div class="p${x.p}${/^― /.test(x.t) ? ' rd' : ''}">${esc(trN(x.t))}</div>`).join('');
 addEventListener('resize', () => view === 'game' && fitHand());
 /* 直近のできごと。「戻る」は、ほかのボタンと離して、いつもこの右下に出す（押しまちがいを防ぐ） */
-const recentH = () => { const L = M.G.log.slice(-2), un = M.req && !M.curtain && canUndo() ? '<button type="button" data-g="undo" class="undo">↶ 戻る</button>' : ''; return L.length || un ? `<div class="rcw"><button type="button" class="recent" data-g="log" aria-label="直近のできごと（タップでログを開く）">${L.map(x => `<div>${esc(x.t)}</div>`).join('')}</button>${un}</div>` : ''; };
+const recentH = () => { const L = M.G.log.slice(-2), un = M.req && !M.curtain && canUndo() ? '<button type="button" data-g="undo" class="undo">↶ 戻る</button>' : ''; return L.length || un ? `<div class="rcw"><button type="button" class="recent" data-g="log" aria-label="直近のできごと（タップでログを開く）">${L.map(x => `<div>${esc(trN(x.t))}</div>`).join('')}</button>${un}</div>` : ''; };
 /* 対戦中のログ（右上の「ログ」）。開いたまま試合が進んだら、中身も新しくする */
 function logFill(end) {
   const l = $('#hlogv'); if (!l || !M.G) return;

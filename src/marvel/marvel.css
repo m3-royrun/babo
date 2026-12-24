@@ -53,3 +53,7 @@ body.ingame .toast{top:calc(env(safe-area-inset-top) + 52px);max-width:min(92vw,
 /* 起動の効果を使えるカードの印（手札は左がわ、場は左上の下） */
 .hh .cd.sk::after,.sl.sk::after{content:"起動";position:absolute;z-index:3;left:2px;top:calc(var(--cw)*.42);padding:1px 4px;border-radius:5px;background:#ffd60a;color:#1b1b1f;font:900 12px/1.3 "Zen Kaku Gothic New",sans-serif;box-shadow:0 0 0 1.5px #1b1b1f}
 .actbar .skt{font-size:13px;font-weight:700;line-height:1.5}.actbar .skt i{font-style:normal;font-weight:900;padding:1px 5px;margin-right:2px;border-radius:5px;background:#ffd60a;color:#1b1b1f;box-shadow:0 0 0 1.5px #1b1b1f}
+/* カード名の日本語訳：絵の中の英語の名前に重ねる（--n は文字の数。長い名前は字を小さくする） */
+.jnm,.cd .jn{position:absolute;display:grid;place-items:center;white-space:nowrap;overflow:hidden;color:#fff;background:#232326;font-weight:900;font-family:"Zen Kaku Gothic New","Hiragino Sans",sans-serif;line-height:1}
+.jnm{left:6.5%;right:6.5%;top:63.4%;height:4.7%;font-size:min(4.7cqw,calc(83cqw/var(--n)))}
+.cd .jn{left:4%;right:4%;top:59.5%;height:9.5%;font-size:min(12cqw,calc(88cqw/var(--n)))}

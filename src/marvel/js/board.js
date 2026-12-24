@@ -9,7 +9,7 @@ function slotH(p, l) {
   if (!s) return `<div class="${cls}" data-l="${p},${l}" role="button" tabindex="0" aria-label="${nm} 空き">${base ? '' : `<em>${LOCN[l].replace(/（.*/, '')}</em>`}${go ? `<span class="hr">${!me ? '攻撃' : base ? '＋' : 'ここに<br>出す'}</span>` : ''}</div>`;
   if (s.set) return `<div class="${cls}" data-l="${p},${l}" role="button" tabindex="0" aria-label="${nm} セットカード"><div class="stb"></div></div>`;
   const d = X.d(c), pw = X.pw(p, l), rg = X.rg(p, l), lv = X.lv(p, l);
-  return `<div class="${cls}" data-l="${p},${l}" role="button" tabindex="0" aria-label="${nm} ${esc(d.n)} レベル${lv} パワー${pw} レンジ${rg}">${cardH(d, { tag: 'div', cls: X.fresh === c.u ? 'new' : '' })}<span class="cs c${esc(d.c[0])}">${lv}</span>${s.un.length ? `<span class="un">付${s.un.length}</span>` : ''}${s.tmp.did ? '<span class="dw">攻撃ずみ</span>' : ''}<span class="pv ${pw > d.pow ? 'up' : pw < d.pow ? 'low' : ''}"><small class="${rg !== d.rg ? 'up' : ''}">R${rg}</small>${pw}</span></div>`;
+  return `<div class="${cls}" data-l="${p},${l}" role="button" tabindex="0" aria-label="${nm} ${esc(trN(d.n))} レベル${lv} パワー${pw} レンジ${rg}">${cardH(d, { tag: 'div', cls: X.fresh === c.u ? 'new' : '' })}<span class="cs c${esc(d.c[0])}">${lv}</span>${s.un.length ? `<span class="un">付${s.un.length}</span>` : ''}${s.tmp.did ? '<span class="dw">攻撃ずみ</span>' : ''}<span class="pv ${pw > d.pow ? 'up' : pw < d.pow ? 'low' : ''}"><small class="${rg !== d.rg ? 'up' : ''}">R${rg}</small>${pw}</span></div>`;
 }
 function boardH(p, top) {
   const X = M.G, P = X.P[p], n = P.tl;

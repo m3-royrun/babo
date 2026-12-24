@@ -19,9 +19,9 @@ const AD = {
   no: '番号', noLen: 24, txLen: 2000, fxLen: 500, blank: { n: '', c: 'R', cost: 1, pow: 1000, rg: 1, tg: '', fx: '' },
   form: (i, s) => `${i('n', '名前', 'maxlength="80"')}${i('c', '色（R Y B G P O）', 'maxlength="2" autocapitalize="characters"')}${i('cost', 'レベル', 'type="number" min="0" max="12"')}${i('pow', 'パワー', 'type="number" min="0" max="50000" step="500"')}${i('rg', 'レンジ', 'type="number" min="0" max="9"')}${i('tg', '特徴（/ 区切り）', 'maxlength="160"')}`,
   tx: '公式の文（英語）', noFx: '自動で処理する効果はありません',
-  more: E => `<label>日本語訳<textarea id="e-ja" rows="5" maxlength="2000">${esc(E.ja || '')}</textarea></label><button type="button" id="e-tr">英語の文から訳と効果コードを作り直す</button><div id="e-tm"></div>`,
+  more: E => `<label>日本語のカード名<input id="e-jn" maxlength="80" value="${esc(E.jn || '')}"></label><label>日本語訳<textarea id="e-ja" rows="5" maxlength="2000">${esc(E.ja || '')}</textarea></label><button type="button" id="e-tr">英語の文から訳と効果コードを作り直す</button><div id="e-tm"></div>`,
   bind(tidy, pv) { $('#e-tr').onclick = () => { const r = readText(tidy('#e-tx')); $('#e-ja').value = r.ja; $('#e-fx').value = r.fx; $('#e-tm').innerHTML = [...r.miss.map(x => '訳せなかった文：' + x), ...r.fxmiss.map(x => '自動で処理できない効果：' + x)].map(x => `<div class="bad fs13">${esc(x)}</div>`).join(''); pv(); }; },
-  save: tidy => ({ jm: undefined, ja: tidy('#e-ja') }),
+  save: tidy => ({ jm: undefined, ja: tidy('#e-ja'), jn: tidy('#e-jn') || undefined }),
   eg: 'BP01-001', list: '公式のカードリスト', first: '先攻', line: '番号|名前|色 RYBGPO|レベル|パワー|レンジ|特徴（/ 区切り）|効果コード',
   idOf: s => { const m = /([a-z]{1,6}\d{1,4}(?:[-_][a-z])?)[-_](\d{2,3})/i.exec(s); return m && `${m[1].replace('_', '-')}-${m[2]}`.toUpperCase(); }, // ファイル名 → 番号
   check(it, ed) { const L = jaTodo(), no = oneNo(DB.filter(c => !c.sum && c.text && !ENT[c.id].ja), c => c.id); return it(!L.length, L.length ? `日本語訳の確認が必要なカード ${L.length}種類` : `日本語訳はすべてそろっています（${kindN()}種類）`, L.length ? '<p class="mute fs13 m0">自動で訳せなかった文が、英語のまま残っています。番号を押して「日本語訳」を直して保存すると、一覧から消えます。</p><button type="button" id="jtodo">まとめてコピー（Claude に訳してもらう用）</button>' + ed(L.map(([id, v]) => [id, `${id} ${BY[id].n}`])) : '') + (no.length ? it(false, `訳がマスタに入っていないカード ${no.length}種類`, ed(no.map(c => [c.id, c.id + ' ' + c.n]))) : ''); },

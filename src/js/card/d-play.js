@@ -86,7 +86,7 @@ function startGame(cfg, log = []) {
       if (!live()) return never; if (rep.length) return;
       if (k === 'over') return finish();
       renderGame(); if (CUT_MS[k]) { cutin(k, d); Online.sendCut(k, d); }
-      if (k === 'note') { toast(d.m); Online.sendCut(k, d); }
+      if (k === 'note') { toast(trN(d.m)); Online.sendCut(k, d); }
       await wait(CUT_MS[k] || PL.ev[k] || 60);
       if (!live()) return never;
     },
@@ -134,9 +134,9 @@ const pkOpen = (r, label, cls) => `<div class="winov pkov" role="dialog" aria-la
 function actTop(r) {
   const X = M.G;
   if (G.online?.ended) return `<div class="q">${esc(G.online.ended)}</div><div class="btns"><button class="hot" data-g="exit">ホームへ戻る</button></div>`;
-  if (G.over) return `<div class="q">${esc(X.names[G.over.winner])}の勝ち（${esc(X.reason)}）</div><div class="btns"><button class="hot" data-g="seewin">結果を見る</button><button data-g="exit">ホームへ戻る</button></div>`;
+  if (G.over) return `<div class="q">${esc(X.names[G.over.winner])}の勝ち（${esc(trN(X.reason))}）</div><div class="btns"><button class="hot" data-g="seewin">結果を見る</button><button data-g="exit">ホームへ戻る</button></div>`;
   if (!r || M.curtain) return `${recentH()}<div class="q opq"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>${G.online && Online.waitingPeer() ? `${esc(X.names[1 - G.online.me])} が考えています` : X.round ? `${PL.turn}${X.round}・${esc(X.phase)}` : 'じゅんび中'}</div>`;
-  const big = bigPick(); return big || M.board ? `${big ? recentH() : ''}<div class="q">${esc(r.text)}</div><div class="btns"><button class="hot" data-g="pick">選択に戻る</button></div>` : '';
+  const big = bigPick(); return big || M.board ? `${big ? recentH() : ''}<div class="q">${esc(trN(r.text))}</div><div class="btns"><button class="hot" data-g="pick">選択に戻る</button></div>` : '';
 }
 /* 操作欄が大きくなって手札がかくれる時は、「盤面を見る」を足す（押すと操作欄をたたむ） */
 function addFold(root) {
@@ -160,7 +160,7 @@ function renderGame() {
   const opn = G.over || (G.mode === 'cpu' && M.peek) || (G.mode === 'hot' && !M.hide);
   const pk = pickH(), pg = root.querySelector('.pkgrid,.splist'), py = pg?.scrollTop || 0;
   if (pk && !pg && $('.toast')) $('.toast').hidden = true; // 見出しに重ねない
-  root.innerHTML = `<div class="tb ${isDuo() && OPT.face && me === 1 ? 'face' : ''}">${sbH(op, me)}<div class="ophand"><b>${esc(X.names[op])}の手札 ${X.P[op].hand.length}</b><div>${X.P[op].hand.slice().sort((a, b) => (opn ? cardOrd(X.d(a), X.d(b)) : 0)).map(c => (opn && c.id !== '?' ? `<button data-gi="${esc(c.id)}">${esc(X.d(c).n)}</button>` : '<i></i>')).join('')}</div></div>
+  root.innerHTML = `<div class="tb ${isDuo() && OPT.face && me === 1 ? 'face' : ''}">${sbH(op, me)}<div class="ophand"><b>${esc(X.names[op])}の手札 ${X.P[op].hand.length}</b><div>${X.P[op].hand.slice().sort((a, b) => (opn ? cardOrd(X.d(a), X.d(b)) : 0)).map(c => (opn && c.id !== '?' ? `<button data-gi="${esc(c.id)}">${esc(trN(X.d(c).n))}</button>` : '<i></i>')).join('')}</div></div>
 ${boardH(op, true)}<div class="mid5">${PL.mid(X)}</div>${boardH(me, false)}
 <div class="hh" aria-label="${esc(X.names[me])}の手札">${handH(me, !shut)}</div><div class="actbar ${r?.act === 'main' && !shut ? 'mainp' : ''}" aria-live="polite">${pk ? '' : clockHTML()}${actH()}</div>
 <aside class="side"><b>ログ</b><div class="hlog">${logH(120)}</div></aside></div>${pk}${winH()}${switchH()}`;
