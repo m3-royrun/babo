@@ -89,6 +89,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | マスタの受け取り・画像のキャッシュ・アカウントへの保存 | `card/c-base.js` | ほろ・にじ・おと |
 | オンライン対戦の本体（ゲームごとの部分は各 `online.js` の `ONG`） | `card/c-online.js` | ほろ・にじ・おと |
 | 対戦モード・一手戻す・ログ・メニュー・画面切り替え・長押しで詳細・ボタンの動き（`GACT`）／起動 | `card/c-play.js`／`card/c-main.js` | ほろ・にじ・おと |
+| CPUの先読み（強さ「つよい」。候補の手ごとに、見えていないカードを配り直して最後まで試す）と、強さの選択肢 | `card/c-look.js`（ゲームごとの部分は `cpu.js` の `Cpu.look`）・`card/c-play.js` の `lvInit`・`cpuAnswer` | ほろ・おと |
 | デッキの保存・デッキ画面・カードリスト・対戦の準備・バックアップの画面 | `card/d-base.js`・`d-deck.js`・`d-cardlist.js`・`d-play.js`・`d-ui.js`（デッキ画面の言葉・並べ方は各ゲームの `deck.js` の `DV`） | ほろ・にじ・まべ |
 | カードの管理（番号＋レアリティで1枚ずつ。ID は「番号」か「番号_レアリティ」） | `card/d-base.js` の `splitRar`・`buildDB`・`sibs`・`oneNo`、`card/d-engine.js` の `noOf`・`sameNo` | ほろ・にじ・まべ |
 | 対戦エンジンの土台（選択・シャッフル・ログ・乱数） | `card/d-engine.js` の `GameBase` | ほろ・にじ・まべ |
@@ -166,7 +167,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | --- | --- | --- |
 | 種族の表・カード1行の読み書き | `data.js` | 両方 |
 | ルール・進行・効果コード | `engine.js`（書き方の表は `TIMING`・`CONDN`・`STATN`・`ACTN`） | 両方 |
-| CPU の判断 | `cpu.js` | 両方 |
+| CPU の判断 | `cpu.js`（点の付け方 `W` は自己対戦で決めた値。ルールや効果を変えたら、前の版と対戦させて強さを確かめる） | 両方 |
 | マスタの受け取り・画像のキャッシュ・デッキの保存・アカウントへの自動保存・はじめのデッキ（1回だけ追加）・前の版からの引っ越し | `base.js`（`initMaster`・`loadImgs`・`sync`・`mergeIn`・`addStarters`） | 両方 |
 | カードの絞り込み・並べ替え | `filter.js`（項目は `FROWS`、並べ替えは `FSORT`） | 両方 |
 | デッキの編集・デッキ画像 | `deck.js`（`deckCheck`・`canAdd`）・画面は `card/d-deck.js`。一覧・保存・並べ替えは `shared/05b-deck-common.js`・`05a-sortable.js` | 両方 |
@@ -207,7 +208,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | --- | --- | --- |
 | カード1枚の形・効果コードの表・説明文 | `data.js`（`CONDS`・`ACTS`・`AWAKE`・`cardErr`・`descFx`） | 両方 |
 | ルール・進行（役の判定・共鳴召喚・ゆらぎ・覚醒） | `engine.js`（`roles`・`run`・`place`・`awaken`・`play`） | 両方 |
-| CPU の判断 | `cpu.js` | 両方 |
+| CPU の判断 | `cpu.js`（点の付け方 `W` は自己対戦で決めた値。ルールや効果を変えたら、前の版と対戦させて強さを確かめる） | 両方 |
 | マスタ・画像のキャッシュ・対戦記録の自動保存 | `base.js` | 両方 |
 | 機士・オートリカ一覧 | `cardlist.js` | 両方（管理者用は1行の見せ方だけ） |
 | 対戦の準備・盤面・操作・1手戻す・決着 | `play.js` | ユーザー用 |

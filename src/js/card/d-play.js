@@ -8,7 +8,7 @@ function renderSetup() {
     $(`#sd${k}l`).textContent = X.label[k] + 'のデッキ';
     const n = $('#sn' + k); n.placeholder = k === 0 && (m === 'cpu' || m === 'online') ? myName0() : X.names[k]; if (document.activeElement !== n) n.value = nm[k] || '';
   });
-  $('#lvw').hidden = m !== 'cpu'; $('#fsw').hidden = m === 'online'; $('#slv').value = OPT.lv; $('#ssp').value = OPT.sp;
+  $('#lvw').hidden = m !== 'cpu'; $('#fsw').hidden = m === 'online'; lvInit(); $('#slv').value = OPT.lv; $('#ssp').value = OPT.sp;
   $('#sfst').innerHTML = `<option value="">ランダム</option><option value="0">${X.names[0]}</option><option value="1">${X.names[1]}</option>`; $('#sfst').value = OPT.fst;
   $('#resume').innerHTML = G && !G.over && !G.online?.ended ? '<button data-view="game">対戦中の試合に戻る</button>' : store.get('game', null) ? '<button id="regame">途中の試合を再開</button>' : '';
   onlineSetup();
@@ -75,7 +75,7 @@ function startGame(cfg, log = []) {
       if (!live()) return never;
       if (rep.length) { const x = rep.shift(); M.log.push(x); M.holder = r.p; return x[0]; }
       let i; const cpu = cfg.mode === 'cpu' && r.p === 1;
-      if (cpu) { renderGame(); await wait(PL.slow.includes(r.act) ? 450 : PL.fast); if (!live()) return never; i = cfg.tut ? await Tutor.cpu(r) : Cpu.pick(M.G, r, +cfg.lv); }
+      if (cpu) { renderGame(); const ms = PL.slow.includes(r.act) ? 450 : PL.fast; if (cfg.tut) { await wait(ms); if (!live()) return never; i = await Tutor.cpu(r); } else i = await cpuAnswer(cfg, r, ms, live); }
       else if (cfg.tut) i = await Tutor.ask(r);
       else if (G.online && r.p === 1) i = await Online.askRemote(r);
       else i = await new Promise(res => { M.req = { r, res }; M.sel = null; M.board = false; M.curtain = cfg.mode === 'duo' && M.holder !== r.p; keepGame(); Online.asked(); renderGame(); });

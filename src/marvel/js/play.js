@@ -4,7 +4,7 @@
  * オンライン対戦の子は、親から届いた盤面を表示するだけ（online.js） */
 /* プレイ履歴（16g-playhist.js）に出す値 */
 const PLH_UNIT = { name: 'ラッシュポイント', label: 'ラッシュポイントの枚数' };
-const playInfo = () => M.G && { lv: M.cfg && G.mode === 'cpu' ? (M.cfg.lv === '0' ? 'よわい' : 'ふつう') : '', names: M.G.names, decks: G.online ? [0, 1].map(k => (k === G.online.me ? Online.deckName() : '')) : M.cfg.dn, score: M.G.P.map(p => p.tl), round: M.G.round ? `${M.G.round}ターン` : '', first: M.first0, why: M.G.reason };
+const playInfo = () => M.G && { lv: M.cfg && G.mode === 'cpu' ? LVN[M.cfg.lv] || '' : '', names: M.G.names, decks: G.online ? [0, 1].map(k => (k === G.online.me ? Online.deckName() : '')) : M.cfg.dn, score: M.G.P.map(p => p.tl), round: M.G.round ? `${M.G.round}ターン` : '', first: M.first0, why: M.G.reason };
 /* 共通の対戦画面（card/d-play.js）に渡す、このゲームだけの値。menu … 対戦のメニューに足すもの */
 const PL = {
   turn: 'ターン', slow: ['main', 'act', 'counter'], fast: 160, ev: { note: 450, place: 350, atk: 450, destroy: 350 },
