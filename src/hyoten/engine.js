@@ -1,275 +1,220 @@
-/* 氷点 — engine.js：ルールの本体（画面とは独立。画面なしの自動プレイでも同じものを使う）
- * 冒険のようす S はただのデータ（JSON にして端末に保存し、途中から続けられる）。乱数も S.r に入っている
+/* 氷点 — engine.js：ルールの本体（画面とは独立。画面なしの自動プレイでも同じものを使う）。カードや敵の一覧は data.js（HD）
+ * 冒険のようす S はただのデータ（JSON にして保存し、途中から続けられる）。乱数も S.r に入っている
  * 進め方：Hy.act(S, 手) が S を書きかえ、起きたことの一覧（演出用）を返す。できない手は null
- * 温度：氷・雪のカードで下がり、火で上がる。番のはじめに1度ずつ0度にもどる
- *   3度以上 … 火のダメージ+3 ／ -4度以下 … 氷+2・積雪がへらない ／ -7度以下 … 氷+4、番の終わりに2ダメージ ／ -10度 … 氷+6、番の終わりに5ダメージ */
+ * 温度（-10〜10）：寒いと氷、暑いと火、0度のあたりは風が強い。行きすぎると自分もダメージ
+ * かけ合わせ：ちがう種類のカードを続けて使うと、おまけの効果（HD.CB）。1つの番に、同じ組み合わせは1回だけ
+ *   ±4度から +2（寒いと積雪がへらない・暑いと積雪がとける） ／ ±7度から +4 で、番の終わりに2ダメージ ／ ±10度 +6 で、番の終わりに5ダメージ ／ -1〜1度 風+2 */
 const Hy = (() => {
-  const TMIN = -10, TMAX = 5, HAND = 10, LAYERS = 9;
-  const TYPE = { i: '氷', s: '雪', w: '風', f: '火' };
-
-  /* ---------- カード ----------
-   * n 名前 ／ t 種類 ／ c 気力 ／ d 温度の変化 ／ g 1=敵1体をえらぶ ／ r めずらしさ 0（はじめから）1 2 3 ／ x 1=使うと、その戦いの間はなくなる
-   * fx 効果 [動き, 数, 数2]… ／ up 強化した時に変わる所 ／ lk はじめは出てこないカードの、出てくる順番 */
-  const C = {
-    tsurara: { n: 'つらら', t: 'i', c: 1, d: -1, g: 1, r: 0, fx: [['dmg', 6]], up: { fx: [['dmg', 9]] } },
-    kabe: { n: '氷の壁', t: 'i', c: 1, d: -1, r: 0, fx: [['blk', 6]], up: { fx: [['blk', 9]] } },
-    kooru: { n: 'こおらせる', t: 'i', c: 1, d: -2, g: 1, r: 1, fx: [['dmg', 3], ['frost', 3]], up: { fx: [['dmg', 5], ['frost', 4]] } },
-    yari: { n: '氷の槍', t: 'i', c: 2, d: -2, g: 1, r: 1, fx: [['dmg', 16]], up: { fx: [['dmg', 22]] } },
-    atsui: { n: '厚い氷', t: 'i', c: 2, d: -2, r: 1, fx: [['blk', 14]], up: { fx: [['blk', 19]] } },
-    yaiba: { n: '氷のやいば', t: 'i', c: 1, d: -1, g: 1, r: 1, fx: [['dmg', 4, 2]], up: { fx: [['dmg', 4, 3]] } },
-    iki: { n: '白い息', t: 'i', c: 1, d: -2, r: 1, fx: [['afrost', 2], ['blk', 4]], up: { fx: [['afrost', 3], ['blk', 5]] } },
-    hibi: { n: 'ひび割れ', t: 'i', c: 1, d: -1, g: 1, r: 2, lk: 1, fx: [['crack', 9]], up: { fx: [['crack', 13]] } },
-    usu: { n: '薄氷', t: 'i', c: 0, d: -1, r: 2, fx: [['blk', 4]], up: { fx: [['blk', 7]] } },
-    kooriduke: { n: '氷づけ', t: 'i', c: 2, d: -3, g: 1, r: 3, lk: 5, x: 1, fx: [['frost', 8], ['blk', 8]], up: { c: 1 } },
-    yukidama: { n: '雪玉', t: 's', c: 1, d: -1, g: 1, r: 1, fx: [['dmg', 4], ['snow', 3]], up: { fx: [['dmg', 6], ['snow', 4]] } },
-    shinshin: { n: 'しんしんと', t: 's', c: 1, d: -1, g: 1, r: 1, fx: [['snow', 5]], up: { fx: [['snow', 7]] } },
-    nadare: { n: 'なだれ', t: 's', c: 2, d: 0, g: 1, r: 2, fx: [['slide', 4]], up: { fx: [['slide', 5]] } },
-    yukikaki: { n: '雪かき', t: 's', c: 1, d: 0, r: 2, fx: [['blksnow', 5]], up: { fx: [['blksnow', 8]] } },
-    fubuki: { n: '吹雪', t: 's', c: 2, d: -2, r: 2, fx: [['admg', 6], ['asnow', 5]], up: { fx: [['admg', 8], ['asnow', 7]] } },
-    kamakura: { n: 'かまくら', t: 's', c: 2, d: -1, r: 2, lk: 2, fx: [['blk', 10], ['later', 8]], up: { fx: [['blk', 13], ['later', 11]] } },
-    neyuki: { n: '根雪', t: 's', c: 1, d: -1, r: 3, lk: 6, x: 1, fx: [['keep', 2]], up: { fx: [['keep', 3]] } },
-    oikaze: { n: '追い風', t: 'w', c: 1, d: 0, r: 0, fx: [['draw', 2]], up: { fx: [['draw', 3]] } },
-    kakeru: { n: 'かけぬける', t: 'w', c: 0, d: 0, g: 1, r: 1, fx: [['dmg', 3], ['draw', 1]], up: { fx: [['dmg', 6], ['draw', 1]] } },
-    tsumuji: { n: 'つむじ風', t: 'w', c: 1, d: 0, r: 1, fx: [['admg', 7]], up: { fx: [['admg', 10]] } },
-    kawasu: { n: '身をかわす', t: 'w', c: 1, d: 0, r: 1, fx: [['blk', 6], ['draw', 1]], up: { fx: [['blk', 9], ['draw', 1]] } },
-    mukai: { n: '向かい風', t: 'w', c: 1, d: 0, g: 1, r: 2, fx: [['weak', 2], ['blk', 5]], up: { fx: [['weak', 3], ['blk', 7]] } },
-    shinkokyu: { n: '深呼吸', t: 'w', c: 0, d: 0, r: 2, lk: 3, x: 1, fx: [['en', 1], ['draw', 1]], up: { fx: [['en', 2], ['draw', 1]] } },
-    tsuranaru: { n: '連なる風', t: 'w', c: 1, d: 0, g: 1, r: 3, lk: 7, fx: [['chain', 3]], up: { fx: [['chain', 4]] } },
-    taimatsu: { n: 'たいまつ', t: 'f', c: 1, d: 2, g: 1, r: 0, fx: [['dmg', 9]], up: { fx: [['dmg', 13]] } },
-    takibi: { n: '焚き火', t: 'f', c: 1, d: 3, r: 2, x: 1, fx: [['heal', 5]], up: { fx: [['heal', 8]] } },
-    atatameru: { n: 'あたためる', t: 'f', c: 0, d: 3, r: 1, fx: [['blk', 3], ['draw', 1]], up: { fx: [['blk', 6], ['draw', 1]] } },
-    hibashira: { n: '火柱', t: 'f', c: 2, d: 4, g: 1, r: 1, fx: [['dmg', 23]], up: { fx: [['dmg', 31]] } },
-    joki: { n: '蒸気', t: 'f', c: 2, d: 0, g: 1, r: 2, lk: 4, fx: [['steam', 5]], up: { fx: [['steam', 6]] } },
-    moesakaru: { n: '燃えさかる', t: 'f', c: 3, d: 5, r: 3, lk: 8, fx: [['admg', 28], ['melt', 0]], up: { fx: [['admg', 37], ['melt', 0]] } },
-    /* 敵に入れられるじゃまなカード（もらえるカードには出てこない） */
-    kajikami: { n: 'かじかみ', t: 'z', c: 9, d: 0, r: 9, fx: [] },
-  };
-  const START = ['tsurara', 'tsurara', 'tsurara', 'tsurara', 'kabe', 'kabe', 'kabe', 'kabe', 'taimatsu', 'oikaze'];
-  const POOL = Object.keys(C).filter(k => C[k].r > 0 && C[k].r < 9);
-  const LOCKED = POOL.filter(k => C[k].lk).sort((a, b) => C[a].lk - C[b].lk);
+  const { TYPE, C, R, I, K, M, H, LV, MOD, EV, AC } = HD;
+  const CB = HD.CB, pairOf = (a, b) => (!a || !b || a === b || a === 'z' || b === 'z' ? '' : ['i', 's', 'w', 'f'].filter(t => t === a || t === b).join(''));
+  const TMAX = 10, TMIN = -10, HAND = 10, LAYERS = 10, VER = 2;
+  const POOL = Object.keys(C).filter(k => C[k].r > 0 && C[k].r < 9), LOCKED = POOL.filter(k => C[k].lk).sort((a, b) => C[a].lk - C[b].lk);
   const card = c => { const b = C[c.id]; return c.up ? { ...b, ...b.up, n: b.n + '＋' } : b; };
-
-  /* ---------- 道具 ---------- */
-  const R = {
-    coat: { n: '毛皮のコート', tx: '寒さで受けるダメージが2へる' },
-    thermo: { n: '古い温度計', tx: '戦いが-3度から始まる' },
-    pick: { n: 'ピッケル', tx: '戦いで最初の攻撃のダメージ+8' },
-    yutanpo: { n: '湯たんぽ', tx: '戦いに勝つたび、体力が5回復' },
-    goggle: { n: 'ゴーグル', tx: '戦いの最初の番に、2枚多く引く' },
-    hiuchi: { n: '火打ち石', tx: '火のカードのダメージ+3' },
-    kessho: { n: '雪の結晶', tx: '敵にあたえる霜+1' },
-    muffler: { n: '赤いマフラー', tx: '1つの番で4枚目のカードを使うと、守り+6' },
-  };
-
-  /* ---------- 敵 ----------
-   * th こおるまでの霜 ／ ai(e, B, S) → 次の動き { n 名前, a 攻撃, x 回数, b 守り, s 攻撃力アップ, c 温度, j じゃまなカード } */
-  const K = {
-    wolf: { n: 'ユキオオカミ', hp: [22, 26], th: 4, ai: e => [{ n: 'かみつく', a: 8 }, { n: 'つめ', a: 4, x: 2 }, { n: '遠ぼえ', b: 5, s: 2 }, { n: 'かみつく', a: 8 }][(e.st + e.of) % 4] },
-    monkey: { n: 'ユキザル', hp: [31, 36], th: 5, ai: e => [{ n: '雪玉なげ', a: 7, j: 1 }, { n: 'ひっかく', a: 12 }, { n: 'みがまえる', a: 6, b: 7 }][(e.st + e.of) % 3] },
-    owl: { n: 'フブキフクロウ', hp: [28, 32], th: 4, ai: e => [{ n: '冷たい羽ばたき', a: 6, c: -3 }, { n: '急降下', a: 13 }, { n: '羽の盾', b: 9, c: -2 }][(e.st + e.of) % 3] },
-    bear: { n: 'シロクマ', hp: [50, 56], th: 6, ai: e => [{ n: 'なぎはらう', a: 9 }, { n: '立ち上がる', b: 9 }, { n: 'ふりおろす', a: 18 }][e.st % 3] },
-    giant: { n: '氷の巨人', hp: [84, 90], th: 7, ai: e => [{ n: '氷のよろい', b: 13, s: 1 }, { n: 'こぶし', a: 12 }, { n: '地ひびき', a: 6, x: 2, c: -2 }, { n: '岩をおとす', a: 19 }][e.st % 4] },
-    nushi: {
-      n: '山の主', hp: [150, 150], th: 9,
-      ai: e => (e.ph2
-        ? [{ n: '猛吹雪', a: 5, x: 3, c: -3 }, { n: '角でつらぬく', a: 21 }, { n: '雪けむり', b: 14, s: 2, c: -2 }]
-        : [{ n: 'にらむ', s: 1, j: 2 }, { n: '角でつらぬく', a: 15 }, { n: 'ふみならす', a: 6, x: 2, b: 8 }, { n: '吹きおろし', a: 10, c: -3 }])[e.st % (e.ph2 ? 3 : 4)],
-    },
-  };
-  /* 出てくる敵の組み合わせ（段ごと） */
-  const FOE = l => (l < 1 ? [['wolf'], ['monkey'], ['owl']] : l < 4 ? [['wolf', 'wolf'], ['monkey'], ['owl'], ['owl', 'wolf']] : l < 6 ? [['wolf', 'wolf'], ['bear'], ['owl', 'monkey']] : [['bear'], ['wolf', 'wolf', 'wolf'], ['owl', 'monkey'], ['bear', 'owl']]);
-
-  /* ---------- できごと ---------- */
-  const EV = {
-    lake: { n: '凍った湖', tx: '湖のまん中に、だれかの荷物が残っている。氷はうすい。', op: [{ n: '取りに行く', tx: '体力-7、道具を1つもらう', k: 'relic', hp: -7 }, { n: '岸を歩く', tx: '体力が6回復', hp: 6 }] },
-    hut: { n: '古い山小屋', tx: '風をよけられそうだ。かべに古い地図がはってある。', op: [{ n: 'ひと休みする', tx: '体力が12回復', hp: 12 }, { n: '地図を写す', tx: 'めずらしいカードを1枚えらぶ', k: 'rare' }] },
-    bag: { n: '重い荷物', tx: '足が雪にしずむ。何かを置いていくか、手入れをするか。', op: [{ n: '荷を軽くする', tx: 'カードを1枚すてる', k: 'cut' }, { n: '手入れする', tx: 'カードを1枚強化する', k: 'up' }] },
-    aurora: { n: 'オーロラ', tx: '風がやんで、空がゆっくり光りはじめた。', op: [{ n: 'ながめる', tx: '最大体力+5', mx: 5 }, { n: '願いごとをする', tx: 'カードを1枚、ちがうカードに変える', k: 'swap' }] },
-  };
 
   /* ---------- 乱数 ---------- */
   const rnd = S => { S.r = (S.r + 0x6d2b79f5) | 0; let t = Math.imul(S.r ^ (S.r >>> 15), 1 | S.r); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const pick = (S, L) => L[Math.floor(rnd(S) * L.length)];
+  const int = (S, a, b) => a + Math.floor(rnd(S) * (b - a + 1)), pick = (S, L) => L[Math.floor(rnd(S) * L.length)];
   const shuf = (S, L) => { for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(rnd(S) * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } return L; };
 
   /* ---------- 山道 ---------- */
   function makeMap(S) {
-    const M = [];
-    for (let l = 0; l < LAYERS; l++) {
-      const cs = l === 0 || l === LAYERS - 1 ? [0, 1, 2] : rnd(S) < 0.45 ? [0, 1, 2] : shuf(S, [0, 1, 2]).slice(0, 2).sort();
-      M.push([0, 1, 2].map(c => (cs.includes(c) ? { k: 'fight', to: [] } : null)));
+    const P = [];
+    for (let l = 0; l < LAYERS; l++) { const cs = l === 0 || l === LAYERS - 1 ? [0, 1, 2] : rnd(S) < 0.5 ? [0, 1, 2] : shuf(S, [0, 1, 2]).slice(0, 2).sort(); P.push([0, 1, 2].map(c => (cs.includes(c) ? { k: 'fight', to: [] } : null))); }
+    for (let l = 0; l < LAYERS; l++) for (const [c, n] of P[l].entries()) if (n) {
+      const x = rnd(S), early = l < 3; n.k = l === 0 ? 'fight' : l === LAYERS - 1 ? 'rest' : l === 5 ? 'relic' : early ? (x < 0.62 ? 'fight' : x < 0.88 ? 'event' : 'shop') : x < 0.44 ? 'fight' : x < 0.6 ? 'event' : x < 0.78 ? 'elite' : x < 0.9 ? 'shop' : 'rest';
+      if (l < LAYERS - 1) { n.to = [0, 1, 2].filter(d => P[l + 1][d] && Math.abs(d - c) <= 1); if (!n.to.length) n.to = [0, 1, 2].filter(d => P[l + 1][d]).slice(0, 1); }
     }
-    for (let l = 0; l < LAYERS; l++) for (const [c, n] of M[l].entries()) if (n) {
-      const x = rnd(S);
-      n.k = l === 0 ? 'fight' : l === LAYERS - 1 ? 'rest' : l === 4 ? 'relic' : x < 0.5 ? 'fight' : x < 0.68 ? 'event' : x < 0.86 && l >= 3 ? 'elite' : l >= 3 && x >= 0.86 ? 'rest' : l < 3 && x >= 0.86 ? 'fight' : 'event';
-      if (l < LAYERS - 1) n.to = [0, 1, 2].filter(d => M[l + 1][d] && Math.abs(d - c) <= 1);
-      if (l < LAYERS - 1 && !n.to.length) n.to = [0, 1, 2].filter(d => M[l + 1][d]).slice(0, 1);
-    }
-    /* どの場所にも、下から1本は道がつながるように */
-    for (let l = 1; l < LAYERS; l++) M[l].forEach((n, c) => { if (n && !M[l - 1].some(m => m && m.to.includes(c))) { const f = [0, 1, 2].filter(d => M[l - 1][d]).sort((a, b) => Math.abs(a - c) - Math.abs(b - c))[0]; M[l - 1][f].to.push(c); M[l - 1][f].to.sort(); } });
-    return M;
+    for (let l = 1; l < LAYERS; l++) P[l].forEach((n, c) => { if (n && !P[l - 1].some(m => m && m.to.includes(c))) { const f = [0, 1, 2].filter(d => P[l - 1][d]).sort((a, b) => Math.abs(a - c) - Math.abs(b - c))[0]; P[l - 1][f].to.push(c); P[l - 1][f].to.sort(); } });
+    if (!P.some((r, l) => l > 1 && l < 9 && r.some(n => n?.k === 'shop'))) { const l = 6 + Math.floor(rnd(S) * 2), c = [0, 1, 2].find(c => P[l][c]); P[l][c].k = 'shop'; }
+    return P;
   }
   const nexts = S => (S.at === null ? S.map[0].map((n, c) => (n ? c : -1)).filter(c => c >= 0) : S.at[0] === LAYERS - 1 ? [9] : S.map[S.at[0]][S.at[1]].to);
 
-  function newRun(seed, unl = 0) {
-    const S = { v: 1, seed, r: seed | 0, u: 1, hp: 50, mx: 50, deck: [], rel: [], at: null, ph: 'map', b: null, rw: null, ev: null, seen: [], unl, st: { kill: 0, dmg: 0, froze: 0, turn: 0 } };
-    S.deck = START.map(id => ({ id, u: S.u++ })); S.map = makeMap(S); return S;
+  /* o: { hero, mt, lv, unl, trek, mod（今日の山の日づけの時だけ）, day } */
+  function newRun(seed, o = {}) {
+    const hero = o.hero || 0, h = H[hero], S = { v: VER, seed, r: seed | 0, u: 1, hero, mt: o.mt || 0, lv: o.lv || 0, unl: o.unl || 0, trek: o.trek ? 1 : 0, mod: o.mod || '', day: o.day || '', hp: h.hp, mx: h.hp, deck: [], rel: [h.rel], items: [], coin: 0, cut: 0, at: null, way: [], ph: 'map', b: null, rw: null, ev: null, sh: null, seen: [], got: [], met: [], st: { kill: 0, elite: 0, dmg: 0, froze: 0, turn: 0, max: 0, snow: 0, chain: 0 } };
+    for (const id of h.deck) gain(S, { id }); if (S.lv >= 3) S.hp -= 6; if (S.lv >= 5) S.deck.push({ id: 'kajikami', u: S.u++ });
+    if (S.mod === 'rich') S.coin = 200; if (S.mod === 'relic') { S.mx -= 12; S.hp = Math.min(S.hp, S.mx); S.rel.push(...offerRel(S, 2)); }
+    S.map = makeMap(S); return S;
   }
-  const has = (S, r) => S.rel.includes(r);
+  const has = (S, r) => S.rel.includes(r), LVL = (S, n) => S.lv >= n, slots = S => 3 + (has(S, 'bag') ? 2 : 0);
+  function gain(S, c) { S.deck.push({ id: c.id, u: S.u++, ...(c.up ? { up: 1 } : {}) }); if (!S.got.includes(c.id)) S.got.push(c.id); }
   const pool = S => POOL.filter(k => !C[k].lk || C[k].lk <= S.unl);
   function offer(S, n, rare) {
-    const L = [];
-    while (L.length < n) { const x = rnd(S), r = rare ? (x < 0.45 ? 3 : 2) : x < 0.6 ? 1 : x < 0.92 ? 2 : 3; const P = pool(S).filter(k => C[k].r === r && !L.some(o => o.id === k)), Q = P.length ? P : pool(S).filter(k => !L.some(o => o.id === k)); L.push({ id: pick(S, Q), up: !rare && rnd(S) < 0.04 + 0.02 * (S.at ? S.at[0] : 0) ? 1 : 0 }); }
-    return L;
+    const L = []; while (L.length < n) { const x = rnd(S), r = rare ? (x < 0.45 ? 3 : 2) : x < 0.58 ? 1 : x < 0.91 ? 2 : 3, P = pool(S).filter(k => C[k].r === r && !L.some(o => o.id === k)), Q = P.length ? P : pool(S).filter(k => !L.some(o => o.id === k)); L.push({ id: pick(S, Q), ...(!rare && rnd(S) < 0.04 + 0.018 * (S.at ? S.at[0] : 0) ? { up: 1 } : {}) }); } return L;
   }
-  const offerRel = (S, n) => shuf(S, Object.keys(R).filter(r => !has(S, r))).slice(0, n);
+  const offerRel = (S, n) => shuf(S, Object.keys(R).filter(r => !R[r].h && !has(S, r))).slice(0, n), item = S => pick(S, Object.keys(I));
+  const addItem = (S, i) => (S.items.length < slots(S) ? (S.items.push(i), true) : false);
 
   /* ---------- 戦い ---------- */
-  const zone = T => (T <= -10 ? 3 : T <= -7 ? 2 : T <= -4 ? 1 : T >= 3 ? -1 : 0);
-  const iceB = T => [0, 2, 4, 6][Math.max(0, zone(T))];
-  const coldDmg = S => Math.max(0, [0, 0, 2, 5][Math.max(0, zone(S.b.T))] - (has(S, 'coat') ? 2 : 0));
+  const zone = T => (T <= -10 ? -3 : T <= -7 ? -2 : T <= -4 ? -1 : T >= 10 ? 3 : T >= 7 ? 2 : T >= 4 ? 1 : 0), calm = T => T >= -1 && T <= 1;
+  const bonus = (t, T) => (t === 'i' ? 2 * Math.max(0, -zone(T)) : t === 'f' ? 2 * Math.max(0, zone(T)) : t === 'w' && calm(T) ? 2 : 0);
+  const tempDmg = S => Math.max(0, [0, 0, 2, 5][Math.abs(zone(S.b.T))] - (has(S, 'coat') ? 2 : 0));
   function startFight(S, kinds, l, E) {
-    const f = 1 + l * 0.035;
+    const f = 1.15 * (1 + l * 0.033) * (1 + 0.1 * (LVL(S, 1) + LVL(S, 7))) * (S.trek ? 1 + S.mt * 0.22 : 1 + S.mt * 0.04) * (S.mod === 'glass' ? 0.7 : 1);
+    let T = (has(S, 'tongs') ? 2 : 0) + (S.mod === 'storm' ? -5 : S.mod === 'heat' ? 5 : 0);
     S.b = {
-      T: has(S, 'thermo') ? -3 : 0, turn: 0, en: 3, blk: 0, later: 0, keep: 0, used: 0, hit: 0,
-      hand: [], disc: [], ex: [], draw: shuf(S, S.deck.map(c => ({ ...c }))),
-      es: kinds.map((k, i) => { const h = K[k].hp, mx = Math.round((h[0] + Math.floor(rnd(S) * (h[1] - h[0] + 1))) * (k === 'nushi' ? 1 : kinds.length > 2 ? f * 0.8 : f)); return { k, hp: mx, mx, blk: 0, frost: 0, th: K[k].th, ice: 0, snow: 0, str: l >= 5 && k !== 'nushi' && kinds.length === 1 ? 2 : 0, weak: 0, st: 0, of: i * 2 + Math.floor(rnd(S) * 3), it: null }; }),
+      T, turn: 0, en: 3, enL: has(S, 'whistle') ? 1 : 0, blk: 0, later: has(S, 'rope') ? 6 : 0, thorn: 0, pow: 0, pw: {}, used: 0, last: '', cb: [], hits: 0, all: 0, mv: 0, slow: 0, hp0: S.hp, hand: [], disc: [], ex: [], draw: shuf(S, S.deck.map(c => ({ ...c }))),
+      es: kinds.map((k, i) => { const h = K[k].hp, big = K[k].boss || k === 'giant' || k === 'boar' || k === 'mammoth' || k === 'lava', mx = Math.round(int(S, h[0], h[1]) * (K[k].boss ? f / (1 + l * 0.033) / (S.trek ? 1 : 1 + S.mt * 0.04) : kinds.length > 2 ? f * 0.8 : f)); return { k, hp: mx, mx, blk: 0, frost: 0, th: K[k].th, ice: 0, snow: 0, str: (big && LVL(S, 2) ? 1 : 0) + (LVL(S, 6) ? 1 : 0) + (S.mod === 'glass' ? 3 : 0) + (S.trek ? S.mt : 0) + (l >= 6 && !big && kinds.length === 1 ? 2 : 0), weak: 0, vuln: 0, st: 0, of: i * 2 + int(S, 0, 2), it: null }; }),
     };
-    S.ph = 'battle'; E.push({ t: 'fight' }); startTurn(S, E);
+    for (const k of kinds) if (!S.met.includes(k)) S.met.push(k);
+    S.ph = 'battle'; E.push({ t: 'fight', boss: K[kinds[0]].boss ? 1 : 0, k: kinds[0] }); startTurn(S, E);
   }
   const live = B => B.es.filter(e => e.hp > 0);
   function drawN(S, n, E) {
-    const B = S.b;
-    for (let i = 0; i < n && B.hand.length < HAND; i++) {
-      if (!B.draw.length) { if (!B.disc.length) break; B.draw = shuf(S, B.disc); B.disc = []; E.push({ t: 'shuffle' }); }
-      const c = B.draw.pop(); B.hand.push(c); E.push({ t: 'draw', u: c.u });
-    }
+    const B = S.b; for (let i = 0; i < n && B.hand.length < HAND; i++) { if (!B.draw.length) { if (!B.disc.length) break; B.draw = shuf(S, B.disc); B.disc = []; E.push({ t: 'shuffle' }); } const c = B.draw.pop(); B.hand.push(c); E.push({ t: 'draw', u: c.u }); }
   }
-  function setT(S, d, E) { const B = S.b, o = B.T; B.T = Math.max(TMIN, Math.min(TMAX, B.T + d)); if (B.T !== o) E.push({ t: 'temp', from: o, to: B.T }); }
+  function setT(S, d, E) {
+    const B = S.b, o = B.T; B.T = Math.max(TMIN, Math.min(TMAX, B.T + d)); if (B.T === o) return; B.mv += Math.abs(B.T - o); E.push({ t: 'temp', from: o, to: B.T });
+    if (has(S, 'stove') && ((o < 0 && B.T >= 0) || (o > 0 && B.T <= 0))) for (const e of live(B)) hurt(S, e, 4, E, 1);
+  }
+  function addBlk(S, n, E) { if (n > 0) { S.b.blk += n; E.push({ t: 'blk', n }); } }
+  function addSnow(S, e, n, E) { if (e.hp <= 0 || n <= 0) return; e.snow += n; S.st.snow = Math.max(S.st.snow, e.snow); E.push({ t: 'snow', i: S.b.es.indexOf(e), n }); }
   function startTurn(S, E) {
-    const B = S.b; B.turn++; S.st.turn++; B.en = 3; B.used = 0; B.blk = B.later; if (B.later) E.push({ t: 'blk', n: B.later }); B.later = 0;
-    if (B.turn > 1) setT(S, B.T < 0 ? 1 : B.T > 0 ? -1 : 0, E);
-    for (const e of live(B)) { if (e.k === 'nushi' && !e.ph2 && e.hp <= e.mx / 2) { e.ph2 = 1; e.st = 0; E.push({ t: 'phase', i: B.es.indexOf(e) }); } e.it = K[e.k].ai(e); }
-    if (B.keep) for (const e of live(B)) { e.snow += B.keep; E.push({ t: 'snow', i: B.es.indexOf(e), n: B.keep }); }
-    E.push({ t: 'turn', n: B.turn }); drawN(S, 5 + (B.turn === 1 && has(S, 'goggle') ? 2 : 0), E);
+    const B = S.b, keep = has(S, 'chalk') ? Math.floor(B.blk / 2) : 0; B.turn++; S.st.turn++; B.en = (S.mod === 'light' ? 4 : 3) + B.enL; B.enL = 0; B.used = 0; B.last = ''; B.cb = []; B.hits = 0; B.mv = 0; B.thorn = 0; B.blk = keep; addBlk(S, B.later, E); B.later = 0;
+    if (B.turn > 1 && !has(S, 'thermo')) { const dr = M[S.mt].dr; setT(S, dr || (B.T < 0 ? 1 : B.T > 0 ? -1 : 0), E); B.mv = 0; } if (S.ph !== 'battle' || !live(B).length) return;
+    for (const e of live(B)) { if (K[e.k].boss && !e.ph2 && e.hp <= e.mx * (LVL(S, 8) ? 0.65 : 0.5)) { e.ph2 = 1; e.st = 0; E.push({ t: 'phase', i: B.es.indexOf(e) }); } e.it = K[e.k].ai(e, B); }
+    const sn = (B.pw.keep || 0) + (S.mod === 'deep' ? 1 : 0); if (sn) for (const e of live(B)) addSnow(S, e, sn, E);
+    E.push({ t: 'turn', n: B.turn }); drawN(S, Math.max(1, (S.mod === 'light' ? 4 : 5) - B.slow + (B.turn === 1 && has(S, 'goggle') ? 2 : 0) + (has(S, 'feather') && calm(B.T) ? 1 : 0)), E); B.slow = 0;
   }
-  const atkOf = e => (e.it && e.it.a ? Math.max(0, Math.floor((e.it.a + e.str) * (e.weak ? 0.75 : 1))) : 0);
-  function hurt(S, e, n, E, pierce) { // 敵へのダメージ
-    const B = S.b, i = B.es.indexOf(e); if (e.hp <= 0) return; let d = n; if (!pierce) { const g = Math.min(e.blk, d); e.blk -= g; d -= g; if (g) E.push({ t: 'guard', i, n: g }); }
-    e.hp = Math.max(0, e.hp - d); S.st.dmg += d; if (d || !n) E.push({ t: 'hit', i, n: d, snow: pierce ? 1 : 0 }); if (!e.hp) { S.st.kill++; E.push({ t: 'die', i }); }
+  const atkOf = (e, T = 0) => { if (!e.it || !e.it.a) return 0; const k = K[e.k], x = k.hot ? Math.floor(Math.max(0, T) / 2) : k.cold ? Math.floor(Math.max(0, -T) / 2) : 0; return Math.max(0, Math.floor((e.it.a + (e.it.x > 1 ? Math.ceil((e.str + x) / 2) : e.str + x)) * (e.weak ? 0.75 : 1))); };
+  /* 敵へのダメージ。pierce 1＝守りを通りぬける（積雪など） */
+  function hurt(S, e, n, E, pierce) {
+    const B = S.b, i = B.es.indexOf(e); if (e.hp <= 0) return 0; let d = !pierce && e.vuln ? Math.floor(n * 1.5) : n; const all = d; if (!pierce) { const g = Math.min(e.blk, d); e.blk -= g; d -= g; if (g) E.push({ t: 'guard', i, n: g }); S.st.max = Math.max(S.st.max, all); }
+    d = Math.min(d, 9999); const r = Math.min(e.hp, d); e.hp -= r; S.st.dmg += r; if (d || !n) E.push({ t: 'hit', i, n: d, snow: pierce ? 1 : 0, v: !pierce && e.vuln ? 1 : 0 }); if (!e.hp) { S.st.kill++; E.push({ t: 'die', i }); } return r;
   }
-  function harm(S, n, E, cold) { const B = S.b; let d = n; if (!cold) { const g = Math.min(B.blk, d); B.blk -= g; d -= g; if (g) E.push({ t: 'pguard', n: g }); } S.hp = Math.max(0, S.hp - d); if (d) E.push({ t: 'phit', n: d, cold: cold ? 1 : 0 }); return d; }
-  function frost(S, e, n, E) { if (e.hp <= 0) return; const i = S.b.es.indexOf(e); e.frost += n + (has(S, 'kessho') ? 1 : 0); E.push({ t: 'frost', i, n }); if (!e.ice && e.frost >= e.th) { e.ice = 1; e.frost = 0; e.th += 3; S.st.froze++; E.push({ t: 'freeze', i }); } }
+  function harm(S, n, E, how) {
+    const B = S.b; let d = n; if (!how) { const g = Math.min(B.blk, d); B.blk -= g; d -= g; if (g) E.push({ t: 'pguard', n: g }); if (d && has(S, 'boots')) d--; }
+    S.hp = Math.max(0, S.hp - d); if (d) E.push({ t: 'phit', n: d, how: how || '' }); if (!S.hp && has(S, 'charm')) { S.rel.splice(S.rel.indexOf('charm'), 1); S.hp = Math.min(10, S.mx); E.push({ t: 'charm', n: S.hp }); } return d;
+  }
+  function frost(S, e, n, E) {
+    if (e.hp <= 0) return; const i = S.b.es.indexOf(e); n += has(S, 'kessho') ? 1 : 0; e.frost += n; E.push({ t: 'frost', i, n });
+    if (!e.ice && e.frost >= e.th) { e.ice = 1; e.frost = 0; e.th += 3; S.st.froze++; E.push({ t: 'freeze', i }); if (has(S, 'bell')) { S.b.en++; E.push({ t: 'en', n: 1 }); } }
+  }
   /* 数の計算（カードの文と、実際の効果の両方で使う） */
+  const ATK = /^(dmg|crack|admg|chain|heat|steam|swing)$/;
   function val(S, d, op, n) {
-    const B = S.b; if (!B) return n;
-    if (d.t === 'i' && /^(dmg|blk|crack|admg)$/.test(op)) n += iceB(B.T);
-    if (d.t === 'f' && /^(dmg|admg)$/.test(op)) n += (B.T >= 3 ? 3 : 0) + (has(S, 'hiuchi') ? 3 : 0);
-    if (d.t === 'f' && op === 'steam') n = n * Math.max(0, -B.T) + (has(S, 'hiuchi') ? 3 : 0);
-    if (op === 'chain') n *= B.used + 1;
-    if (op === 'blksnow') n += live(B).reduce((a, e) => a + e.snow, 0);
+    const B = S.b; if (!B) return n; const b = bonus(d.t, B.T);
+    if (op === 'heat') n *= Math.max(0, B.T); else if (op === 'steam') n *= Math.max(0, -B.T); else if (op === 'swing') n *= B.mv; else if (op === 'chain') n *= B.used + 1; else if (op === 'blkcold') n *= Math.max(0, -B.T); else if (op === 'blksnow') n += live(B).reduce((a, e) => a + e.snow, 0);
+    else if (/^(dmg|crack|admg|blk)$/.test(op)) n += b;
+    if (ATK.test(op) && d.t !== 'z') n += B.pow + (d.t === 'f' && has(S, 'hiuchi') ? 3 : 0) + (d.c === 0 && has(S, 'knife') ? 3 : 0);
+    if (/^a?snow$/.test(op) && has(S, 'sled')) n++;
     return n;
   }
   const canPlay = (S, c) => S.ph === 'battle' && card(c).r !== 9 && card(c).c <= S.b.en;
+  /* 効果を順に働かせる（カードと持ちもので共用） */
+  function run(S, d, e, i, E) {
+    const B = S.b, hit = (q, n) => { B.hits++; const x = (B.all++ === 0 && has(S, 'pick') ? 8 : 0) + (B.hits % 3 === 0 && has(S, 'spike') ? 6 : 0); return hurt(S, q, n + x, E); };
+    for (const [op, n0, m] of d.fx) {
+      const n = val(S, d, op, n0), L = live(B);
+      if (op === 'dmg') for (let k = 0; k < (m || 1); k++) hit(e, n);
+      else if (op === 'crack') hit(e, n * (e.ice ? 2 : 1)); else if (/^(steam|chain|heat|swing)$/.test(op)) hit(e, n); else if (op === 'admg') for (const q of L) hit(q, n);
+      else if (op === 'slide') { const s = e.snow; e.snow = 0; hit(e, s * n + B.pow); } else if (op === 'aslide') for (const q of L) { if (q.snow) hurt(S, q, q.snow * n, E, 1); }
+      else if (op === 'blk' || op === 'blksnow' || op === 'blkcold') addBlk(S, n, E); else if (op === 'later') B.later += n; else if (op === 'thorn') B.thorn += n;
+      else if (op === 'frost') frost(S, e, n, E); else if (op === 'afrost') for (const q of L) frost(S, q, n, E); else if (op === 'snow') addSnow(S, e, n, E); else if (op === 'asnow') for (const q of L) addSnow(S, q, n, E); else if (op === 'snowx') addSnow(S, e, e.snow * (n - 1), E);
+      else if (op === 'melt') for (const q of L) q.snow = 0; else if (op === 'pw') { B.pw[m] = (B.pw[m] || 0) + n; E.push({ t: 'pw' }); } else if (op === 'pow') { B.pow += n; E.push({ t: 'pw' }); }
+      else if (op === 'weak' || op === 'vuln') { if (e.hp > 0) { e[op] += n; E.push({ t: op, i, n }); } } else if (op === 'avuln') for (const q of L) { q.vuln += n; E.push({ t: 'vuln', i: B.es.indexOf(q), n }); } else if (op === 'aweak') for (const q of L) { q.weak += n; E.push({ t: 'weak', i: B.es.indexOf(q), n }); }
+      else if (op === 'draw') drawN(S, n, E); else if (op === 'cdraw') { if (B.T <= -4) drawN(S, n, E); } else if (op === 'en') { B.en += n; E.push({ t: 'en', n }); } else if (op === 'enlater') B.enL += n;
+      else if (op === 'heal') { const o = S.hp; S.hp = Math.min(S.mx, S.hp + n); E.push({ t: 'heal', n: S.hp - o }); } else if (op === 'calm') setT(S, -Math.sign(B.T) * Math.min(n, Math.abs(B.T)), E);
+    }
+    if (d.fx[0]?.[0] === 'steam') setT(S, -B.T, E); else if (d.d) setT(S, d.d, E);
+  }
+  /* いま種類 t のカードを使うと働くかけ合わせ（なければ ''） */
+  const combo = (S, t) => { const k = S.b ? pairOf(S.b.last, t) : ''; return k && !S.b.cb.includes(k) ? k : ''; };
   function play(S, u, i, E) {
     const B = S.b, h = B.hand.findIndex(c => c.u === u), c = B.hand[h]; if (!c || !canPlay(S, c)) return null;
     const d = card(c); let e = null; if (d.g) { e = B.es[i]; if (!e || e.hp <= 0) return null; }
-    B.en -= d.c; B.hand.splice(h, 1); E.push({ t: 'play', u, id: c.id, i: d.g ? i : -1 });
-    const first = () => { if (B.hit++ || !has(S, 'pick')) return 0; return 8; };
-    for (const [op, n0, m] of d.fx) {
-      const n = val(S, d, op, n0);
-      if (op === 'dmg') { const p = first(); for (let k = 0; k < (m || 1); k++) hurt(S, e, n + (k ? 0 : p), E); }
-      else if (op === 'crack') { const p = first(); hurt(S, e, (n + p) * (e.ice ? 2 : 1), E); }
-      else if (op === 'steam' || op === 'chain') hurt(S, e, n + first(), E);
-      else if (op === 'admg') { const p = first(); for (const q of live(B)) hurt(S, q, n + p, E); }
-      else if (op === 'slide') { const s = e.snow; e.snow = 0; hurt(S, e, s * n + first(), E); }
-      else if (op === 'blk' || op === 'blksnow') { B.blk += n; E.push({ t: 'blk', n }); }
-      else if (op === 'later') B.later += n;
-      else if (op === 'frost') frost(S, e, n, E);
-      else if (op === 'afrost') for (const q of live(B)) frost(S, q, n, E);
-      else if (op === 'snow') { if (e.hp > 0) { e.snow += n; E.push({ t: 'snow', i, n }); } }
-      else if (op === 'asnow') for (const q of live(B)) { q.snow += n; E.push({ t: 'snow', i: B.es.indexOf(q), n }); }
-      else if (op === 'melt') for (const q of live(B)) q.snow = 0;
-      else if (op === 'keep') B.keep += n;
-      else if (op === 'weak') { if (e.hp > 0) { e.weak += n; E.push({ t: 'weak', i, n }); } }
-      else if (op === 'draw') drawN(S, n, E);
-      else if (op === 'en') { B.en += n; E.push({ t: 'en', n }); }
-      else if (op === 'heal') { const o = S.hp; S.hp = Math.min(S.mx, S.hp + n); E.push({ t: 'heal', n: S.hp - o }); }
-    }
-    if (d.fx[0]?.[0] === 'steam') setT(S, -B.T, E); else setT(S, d.d, E);
-    if (++B.used === 4 && has(S, 'muffler')) { B.blk += 6; E.push({ t: 'blk', n: 6 }); }
-    (d.x ? B.ex : B.disc).push(c); if (!live(B).length) win(S, E); return E;
+    B.en -= d.c; B.hand.splice(h, 1); E.push({ t: 'play', u, id: c.id, i: d.g ? i : -1 }); const ice = B.pw.ice || 0; run(S, d, e, i, E);
+    const cb = combo(S, d.t); B.last = d.t; if (cb && live(B).length) { B.cb = [...B.cb, cb]; S.st.cb = Math.max(S.st.cb || 0, B.cb.length); E.push({ t: 'combo', k: cb }); run(S, { fx: CB[cb].fx, t: 'z', c: 1 }, null, -1, E); }
+    B.used++; S.st.chain = Math.max(S.st.chain, B.used); if (d.t === 'i' && ice) addBlk(S, ice, E); if (d.t === 's' && has(S, 'shovel')) addBlk(S, 2, E); if (B.used === 4 && has(S, 'muffler')) addBlk(S, 6, E); if (B.pw.ride && B.used % 3 === 0) drawN(S, B.pw.ride, E);
+    if (!d.p) (d.x ? B.ex : B.disc).push(c); if (!live(B).length) win(S, E); return E;
   }
+  function useItem(S, k, E) { const id = S.items[k], d = I[id]; if (!d) return null; S.items.splice(k, 1); E.push({ t: 'item', id }); run(S, { ...d, t: 'z', c: 1 }, null, -1, E); if (!live(S.b).length) win(S, E); return E; }
   function endTurn(S, E) {
-    const B = S.b; E.push({ t: 'end' });
-    const cd = coldDmg(S); if (cd) { harm(S, cd, E, true); if (!S.hp) return lose(S, E); }
-    B.disc.push(...B.hand.filter(c => c.id !== 'kajikami')); B.hand = []; // かじかみは番の終わりに消える
+    const B = S.b; E.push({ t: 'end' }); if (has(S, 'lantern') && B.T >= 4) addBlk(S, 5, E); if (B.pw.oven && B.T >= 4) for (const e of live(B)) hurt(S, e, B.pw.oven, E, 1); if (!live(B).length) return win(S, E);
+    const cd = tempDmg(S); if (cd) { harm(S, cd, E, B.T < 0 ? 'cold' : 'hot'); if (!S.hp) return lose(S, E); }
+    B.disc.push(...B.hand.filter(c => c.id !== 'kajikami')); B.hand = [];
     for (const e of B.es) {
       if (e.hp <= 0) continue; const i = B.es.indexOf(e); e.blk = 0;
-      if (e.snow) { hurt(S, e, e.snow, E, true); if (B.T > -4) e.snow = Math.max(0, e.snow - 2); if (e.hp <= 0) continue; }
-      if (e.ice) { e.ice = 0; E.push({ t: 'thaw', i }); continue; } // こおっている間は動けない（次の動きはそのまま）
-      const a = e.it, w = atkOf(e); E.push({ t: 'act', i, n: a.n, a: a.a ? 1 : 0 });
-      if (a.a) for (let k = 0; k < (a.x || 1); k++) { harm(S, w, E); if (!S.hp) return lose(S, E); }
-      if (a.b) { e.blk += a.b; E.push({ t: 'eblk', i, n: a.b }); } if (a.s) { e.str += a.s; E.push({ t: 'str', i, n: a.s }); }
-      if (a.c) setT(S, a.c, E); if (a.j) { for (let k = 0; k < a.j; k++) B.draw.splice(Math.floor(rnd(S) * (B.draw.length + 1)), 0, { id: 'kajikami', u: S.u++ }); E.push({ t: 'junk', i, n: a.j }); }
-      if (e.weak) e.weak--; e.st++;
+      if (e.snow) { hurt(S, e, e.snow, E, 1); if (B.pw.cold && e.hp > 0) frost(S, e, B.pw.cold, E); if (B.T >= 4) e.snow = Math.floor(e.snow / 2); else if (B.T > -4) e.snow = Math.max(0, e.snow - 2); if (e.hp <= 0) continue; }
+      if (e.vuln) e.vuln--; if (e.ice) { e.ice = 0; E.push({ t: 'thaw', i }); continue; }
+      const a = e.it, w = atkOf(e, B.T); E.push({ t: 'act', i, n: a.n, a: a.a ? 1 : 0 });
+      if (a.a) for (let k = 0; k < (a.x || 1); k++) { harm(S, w, E); if (!S.hp) return lose(S, E); if (B.thorn) { hurt(S, e, B.thorn, E, 1); if (e.hp <= 0) break; } } if (e.hp <= 0) continue;
+      if (a.b) { e.blk += a.b; E.push({ t: 'eblk', i, n: a.b }); } if (a.s) { e.str += a.s; E.push({ t: 'str', i, n: a.s }); } if (a.f && e.frost) { e.frost = 0; E.push({ t: 'clear', i }); } if (a.m && e.snow) { e.snow = Math.floor(e.snow / 2); E.push({ t: 'clear', i }); } if (a.w) { B.slow += a.w; E.push({ t: 'slow', i, n: a.w }); }
+      if (a.c) setT(S, a.c, E); if (a.j) { for (let k = 0; k < a.j; k++) B.draw.splice(Math.floor(rnd(S) * (B.draw.length + 1)), 0, { id: 'kajikami', u: S.u++ }); E.push({ t: 'junk', i, n: a.j }); } if (e.weak) e.weak--; e.st++;
     }
-    if (!live(B).length) return win(S, E); startTurn(S, E); return E;
+    if (!live(B).length) return win(S, E); startTurn(S, E); if (!live(B).length) return win(S, E); return E;
   }
   function win(S, E) {
-    const l = S.at[0], k = S.node; S.b = null; if (has(S, 'yutanpo')) S.hp = Math.min(S.mx, S.hp + 5); E.push({ t: 'win' });
-    if (k === 'boss') { S.ph = 'end'; S.res = 'win'; return E; }
-    S.ph = 'reward'; S.rw = { cards: offer(S, 3), rel: k === 'elite' ? offerRel(S, 2) : [], l }; return E;
+    const k = S.node, B = S.b, l = S.at[0]; if (B.T === -10) S.st.win10 = 1; if (B.T === 10) S.st.win10h = 1; if (k === 'boss' && S.hp >= B.hp0) S.st.clean = 1; S.b = null; if (has(S, 'yutanpo')) S.hp = Math.min(S.mx, S.hp + 5); E.push({ t: 'win' });
+    if (k === 'elite') { S.st.elite++; if (has(S, 'diary')) { S.mx += 5; S.hp += 5; } }
+    if (k === 'boss') {
+      S.st.boss = (S.st.boss || 0) + 1; if (!S.trek || S.mt === M.length - 1) { S.ph = 'end'; S.res = 'win'; return E; }
+      S.mt++; S.at = null; S.way = []; S.map = makeMap(S); S.hp = Math.min(S.mx, S.hp + Math.round(S.mx * 0.5)); S.ph = 'reward'; S.rw = { cards: offer(S, 3, true), rel: offerRel(S, 3), next: 1 }; return E;
+    }
+    const co = Math.round((k === 'elite' ? int(S, 28, 36) : int(S, 13, 19)) * (has(S, 'coin') ? 1.5 : 1)); S.coin += co; const it = rnd(S) < (k === 'elite' ? 0.5 : 0.3) ? item(S) : null, got = it && addItem(S, it) ? it : null;
+    S.ph = 'reward'; S.rw = { cards: S.mod === 'rich' ? [] : offer(S, has(S, 'compass') ? 4 : 3), rel: k === 'elite' ? offerRel(S, 2) : [], co, it: got, l }; if (!S.rw.cards.length && !S.rw.rel.length) back(S); return E;
   }
   function lose(S, E) { S.ph = 'end'; S.res = 'lose'; S.by = live(S.b).map(e => e.k); E.push({ t: 'lose' }); return E; }
 
+  /* ---------- 店 ---------- */
+  function openShop(S) {
+    const p = c => Math.round(({ 1: 40, 2: 60, 3: 90 }[C[c.id].r] + (c.up ? 20 : 0)) * (0.9 + rnd(S) * 0.2)); const L = offer(S, 4); L.push(...offer(S, 1, true).filter(c => !L.some(o => o.id === c.id)));
+    S.sh = { cards: L.map(c => ({ ...c, p: p(c) })), rel: offerRel(S, 2).map(r => ({ r, p: int(S, 95, 115) })), items: shuf(S, Object.keys(I)).slice(0, 3).map(i => ({ i, p: int(S, 22, 30) })), cut: 45 + S.cut * 20 }; S.ph = 'shop';
+  }
+
   /* ---------- 手 ---------- */
   function go(S, c, E) {
-    const l = S.at === null ? 0 : S.at[0] + 1; if (!nexts(S).includes(c)) return null; S.at = [l, c]; const k = (S.node = l >= LAYERS ? 'boss' : S.map[l][c].k);
-    if (k === 'fight') { let f; do f = pick(S, FOE(l)); while (S.last === f.join() && rnd(S) < 0.8); S.last = f.join(); startFight(S, f, l, E); }
-    else if (k === 'elite') startFight(S, ['giant'], l - 3, E); else if (k === 'boss') startFight(S, ['nushi'], l, E);
-    else if (k === 'rest') S.ph = 'rest'; else if (k === 'relic') { S.ph = 'reward'; S.rw = { cards: [], rel: offerRel(S, 3), l }; }
-    else { const L = Object.keys(EV).filter(e => !S.seen.includes(e)); S.ev = pick(S, L.length ? L : Object.keys(EV)); S.seen.push(S.ev); S.ph = 'event'; }
+    const l = S.at === null ? 0 : S.at[0] + 1; if (!nexts(S).includes(c)) return null; S.at = [l, c]; S.way[l] = c === 9 ? 1 : c; const k = (S.node = l >= LAYERS ? 'boss' : S.map[l][c].k), mt = M[S.mt];
+    if (k === 'fight') { let f, z = 0; const L = mt.foe(l); do f = pick(S, L); while (S.last === f.join() && ++z < 4); S.last = f.join(); startFight(S, f, l, E); }
+    else if (k === 'elite') { const L = mt.el.filter(x => x !== S.lastE); S.lastE = pick(S, L); startFight(S, [S.lastE], l - 3, E); } else if (k === 'boss') startFight(S, [mt.boss], l, E);
+    else if (k === 'rest') S.ph = 'rest'; else if (k === 'shop') openShop(S); else if (k === 'relic') { S.ph = 'reward'; S.rw = { cards: [], rel: offerRel(S, 3), l }; }
+    else { const A = Object.keys(EV), L = A.filter(e => !S.seen.includes(e)); S.ev = pick(S, L.length ? L : A); S.seen.push(S.ev); S.ph = 'event'; }
     return E;
   }
-  const back = S => { S.ph = 'map'; S.rw = null; S.ev = null; S.ch = null; };
-  const heal = (S, n) => (S.hp = Math.max(1, Math.min(S.mx, S.hp + n)));
-  const chOK = (S, c) => (S.ch === 'up' ? !c.up : true);
+  const back = S => { S.ph = 'map'; S.rw = null; S.ev = null; S.ch = null; S.sh = null; }, heal = (S, n) => (S.hp = Math.max(1, Math.min(S.mx, S.hp + n))), restN = S => Math.round(S.mx * (LVL(S, 4) ? 0.22 : 0.3)) + (has(S, 'flask') ? 8 : 0);
+  const chOK = (S, c) => (S.ch === 'up' ? !c.up && c.id !== 'kajikami' : true), swap = (S, c) => { const n = offer(S, 1)[0]; c.id = n.id; c.up = 1; if (!S.got.includes(n.id)) S.got.push(n.id); return n.id; };
   function act(S, a) {
     const E = [];
     if (S.ph === 'map') return a.k === 'go' ? go(S, a.c, E) : null;
-    if (S.ph === 'battle') return a.k === 'play' ? play(S, a.u, a.i, E) : a.k === 'end' ? endTurn(S, E) : null;
+    if (S.ph === 'battle') return a.k === 'play' ? play(S, a.u, a.i, E) : a.k === 'item' ? useItem(S, a.i, E) : a.k === 'end' ? endTurn(S, E) : null;
     if (S.ph === 'reward') {
-      const w = S.rw;
-      if (a.k === 'card' && w.cards[a.i]) { S.deck.push({ ...w.cards[a.i], u: S.u++ }); w.cards = []; E.push({ t: 'got' }); }
-      else if (a.k === 'rel' && w.rel.includes(a.r)) { S.rel.push(a.r); w.rel = []; E.push({ t: 'gotrel' }); }
-      else if (a.k === 'skip') { if (w.rel.length) w.rel = []; else w.cards = []; } else return null;
-      if (!w.cards.length && !w.rel.length) back(S); return E;
+      const w = S.rw; if (a.k === 'card' && !w.rel.length && w.cards[a.i]) { gain(S, w.cards[a.i]); w.cards = []; } else if (a.k === 'rel' && w.rel.includes(a.r)) { S.rel.push(a.r); w.rel = []; } else if (a.k === 'skip') { if (w.rel.length) w.rel = []; else { w.cards = []; S.coin += 12; } } else return null; if (!w.cards.length && !w.rel.length) back(S); return E;
     }
-    if (S.ph === 'rest') { if (a.k === 'heal') { heal(S, Math.round(S.mx * 0.3)); back(S); } else if (a.k === 'up' && S.deck.some(c => !c.up)) { S.ph = 'choose'; S.ch = 'up'; S.bk = 'rest'; } else return null; return E; }
+    if (S.ph === 'rest') { if (a.k === 'heal') { heal(S, restN(S)); back(S); } else if (a.k === 'up' && S.deck.some(c => !c.up && c.id !== 'kajikami')) { S.ph = 'choose'; S.ch = 'up'; S.bk = 'rest'; } else return null; return E; }
+    if (S.ph === 'shop') {
+      const s = S.sh; if (a.k === 'leave') { back(S); return E; } if (a.k === 'cutb') { if (S.coin < s.cut || s.done) return null; S.ph = 'choose'; S.ch = 'cut'; S.bk = 'shop'; return E; }
+      const L = { card: s.cards, rel: s.rel, item: s.items }[a.k], o = L && L[a.i]; if (!o || o.sold || S.coin < o.p) return null; if (a.k === 'item' && !addItem(S, o.i)) return null; if (a.k === 'card') gain(S, o); if (a.k === 'rel') S.rel.push(o.r); S.coin -= o.p; o.sold = 1; return E;
+    }
     if (S.ph === 'event') {
-      const o = EV[S.ev].op[a.i]; if (a.k !== 'opt' || !o) return null; if (o.hp) heal(S, o.hp); if (o.mx) { S.mx += o.mx; S.hp += o.mx; }
-      if (o.k === 'relic' || o.k === 'rare') { const rel = o.k === 'relic' ? offerRel(S, 1) : []; S.ev = null; S.ph = 'reward'; S.rw = { cards: o.k === 'rare' ? offer(S, 3, true) : [], rel }; if (!S.rw.cards.length && !rel.length) back(S); }
-      else if (o.k) { S.ph = 'choose'; S.ch = o.k; S.bk = 'event'; } else back(S); return E;
+      const o = EV[S.ev].op[a.i]; if (a.k !== 'opt' || !o || (o.need && S.coin < o.need)) return null; if (o.mx) { S.mx += o.mx; S.hp = Math.min(S.hp + Math.max(0, o.mx), S.mx); } if (o.hp) heal(S, o.hp); if (o.co) S.coin += o.co; if (o.junk) S.deck.push({ id: 'kajikami', u: S.u++ });
+      if (o.it) for (let k = 0; k < o.it; k++) { const i = item(S); if (addItem(S, i)) E.push({ t: 'gotitem', id: i }); }
+      if (/^(relic|rare|card)$/.test(o.k)) { const rel = o.k === 'relic' ? offerRel(S, 1) : []; S.ev = null; S.ph = 'reward'; S.rw = { cards: o.k === 'relic' ? [] : offer(S, 3, o.k === 'rare'), rel }; if (!S.rw.cards.length && !rel.length) back(S); }
+      else if (o.k === 'up2') { shuf(S, S.deck.filter(c => !c.up && c.id !== 'kajikami')).slice(0, 2).forEach(c => { c.up = 1; E.push({ t: 'upd', id: c.id }); }); back(S); } else if (o.k) { S.ph = 'choose'; S.ch = o.k; S.bk = 'event'; S.paid = 1; } else back(S); return E;
     }
     if (S.ph === 'choose') {
-      if (a.k === 'cancel') { S.ph = S.bk; S.ch = null; return E; } const c = S.deck.find(c => c.u === a.u); if (a.k !== 'pick' || !c || !chOK(S, c)) return null;
-      if (S.ch === 'up') c.up = 1; else if (S.ch === 'cut') S.deck.splice(S.deck.indexOf(c), 1); else { const n = offer(S, 1)[0]; c.id = n.id; c.up = 1; E.push({ t: 'swap', id: n.id }); } back(S); return E;
+      if (a.k === 'cancel') { const p = S.paid; S.paid = 0; S.ch = null; if (p) back(S); else S.ph = S.bk; return E; } const c = S.deck.find(c => c.u === a.u); if (a.k !== 'pick' || !c || !chOK(S, c)) return null; S.paid = 0;
+      if (S.ch === 'up') c.up = 1; else if (S.ch === 'cut') { S.deck.splice(S.deck.indexOf(c), 1); if (S.bk === 'shop') { S.coin -= S.sh.cut; S.cut++; S.sh.done = 1; S.ph = 'shop'; S.ch = null; return E; } } else E.push({ t: 'swap', id: swap(S, c) }); back(S); return E;
     }
     return null;
   }
+  /* 点数：高さ・たおした敵・主・残った体力。きびしさで増える */
+  const score = S => { const l = S.at ? S.at[0] + 1 : 0, w = S.res === 'win'; return Math.round((((S.trek ? S.mt : 0) * 11 + l) * 30 + S.st.kill * 8 + S.st.elite * 40 + (S.st.boss || 0) * 300 + (w ? 200 + S.hp * 4 + Math.max(0, 150 - S.st.turn) * 2 : 0)) * (1 + S.lv * 0.12) * (1 + (S.trek ? 0 : S.mt * 0.15))); };
 
   /* ---------- 文 ---------- */
+  const PWT = { ice: n => `氷のカードを使うたび、守り${n}`, keep: n => `番のはじめ、敵ぜんぶに積雪${n}`, cold: n => `積雪でダメージをあたえるたび、霜${n}`, ride: n => `カードを3枚使うたび、${n}枚引く`, oven: n => `4度以上で番を終えると、敵ぜんぶに${n}ダメージ` };
   const TX = {
-    dmg: (n, m) => `${n}ダメージ${m > 1 ? `を${m}回` : ''}`, admg: n => `敵ぜんぶに${n}ダメージ`, crack: n => `${n}ダメージ。こおっている敵には2倍`, steam: (n, m, r) => `いまの寒さ1度につき${r}ダメージ（${n}）。0度にもどる`, chain: (n, m, r) => `この番に使った枚数×${r}ダメージ（${n}）`, slide: n => `積雪をぜんぶ消して、その${n}倍のダメージ`,
-    blk: n => `守り${n}`, blksnow: (n, m, r) => `守り${r}＋敵の積雪の合計（${n}）`, later: n => `次の番のはじめにも守り${n}`, frost: n => `霜${n}`, afrost: n => `敵ぜんぶに霜${n}`, snow: n => `積雪${n}`, asnow: n => `敵ぜんぶに積雪${n}`, melt: () => '敵の積雪が消える', keep: n => `この戦いの間、番のはじめに敵ぜんぶに積雪${n}`, weak: n => `${n}ターンの間、敵の攻撃が25%下がる`, draw: n => `${n}枚引く`, en: n => `気力+${n}`, heal: n => `体力が${n}回復`,
+    dmg: (n, m) => `${n}ダメージ${m > 1 ? `を${m}回` : ''}`, admg: n => `敵ぜんぶに${n}ダメージ`, crack: n => `${n}ダメージ。こおっている敵には2倍`, steam: (n, m, r) => `寒さ1度につき${r}ダメージ（${n}）。0度にもどる`, heat: (n, m, r) => `暑さ1度につき${r}ダメージ（${n}）`, swing: (n, m, r) => `この番に動いた温度1度につき${r}ダメージ（${n}）`, chain: (n, m, r) => `この番に使った枚数×${r}ダメージ（${n}）`, slide: n => `積雪をぜんぶ消して、その${n}倍のダメージ`, aslide: () => '敵ぜんぶに、積雪と同じダメージ。積雪はへらない',
+    blk: n => `守り${n}`, blksnow: (n, m, r) => `守り${r}＋敵の積雪の合計（${n}）`, blkcold: (n, m, r) => `寒さ1度につき守り${r}（${n}）`, later: n => `次の番のはじめにも守り${n}`, thorn: n => `次の敵の番、攻撃されるたびに${n}ダメージを返す`, frost: n => `霜${n}`, afrost: n => `敵ぜんぶに霜${n}`, snow: n => `積雪${n}`, asnow: n => `敵ぜんぶに積雪${n}`, snowx: () => '敵の積雪が2倍になる', melt: () => '敵の積雪が消える', pw: (n, m) => PWT[m](n), pow: n => `この戦いの間、攻撃のダメージ+${n}`,
+    weak: n => `弱気${n}`, vuln: n => `ひるみ${n}`, aweak: n => `敵ぜんぶに弱気${n}`, draw: n => `${n}枚引く`, cdraw: n => `-4度以下なら${n}枚引く`, en: n => `気力+${n}`, enlater: n => `次の番、気力+${n}`, heal: n => `体力が${n}回復`, calm: n => (n > 9 ? '0度にもどる' : `0度に${n}近づく`),
   };
   /* カードの文：[文, いつもより数がふえているか] の一覧 */
-  function text(S, c) { const d = card(c); if (d.r === 9) return [['使えない。番の終わりに消える', false]]; const L = d.fx.map(([op, n, m]) => { const v = S ? val(S, d, op, n) : n, sp = /^(steam|chain|blksnow)$/.test(op); return [S || !sp ? TX[op](v, m, n) : TX[op]('', m, n).replace('（）', ''), !sp && v > n]; }); if (d.x) L.push(['1つの戦いで1回だけ', false]); return L; }
-  /* この手を使ったらどうなるか（画面の予告と、自動プレイで使う） */
-  const clone = S => { const b = S.b; return { ...S, deck: S.deck, rel: S.rel, st: { ...S.st }, b: b && { ...b, hand: b.hand.slice(), disc: b.disc.slice(), ex: b.ex.slice(), draw: b.draw.slice(), es: b.es.map(e => ({ ...e })) } }; };
-  const incoming = S => S.b.es.reduce((a, e) => a + (e.hp > 0 && !e.ice ? atkOf(e) * (e.it?.a ? e.it.x || 1 : 0) : 0), 0);
-  /* 保存してあった途中の冒険が、いまの版でそのまま使えるか */
-  const okRun = S => !!S && S.v === 1 && Array.isArray(S.deck) && S.deck.every(c => C[c.id]) && Array.isArray(S.rel) && S.rel.every(r => R[r]) && (!S.b || S.b.es.every(e => K[e.k])) && Array.isArray(S.map) && Number.isFinite(S.hp);
-  return { C, R, K, EV, TYPE, TMIN, TMAX, LAYERS, POOL, LOCKED, START, card, newRun, nexts, act, zone, iceB, coldDmg, val, text, clone, incoming, atkOf, canPlay, chOK, okRun };
+  function text(S, c) {
+    const d = card(c); if (d.r === 9) return [['使えない。番の終わりに消える', false]];
+    const L = d.fx.map(([op, n, m]) => { const v = S ? val(S, d, op, n) : n, sp = /^(steam|chain|blksnow|blkcold|heat|swing)$/.test(op); return [S && S.b ? TX[op](v, m, n) : sp ? TX[op]('', m, n).replace('（）', '') : TX[op](n, m, n), !sp && v > n && op !== 'calm']; }); if (d.p) L.push(['ずっと働く', false]); else if (d.x) L.push(['1つの戦いで1回だけ', false]); return L;
+  }
+  const clone = S => { const b = S.b; return { ...S, rel: S.rel.slice(), items: S.items.slice(), st: { ...S.st }, b: b && { ...b, pw: { ...b.pw }, hand: b.hand.slice(), disc: b.disc.slice(), ex: b.ex.slice(), draw: b.draw.slice(), es: b.es.map(e => ({ ...e })) } }; };
+  const incoming = S => S.b.es.reduce((a, e) => a + (e.hp > 0 && !e.ice && e.it?.a ? Math.max(0, atkOf(e, S.b.T) - (has(S, 'boots') ? 1 : 0)) * (e.it.x || 1) : 0), 0);
+  const okRun = S => !!S && S.v === VER && Array.isArray(S.deck) && S.deck.every(c => C[c.id]) && Array.isArray(S.rel) && S.rel.every(r => R[r]) && Array.isArray(S.items) && S.items.every(i => I[i]) && (!S.b || S.b.es.every(e => K[e.k])) && Array.isArray(S.map) && !!M[S.mt] && !!H[S.hero] && Number.isFinite(S.hp);
+  return { TMIN, TMAX, LAYERS, POOL, LOCKED, card, newRun, nexts, act, zone, calm, bonus, tempDmg, val, text, clone, incoming, atkOf, canPlay, chOK, okRun, slots, restN, score, PWT, combo };
 })();

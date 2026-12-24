@@ -61,7 +61,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | ばぼるーむ（管理者用） | `/admin/app/`・`/dev/admin/app/` | 同上＋`src/js/admin/` | Supabase |
 | ドロボーにゃんこ | 開発だけ：`/dev/nyanko/` | `src/nyanko/` | Supabase |
 | にゃんこ管理者用 | 開発だけ：`/dev/nyanko-admin/` | `src/nyanko-admin/` | Supabase |
-| 氷点 | 開発だけ：`/dev/hyoten/` | `src/hyoten/`（`engine.js` ルール・カード・敵 ／ `art.js` 絵 ／ `fx.js` 雪・破片・音 ／ `app.js` 画面と操作） | ログインだけ（途中の冒険と記録は端末の中） |
+| 氷点 | 開発だけ：`/dev/hyoten/` | `src/hyoten/`（`data.js` カード・敵・山・できごと・実績の一覧 ／ `engine.js` ルール ／ `art.js` 絵 ／ `fx.js` エフェクト・効果音・BGM ／ `save.js` 記録と同期 ／ `app.js` 画面と操作） | Supabase（記録と、今日の山の点数） |
 | ほろるーむ（ユーザー用） | `/horo/`・`/dev/horo/` | `src/horo/` | Supabase |
 | ほろるーむ（管理者用） | `/admin/horo/`・`/dev/admin/horo/` | 同上 | Supabase |
 | にじるーむ（ユーザー用） | `/niji/`・`/dev/niji/` | `src/niji/` | Supabase |
@@ -275,6 +275,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | 対戦のログ | `play_log` | `play_start`・`play_end`・`play_stats`・`play_recent` | `…0013_play_log` |
 | にゃんこのセーブ | `nyanko_saves` | `nyanko_save`・`nyanko_load` | `…0015_nyanko_saves` |
 | にゃんこの管理 | `nyanko_config`・`nyanko_log`・`nyanko_grants` | `nyanko_config_*`・`nyanko_log_*`・`nyanko_grant*`・`nyanko_claim`・`nyanko_stats`・`nyanko_admin_users` | `…0016_nyanko_admin` |
+| 氷点の記録 | `hyoten_saves`・`hyoten_daily` | `hyoten_save`・`hyoten_load`・`hyoten_daily_put`・`hyoten_daily_top` | `…0026_hyoten`・`…0027_hyoten_daily` |
 | ほろるーむ（カードの一覧・公開の控え・デッキと記録） | `horo_master`・`horo_master_history`・`horo_saves` | `horo_master_get`・`horo_master_put`・`horo_save`・`horo_load` | `…0018_horo` |
 | ほろるーむ（配布デッキ・更新履歴・対戦のログ・ルーム・プレイ学習） | `horo_dist_decks`・`horo_changelog`・`horo_play_log`・`horo_rooms`・`horo_learn` | `horo_dist_*`・`horo_log_*`・`horo_play_*`・`horo_create_room`・`horo_join_room`・`horo_close_room`・`horo_learn_*`・`horo_save_times` | `…0019_horo_all` |
 | おとるーむ | `autorica_master`・`autorica_master_history`・`autorica_saves`・`autorica_changelog`・`autorica_play_log`・`autorica_rooms` | `autorica_master_*`・`autorica_save`・`autorica_load`・`autorica_save_times`・`autorica_log_*`・`autorica_play_*`・`autorica_create_room`・`autorica_join_room`・`autorica_close_room` | `…0020_autorica` |

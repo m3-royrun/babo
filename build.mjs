@@ -325,7 +325,7 @@ function buildNyankoAdmin(env) {
 }
 
 // 氷点（src/hyoten/）。1人用の冒険カードゲーム。ログインの画面とダイアログは共用、ルールは engine.js だけで動く
-const HYOTEN_VERSION = '0.1.0';
+const HYOTEN_VERSION = '0.2.0';
 const HYOTEN = { id: 'hyoten', name: '氷点', sub: '一人用' };
 const hasHyoten = env => env === 'dev' && existsSync(join(SRC, 'hyoten'));
 const hyotenApp = (up, now) => ({ ...HYOTEN, url: `${up}hyoten/`, icon: `${up}hyoten/icons/icon-192.png`, ...(now ? { now } : {}) });
@@ -339,7 +339,7 @@ function buildHyoten(env) {
   const files = [];
   const S = site(env, at, 'hyoten', false);
   const cfg = configJs({ env, app: 'app', url: conf.url, key: conf.key, ns, title: '一人用カードゲーム', sub: '氷点', maker: '', ver: HYOTEN_VERSION, ...S, apps: [...S.apps, hyotenApp(S.home, true)] });
-  const list = ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'shared/03b-dialog.js', 'engine.js', 'art.js', 'fx.js', 'boot/00-auth.js', 'app.js'];
+  const list = ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'shared/03b-dialog.js', 'data.js', 'engine.js', 'art.js', 'fx.js', 'save.js', 'boot/00-auth.js', 'app.js'];
   const js = f => 'js/' + f.split('/').pop();
   const R = putAssets(dir, [
     ...list.map(f => [js(f), f === 'boot/00-config.js' ? cfg : readFileSync(f.includes('/') ? join(SRC, 'js', f) : join(N, f), 'utf8')]),

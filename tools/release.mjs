@@ -7,7 +7,7 @@ const out = process.argv[2];
 if (!out) throw new Error('出力先を書いてください');
 if (existsSync(join(out, '.git', 'config')) || out === '.') throw new Error('空のフォルダを指定してください');
 const git = (...a) => execFileSync('git', a, { maxBuffer: 1 << 28 });
-const SKIP = /^(src\/(nyanko|nyanko-admin|hyoten)\/|docs\/|tools\/|CLAUDE\.md$|supabase\/migrations\/\d+_nyanko\w*\.sql$)/;
+const SKIP = /^(src\/(nyanko|nyanko-admin|hyoten)\/|docs\/|tools\/|CLAUDE\.md$|supabase\/migrations\/\d+_(nyanko|hyoten)\w*\.sql$)/;
 const TEXT = /\.(m?js|ts|css|html|md|json|yml|sql|svg|txt)$|^\.gitignore$/;
 const NG = /にゃんこ|nyanko|氷点|hyoten|\/\*\/?DEV\*\//i;
 rmSync(out, { recursive: true, force: true });
