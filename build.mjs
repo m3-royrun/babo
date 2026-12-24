@@ -351,7 +351,7 @@ const AUTO_JS = {
 // swap … 共用ファイルの言葉や表の名前の置きかえ（置きかえる文字が見つからなければビルドを止める）
 const GAMES = [
   {
-    id: 'horo', dir: 'horo', name: 'ほろるーむ', label: 'ホロビート', maker: MAKER, short: 'ほろ', ver: '2.8.0', prod: true, font: true, js: withTutor(DECK_GAME_JS), page: { FONT: 'Yuji+Boku', EXDECK: '例：赤単七尾', FIRST: '先手', SECOND: '後手' }, theme: '#1a1127', bg: '#251a35',
+    id: 'horo', dir: 'horo', name: 'ほろるーむ', label: 'ホロビート', maker: MAKER, short: 'ほろ', ver: '2.8.1', prod: true, font: true, js: withTutor(DECK_GAME_JS), page: { FONT: 'Yuji+Boku', EXDECK: '例：赤単七尾', FIRST: '先手', SECOND: '後手' }, theme: '#1a1127', bg: '#251a35',
     swap: {
       '01-core': [['（オフライン）', '']],
       '06-records': [['先攻', '先手'], ['後攻', '後手']],
