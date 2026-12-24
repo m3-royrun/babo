@@ -10,11 +10,12 @@ function rng(seed) {
 }
 /* 盤面の写し。同じものを指しているところは、写しの中でも同じものになる */
 function cloneIn(o, m) {
-  if (o === null || typeof o !== 'object') return o; let v = m.get(o); if (v) return v;
+  if (o === null || typeof o !== 'object' || (m.fixed && o[CDEF])) return o; let v = m.get(o); if (v) return v;
   if (Array.isArray(o)) { v = []; m.set(o, v); for (const x of o) v.push(cloneIn(x, m)); return v; }
   if (o instanceof Set) { v = new Set(o); m.set(o, v); return v; }
   v = {}; m.set(o, v); for (const k in o) v[k] = cloneIn(o[k], m); if (o[CDEF]) v[CDEF] = o[CDEF]; return v;
 }
+const stair = (v, n) => Array.from({ length: n }, (_, i) => (v > i ? 1 : 0)); // 数を階段の形に（3 → 1,1,1,0,…）。CPU の見きわめ用
 const NOFORK = new Set(['db', 'io', 'log', 'rand', 'names', 'mm']);
 class GameBase {
   constructor(cfg, db, io) {
@@ -23,10 +24,13 @@ class GameBase {
   }
   /* CPUの先読み用：いまの盤面を写して、選ぶ場面（this.pt）から先を進められる試合を作る。ログは書かない。続きは resume() */
   fork(io, rand) {
-    const g = Object.create(Object.getPrototypeOf(this)), m = new Map(); for (const k of Object.keys(this)) if (!NOFORK.has(k)) g[k] = cloneIn(this[k], m);
+    const g = Object.create(Object.getPrototypeOf(this)), m = new Map(); m.fixed = !!this.fixed; if (m.fixed) for (const P of this.P) for (const c of P.deck) if (!c[CDEF]) this.d(c); // fixed … カード自体に印を書きこまないゲーム（カードは写さずに使い回せる）
+    for (const k of Object.keys(this)) if (!NOFORK.has(k)) g[k] = cloneIn(this[k], m);
     g.db = this.db; g.io = io; g.names = this.names; g.rand = rand; g.log = []; g.mm = null; g.say = () => {}; g.nm = () => ''; return g;
   }
   async resume() { try { await this.main(this.pt); } catch (e) { if (!(e instanceof GameOver)) throw e; } return this.winner; }
+  /* 盤面が変わらない間（出せる手をならべる時・CPUが考える時）は、同じ計算をくり返さない */
+  pure(fn) { if (this.mm) return fn(); this.mm = new Map(); try { return fn(); } finally { this.mm = null; } }
   pickFirst(cfg) { return cfg.first === 0 || cfg.first === 1 ? cfg.first : this.rand() < 0.5 ? 0 : 1; } // 山札を混ぜたあとに呼ぶ（乱数の順番が変わると、前の記録を再現できない）
   order() { return [this.turn, 1 - this.turn]; }
   shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }

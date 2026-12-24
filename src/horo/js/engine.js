@@ -73,6 +73,8 @@ function descFx(c) {
     return (f.t ? (TIMING[f.t] || f.t) + '：' : '') + (cs ? `${cs}なら、` : '') + b;
   });
 }
+/* カードが持つ「いつも働く効果」の種類を控える（持っていない効果は、調べるまでもない） */
+const STS = new WeakMap(), stOf = d => { let v = STS.get(d); if (!v) STS.set(d, (v = new Set(parseFx(d.fx).filter(f => !f.t).map(f => f.a)))); return v; };
 class Game extends GameBase {
   // cfg: {decks:[{番号:枚数},…], names, seed, first?}   io: {ask(req)→番号, ev(種類)}
   constructor(cfg, db, io) {
@@ -124,7 +126,7 @@ class Game extends GameBase {
   }
   ok(f, x) { return f.conds.every(c => this.cond(c, x)); }
   stat(p, l, key) {
-    const c = this.top(p, l); if (!c || (key === 'BAR' && this.stat(1 - p, l, 'NOBAR'))) return 0;
+    const c = this.top(p, l); if (!c || !stOf(this.d(c)).has(key) || (key === 'BAR' && this.stat(1 - p, l, 'NOBAR'))) return 0;
     let v = 0;
     for (const f of this.fx(c)) if (!f.t && f.a === key && this.ok(f, { p, l, c })) v += +f.n || 1;
     return v;

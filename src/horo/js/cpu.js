@@ -109,13 +109,24 @@ const Cpu = {
   },
   /* 先読み（card/c-look.js）に渡すもの */
   look: {
-    n: 200, min: 6, z: 1, max: 14, acts: ['main', 'battle', 'charge', 'trigger'],
+    deep: 1, n: 200, min: 6, z: 1, max: 14, acts: ['main', 'battle', 'charge', 'trigger'],
     /* 見えていないカード（2人の山札とハート、相手の手札）を、持ち主ごとに混ぜて配り直す */
     deal(g, p, rnd) {
       g.rand = rnd;
       for (const s of [0, 1]) { const P = g.P[s], opp = s !== p, pool = g.shuffle([...P.deck, ...P.hearts.map(h => h.c), ...(opp ? P.hand : [])]); P.hearts.forEach(h => (h.c = pool.pop())); if (opp) P.hand = P.hand.map(() => pool.pop()); P.deck = pool; }
     },
     value: (g, p) => (g.winner === p ? 1 : 0),
+    /* 盤面の見きわめ（net.js）に入れる数。p の側だけを見たもの。項目や並びを変えたら、学習し直す */
+    feat(G, p) {
+      const q = 1 - p, P = G.P[p], O = G.P[q], E = P.ena, L = []; let hp = 0, n = 0, pw = 0, co = 0, dn = 0, un = 0, bar = 0, win = 0, out = 0, fx = 0;
+      for (const h of P.hearts) hp += h.down ? 1 : 2;
+      for (let l = 0; l < 5; l++) {
+        const s = P.line[l], o = O.line[l], w = s ? G.pw(p, l) : 0, x = o ? G.pw(q, l) : 0, d = s ? G.pdmg(p, l) : 0; if (o || s) out += Math.max(-12, Math.min(12, Cpu.outcome(G, p, l, w, x, d))); L.push(s ? 1 : 0, w / 5000, s && s.down ? 1 : 0, s ? d / 2 : 0, s && w > x ? 1 : 0);
+        if (!s) continue; n++; pw += w / 5000; co += G.cost(p, l); if (s.down) dn++; un += s.cs.length - 1; bar += G.stat(p, l, 'BAR'); if (w > x) win++; fx += Cpu.bonus(G, G.top(p, l));
+      }
+      let u = 0, hw = 0, hh = 0, hv = 0, hb = 0; for (const e of E) if (!e.used) u++; for (const c of P.hand) { const d = G.d(c), x = Cpu.keep(G, p, c); if (d.k === 'W') hw++; else if (d.cost <= E.length + 1) hh++; hv += x; hb = Math.max(hb, x); }
+      return [...stair(hp, 10), P.hearts.length / 5, n / 5, pw / 3, co / 10, dn / 3, un / 4, bar / 3, ...L, win / 5, out / 8, fx / 2, E.length / 6, E.length > 5 ? 1 : 0, u / 6, new Set(E.map(e => G.d(e.c).c)).size / 3, Math.min(P.hand.length, 10) / 5, hw / 3, hh / 4, hv / 8, hb / 4, P.deck.length < 8 ? (8 - P.deck.length) / 8 : 0, G.first === p ? 1 : 0, Cpu.board(G, p) / 10];
+    },
     /* 試す手：ふだんの手を先頭に、同じカード・同じ場所の手をまとめて、よさそうな順に */
     cands(X, r) {
       const h = Cpu.pick(X, r, 1), p = r.p, K = Cpu.look, L = [h]; if (r.opts.length < 2 || !K.acts.includes(r.act)) return L;

@@ -1,16 +1,22 @@
 /* まべるーむ — cpu.js：CPU の判断。見えている情報（自分の手札・盤面）だけで選ぶ */
 const Cpu = {
-  fxv(G, d) { // 効果のうれしさ（だいたいの見つもり）
-    let v = 0; for (const f of parseFx(d.fx)) { if (f.ty === 'kw') { v += { UNIQUE: 0, ONSL: 1.6, ASSAULT: 1.4, AIR: 1.6, DOUBLE: 1.4, BLOCK: 0.8 }[f.a] ?? 0.5; continue; } for (const k of f.steps) v += ({ draw: 0.7, prune: 1.2, ret: 1.2, mvs: 0.8, selfin: 0.7, sumvo: 0.9, look: 0.7, more: 1, attof: 1.2, bot: 1, setdeck: 0.5, skwDOUBLE: 1, pow: 0.5, sum: 0.9, sumre: 0.9, point: 3, rec: 0.6, spow: 0.5, srng: 0.4 }[k.a] || 0.2) * (f.t === 'call' || f.t === 'enter' ? 1 : 0.6); } return Math.min(3.5, v);
+  /* 点の付け方。自己対戦で少しずつ変えて、前より勝てた値だけを残す（tools/cpu-train/README.md）
+   * f_…＝効果のうれしさ / w_…＝キーワード / v…＝場のキャラの価値 / k…＝手札に残す度合い / l…＝置く場所 / a…＝攻撃 / b…＝ブロック / d…＝伏せる / p…＝出すか */
+  W: { w_ONSL: 1.6, w_ASSAULT: 1.4, w_AIR: 1.6, w_DOUBLE: 1.4, w_BLOCK: 0.8, w_UNIQUE: 0, w_etc: 0.5, f_draw: 0.7, f_prune: 1.2, f_ret: 1.2, f_mvs: 0.8, f_selfin: 0.7, f_sumvo: 0.9, f_look: 0.7, f_more: 1, f_attof: 1.2, f_bot: 1, f_setdeck: 0.5, f_skwDOUBLE: 1, f_pow: 0.5, f_sum: 0.9, f_sumre: 0.9, f_point: 3, f_rec: 0.6, f_spow: 0.5, f_srng: 0.4, f_etc: 0.2, f_en: 1, f_ot: 0.6, f_max: 3.5,
+    vs: 0.5, vp: 3.33, vr: 0.5, vb: 0.5, kp: 2.5, kr: 0.35, kb: 0.6, kl: 0.35, kc: 0.4, lo: 1.3, lw: 0.8, ln: 0.1, lm: 2.4, lf: 0.25, lx: 0.6, ap: 2.6, at: 0.15, ab: 0.7, av: 0.55, ae: 0.7, bp: 3, bk: 0.8, bw: 1.5, su: 0.5, d1: 1.9, dk: 0.5, d2: 0.6, mv: 0.4, pr: 0.75, fl: 0.8, pp: 3.33, pb: 0.7, pe: 1.2, mt: 0.3, aj: 0.4 },
+  FV: new WeakMap(),
+  fxv(G, d) { let v = Cpu.FV.get(d); if (v === undefined) Cpu.FV.set(d, (v = Cpu.fxv0(G, d))); return v; },
+  fxv0(G, d) { // 効果のうれしさ（だいたいの見つもり）
+    let v = 0; for (const f of parseFx(d.fx)) { if (f.ty === 'kw') { v += Cpu.W['w_' + f.a] ?? Cpu.W.w_etc; continue; } for (const k of f.steps) v += (Cpu.W['f_' + k.a] ?? Cpu.W.f_etc) * (f.t === 'call' || f.t === 'enter' ? Cpu.W.f_en : Cpu.W.f_ot); } return Math.min(Cpu.W.f_max, v);
   },
-  val(G, p, l) { const s = G.at(p, l); return !s ? 0 : s.set ? 0.5 : G.pw(p, l) / 1500 + Math.min(3, G.rg(p, l)) * 0.5 + Cpu.fxv(G, G.d(s.c)) * 0.5; },
-  keep(G, p, c) { const d = G.d(c); return d.pow / 2000 + d.rg * 0.35 + Cpu.fxv(G, d) * 0.6 - Math.max(0, d.cost - 3) * 0.35 + (G.hkw(c, 'COUNTER') ? 0.4 : 0); },
+  val(G, p, l) { const s = G.at(p, l); return !s ? 0 : s.set ? Cpu.W.vs : (G.pw(p, l) / 5000) * Cpu.W.vp + Math.min(3, G.rg(p, l)) * Cpu.W.vr + Cpu.fxv(G, G.d(s.c)) * Cpu.W.vb; },
+  keep(G, p, c) { const d = G.d(c); return (d.pow / 5000) * Cpu.W.kp + d.rg * Cpu.W.kr + Cpu.fxv(G, d) * Cpu.W.kb - Math.max(0, d.cost - 3) * Cpu.W.kl + (G.hkw(c, 'COUNTER') ? Cpu.W.kc : 0); },
   /* 場所 l にいると、届く相手の場所の数で、うれしさが変わる */
   reach(r, l) { return BT.filter(m => distOf(l, m) <= r).length; },
-  place(G, p, rg, pw, l) { if (!isB(l)) return -0.6; const O = G.P[1 - p], n = BT.filter(m => distOf(l, m) <= rg).reduce((t, m) => t + (!O.line[m] ? 1.3 : G.pw(1 - p, m) < pw ? 0.8 : 0.1), 0); return Math.min(2.4, n) + (l === 0 ? 0.25 : 0); },
+  place(G, p, rg, pw, l) { if (!isB(l)) return -Cpu.W.lx; const O = G.P[1 - p], n = BT.filter(m => distOf(l, m) <= rg).reduce((t, m) => t + (!O.line[m] ? Cpu.W.lo : G.pw(1 - p, m) < pw ? Cpu.W.lw : Cpu.W.ln), 0); return Math.min(Cpu.W.lm, n) + (l === 0 ? Cpu.W.lf : 0); },
   atk(G, p, o) {
-    const q = 1 - p, s = G.at(p, o.l), t = G.at(q, o.l2), n = G.kw(p, o.l, 'ONSL') ? 2 : 1, tl = G.P[p].tl, pt = tl + n >= WIN_N ? 99 : 2.6 * n + tl * 0.15; if (!t || o.air) return pt;
-    const a = G.pw(p, o.l), b = G.pw(q, o.l2), v = Cpu.val(G, q, o.l2), m = Cpu.val(G, p, o.l); return a > b ? 0.7 + v * 0.55 + (G.kw(p, o.l, 'ASSAULT') ? pt : 0) : a === b ? (G.kw(p, o.l, 'QUICK') ? 0.7 + v * 0.5 : (v - m) * 0.7) : -3;
+    const q = 1 - p, s = G.at(p, o.l), t = G.at(q, o.l2), n = G.kw(p, o.l, 'ONSL') ? 2 : 1, tl = G.P[p].tl, pt = tl + n >= WIN_N ? 99 : Cpu.W.ap * n + tl * Cpu.W.at; if (!t || o.air) return pt;
+    const a = G.pw(p, o.l), b = G.pw(q, o.l2), v = Cpu.val(G, q, o.l2), m = Cpu.val(G, p, o.l); return a > b ? Cpu.W.ab + v * Cpu.W.av + (G.kw(p, o.l, 'ASSAULT') ? pt : 0) : a === b ? (G.kw(p, o.l, 'QUICK') ? 0.7 + v * 0.5 : (v - m) * Cpu.W.ae) : -3;
   },
 /* 起動のうれしさ。GAIN・COST は動きごとの点（表にないものは0）。相手のキャラをどかす動きは、いちばんよい相手の点 */
   GAIN: { draw: 1, sum: 1.2, sumre: 1.2, sumvo: 1.2, sumor: 1.2, selfin: 1.6, rec: 0.9, recvo: 0.9, point: 4, setdeck: 0.8, setre: 0.7, setme: 0.5, look: 1, lookput: 1.2, itput: 1.2, ithand: 0.6, attre: 0.5, atthd: 0.2, atthdto: 0.2, atthdit: 0.2, attof: 1.5, attor: 0.5, swh: 0.6, swf: 0.5, swup: 0.9, swre: 0.6, swhd: 0.6, flip: 0.8, mvx: 0.2, more: 1.5, gain: 0.8, react: 0.5, oretset: 0.6, oprset: 0.6, osetdeck: -0.3, topvo: 0.2, topre: 0.3, revh: 0, sort: 0.6, oprune: 1 },
@@ -27,26 +33,26 @@ const Cpu = {
   },
   pick(G, r, level = 1) { return G.pure(() => Cpu.pick1(G, r, level)); },
   pick1(G, r, level) {
-    const { p, act, opts } = r, q = 1 - p, P = G.P[p], no = opts.findIndex(o => o.k === 'no'), loose = () => (level ? 0 : (Math.random() - 0.5) * 4);
+    const { p, act, opts } = r, W = Cpu.W, q = 1 - p, P = G.P[p], no = opts.findIndex(o => o.k === 'no'), loose = () => (level ? 0 : (Math.random() - 0.5) * 4);
     const best = (f, min = -1e9) => { let b = no, bv = min; const S = (Cpu.pts = []); opts.forEach((o, i) => { if (['no', 'man'].includes(o.k)) return; const v = f(o) + loose(); S[i] = v; if (v > bv) { bv = v; b = i; } }); return b < 0 ? 0 : b; };
     switch (act) {
       case 'mulligan': { const low = P.hand.filter(c => G.d(c).cost <= 3).length; if (r.sel?.length >= 2 || low >= 3) return opts.findIndex(o => o.k === 'yes'); const i = opts.findIndex(o => o.k === 'hand' && G.d(o.c).cost > 3); return i >= 0 ? i : opts.findIndex(o => o.k === 'yes'); }
       case 'main': case 'counter': {
         const key = act + G.round; const X = (G.cx ||= {}); X.cnt = X.key === key ? X.cnt + 1 : 0; X.key = key; if (X.cnt > 30) return no; const empty = BT.filter(l => !P.line[l]).length, B = G.bt;
-        const bad = B && B.p === q && G.at(q, B.l) ? (!B.t || B.air ? 3 + (G.P[q].tl >= WIN_N - 1 ? 50 : 0) : G.pw(q, B.l) >= G.pw(p, B.l2) ? Cpu.val(G, p, B.l2) : 0) : 0;
+        const bad = B && B.p === q && G.at(q, B.l) ? (!B.t || B.air ? W.bp + (G.P[q].tl >= WIN_N - 1 ? 50 : 0) : G.pw(q, B.l) >= G.pw(p, B.l2) ? Cpu.val(G, p, B.l2) : 0) : 0;
         return best(o => {
-          if (o.k === 'block') { const a = G.pw(q, B.l), b = G.pw(p, o.l), v = Cpu.val(G, p, o.l); return bad * 0.8 + (b > a ? 1.5 : b === a ? Cpu.val(G, q, B.l) - v : -v); }
-          if (o.k === 'skill') return Cpu.use(G, p, o.c, o.i) - 0.5; const d = o.c && G.d(o.c);
-          if (o.k === 'dep') return P.hand.length > 1 ? 1.9 - Cpu.keep(G, p, o.c) * 0.5 : 0.6 - Cpu.keep(G, p, o.c) * 0.3;
-          if (o.k === 'mv') return isB(o.l2) ? Cpu.place(G, p, G.rg(p, o.l), G.pw(p, o.l), o.l2) - 0.4 : -1;
-          let price = 0; if (d.cost > 3) { const L = FLD.filter(l => P.line[l]).map(l => Cpu.val(G, p, l)).sort((a, b) => a - b); price = L.slice(0, Math.max(1, Math.round(d.cost / 2))).reduce((a, b) => a + b, 0) * 0.75; }
-          const fill = isB(o.l) && !P.line[o.l] ? 0.8 : 0; return d.pow / 1500 + Cpu.fxv(G, d) * 0.7 + Cpu.place(G, p, d.rg, d.pow, o.l) + fill - price - (d.cost > 3 && empty > 2 ? 1.2 : 0) + (B && !B.t && o.l === B.l2 ? bad : 0);
-        }, 0.3);
+          if (o.k === 'block') { const a = G.pw(q, B.l), b = G.pw(p, o.l), v = Cpu.val(G, p, o.l); return bad * W.bk + (b > a ? W.bw : b === a ? Cpu.val(G, q, B.l) - v : -v); }
+          if (o.k === 'skill') return Cpu.use(G, p, o.c, o.i) - W.su; const d = o.c && G.d(o.c);
+          if (o.k === 'dep') return P.hand.length > 1 ? W.d1 - Cpu.keep(G, p, o.c) * W.dk : W.d2 - Cpu.keep(G, p, o.c) * 0.3;
+          if (o.k === 'mv') return isB(o.l2) ? Cpu.place(G, p, G.rg(p, o.l), G.pw(p, o.l), o.l2) - W.mv : -1;
+          let price = 0; if (d.cost > 3) { const L = FLD.filter(l => P.line[l]).map(l => Cpu.val(G, p, l)).sort((a, b) => a - b); price = L.slice(0, Math.max(1, Math.round(d.cost / 2))).reduce((a, b) => a + b, 0) * W.pr; }
+          const fill = isB(o.l) && !P.line[o.l] ? W.fl : 0; return (d.pow / 5000) * W.pp + Cpu.fxv(G, d) * W.pb + Cpu.place(G, p, d.rg, d.pow, o.l) + fill - price - (d.cost > 3 && empty > 2 ? W.pe : 0) + (B && !B.t && o.l === B.l2 ? bad : 0);
+        }, W.mt);
       }
       case 'adj': { // いちばんよい並びに近づける入れ替えだけ行う
         const X = (G.cx ||= {}); X.an = X.ak === G.round ? X.an + 1 : 0; X.ak = G.round; if (X.an > 5) return no;
         const S = L => L.reduce((t, s, l) => t + (s ? Cpu.place(G, p, s.r, s.w, l) : 0), 0), L0 = BT.map(l => (G.ch(p, l) ? { r: G.rg(p, l), w: G.pw(p, l) } : null)), b0 = S(L0);
-        return best(o => { const L = L0.slice(); [L[o.l], L[o.l2]] = [L[o.l2], L[o.l]]; return S(L) - b0; }, 0.4);
+        return best(o => { const L = L0.slice(); [L[o.l], L[o.l2]] = [L[o.l2], L[o.l]]; return S(L) - b0; }, W.aj);
       }
       case 'cost': return best(o => 5 - Cpu.val(G, p, o.l));
       case 'act': return best(o => Cpu.atk(G, p, o), no >= 0 ? 0 : -1e9);
@@ -59,7 +65,7 @@ const Cpu = {
   },
   /* 先読み（card/c-look.js）に渡すもの */
   look: {
-    n: 400, min: 4, z: 1, max: 12, acts: ['main', 'act', 'counter', 'adj'],
+    deep: 2, n: 400, min: 4, z: 1, max: 12, acts: ['main', 'act', 'counter', 'adj'],
     /* 見えていないカード（2人のデッキ、相手の手札とセットカード）を、持ち主ごとに混ぜて配り直す */
     deal(g, p, rnd) {
       const mix = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -70,6 +76,20 @@ const Cpu = {
     },
     key: (X, r, o) => (o.k === 'no' ? 'no' : [o.k, o.k === 'play' || o.k === 'dep' || o.k === 'skill' ? noOf(o.c.id) : '', o.i, o.l, o.l2, o.air].join()),
     value: (g, p) => (g.winner === p ? 1 : 0),
+    /* 盤面の見きわめ（net.js）に入れる数。p の側だけを見たもの。項目や並びを変えたら、学習し直す */
+    side: 1, // 手番も見る
+    feat(G, p) {
+      const q = 1 - p, P = G.P[p], O = G.P[q], bt = []; let n = 0, pw = 0, rg = 0, v = 0, b = 0, st = 0, un = 0, mx = 0, lv = 0, kw = 0, hit = 0, win = 0, big = 0, safe = 0;
+      for (let l = 0; l < 10; l++) {
+        const s = P.line[l], B = l < 4; if (!s || s.set) { if (s) st++; if (B) bt.push(0, 0, 0); continue; } un += s.un.length; const x = Cpu.val(G, p, l); lv += G.lv(p, l); if (!B) { b += x; continue; }
+        const w = G.pw(p, l), r = G.rg(p, l); n++; pw += w / 5000; mx = Math.max(mx, w / 5000); rg += r; v += x; bt.push(1, w / 5000, r / 3); kw += Cpu.fxv(G, G.d(s.c));
+        // この先のバトルの見こみ：空いている場所に届くか・倒せる相手がいるか・倒されないか
+        let h = 0, k = 0, bad = 0; for (const m of BT) { const t = O.line[m], a = distOf(l, m); if (a <= r) { if (!t) h = 1; else if (t.set || G.pw(q, m) < w) k = Math.max(k, Cpu.val(G, q, m)); } if (t && !t.set && a <= G.rg(q, m) && G.pw(q, m) >= w) bad = 1; }
+        hit += h; if (k) win++; big = Math.max(big, k); if (!bad) safe++;
+      }
+      let low = 0, ctr = 0, hv = 0, hb = 0; for (const c of P.hand) { const d = G.d(c), x = Cpu.keep(G, p, c); if (d.cost <= 3) low++; if (G.hkw(c, 'COUNTER')) ctr++; hv += x; hb = Math.max(hb, x); }
+      return [...stair(P.tl, 8), n / 4, pw, mx, rg / 5, v / 5, b / 5, st / 3, un / 3, lv / 10, Math.min(P.hand.length, 10) / 5, P.deck.length < 10 ? (10 - P.deck.length) / 10 : 0, P.grave.length / 20, ...bt, kw / 4, hit / 3, win / 3, big / 5, safe / 3, low / 4, ctr / 2, hv / 10, hb / 4];
+    },
     /* 試す手：ふだんの手を先頭に、同じ手をまとめて、よさそうな順に。「終わる」はいつも試す */
     cands(X, r) {
       const K = Cpu.look; Cpu.pts = []; const h = Cpu.pick(X, r, 1), S = Cpu.pts; if (r.opts.length < 2 || !K.acts.includes(r.act)) return [h];

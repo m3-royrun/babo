@@ -47,10 +47,12 @@ const ACTN = {
 /* ---- 対象の印 ---- */
 const NUMX0 = '(\\d+|X|L)';
 const NUMX = '(\\d+|X\\d*|L)', FTOK = [[/^(F|W|K|dn|sm|si|df|u|wd|hi|lo|lp|na|any|U)$/, m => [m[1] === 'F' ? 'lF' : m[1] === 'W' ? 'lW' : m[1] === 'K' ? 'lK' : m[1], 1]], [/^~(.+)$/, m => ['~', m[1].split('+').map(nk)]], [/^\^(.+)$/, m => ['or', m[1].split('^').map(t => parseF(t))]], [/^ha([A-Z]+)$/, m => ['ha', m[1]]], [new RegExp(`^(j[lge]|k[le]|y[le]|r[lge])${NUMX0}$`), m => [m[1], m[2]]], [new RegExp(`^([lgepq])${NUMX}$`), m => [m[1], m[2]]], [/^n(\d+)$/, m => ['n', +m[1]]], [/^c([RYBGPO]+)$/, m => ['c', m[1]]], [/^#(.+)$/, m => ['#', m[1].split('+').map(nk)]], [/^=(.+)$/, m => ['=', m[1].split('+').map(nk)]], [/^(o|b|s|x|t|A|a|me|it|host|ne|w|V|D)$/, m => [m[1], 1]]];
+/* 印のうつわ。持つ項目をいつも同じにしておく（形がばらばらだと、読むのがおそい） */
+const F0 = Object.fromEntries('x t A lF lW lK dn sm si wd ha na b s p q l g e c # = ne ~ or jl jg je kl ke ye re rl rg hi lo lp o me it host any w V D a n df u U bad'.split(' ').map(k => [k, undefined]));
 const pfm = new Map();
 function parseF(s) { let f = pfm.get(s); if (!f) { f = parseF0(s); pfm.set(s, f); } return f; }
 function parseF0(s) {
-  const f = {}; for (const t of String(s || '').split('.').filter(Boolean)) { let ok = 0; for (const [re, g] of FTOK) { const m = re.exec(t); if (m) { const [k, v] = g(m); f[k] = v; ok = 1; break; } } if (!ok) f.bad = t; } return f;
+  const f = { ...F0 }; for (const t of String(s || '').split('.').filter(Boolean)) { let ok = 0; for (const [re, g] of FTOK) { const m = re.exec(t); if (m) { const [k, v] = g(m); f[k] = v; ok = 1; break; } } if (!ok) f.bad = t; } return f;
 }
 function descF(s) { return descG(parseF(s)); }
 function descG(f) {
@@ -96,12 +98,13 @@ function descFx(c) {
 const gfxOf = (ids, r, fx) => ({ r, ids, L: ids.flatMap(i => parseFx(fx(i))) });
 const QUIET = ['aim', 'foe', 'me', 'winr', 'sel', 'selvo']; // 選ぶだけの動き
 const PHN = ['ドロー', 'アクション', 'バトル', 'カウンター', 'エンド'];
-const FLD = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], BT = [0, 1, 2, 3], BS = [4, 5, 6, 7, 8, 9], WIN_N = 9, HAND_N = 9;
+const FLD = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], SPOTS = [0, 1].flatMap(p => FLD.map(l => [p, l])), BT = [0, 1, 2, 3], BS = [4, 5, 6, 7, 8, 9], WIN_N = 9, HAND_N = 9;
 const STEP = [0, 1, 1, 2], distOf = (l, l2) => STEP[l] + STEP[l2] + 1; // レンジ：フロント→フロント＝1、ウィングは＋1、バックは＋2
 /* カードごとに変わらない値（特徴・名前の読み）と、効果コードに key があるかを控える（毎回調べると、先読みが間に合わない） */
-const NFO = new WeakMap(), nfo = d => { let v = NFO.get(d); if (!v) { v = { T: tagsOf(d).map(nk), nm: nk(charName(d.n)), full: nk(d.n) }; NFO.set(d, v); } return v; };
+const NFO = new WeakMap(), nfo = d => { let v = NFO.get(d); if (!v) { v = { T: tagsOf(d).map(nk), nm: nk(charName(d.n)), full: nk(d.n), tr: [...new Set(parseFx(d.fx).filter(f => f.ty === 'trig').map(f => f.t))], au: [...new Set(parseFx(d.fx).filter(f => f.ty === 'auto').flatMap(f => f.steps.map(k => k.a)))] }; NFO.set(d, v); } return v; };
 const fxKeys = new Map(), hasKey = (d, key) => { const fx = d.fx; if (!fx) return false; let m = fxKeys.get(key); if (!m) fxKeys.set(key, (m = new Map())); let v = m.get(fx); if (v === undefined) m.set(fx, (v = fx.includes(key))); return v; };
 class Game extends GameBase {
+  get fixed() { return true; }
   // cfg: {decks:[{番号:枚数},…], names, seed, first?}   io: {ask(req)→番号, ev(種類)}
   constructor(cfg, db, io) {
     super(cfg, db, io);
@@ -112,7 +115,7 @@ class Game extends GameBase {
   }
   at(p, l) { return this.P[p].line[l]; }
   ch(p, l) { const s = this.P[p].line[l]; return s && !s.set ? s : null; } // 表のキャラ
-  find(c) { if (c) for (const p of [0, 1]) { const l = this.P[p].line.findIndex(s => s && (s.c === c || s.un.includes(c))); if (l >= 0) return { p, l, un: this.P[p].line[l].c !== c }; } return null; }
+  find(c) { if (c) for (let p = 0; p < 2; p++) { const L = this.P[p].line; for (let l = 0; l < L.length; l++) { const s = L[l]; if (s && (s.c === c || (s.un.length && s.un.includes(c)))) return { p, l, un: s.c !== c }; } } return null; }
   free(p, z) { return (z === 'b' ? BT : z === 's' ? BS : FLD).filter(l => !this.P[p].line[l]); }
   /* 置ける場所：バトルの空き＋ベース（空きが何か所あっても1つとして出す） */
   spots(p, z = '') { if (z === 'f' || z === 'w') return this.free(p, 'b').filter(l => (z === 'f' ? l === 0 : l === 1 || l === 2)); return [...(z === 's' ? [] : this.free(p, 'b')), ...(z === 'b' ? [] : this.free(p, 's').slice(0, 1))]; }
@@ -180,12 +183,21 @@ class Game extends GameBase {
   }
   inZone(z, l) { return z === 'front' ? l === 0 : z === 'wing' ? l === 1 || l === 2 : z === 'back' ? l === 3 : z === 'field' || (z === 'battle' ? isB(l) : z === 'base' ? !isB(l) : false); }
   /* 効果が働いているカード：場の表のキャラと、付いているカード */
-  srcs(p, z = 'field') { return FLD.flatMap(l => { const s = this.at(p, l); return !s || s.set || !this.inZone(z, l) ? [] : [s.c]; }).concat([p, 1 - p].flatMap(q => FLD.flatMap(l => { const s = this.at(q, l); return !s || s.set || !this.inZone(z, l) ? [] : s.un.filter(u => u.o === p); }))); }
+  srcs(p, z = 'field') {
+    const A = [], U = []; for (let i = 0; i < 2; i++) { const q = i ? 1 - p : p, L = this.P[q].line; for (let l = 0; l < L.length; l++) { const s = L[l]; if (!s || s.set || !this.inZone(z, l)) continue; if (!i) A.push(s.c); for (const u of s.un) if (u.o === p) U.push(u); } }
+    for (const u of U) A.push(u); return A;
+  }
   /* 常時の効果をあつめる：fn(効果の1つ, x, 出しているカード) */
   autos(fn, key) {
     if (!this.hasFix(key) || this.ad > 2) return; this.ad = (this.ad || 0) + 1; // 入れ子が深くなりすぎないように
-    for (const p of [0, 1]) for (const l of FLD) { const s = this.at(p, l); if (!s || s.set) continue; for (const c of s.un.length ? [s.c, ...s.un] : [s.c]) { if (!s.gfx && !hasKey(this.d(c), key)) continue; for (const f of this.fxs(c)) if (f.ty === 'auto' && this.inZone(f.z, l) && f.steps.some(k => k.a === key)) { const x = this.setX(f, { p: c === s.c ? p : c.o, c }); if (this.ok(f, x)) for (const k of f.steps) if (k.a === key) fn(k, x, s, c); } } }
+    for (const [f, S, s, c, p] of this.autoL(key)) { const x = this.setX(f, { p, c }); if (this.ok(f, x)) for (const k of S) fn(k, x, s, c); }
     this.ad--;
+  }
+  /* key の常時の効果を持つカードの一覧（条件はまだ見ない）。盤面が変わらない間は控えておく */
+  autoL(key) {
+    const m = this.mm, mk = m && 'L' + key; let A = m && m.get(mk); if (A) return A; A = [];
+    for (const p of [0, 1]) for (const l of FLD) { const s = this.at(p, l); if (!s || s.set) continue; for (const c of s.un.length ? [s.c, ...s.un] : [s.c]) { if (!s.gfx && !nfo(this.d(c)).au.includes(key)) continue; for (const f of this.fxs(c)) if (f.ty === 'auto' && this.inZone(f.z, l)) { const S = f.steps.filter(k => k.a === key); if (S.length) A.push([f, S, s, c, c === s.c ? p : c.o]); } } }
+    if (m) m.set(mk, A); return A;
   }
   stat(p, l, key) {
     const s = this.at(p, l), at = { p, l }; let v = 0; if (!s || s.set) return 0; if (this.deep > 1) return 0; this.deep = (this.deep || 0) + 1; // 「パワー◯以上がいる場合」どうしで堂々めぐりしないように
@@ -198,9 +210,7 @@ class Game extends GameBase {
     this.autos((k, x, h, c) => { if (k.a !== key) return; const F = parseF(k.f); if (F.me ? c === s.c : F.host ? h === s && c !== s.c : (F.o ? p !== x.p : p === x.p) && this.hit(s.c, F, x, at)) v = this.num(k.n, x); }, key); this.deep--; return v;
   }
   hasFix(key) { if (!this.mm) return this.hasFix0(key); let v = this.mm.get(key); if (v === undefined) this.mm.set(key, (v = this.hasFix0(key))); return v; }
-  hasFix0(key) { for (const P of this.P) for (const s of P.line) if (s && !s.set) { if (s.gfx || hasKey(this.d(s.c), key)) return true; for (const u of s.un) if (hasKey(this.d(u), key)) return true; } return false; } // 毎回ぜんぶ調べないように
-  /* 盤面が変わらない間（出せる手をならべる時・CPUが考える時）は、同じ計算をくり返さない */
-  pure(fn) { if (this.mm) return fn(); this.mm = new Map(); try { return fn(); } finally { this.mm = null; } }
+  hasFix0(key) { for (let p = 0; p < 2; p++) { const L = this.P[p].line; for (let l = 0; l < L.length; l++) { const s = L[l]; if (!s || s.set) continue; if (s.gfx || nfo(this.d(s.c)).au.includes(key)) return true; for (const u of s.un) if (nfo(this.d(u)).au.includes(key)) return true; } } return false; } // 毎回ぜんぶ調べないように
   memo(k, fn) { if (!this.mm || this.deep || this.ad) return fn(); let v = this.mm.get(k); if (v === undefined) this.mm.set(k, (v = fn())); return v; }
   pw(p, l) { return this.mm ? this.memo(p * 10 + l, () => this.pw0(p, l)) : this.pw0(p, l); }
   rg(p, l) { return this.mm ? this.memo(20 + p * 10 + l, () => this.rg0(p, l)) : this.rg0(p, l); }
@@ -225,10 +235,11 @@ class Game extends GameBase {
     for (const [i, f] of this.fxs(c).entries()) if (f.ty === 'trig' && f.t === t && (l === null || !['battle', 'base', 'front', 'wing', 'back'].includes(f.z) || this.inZone(f.z, l)) && (!f.tf || t !== 'att' || this.isIt(more.it, parseF(f.tf), { p, c }))) await this.runFx(f, { p, c, it: null, ...more }, c.u + ':' + i);
   }
   // 「自分の○○が」「相手の○○が」。c … できごとの起きたカード（持ち主側 p）
+  gfxOn(c) { const a = this.find(c); return !!a && !!this.at(a.p, a.l).gfx; }
   async fireAll(t, p, c, at, more = {}) {
     if (this.depth > 10) return;
     for (const q of this.order()) { const w = (q === p ? 'o' : 'p') + t, P = this.P[q];
-      for (const [z, L] of [['field', this.srcs(q)], ['hand', P.hand.slice()], ['retreat', P.grave.slice()], ['void', P.void.slice()]]) for (const s of L) { if (z !== 'field' && !hasKey(this.d(s), '.' + w)) continue; for (const [i, f] of this.fxs(s).entries()) {
+      for (const [z, L] of [['field', this.srcs(q)], ['hand', P.hand.slice()], ['retreat', P.grave.slice()], ['void', P.void.slice()]]) for (const s of L) { if (!nfo(this.d(s)).tr.includes(w) && (z !== 'field' || !this.gfxOn(s))) continue; for (const [i, f] of this.fxs(s).entries()) {
         if (f.ty !== 'trig' || f.t !== w) continue; const loc = z === 'field' && this.find(s); if (z === 'field' ? !loc || !this.inZone(f.z, loc.l) : f.z !== z) continue;
         const x = { p: q, c: s, it: c, itl: this.d(c).cost, ...more }; if (!this.hit(c, parseF(f.tf), x, at && this.at(at.p, at.l)?.c === c ? at : null)) continue; await this.runFx(f, x, s.u + ':' + i);
       } } }
@@ -444,7 +455,7 @@ class Game extends GameBase {
   // パワーが0になったキャラはリトリート
   /* ベースのカード・セットカードが増えたか、前に見た時とくらべて知らせる */
   async baseUp() { if (this.depth > 10) return; for (const p of [0, 1]) { const L = BS.map(l => this.at(p, l)).filter(Boolean), a = L.length, b = L.filter(s => s.set).length, o = this.nb?.[p] || [0, 0]; (this.nb ||= [])[p] = [a, b]; if (a > o[0]) await this.tell('obase', p); if (b > o[1]) await this.tell('psetup', 1 - p); } }
-  async sweep() { await this.baseUp(); for (let i = 0; i < 12; i++) { const z = this.pure(() => [0, 1].flatMap(p => FLD.map(l => [p, l])).find(([p, l]) => this.ch(p, l) && this.pw(p, l) <= 0)); if (!z) return; await this.leave(z[0], z[1], 'grave', 'はパワーが0になり、リトリートした', this.by ? undefined : 'pw'); } }
+  async sweep() { await this.baseUp(); for (let i = 0; i < 12; i++) { const z = this.pure(() => SPOTS.find(([p, l]) => this.ch(p, l) && this.pw(p, l) <= 0)); if (!z) return; await this.leave(z[0], z[1], 'grave', 'はパワーが0になり、リトリートした', this.by ? undefined : 'pw'); } }
 
   /* ---- コール ---- */
   /* レベルの合計が、ちょうど need になる組み合わせがあるか */
