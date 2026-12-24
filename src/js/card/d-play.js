@@ -126,10 +126,17 @@ function placePk(root = $('#game')) {
   const q = [a - 2, b - 6, c + 2, d + 2].map(n => Math.round(n) + 'px');
   ov.style.clipPath = `polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,${q[0]} ${q[1]},${q[2]} ${q[1]},${q[2]} ${q[3]},${q[0]} ${q[3]},${q[0]} ${q[1]})`;
 }
+/* 操作欄が大きくなって手札がかくれる時は、「盤面を見る」を足す（押すと操作欄をたたむ） */
+const foldH = r => `<div class="q">${esc(r.text)}</div><div class="btns"><button class="hot" data-g="pick">選択に戻る</button></div>`;
+function addFold(root) {
+  const a = root.querySelector('.actbar'), b = a?.querySelector('.btns'), h = root.querySelector('.hh'); if (!b || !h?.children.length || b.querySelector('[data-g=board]')) return;
+  const A = a.getBoundingClientRect(), H = h.getBoundingClientRect(); if (A.left >= H.right || A.top > H.top + H.height * .55) return;
+  b.insertAdjacentHTML('beforeend', '<button data-g="board">盤面を見る</button>');
+}
 addEventListener('resize', () => { if (view === 'game' && M.G && !M.board && bigPick()) renderGame(); });
-/* 選ぶ画面が出ている間の手札は、選ばずに詳細だけ出す */
+/* 選ぶ画面が出ている間と、盤面を見ている間の手札は、選ばずに詳細だけ出す */
 for (const t of ['pointerdown', 'click']) $('#game').addEventListener(t, e => {
-  const h = e.target.closest('.hh [data-h]'); if (!h || !M.G || M.board || !bigPick()) return; e.stopPropagation();
+  const h = e.target.closest('.hh [data-h]'); if (!h || !M.G || !(M.board || bigPick())) return; e.stopPropagation();
   e.stopImmediatePropagation(); const c = t === 'click' && M.G.P.flatMap(P => P.hand).find(c => c.u === +h.dataset.h); if (c) infoDlg(c.id);
 }, true);
 function renderGame() {
@@ -144,10 +151,10 @@ function renderGame() {
   if (pk && !pg && $('.toast')) $('.toast').hidden = true; // 見出しに重ねない
   root.innerHTML = `<div class="tb ${isDuo() && OPT.face && me === 1 ? 'face' : ''}">${sbH(op, me)}<div class="ophand"><b>${esc(X.names[op])}の手札 ${X.P[op].hand.length}</b><div>${X.P[op].hand.slice().sort((a, b) => (opn ? cardOrd(X.d(a), X.d(b)) : 0)).map(c => (opn && c.id !== '?' ? `<button data-gi="${esc(c.id)}">${esc(X.d(c).n)}</button>` : '<i></i>')).join('')}</div></div>
 ${boardH(op, true)}<div class="mid5">${PL.mid(X)}</div>${boardH(me, false)}
-<div class="hh" aria-label="${esc(X.names[me])}の手札">${handH(me, !shut)}</div><div class="actbar ${r?.act === 'main' && !shut ? 'mainp' : ''}" aria-live="polite">${pk ? '' : clockHTML()}${actH()}</div>
+<div class="hh" aria-label="${esc(X.names[me])}の手札">${handH(me, !shut)}</div><div class="actbar ${r?.act === 'main' && !shut ? 'mainp' : ''}" aria-live="polite">${pk ? '' : clockHTML()}${M.board && r && !shut && !bigPick() && !G.over && !G.online?.ended ? foldH(r) : actH()}</div>
 <aside class="side"><b>ログ</b><div class="hlog">${logH(120)}</div></aside></div>${pk}${winH()}${switchH()}`;
   if (pk) root.querySelector('.pkgrid,.splist').scrollTop = py;
-  fitHand(); placePk(root); markHand(root); const sd = root.querySelector('.side'); if (sd) sd.scrollTop = sd.scrollHeight; X.fresh = null; logFill(); if (G.tut) Coach.draw();
+  fitHand(); if (r && !shut && !pk && !M.board) addFold(root); placePk(root); markHand(root); const sd = root.querySelector('.side'); if (sd) sd.scrollTop = sd.scrollHeight; X.fresh = null; logFill(); if (G.tut) Coach.draw();
 }
 /* 決着のあと、対戦記録に残す（自分＝下側から見た結果） */
 function recThis() {

@@ -98,7 +98,7 @@ function zoneDlg(z) {
 const gameCard = id => { const e = M.G?.db[id]; return card(id) || (e && e.id === id ? { ...e, no: noOf(id), name: e.n, rar: '', set: [], grade: '', aff: raceN(e.r), sum: true, text: descFx(e).map(x => '・' + x).join('\n') } : null); };
 function tapLine(p, l) {
   const r = M.req?.r, X = M.G;
-  if (r && !M.curtain) {
+  if (r && !M.curtain && !M.board) {
     const o = r.opts.find(o => o.k === 'line' && o.p === p && o.l === l); if (o) return answer(o);
     const s = r.p === p ? selOpts().filter(o => o.k === 'play' && o.l === l) : []; if (s.length === 1) return answer(s[0]); if (s.length) return setSpot(l); // 出し方が2つ以上あれば、下の欄で選ぶ
   }
@@ -107,6 +107,7 @@ function tapLine(p, l) {
 }
 /* 選んでいる手札をエナゾーンに置く（スワイプで離した時・選んでからエナゾーンをタップした時） */
 function toEna(z) {
+  if (M.board) return false;
   const r = M.req?.r; if (!r || M.curtain || r.act !== 'charge' || z.dataset.zi !== r.p + ',ena') return false;
   const o = selOpts().find(o => o.k === 'hand'); if (o) answer(o); return !!o;
 }

@@ -5,7 +5,7 @@ function slotH(p, l) {
   const X = M.G, r = M.curtain ? null : M.req?.r, so = SO(), B = X.bt, s = X.P[p].line[l], c = s?.c, me = r && r.p === p, base = !isB(l);
   const go = r && (r.opts.some(o => (o.k === 'line' || o.k === 'slot' || o.k === 'block') && o.p === p && o.l === l) || (me && so.some(o => (o.k === 'play' && o.l === l) || ((o.k === 'mv' || o.k === 'sw') && o.l2 === l))) || (!me && so.some(o => o.k === 'atk' && o.l2 === l)));
   const can = me && !go && r.opts.some(o => (['atk', 'mv', 'sw'].includes(o.k) && o.l === l) || (o.k === 'skill' && c && (o.c.u === c.u || s.un.some(u => u.u === o.c.u)))), bt = B && isB(l) && ((B.p === p && B.l === l) || (B.p !== p && B.l2 === l)), paid = c && (r?.sel || []).includes(c.u);
-  const cls = `sl ${base ? 'bs' : 'w' + l} ${bt ? 'bt' : ''} ${go ? 'go' : ''} ${can ? 'can' : ''} ${paid || (M.sel === 'a' + l && me) ? 'sel' : ''}`, nm = `${esc(X.names[p])} ${locN(l)}`;
+  const cls = `sl ${base ? 'bs' : 'w' + l} ${bt ? 'bt' : ''} ${go ? 'go' : ''} ${can ? 'can' : ''} ${can && c && r.act === 'main' && r.opts.some(o => o.k === 'skill' && (o.c.u === c.u || s.un.some(u => u.u === o.c.u))) ? 'sk' : ''} ${paid || (M.sel === 'a' + l && me) ? 'sel' : ''}`, nm = `${esc(X.names[p])} ${locN(l)}`;
   if (!s) return `<div class="${cls}" data-l="${p},${l}" role="button" tabindex="0" aria-label="${nm} 空き">${base ? '' : `<em>${LOCN[l].replace(/（.*/, '')}</em>`}${go ? `<span class="hr">${!me ? '攻撃' : base ? '＋' : 'ここに<br>出す'}</span>` : ''}</div>`;
   if (s.set) return `<div class="${cls}" data-l="${p},${l}" role="button" tabindex="0" aria-label="${nm} セットカード"><div class="stb"></div></div>`;
   const d = X.d(c), pw = X.pw(p, l), rg = X.rg(p, l), lv = X.lv(p, l);

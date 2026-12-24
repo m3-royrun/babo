@@ -15,10 +15,12 @@ const PL = {
 const okey = o => (['play', 'dep', 'hand'].includes(o.k) ? 'h' + o.u : o.k === 'card' ? 'c' + o.u : ['atk', 'mv', 'sw'].includes(o.k) ? 'a' + o.l : '');
 /* いま選べる行き先。攻撃できるキャラが1枚だけなら、選ばなくても相手が光る */
 function SO() { const L = selOpts(); if (L.length || !M.req || M.curtain || M.req.r.act !== 'act') return L; const A = M.req.r.opts.filter(o => o.k === 'atk'); return new Set(A.map(o => o.l)).size === 1 ? A : []; }
+/* 起動の効果を使う選択肢 */
+const skOpts = r => (r ? r.opts.filter(o => o.k === 'skill') : []);
 function handH(p, open) {
-  const X = M.G, r = M.curtain ? null : M.req?.r, H = X.P[p].hand, can = new Set(r && r.p === p ? r.opts.filter(o => o.u && (['hand', 'play', 'dep'].includes(o.k) || (o.k === 'skill' && H.some(h => h.u === o.u)))).map(o => o.u) : []), paid = new Set(r?.sel || []);
+  const X = M.G, r = M.curtain ? null : M.req?.r, H = X.P[p].hand, can = new Set(r && r.p === p ? r.opts.filter(o => o.u && (['hand', 'play', 'dep'].includes(o.k) || (o.k === 'skill' && H.some(h => h.u === o.u)))).map(o => o.u) : []), paid = new Set(r?.sel || []), sk = new Set(r?.p === p && r.act === 'main' ? skOpts(r).map(o => o.u) : []);
   if (!open) return H.map(() => '<div class="hbk"></div>').join('');
-  return H.slice().sort((a, b) => cardOrd(X.d(a), X.d(b))).map(c => cardH(X.d(c), { cls: `${M.sel === 'h' + c.u || paid.has(c.u) ? 'sel' : ''} ${(can.size || r?.act === 'counter') && r.p === p && !can.has(c.u) && !paid.has(c.u) ? 'no' : ''}`, attr: `data-h="${c.u}"` })).join('');
+  return H.slice().sort((a, b) => cardOrd(X.d(a), X.d(b))).map(c => cardH(X.d(c), { cls: `${M.sel === 'h' + c.u || paid.has(c.u) ? 'sel' : ''} ${sk.has(c.u) ? 'sk' : ''} ${(can.size || r?.act === 'counter') && r.p === p && !can.has(c.u) && !paid.has(c.u) ? 'no' : ''}`, attr: `data-h="${c.u}"` })).join('');
 }
 /* リトリートなどからカードを選ぶ場面は、盤面の上に大きく出す */
 const bigPick = () => { const r = M.curtain || G.over || G.online?.ended ? null : M.req?.r; return r && r.opts.some(o => o.k === 'card') ? r : null; };
@@ -42,10 +44,12 @@ function actH() {
   if (bigPick()) return `${recentH()}<div class="q">${esc(r.text)}</div><div class="btns"><button class="hot" data-g="pick">選択に戻る</button></div>`;
   const so = SO(), at = M.sel?.[0] === 'a' && X.P[r.p].line[+M.sel.slice(1)], sc = M.sel && (at ? at.c : X.P[r.p].hand.find(c => 'h' + c.u === M.sel)), sd = sc && !(at && at.set) && X.d(sc);
   const free = ['main', 'act', 'counter', 'adj'].includes(r.act), acts = so.filter(o => o.k === 'dep' || (o.k === 'atk' && o.air) || (o.k === 'hand' && !TAPNOW.includes(r.act)));
-  const sk = r.opts.filter(o => o.k === 'skill' && (!sc || o.c.u === sc.u || at?.un?.some(u => u.u === o.c.u))), btns = r.opts.filter(o => ['yes', 'btn', 'slot', 'block'].includes(o.k)), end = r.opts.filter(o => o.k === 'no' || (o.k === 'man' && !sd));
+  /* 起動の効果が2つ以上ある時は、ボタンを並べると手札がかくれるので、「起動」の印のカードを押してから出す */
+  const sk0 = skOpts(r), many = !sc && r.act === 'main' && sk0.length > 1, seen = u => X.P[r.p].hand.some(c => c.u === u) || X.P[r.p].line.some(s => s && (s.c.u === u || s.un.some(c => c.u === u)));
+  const sk = sk0.filter(o => (many ? !seen(o.c.u) : !sc || o.c.u === sc.u || at?.un?.some(u => u.u === o.c.u))), btns = r.opts.filter(o => ['yes', 'btn', 'slot', 'block'].includes(o.k)), end = r.opts.filter(o => o.k === 'no' || (o.k === 'man' && !sd));
   const tip = { main: sd && !at ? '光った場所へスワイプ（タップでもOK）' : at ? '光った場所へ移動できます' : '手札か、場のカードをタップ', act: so.length ? '光った相手をタップ（ウィークネス＝空いている場所）' : '攻撃するキャラをタップ', cost: '場のカードをタップ', mulligan: '引き直すカードをタップ', adj: at ? '光った場所と入れ替えます' : '動かすキャラをタップ', counter: '光っているカードか、下のボタンから' }[r.act];
-  const lab = o => (o.k === 'hand' ? 'これにする' : o.label), did = (o, hot) => `<button data-o="${r.opts.indexOf(o)}" class="${o.k === 'no' && free ? 'endm' : hot ? 'hot' : ''}">${esc(lab(o))}</button>`;
-  return `${recentH()}<div class="q">${G.mode === 'cpu' || G.online ? '' : esc(X.names[r.p]) + '：'}${esc(r.text)}</div>${tip ? `<div class="tip">${tip}</div>` : ''}${sd ? `<div class="sdt"><b>${esc(sd.n)}</b> Lv${sd.cost}・${sd.pow}・R${sd.rg}　${txLine(gameCard(sd.id) || {})}</div>` : ''}
+  const lab = o => (o.k === 'hand' ? 'これにする' : o.k === 'skill' && sc && sk.length === 1 ? '起動の効果を使う' : o.label), did = (o, hot) => `<button data-o="${r.opts.indexOf(o)}" class="${o.k === 'no' && free ? 'endm' : hot ? 'hot' : ''}">${esc(lab(o))}</button>`;
+  return `${recentH()}<div class="q">${G.mode === 'cpu' || G.online ? '' : esc(X.names[r.p]) + '：'}${esc(r.text)}</div>${many ? '<div class="skt"><i>起動</i>の印のカードをタップすると、効果を使えます</div>' : tip ? `<div class="tip">${tip}</div>` : ''}${sd ? `<div class="sdt"><b>${esc(sd.n)}</b> Lv${sd.cost}・${sd.pow}・R${sd.rg}　${txLine(gameCard(sd.id) || {})}</div>` : ''}
 <div class="btns">${acts.map(o => did(o, 1)).join('')}${sk.map(o => did(o, 1)).join('')}${sd ? `<button data-gi="${esc(sd.id)}">ⓘ 詳細</button>` : ''}${btns.map((o, i) => did(o, o.k !== 'btn' && !i)).join('')}${end.map(o => did(o)).join('')}</div>`;
 }
 function zoneDlg(z) {
@@ -55,7 +59,7 @@ function zoneDlg(z) {
 const gameCard = id => { const e = M.G?.db[id]; return card(id) || (e && e.id === id ? { ...e, no: noOf(id), name: e.n, rar: '', set: [], grade: '', aff: '', tags: tagsOf(e), sum: !id.startsWith('TR-'), text: descFx(e).join('\n'), ja: descFx(e).join('\n') } : null); };
 function tapLine(p, l) {
   const r = M.req?.r, X = M.G, st = X.P[p].line[l];
-  if (r && !M.curtain) {
+  if (r && !M.curtain && !M.board) {
     const me = r.p === p, so = SO(), L = r.opts.filter(o => ['line', 'slot', 'block'].includes(o.k) && o.p === p && o.l === l), o = L[0] || (me && so.find(o => (o.k === 'play' && o.l === l) || (['mv', 'sw'].includes(o.k) && o.l2 === l))) || (!me && so.find(o => o.k === 'atk' && o.l2 === l)); if (o) return answer(o);
     if (me && st && r.opts.some(o => (['atk', 'mv', 'sw'].includes(o.k) && o.l === l) || (o.k === 'skill' && (o.c.u === st.c.u || st.un.some(u => u.u === o.c.u))))) { M.sel = M.sel === 'a' + l ? null : 'a' + l; return renderGame(); }
   }

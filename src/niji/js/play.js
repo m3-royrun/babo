@@ -58,7 +58,7 @@ function zoneDlg(z) {
 const gameCard = id => { const e = M.G?.db[id]; return card(id) || (e && e.id === id ? { ...e, no: noOf(id), name: e.n, rar: '', set: [], grade: '', aff: '', tags: tagsOf(e), sum: !id.startsWith('TR-'), text: descFx(e).map(x => '・' + x).join('\n') } : null); };
 function tapLine(p, l) {
   const r = M.req?.r, X = M.G;
-  if (r && !M.curtain) {
+  if (r && !M.curtain && !M.board) {
     const o = r.opts.find(o => o.k === 'line' && o.p === p && o.l === l) || (r.p === p && selOpts().find(o => o.k === 'play' && o.l === l)) || (r.p !== p && selOpts().find(o => o.k === 'atk' && o.l2 === l)); if (o) return answer(o);
     if (r.p === p && r.opts.some(o => ['atk', 'call'].includes(o.k) && o.l === l)) { M.sel = M.sel === 'a' + l ? null : 'a' + l; return renderGame(); }
   }
@@ -67,7 +67,7 @@ function tapLine(p, l) {
 }
 /* 選んでいるカードを、光った場所（セット・ステージ・相手のカラーライン）に置く。スワイプで離した時・タップした時 */
 function toZone(z) {
-  const r = M.req?.r; if (!r || M.curtain) return false; const L = selOpts(), k = (z.dataset.zi || '').split(',')[1];
+  const r = M.req?.r; if (!r || M.curtain || M.board) return false; const L = selOpts(), k = (z.dataset.zi || '').split(',')[1];
   const o = z.dataset.call ? L.find(o => o.k === 'call') : k === 'set' && r.act === 'set' ? L.find(o => o.k === 'hand') : k !== 'grave' ? L.find(o => o.k === 'use') : null; if (o) answer(o); return !!o;
 }
 $('#game').addEventListener('click', e => {
@@ -76,7 +76,7 @@ $('#game').addEventListener('click', e => {
   if (!M.G) return;
   if (g) return GACT[g.dataset.g]?.(g);
   if (o && M.req) return answer(M.req.r.opts[+o.dataset.o]);
-  if (co && M.req) { const [p, i] = co.dataset.col.split(',').map(Number), x = M.req.r.opts.find(o => o.k === 'color' && o.p === p && o.i === i); if (x) return answer(x); }
+  if (co && M.req && !M.board) { const [p, i] = co.dataset.col.split(',').map(Number), x = M.req.r.opts.find(o => o.k === 'color' && o.p === p && o.i === i); if (x) return answer(x); }
   if (cz && toZone(cz)) return;
   if (h || pk) {
     if (h && M.req && !M.curtain && TAPNOW.includes(M.req.r.act)) { const x = M.req.r.opts.find(o => o.u === +h.dataset.h); return x ? answer(x) : undefined; }
