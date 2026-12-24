@@ -126,8 +126,19 @@ function placePk(root = $('#game')) {
   const q = [a - 2, b - 6, c + 2, d + 2].map(n => Math.round(n) + 'px');
   ov.style.clipPath = `polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,${q[0]} ${q[1]},${q[2]} ${q[1]},${q[2]} ${q[3]},${q[0]} ${q[3]},${q[0]} ${q[1]})`;
 }
+/* だれの操作か（CPU戦・オンラインでは出さない） */
+const whoQ = r => (G.mode === 'cpu' || G.online ? '' : esc(M.G.names[r.p]) + '：');
+/* 選ぶ画面の外わく（閉じるのは各ゲームの pickH） */
+const pkOpen = (r, label, cls) => `<div class="winov pkov" role="dialog" aria-label="${label}"${isDuo() && OPT.face && r.p === 1 ? ' style="rotate:180deg"' : ''}><div class="pkcard${cls ? ' ' + cls : ''}">${clockHTML()}`;
+/* 操作欄のうち、全ゲームで同じもの：対戦終了・決着・相手を待つ間・盤面を見ている間。ふつうの操作の時は空（続きは各ゲームの actH） */
+function actTop(r) {
+  const X = M.G;
+  if (G.online?.ended) return `<div class="q">${esc(G.online.ended)}</div><div class="btns"><button class="hot" data-g="exit">ホームへ戻る</button></div>`;
+  if (G.over) return `<div class="q">${esc(X.names[G.over.winner])}の勝ち（${esc(X.reason)}）</div><div class="btns"><button class="hot" data-g="seewin">結果を見る</button><button data-g="exit">ホームへ戻る</button></div>`;
+  if (!r || M.curtain) return `${recentH()}<div class="q opq"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>${G.online && Online.waitingPeer() ? `${esc(X.names[1 - G.online.me])} が考えています` : X.round ? `${PL.turn}${X.round}・${esc(X.phase)}` : 'じゅんび中'}</div>`;
+  const big = bigPick(); return big || M.board ? `${big ? recentH() : ''}<div class="q">${esc(r.text)}</div><div class="btns"><button class="hot" data-g="pick">選択に戻る</button></div>` : '';
+}
 /* 操作欄が大きくなって手札がかくれる時は、「盤面を見る」を足す（押すと操作欄をたたむ） */
-const foldH = r => `<div class="q">${esc(r.text)}</div><div class="btns"><button class="hot" data-g="pick">選択に戻る</button></div>`;
 function addFold(root) {
   const a = root.querySelector('.actbar'), b = a?.querySelector('.btns'), h = root.querySelector('.hh'); if (!b || !h?.children.length || b.querySelector('[data-g=board]')) return;
   const A = a.getBoundingClientRect(), H = h.getBoundingClientRect(); if (A.left >= H.right || A.top > H.top + H.height * .55) return;
@@ -151,7 +162,7 @@ function renderGame() {
   if (pk && !pg && $('.toast')) $('.toast').hidden = true; // 見出しに重ねない
   root.innerHTML = `<div class="tb ${isDuo() && OPT.face && me === 1 ? 'face' : ''}">${sbH(op, me)}<div class="ophand"><b>${esc(X.names[op])}の手札 ${X.P[op].hand.length}</b><div>${X.P[op].hand.slice().sort((a, b) => (opn ? cardOrd(X.d(a), X.d(b)) : 0)).map(c => (opn && c.id !== '?' ? `<button data-gi="${esc(c.id)}">${esc(X.d(c).n)}</button>` : '<i></i>')).join('')}</div></div>
 ${boardH(op, true)}<div class="mid5">${PL.mid(X)}</div>${boardH(me, false)}
-<div class="hh" aria-label="${esc(X.names[me])}の手札">${handH(me, !shut)}</div><div class="actbar ${r?.act === 'main' && !shut ? 'mainp' : ''}" aria-live="polite">${pk ? '' : clockHTML()}${M.board && r && !shut && !bigPick() && !G.over && !G.online?.ended ? foldH(r) : actH()}</div>
+<div class="hh" aria-label="${esc(X.names[me])}の手札">${handH(me, !shut)}</div><div class="actbar ${r?.act === 'main' && !shut ? 'mainp' : ''}" aria-live="polite">${pk ? '' : clockHTML()}${actH()}</div>
 <aside class="side"><b>ログ</b><div class="hlog">${logH(120)}</div></aside></div>${pk}${winH()}${switchH()}`;
   if (pk) root.querySelector('.pkgrid,.splist').scrollTop = py;
   fitHand(); if (r && !shut && !pk && !M.board) addFold(root); placePk(root); markHand(root); const sd = root.querySelector('.side'); if (sd) sd.scrollTop = sd.scrollHeight; X.fresh = null; logFill(); if (G.tut) Coach.draw();
@@ -163,3 +174,20 @@ function recThis() {
   const r = { id: 'r' + Date.now() + Math.random().toString(36).slice(2, 6), t: Date.now(), date: today(), deckId: on ? Online.deckId() : c.did[0], deckName: on ? Online.deckName() : c.dn[0], opp: on ? 'オンラインの相手' : c.dn[1], first: M.first0 === me, win: G.over.winner === me, name: X.names[1 - me], memo: `${CFG.name}・${X.round}${PL.turn}`, env: String(store.get('vbsim.lastEnv', '') || '') };
   RECS.push(r); saveRecs(); recPut(r); M.recd = true; renderGame(); toast('対戦記録に残しました');
 }
+/* キーボードでも、場・山などを押せるように */
+$('#game').addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const t = e.target.closest('[role=button]:is([data-zi],[data-l],[data-call])'); if (t) { e.preventDefault(); t.click(); } });
+/* ドラッグで出す・攻撃する・動かす。つかむ物 PL.grab・動かせる手 PL.drag・ライン以外に置く時 PL.drop は、各ゲームの play.js */
+$('#game').addEventListener('pointerdown', e => {
+  dragged = false; if (!M.req || M.curtain) return; const [h, u] = PL.grab(e, M.req.r) || []; if (!h) return;
+  const x = e.clientX, y = e.clientY; let gh = null;
+  const mv = e => {
+    if (!gh) { if (Math.hypot(e.clientX - x, e.clientY - y) < 12 || !M.req || M.board || !M.req.r.opts.some(o => PL.drag(o, M.req.r) && okey(o) === u)) return; M.sel = u; gh = h.cloneNode(true); gh.id = 'ghost'; renderGame(); document.body.append(gh); }
+    gh.style.left = e.clientX + 'px'; gh.style.top = e.clientY + 'px'; e.preventDefault();
+  };
+  const up = e => {
+    removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (!gh) return; gh.remove(); dragged = true; setTimeout(() => (dragged = false), 50);
+    const at = e.type === 'pointerup' && document.elementFromPoint(e.clientX, e.clientY); if (!at || PL.drop?.(at)) return;
+    const l = at.closest('[data-l].go'); if (l) tapLine(...l.dataset.l.split(',').map(Number));
+  };
+  addEventListener('pointermove', mv, { passive: false }); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+});

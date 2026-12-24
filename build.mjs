@@ -351,44 +351,32 @@ const AUTO_JS = {
 // id … 表・関数・CFG.game の名前と、アプリの場所 / prod … 本番にも出すか / font … 書体を Zen Kaku Gothic New にするか
 // page … デッキを組むゲームの画面の土台（src/html/deck-game.html）と見た目（src/css/deck-game.css）を使う。中身は土台の %○○% に入れる言葉
 // swap … 共用ファイルの言葉や表の名前の置きかえ（置きかえる文字が見つからなければビルドを止める）
+// どのゲームでも同じ、表・関数の名前の置きかえ（'changelog' → 'horo_changelog' など）
+const DB_NAMES = { '16d-dist': ['dist_decks'], '16e-changelog': ['changelog'], '16f-playlog': ['play_start', 'play_end'], '22-dist': ['dist_all', 'dist_set', 'dist_del', 'dist_add'], '23-changelog': ['log_all', 'log_add', 'log_set', 'log_del'], '24-playlog': ['play_stats', 'play_recent'] };
+const dbSwap = id => Object.fromEntries(Object.entries(DB_NAMES).map(([f, L]) => [f, L.map(n => [`'${n}'`, `'${id}_${n}'`])]));
 const GAMES = [
   {
     id: 'horo', dir: 'horo', name: 'ほろるーむ', label: 'ホロビート', maker: MAKER, short: 'ほろ', ver: '2.8.2', prod: true, font: true, js: withTutor(DECK_GAME_JS), page: { FONT: 'Yuji+Boku', EXDECK: '例：赤単七尾', FIRST: '先手', SECOND: '後手' }, theme: '#1a1127', bg: '#251a35',
     swap: {
+      ...dbSwap('horo'),
       '01-core': [['（オフライン）', '']],
       '06-records': [['先攻', '先手'], ['後攻', '後手']],
       '16g-playhist': [['先攻', '先手'], ['後攻', '後手']],
-      '16d-dist': [["'dist_decks'", "'horo_dist_decks'"]],
-      '16e-changelog': [["'changelog'", "'horo_changelog'"]],
-      '16f-playlog': [["'play_start'", "'horo_play_start'"], ["'play_end'", "'horo_play_end'"]],
-      '22-dist': [["'dist_all'", "'horo_dist_all'"], ["'dist_set'", "'horo_dist_set'"], ["'dist_del'", "'horo_dist_del'"], ["'dist_add'", "'horo_dist_add'"]],
-      '23-changelog': [["'log_all'", "'horo_log_all'"], ["'log_add'", "'horo_log_add'"], ["'log_set'", "'horo_log_set'"], ["'log_del'", "'horo_log_del'"]],
-      '24-playlog': [["'play_stats'", "'horo_play_stats'"], ["'play_recent'", "'horo_play_recent'"]],
     },
   },
   {
     id: 'niji', dir: 'niji', name: 'にじるーむ', label: 'にじなな', maker: MAKER + '・ANYCOLOR株式会社', short: 'にじ', ver: '0.5.2', prod: true, font: true, js: withTutor(DECK_GAME_JS), page: { FONT: 'Mochiy+Pop+One', EXDECK: '例：月ノ美兎', FIRST: '先攻', SECOND: '後攻' }, theme: '#0b132c', bg: '#101a3a',
     swap: {
+      ...dbSwap('niji'),
       '01-core': [['（オフライン）', '']],
-      '16d-dist': [["'dist_decks'", "'niji_dist_decks'"]],
-      '16e-changelog': [["'changelog'", "'niji_changelog'"]],
-      '16f-playlog': [["'play_start'", "'niji_play_start'"], ["'play_end'", "'niji_play_end'"]],
-      '22-dist': [["'dist_all'", "'niji_dist_all'"], ["'dist_set'", "'niji_dist_set'"], ["'dist_del'", "'niji_dist_del'"], ["'dist_add'", "'niji_dist_add'"]],
-      '23-changelog': [["'log_all'", "'niji_log_all'"], ["'log_add'", "'niji_log_add'"], ["'log_set'", "'niji_log_set'"], ["'log_del'", "'niji_log_del'"]],
-      '24-playlog': [["'play_stats'", "'niji_play_stats'"], ["'play_recent'", "'niji_play_recent'"]],
     },
   },
   {
     id: 'marvel', dir: 'marvel', name: 'まべるーむ', label: 'マーベル', maker: 'CARDFUN・JASON・MARVEL', short: 'まべ', ver: '0.4.2', prod: true, font: true, page: { FONT: 'Dela+Gothic+One', EXDECK: '例：赤青アイアンマン', FIRST: '先攻', SECOND: '後攻' }, theme: '#d8151f', bg: '#ffffff',
     js: withTutor({ ...DECK_GAME_JS, head: DECK_GAME_JS.head.flatMap(f => (f === 'data' ? ['data', 'ja'] : [f])) }),
     swap: {
+      ...dbSwap('marvel'),
       '01-core': [['（オフライン）', '']],
-      '16d-dist': [["'dist_decks'", "'marvel_dist_decks'"]],
-      '16e-changelog': [["'changelog'", "'marvel_changelog'"]],
-      '16f-playlog': [["'play_start'", "'marvel_play_start'"], ["'play_end'", "'marvel_play_end'"]],
-      '22-dist': [["'dist_all'", "'marvel_dist_all'"], ["'dist_set'", "'marvel_dist_set'"], ["'dist_del'", "'marvel_dist_del'"], ["'dist_add'", "'marvel_dist_add'"]],
-      '23-changelog': [["'log_all'", "'marvel_log_all'"], ["'log_add'", "'marvel_log_add'"], ["'log_set'", "'marvel_log_set'"], ["'log_del'", "'marvel_log_del'"]],
-      '24-playlog': [["'play_stats'", "'marvel_play_stats'"], ["'play_recent'", "'marvel_play_recent'"]],
     },
   },
   {
