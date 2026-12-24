@@ -139,6 +139,7 @@ dialog .cimg {
 /* ========== 管理者のプレイを学習 ========== */
 .llist {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   font-size: 13px;
 }
@@ -148,13 +149,14 @@ dialog .cimg {
   align-items: baseline;
   padding: 6px 0;
   border-bottom: 1px solid var(--line, #e4e4e7);
-}
-.lrow .f1 {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* 長いデッキ名は切らずに、行ごと横にスクロールして見る */
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
   white-space: nowrap;
+}
+.lrow > * {
+  flex: none;
 }
 /* 学習の表：見出しをタップで並べ替え */
 .ltab th.ks {
