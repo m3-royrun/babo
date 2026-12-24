@@ -12,7 +12,7 @@ const COLH = { R: '#e5383b', O: '#f77f00', Y: '#f2c200', G: '#2b9f4b', B: '#1e88
 const CARD_KEYS = ['id', 'n', 'k', 'c', 'cost', 'pow', 'cl', 'tg', 'lim', 'io', 'fx'];
 function parseCardLine(line) {
   const a = line.split('|'), o = {};
-  CARD_KEYS.forEach((k, i) => (o[k] = (a[i] || '').trim()));
+  CARD_KEYS.forEach((k, i) => (o[k] = (k === 'fx' ? a.slice(i).join('|') : a[i] || '').trim())); // 効果コードの中の「|」（#A|B）は区切りではない
   o.cost = +o.cost || 0; o.pow = +o.pow || 0; o.io = +o.io ? 1 : 0;
   return o;
 }
