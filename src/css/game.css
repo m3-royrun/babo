@@ -770,11 +770,10 @@ body.ingame {
   display: grid;
   gap: 5px;
 }
-/* 直近のできごと（操作欄の上の2行） */
+/* 直近のできごと（操作欄の上の2行）。前のできごとは、上にスクロールして読む */
 .actbar .recent {
-  all: unset;
-  display: grid;
-  gap: 1px;
+  position: relative;
+  max-height: 2.8em;
   font-size: 12.5px;
   line-height: 1.35;
   color: var(--mute);
@@ -808,10 +807,26 @@ body.ingame {
     margin-top: -3px;
   }
 }
+.actbar .recent,
+.actbar .sdt,
+.pktx {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: none;
+}
+/* 続きがある側をうすくして、スクロールできることを知らせる */
+:is(.sdt, .pktx).dn {
+  mask-image: linear-gradient(#000 calc(100% - 0.9em), #0004);
+}
+:is(.sdt, .pktx).up {
+  mask-image: linear-gradient(#0004, #000 0.9em);
+}
+:is(.sdt, .pktx).up.dn {
+  mask-image: linear-gradient(#0004, #000 0.9em calc(100% - 0.9em), #0004);
+}
 .actbar .recent div {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   border-radius: 4px;
   padding: 0 2px;
 }

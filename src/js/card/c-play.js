@@ -23,7 +23,7 @@ const viewer = () => (G.online ? G.online.me : G.mode === 'cpu' ? 0 : M.curtain 
 const logH = n => M.G.log.slice(-n).map(x => `<div class="p${x.p}${/^― /.test(x.t) ? ' rd' : ''}">${esc(trN(x.t))}</div>`).join('');
 addEventListener('resize', () => view === 'game' && fitHand());
 /* 直近のできごと。「戻る」は、ほかのボタンと離して、いつもこの右下に出す（押しまちがいを防ぐ） */
-const recentH = () => { const L = M.G.log.slice(-2), un = M.req && !M.curtain && canUndo() ? '<button type="button" data-g="undo" class="undo">↶ 戻る</button>' : ''; return L.length || un ? `<div class="rcw"><button type="button" class="recent" data-g="log" aria-label="直近のできごと（タップでログを開く）">${L.map(x => `<div>${esc(trN(x.t))}</div>`).join('')}</button>${un}</div>` : ''; };
+const recentH = () => { const L = M.G.log.slice(-40), un = M.req && !M.curtain && canUndo() ? '<button type="button" data-g="undo" class="undo">↶ 戻る</button>' : ''; return L.length || un ? `<div class="rcw">${recentBox(L.map(x => `<div>${esc(trN(x.t))}</div>`).join(''), 1)}${un}</div>` : ''; };
 /* 対戦中のログ（右上の「ログ」）。開いたまま試合が進んだら、中身も新しくする */
 function logFill(end) {
   const l = $('#hlogv'); if (!l || !M.G) return;

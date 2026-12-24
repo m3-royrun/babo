@@ -426,22 +426,20 @@ const handHTML = (ix, drag) =>
   showHand(ix)
     ? G.p[ix].hand.map(i => handCard(i, drag, ix)).join('')
     : G.p[ix].hand.map(() => '<div class="back"></div>').join('');
-/* 直近のできごと（ログを開かなくても、いま何が起きたかわかるように操作欄の上に2行だけ出す）
+/* 直近のできごと（ログを開かなくても、いま何が起きたかわかるように操作欄の上に出す）
    前回の描画より後に増えた行は「new」で少し目立たせる。タップでログを開く */
 let recentSeen = 0;
 function recentHTML() {
   if (!G || !G.log.length) return '';
   if (recentSeen > G.log.length) recentSeen = 0;
   const rows = [];
-  const nRows = G.online ? 3 : 2; /* オンライン対戦は相手の動きを追いやすいよう3行 */
+  const nRows = 40; /* 見えるのは2行。上にスクロールすると前のできごとも読める */
   for (let k = G.log.length - 1; k >= 0 && rows.length < nRows; k--)
     if (!G.log[k].h) rows.unshift(`<div class="${k >= recentSeen ? 'new' : ''}">${esc(G.log[k].t)}</div>`);
   recentSeen = G.log.length;
   if (!rows.length) return '';
   /* 2人対面ではログ欄がないので、タップできない表示だけにする */
-  return isDuo()
-    ? `<div class="recent">${rows.join('')}</div>`
-    : `<button type="button" class="recent" data-g="log" aria-label="直近のできごと（タップでログを開く）">${rows.join('')}</button>`;
+  return recentBox(rows.join(''), !isDuo());
 }
 /* 操作バーの中身。「戻る」は、ほかのボタンと離して、いつもログの右下に出す（押しまちがいを防ぐ） */
 function actBarInner() {
@@ -462,6 +460,7 @@ function renderGame() {
   if (G.online && G.online.role === 'host') Online.queueState();
   if (isDuo()) {
     renderDuo(el);
+    scrollFix(el);
     return markHand(el);
   }
   const me = meIx(),
@@ -481,6 +480,7 @@ ${matHTML(op, false)}${netHTML()}${matHTML(me, true)}
 ${clockHTML()}<div class="actbar">${actBarInner()}</div>${winHTML()}`;
   if (G.online) Online.paint();
   fitHands();
+  scrollFix(el);
   markFresh(el, op, hw);
   markHand(el);
   const lp = $('#logp');

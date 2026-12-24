@@ -47,10 +47,10 @@ body{font-family:"Zen Kaku Gothic New","Hiragino Sans",sans-serif;font-weight:50
 .bdr{display:grid;grid-template-rows:1fr 1fr;gap:9px}.bdr .zn{display:grid;place-items:center;padding:8px 2px 2px;cursor:pointer}
 .tb{--fx:492px;--hw:74px;--act:128px;--side:0px;--cw:clamp(30px,min((100cqw - var(--side) - 124px)/5,(100cqw - var(--side) - 58px)/6.36,(100cqh - var(--fx) - var(--ck,0px))/5.1),150px);--sw:max(36px,calc(var(--cw)*.68));--ew:calc(var(--cw)*.82);height:100%;max-width:1240px;margin:auto;display:grid;grid-template-rows:repeat(5,auto) auto minmax(var(--act),1fr);gap:4px;padding:0 6px}
 @container (max-height:740px){.tb{--fx:436px;--hw:58px;--act:108px}.tb .tip,.tb .recent div:first-child:not(:last-child){display:none}}
-@container (min-height:800px){.tb{--fx:512px;--hw:92px}.tb .recent div:first-child:not(:last-child){display:block}}.tb .recent div:first-child:not(:last-child){display:none}.tb .tip{-webkit-line-clamp:1}.tb .actbar .btns{flex-wrap:wrap;overflow:visible;padding:0}
+.tb .actbar .recent{max-height:1.45em}@container (min-height:800px){.tb{--fx:512px;--hw:92px}.tb .actbar .recent{max-height:2.8em}}.tb .tip{-webkit-line-clamp:1}.tb .actbar .btns{flex-wrap:wrap;overflow:visible;padding:0}
 .ophand{display:flex;gap:10px;align-items:center;height:26px;font-size:13px;padding:0 6px;overflow:hidden}.ophand>div{display:flex;gap:4px;overflow-x:auto;padding-left:2px}.ophand i{flex:none;width:15px;height:21px;margin-right:-4px}.hh .cd img{pointer-events:none;-webkit-user-drag:none}.hh .cd.no{filter:brightness(.55)}
 .picks{display:flex;gap:8px;overflow-x:auto;padding:4px}
-.sdt{font-size:13px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.sdt{font-size:13px;line-height:1.4;max-height:4.2em}
 .side{display:none}
 /* 1台で2人対戦・向かい合って座る時：P2の番は画面を上下逆に */
 .tb.face{rotate:180deg}

@@ -48,6 +48,10 @@ header .logo .l1{text-decoration:none}header{border-image:linear-gradient(90deg,
 .sl .cdots{position:absolute;left:0;right:0;bottom:calc(var(--cw)*.32);justify-content:center;gap:calc(var(--cw)*.025);z-index:3}.sl .cdots i{width:calc(var(--cw)*.115);height:calc(var(--cw)*.115);box-shadow:0 0 0 1px #fff,0 1px 2px #000a}.sl .cd .cdots{display:none}.sl .pv.low{color:#ff8c98}
 .dkb{font-size:calc(var(--sw)*.34)}
 /* 操作欄とお知らせを小さくまとめる（手札・盤面を隠さないように） */
-.actbar .tip{font-size:13px;line-height:1.4;margin:0;color:var(--mute);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.actbar .sdt{-webkit-line-clamp:2}
+.actbar .tip{font-size:13px;line-height:1.4;margin:0;color:var(--mute);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.actbar .sdt{max-height:2.8em}
 body.ingame .toast{top:calc(env(safe-area-inset-top) + 52px);max-width:min(92vw,420px);padding:4px 12px;font-size:13px;line-height:1.35}
 .tb,#ghost{user-select:none;-webkit-user-select:none}.sl.can{touch-action:none}
+/* 手札の色の目印：重なっても見えるように、左がわにたてに並べる（絵のあるカードにも出す） */
+.hh .cd .cdots,#ghost.cd .cdots{display:flex;flex-direction:column;position:absolute;z-index:2;inset:33cqw auto auto 4cqw;gap:2px;padding:3px;border-radius:99px;background:#0b132ccc}
+.hh .cd .cdots:empty{display:none}.hh .cd .cdots i,#ghost.cd .cdots i{width:min(13px,12cqw);height:min(13px,12cqw);margin:0;border-radius:50%;box-shadow:0 0 0 1.5px #fff}
+.hh .cd .cdots:has(i:nth-child(6)){gap:1px}.hh .cd .cdots:has(i:nth-child(6)) i{width:9px;height:9px;box-shadow:0 0 0 1px #fff}
