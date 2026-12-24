@@ -167,11 +167,11 @@ async function learnStatus() {
           .join('')}</table>`
       : '') +
     (games.length
-      ? `<h4 class="mt10 mb6">試合ごと</h4><div class="llist">${games
+      ? `<h4 class="mt10 mb6">試合ごと</h4><p class="mute fs13 m0">長い行は横に動かすと続きが見られます。押すと、くわしい内容が出ます。</p><div class="llist">${games
           .slice(0, 50)
           .map(
             (g, gi) =>
-              `<div class="lrow" role="button" tabindex="0" data-lg="${gi}"><span>${fmtDate(g.at)}</span><span class="f1">${g.by ? `<b>${esc(g.by)}</b> ` : ''}${esc(g.me || '')} <span class="mute">vs</span> ${esc(g.cpu || '')}${g.mode && g.mode !== 'cpu' ? ` <span class="mute">（${g.mode === 'hot' ? '自分vs自分' : '2人対戦'}）</span>` : ''}</span><span>${g.n}手・${pct(g.ok, g.n)}</span><span class="${g.result === 'win' ? 'ok' : g.result === 'lose' ? 'bad' : 'mute'}">${g.result === 'win' ? '勝ち' : g.result === 'lose' ? '負け' : '途中'}${g.score ? ' ' + esc(g.score) : ''}</span></div>`,
+              `<div class="lrow" role="button" tabindex="0" data-lg="${gi}"><span>${fmtDate(g.at)}</span><span class="${g.result === 'win' ? 'ok' : g.result === 'lose' ? 'bad' : 'mute'}">${g.result === 'win' ? '勝ち' : g.result === 'lose' ? '負け' : '途中'}${g.score ? ' ' + esc(g.score) : ''}</span><span>${g.by ? `<b>${esc(g.by)}</b> ` : ''}${esc(g.me || '')} <span class="mute">vs</span> ${esc(g.cpu || '')}${g.mode && g.mode !== 'cpu' ? ` <span class="mute">（${g.mode === 'hot' ? '自分vs自分' : '2人対戦'}）</span>` : ''}</span><span>${g.n}手・${pct(g.ok, g.n)}</span></div>`,
           )
           .join('')}</div>`
       : '<p class="mute mt6">まだ記録がありません。</p>');

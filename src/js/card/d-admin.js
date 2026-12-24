@@ -12,15 +12,14 @@ $('#atabs').addEventListener('click', e => {
 
 /* ========== カード一覧 ========== */
 function renderCards() {
-  acF.draw($('#cfw')); const list = acF.apply(DB), el = $('#clist'), grid = acView === 'grid', more = list.length > cardMax ? `<button class="w100 span-all" id="cmore">もっと見る（残り${list.length - cardMax}枚）</button>` : '';
+  acF.draw($('#cfw')); const list = acF.apply(DB), el = $('#clist'), grid = acView === 'grid';
   $('#ccount').textContent = `${list.length} / ${DB.length} 枚`; $('#mstat').innerHTML = msHTML(); $('#accols').hidden = !grid; $('#accols').innerHTML = colSelHTML(acCols);
   document.querySelectorAll('#acv [data-av]').forEach(b => b.classList.toggle('on', b.dataset.av === acView));
   el.className = grid ? 'cgrid' : 'clist'; if (grid) setCols(el, acCols);
-  el.innerHTML = list.slice(0, cardMax).map(c => (grid ? cardTile(c, 'data-edit', acCols, c.edited ? '<span class="acnew">未公開</span>' : '') : `<div>${cardInfo(c)}<div class="row mt4"><button data-edit="${esc(c.id)}">編集</button></div></div>`)).join('') + more || '<p class="mute span-all">該当するカードがありません。</p>';
+  endless(el, list, cardMax, 120, c => (grid ? cardTile(c, 'data-edit', acCols, c.edited ? '<span class="acnew">未公開</span>' : '') : `<div>${cardInfo(c)}<div class="row mt4"><button data-edit="${esc(c.id)}">編集</button></div></div>`), n => (cardMax = n), '<p class="mute span-all">該当するカードがありません。</p>');
 }
 $('#acv').addEventListener('click', e => { const b = e.target.closest('[data-av]'); if (b) { acView = b.dataset.av; store.set('acView', acView); renderCards(); } });
 $('#accols').addEventListener('click', e => { const b = e.target.closest('[data-cols]'); if (b) { acCols = +b.dataset.cols; store.set('acCols', acCols); renderCards(); } });
-$('#clist').addEventListener('click', e => { if (e.target.id === 'cmore') { cardMax += 120; return renderCards(); } });
 document.addEventListener('click', e => { const b = e.target.closest('[data-edit]'); if (b) editCard(b.dataset.edit); });
 $('#cadd').addEventListener('click', () => editCard());
 $('#cio').addEventListener('click', ioDlg);

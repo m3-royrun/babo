@@ -104,46 +104,11 @@
       <section class="view" id="v-recs">
         <div class="wrap">
           <h2 class="vtitle mb12">対戦記録</h2>
-          <div class="rtabs" role="tablist" id="rtabs">
-            <button data-rt="rec" class="on" role="tab">記録登録</button>
-            <button data-rt="env" role="tab" hidden>環境別</button>
-            <button data-rt="deck" role="tab">機士別</button>
-            <button data-rt="opp" role="tab">対戦相手別</button>
+          <div class="rtabs cols2" role="tablist" id="rtabs">
+            <button data-rt="rec" class="on" role="tab">登録</button>
+            <button data-rt="view" role="tab">閲覧</button>
           </div>
-          <div class="rbar">
-            <select id="rf" aria-label="機士で絞り込み"></select>
-            <select id="rfe" aria-label="環境で絞り込み" hidden></select>
-          </div>
-          <div class="box" id="ragg" hidden>
-            <div class="rflt" id="rflt">
-              <label
-                >名前で絞り込み<input id="rfq" type="search" placeholder="部分一致" autocomplete="off"
-              /></label>
-              <label
-                >試合数<input id="rfn" type="number" min="0" inputmode="numeric" placeholder="◯回以上"
-              /></label>
-              <label
-                >勝率（下限）<input
-                  id="rfr0"
-                  type="number"
-                  min="0"
-                  max="100"
-                  inputmode="numeric"
-                  placeholder="◯%以上"
-              /></label>
-              <label
-                >勝率（上限）<input
-                  id="rfr1"
-                  type="number"
-                  min="0"
-                  max="100"
-                  inputmode="numeric"
-                  placeholder="◯%以下"
-              /></label>
-              <button type="button" id="rfclr" class="ng">クリア</button>
-            </div>
-            <div id="raggb"></div>
-          </div>
+          <div id="rview" hidden></div>
           <div class="rgrid" id="rrec">
             <div class="box rform">
               <h3 id="rtitle">記録する</h3>
@@ -191,12 +156,6 @@
                 <button class="hot f1" id="rsave">記録する</button><button id="rcancel" hidden>やめる</button>
               </div>
             </div>
-            <div class="box">
-              <div id="rsum"></div>
-              <h3>履歴</h3>
-              <p class="mute mb6" id="rhn"></p>
-              <div class="rh" id="rhist"></div>
-            </div>
           </div>
         </div>
       </section>
@@ -239,6 +198,7 @@
               /></label>
             </div>
             <div class="pside" id="pside1">
+              <button type="button" id="sdswap" aria-label="上と下の機士を入れ替える">↕ 機士を入れ替え</button>
               <label
                 ><span id="sd1l">CPUの機士</span
                 ><select id="sd1"></select

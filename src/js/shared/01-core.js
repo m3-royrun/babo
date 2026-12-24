@@ -93,3 +93,27 @@ function saveFile(name, blob) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(u), 30000);
 }
+
+/* 長い一覧：はじめの max 件だけ描いて、下まで来たら自動で step 件ずつ足す（「もっと見る」のボタンは使わない）
+ *   item(x, i) … 1件ぶんのHTML（中の文字は esc() ずみ） / grow(n) … 描いた数を覚える（描き直した時に、同じ所まで出すため） */
+const ENDL = new IntersectionObserver(
+  es => es.forEach(e => (!e.target.isConnected ? ENDL.unobserve(e.target) : e.isIntersecting && e.target.more())),
+  { rootMargin: '900px 0px' },
+);
+function endless(box, list, max, step, item, grow, empty = '') {
+  box.innerHTML = list.slice(0, max).map(item).join('') || empty;
+  if (list.length <= max) return;
+  const s = document.createElement('div');
+  s.className = 'endl span-all';
+  s.more = () => {
+    const from = max;
+    max += step;
+    s.insertAdjacentHTML('beforebegin', list.slice(from, max).map((x, i) => item(x, from + i)).join(''));
+    grow(max);
+    ENDL.unobserve(s); /* 足してもまだ見えている時に、もう一度知らせてもらう */
+    if (max < list.length) ENDL.observe(s);
+    else s.remove();
+  };
+  box.append(s);
+  ENDL.observe(s);
+}

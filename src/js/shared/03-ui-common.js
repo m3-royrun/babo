@@ -180,3 +180,10 @@ function scrollFix(root) {
   });
 }
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.recent[data-g]')) { e.preventDefault(); e.target.click(); } });
+/* 対戦準備：自分と相手のデッキ（機士）を入れ替える（名前はそのまま） */
+$('#sdswap')?.addEventListener('click', () => {
+  const a = $('#sd0'),
+    b = $('#sd1');
+  [a.value, b.value] = [b.value, a.value];
+  a.dispatchEvent(new Event('change', { bubbles: true }));
+});

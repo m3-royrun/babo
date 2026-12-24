@@ -1,5 +1,5 @@
 /* バボカ!!BREAK 対戦シミュレーター — 06-records.js
- * 対戦記録：登録・履歴・集計（環境別／デッキ別／対戦相手別）
+ * 対戦記録：「登録」と「閲覧」。閲覧は、1つの画面で絞り込み（REC_F。項目ごとにいくつでも選べる）と、まとめ方（1試合ずつ／AGG の○○ごと）を選ぶ
  * ほかのファイルとは、トップレベルの変数・関数で共有しています（index.html に書いた順で読み込みます） */
 
 /* ========== 対戦記録 ========== */
@@ -52,21 +52,90 @@ function st(arr) {
 }
 const wl = s => (s.n ? `${s.w}-${s.l}` : '－');
 let showFirst = true;
-/* ---------- 集計タブ（見出しをタップで並べ替え） ---------- */
-let recTab = 'rec',
-  oppBy = 'deck',
+/* ---------- 閲覧：絞り込みと、まとめ方 ---------- */
+let recTab = 'rec', /* rec … 登録 / view … 閲覧 */
+  recBy = 'list', /* list … 1試合ずつ / ほかは AGG のどれか */
   histMax = 50;
 const recSort = { key: 'n', dir: -1 };
+const REC_NONE = '（未入力）';
 const AGG = {
-  env: { label: '環境', key: r => r.env },
-  deck: { label: '自分のデッキ', key: r => recDeckName(r) },
+  deck: { label: '使用デッキ', key: r => recDeckName(r) },
   oppdeck: { label: '相手のデッキ', key: r => r.opp },
-  oppname: { label: '対戦相手', key: r => r.name },
+  pair: { label: '使用デッキ vs 相手のデッキ', key: r => `${recDeckName(r)} vs ${r.opp || REC_NONE}` },
+  oppname: { label: '相手の名前', key: r => r.name },
+  env: { label: '環境', key: r => r.env },
 };
+/* 環境の欄がないゲーム（おとるーむ）では、環境の項目も出さない */
+const recEnv = () => !$('#renv').closest('label').hidden;
+/* 絞り込みの項目：[名前, 記録から取り出す値]。同じ項目の中は「どれか」、ちがう項目どうしは「すべて」に合うもの */
+const REC_F = {
+  deck: ['使用デッキ', r => recDeckName(r)],
+  opp: ['相手のデッキ', r => r.opp],
+  name: ['相手の名前', r => r.name],
+  win: ['勝敗', r => (r.win ? '勝ち' : '負け')],
+  first: ['先攻 / 後攻', r => firstLabel(r)],
+  env: ['環境', r => r.env],
+};
+/* まとめた行の試合数・勝率での絞り込み：[見出し, 何から, 何まで] */
+const REC_G = {
+  cnt: ['試合回数', r => r.n, [['1回', 1, 1], ['2回', 2, 2], ['3〜4回', 3, 4], ['5〜9回', 5, 9], ['10〜19回', 10, 19], ['20回以上', 20, Infinity]]],
+  rate: ['勝率', r => Math.round(r.rate * 100), [['0〜39%', 0, 39], ['40〜59%', 40, 59], ['60〜79%', 60, 79], ['80〜100%', 80, 100]]],
+};
+const recF = {}; /* いま選んでいるもの { 項目: [値, …] }（アプリを閉じると元に戻る） */
+const recVal = (k, r) => REC_F[k][1](r) || REC_NONE;
+const recKey = () => (AGG[recBy] || AGG.pair).key; /* 1試合ずつの時の試合回数・勝率は、同じ組み合わせで数える */
+/* 絞り込んだ記録。skip … その項目だけは効かせない（選択肢の件数を数える時） */
+function recPick(skip) {
+  const L = RECS.filter(r => Object.keys(REC_F).every(k => k === skip || !recF[k] || recF[k].includes(recVal(k, r)))),
+    G = Object.keys(REC_G).filter(k => k !== skip && recF[k]);
+  if (!G.length) return L;
+  const key = recKey(),
+    ok = new Set(aggRows(L, key).filter(x => G.every(k => recBand(k, x, recF[k]))).map(x => x.k));
+  return L.filter(r => ok.has(key(r) || REC_NONE));
+}
+const recBand = (k, x, names) => REC_G[k][2].some(([n, a, b]) => names.includes(n) && REC_G[k][1](x) >= a && REC_G[k][1](x) <= b);
+/* 絞り込みの選択肢：[値, 件数] */
+function recOpts(k) {
+  const L = recPick(k);
+  if (REC_G[k]) {
+    const rows = aggRows(L, recKey());
+    return REC_G[k][2].map(([n]) => [n, rows.filter(x => recBand(k, x, [n])).length]);
+  }
+  const m = new Map(RECS.map(r => [recVal(k, r), 0]));
+  for (const r of L) m.set(recVal(k, r), m.get(recVal(k, r)) + 1);
+  return [...m].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]), 'ja', { numeric: true }));
+}
+/* 選ぶ画面：いくつでもチェックできる */
+function recFltDlg(k) {
+  const O = recOpts(k),
+    on = recF[k] || [],
+    unit = REC_G[k] ? (recBy === 'list' ? '組' : '件') : '試合',
+    note = REC_G[k] ? (recBy === 'list' ? '同じデッキの組み合わせ（使用デッキ vs 相手のデッキ）で数えます。' : `「${AGG[recBy].label}ごと」で数えます。`) : '';
+  openDlg(
+    `<h3>${esc((REC_F[k] || REC_G[k])[0])}</h3><p class="mute m0 fs13">いくつでも選べます。何も選ばなければ、すべて出ます。${esc(note)}</p>${O.length > 8 ? '<input type="search" id="rpq" maxlength="60" placeholder="名前で探す" autocomplete="off">' : ''}
+<div class="rpick2">${O.map(([v, n]) => `<label><input type="checkbox" value="${esc(v)}"${on.includes(v) ? ' checked' : ''}><span>${esc(v)}</span><small class="mute">${n}${unit}</small></label>`).join('')}</div>
+<div class="row"><button class="hot f1" value="ok">決定</button><button type="button" id="rpclr">全部はずす</button><button value="x">やめる</button></div>`,
+    v => {
+      if (v !== 'ok') return;
+      const S = boxes.filter(b => b.checked).map(b => b.value);
+      if (S.length) recF[k] = S;
+      else delete recF[k];
+      histMax = 50;
+      renderRecs();
+    },
+  );
+  const boxes = [...document.querySelectorAll('.rpick2 input')];
+  $('#rpclr').onclick = () => boxes.forEach(b => (b.checked = false));
+  if ($('#rpq'))
+    $('#rpq').oninput = e => {
+      const q = e.target.value.trim().toLowerCase();
+      boxes.forEach(b => (b.parentElement.hidden = !b.value.toLowerCase().includes(q)));
+    };
+}
 function aggRows(L, key) {
   const m = new Map();
   for (const r of L) {
-    const k = key(r) || '（未入力）';
+    const k = key(r) || REC_NONE;
     if (!m.has(k)) m.set(k, []);
     m.get(k).push(r);
   }
@@ -78,24 +147,9 @@ function aggRows(L, key) {
     return { k, t, f, g, n: t.n, w: t.w, l: t.l, rate: pct(t), fr: pct(f), gr: pct(g) };
   });
 }
-/* 集計表の絞り込み（名前・試合数・勝率） */
-function aggFilter(rows) {
-  const q = $('#rfq').value.trim().toLowerCase(),
-    n = $('#rfn').value === '' ? null : +$('#rfn').value,
-    r0 = $('#rfr0').value === '' ? null : +$('#rfr0').value / 100,
-    r1 = $('#rfr1').value === '' ? null : +$('#rfr1').value / 100;
-  return rows.filter(
-    r =>
-      (!q || String(r.k).toLowerCase().includes(q)) &&
-      (n == null || r.n >= n) &&
-      (r0 == null || r.rate >= r0) &&
-      (r1 == null || (r.rate >= 0 && r.rate <= r1)),
-  );
-}
 function aggTable(L, kind) {
   const def = AGG[kind],
-    all = aggRows(L, def.key),
-    rows = aggFilter(all),
+    rows = aggRows(L, def.key),
     { key, dir } = recSort;
   rows.sort((a, b) => {
     const x = a[key],
@@ -113,14 +167,14 @@ function aggTable(L, kind) {
   const max = Math.max(1, ...rows.map(r => r.n));
   const th = (k, t) =>
     `<th class="${key === k ? 'on' : ''}"><button data-rs="${k}">${t}${key === k ? (dir > 0 ? ' ▲' : ' ▼') : ''}</button></th>`;
-  return `<p class="mute mb4">${rows.length === all.length ? `${all.length}件` : `${all.length}件中 ${rows.length}件を表示`}</p><div class="tw"><table class="rt"><thead><tr>${th('k', def.label)}${th('n', '試合')}${th('w', '勝')}${th('l', '負')}${th('rate', '勝率')}${showFirst ? th('fr', '先攻') + th('gr', '後攻') : ''}</tr></thead><tbody>${rows
+  return `<p class="mute mb4">${rows.length}件</p><div class="tw"><table class="rt"><thead><tr>${th('k', def.label)}${th('n', '試合')}${th('w', '勝')}${th('l', '負')}${th('rate', '勝率')}${showFirst ? th('fr', '先攻') + th('gr', '後攻') : ''}</tr></thead><tbody>${rows
     .map(
       r =>
         `<tr><td>${esc(r.k)}</td><td>${r.n}<span class="rbarw" style="width:${Math.round((r.n / max) * 40)}px"></span></td><td>${r.w}</td><td>${r.l}</td><td><b>${r.t.rate}</b></td>${showFirst ? `<td>${r.f.rate}<br><span class="mute">${wl(r.f)}</span></td><td>${r.g.rate}<br><span class="mute">${wl(r.g)}</span></td>` : ''}</tr>`,
     )
     .join('')}</tbody>${rows.length ? totRow(rows) : ''}</table></div>`;
 }
-/* 表示している行の合計（絞り込みで隠した行は入れない） */
+/* 表示している行の合計 */
 function totRow(rows) {
   const sum = k => rows.reduce((s, r) => s + r[k], 0);
   const add = k => {
@@ -132,7 +186,7 @@ function totRow(rows) {
     w = sum('w'),
     f = add('f'),
     g = add('g');
-  return `<tfoot><tr class="rtot"><td>合計（表示中 ${rows.length}件）</td><td>${n}</td><td>${w}</td><td>${n - w}</td><td><b>${n ? Math.round((w / n) * 100) + '%' : '－'}</b></td>${showFirst ? `<td>${f.rate}<br><span class="mute">${wl(f)}</span></td><td>${g.rate}<br><span class="mute">${wl(g)}</span></td>` : ''}</tr></tfoot>`;
+  return `<tfoot><tr class="rtot"><td>合計（${rows.length}件）</td><td>${n}</td><td>${w}</td><td>${n - w}</td><td><b>${n ? Math.round((w / n) * 100) + '%' : '－'}</b></td>${showFirst ? `<td>${f.rate}<br><span class="mute">${wl(f)}</span></td><td>${g.rate}<br><span class="mute">${wl(g)}</span></td>` : ''}</tr></tfoot>`;
 }
 function renderRecs() {
   const dv = $('#rdeck').value || store.get('vbsim.lastRecDeck', '');
@@ -157,91 +211,66 @@ function renderRecs() {
     .join('');
   const envs = uniq(RECS.map(r => r.env));
   $('#renvl').innerHTML = envs.map(x => `<option value="${esc(x)}">`).join('');
-  const ev = $('#rfe').value;
-  $('#rfe').innerHTML =
-    '<option value="">すべての環境</option>' +
-    envs.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
-  $('#rfe').value = envs.includes(ev) ? ev : '';
-  const fv = $('#rf').value,
-    ids = new Map(DECKS.map(d => [d.id, d.name]));
-  for (const r of RECS) if (!ids.has(r.deckId)) ids.set(r.deckId, recDeckName(r));
-  $('#rf').innerHTML =
-    '<option value="">すべてのデッキ</option>' +
-    [...ids].map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join('');
-  $('#rf').value = ids.has(fv) ? fv : '';
-  const f = $('#rf').value,
-    fe = $('#rfe').value,
-    L = RECS.filter(r => (!f || r.deckId === f) && (!fe || r.env === fe)).sort(
-      (a, b) => (b.date || '').localeCompare(a.date || '') || b.t - a.t,
-    );
   document
     .querySelectorAll('#rtabs [data-rt]')
-    .forEach(b => b.classList.toggle('on', b.dataset.rt === recTab));
+    .forEach(b => {
+      b.classList.toggle('on', b.dataset.rt === recTab);
+      b.setAttribute('aria-selected', b.dataset.rt === recTab);
+    });
   $('#rrec').hidden = recTab !== 'rec';
-  $('#ragg').hidden = recTab === 'rec';
-  if (!L.length) {
-    $('#rsum').innerHTML = '<p class="mute">条件に合う記録がありません。</p>';
-    $('#raggb').innerHTML = '<p class="mute">条件に合う記録がありません。</p>';
-    $('#rhist').innerHTML = '';
-    $('#rhn').textContent = '';
+  $('#rview').hidden = recTab === 'rec';
+  if (recTab !== 'rec') renderRecView();
+}
+/* 「閲覧」：絞り込みの箱 → まとめ方 → 勝率 → 1試合ずつの一覧か、まとめた表 */
+function renderRecView() {
+  const el = $('#rview');
+  if (!RECS.length) {
+    el.innerHTML = '<div class="box"><p class="mute m0">まだ記録がありません。「登録」から残せます。</p></div>';
     return;
   }
-  const s = st(L),
+  /* 消えてなくなった値は、選ばれていないことにする */
+  for (const k of Object.keys(REC_F))
+    if (recF[k]) {
+      const V = new Set(RECS.map(r => recVal(k, r)));
+      recF[k] = recF[k].filter(v => V.has(v));
+      if (!recF[k].length) delete recF[k];
+    }
+  const env = recEnv(),
+    btn = (k, name) => {
+      const v = recF[k];
+      return `<button type="button" class="rfb${v ? ' on' : ''}" data-rfk="${k}"><i>${esc(name)}</i><b>${v ? esc(v[0]) + (v.length > 1 ? ` ほか${v.length - 1}` : '') : 'すべて'}</b></button>`;
+    },
+    L = recPick().sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.t - a.t),
+    s = st(L),
     a = st(L.filter(isFirst)),
     b = st(L.filter(isSecond));
   showFirst = a.n + b.n > 0;
-  const tiles = `<div class="tiles cols2"><div><i>試合</i><b>${s.n}</b></div><div><i>勝率</i><b>${s.rate}</b></div>${showFirst ? `<div><i>先攻勝率</i><b>${a.rate}</b></div><div><i>後攻勝率</i><b>${b.rate}</b></div>` : ''}</div>
-<p class="mute" style="margin:-6px 0 10px">${s.w}勝${s.l}敗${showFirst ? ` ・ 先攻 ${wl(a)} ・ 後攻 ${wl(b)}` : ''}</p>`;
-  if (recTab !== 'rec') {
-    const kind = recTab === 'opp' ? (oppBy === 'deck' ? 'oppdeck' : 'oppname') : recTab;
-    $('#raggb').innerHTML =
-      tiles +
-      (recTab === 'opp'
-        ? `<div class="rseg"><button data-ob="deck" class="${oppBy === 'deck' ? 'on' : ''}">相手のデッキ</button><button data-ob="name" class="${oppBy === 'name' ? 'on' : ''}">対戦相手の名前</button></div>`
-        : '') +
-      aggTable(L, kind);
-    return;
-  }
-  $('#rsum').innerHTML = tiles;
-  $('#rhn').textContent = L.length > histMax ? `新しい順に${histMax}件 / 全${L.length}件` : `全${L.length}件`;
-  $('#rhist').innerHTML =
-    L.slice(0, histMax)
-      .map(
-        r =>
-          `<div class="ri"><span class="wl${r.win ? '' : ' l'}">${r.win ? '勝' : '負'}</span><div><div><b>${esc(recDeckName(r))}</b> vs <b>${esc(r.opp)}</b></div><div class="m">${esc(r.date)}${r.env ? ' ・ ' + esc(r.env) : ''} ・ ${firstLabel(r)}${r.name ? ' ・ ' + esc(r.name) : ''}${r.memo ? ' ・ ' + esc(r.memo) : ''}</div></div><div class="row"><button data-redit="${esc(r.id)}">編集</button><button class="ng" data-rdel="${esc(r.id)}">削除</button></div></div>`,
-      )
-      .join('') + (L.length > histMax ? `<button class="w100" id="rmore">もっと見る</button>` : '');
+  el.innerHTML = `<div class="rfs">${[...Object.entries(REC_F), ...Object.entries(REC_G)].filter(([k]) => k !== 'env' || env).map(([k, [n]]) => btn(k, n)).join('')}</div>
+<div class="row mb10"><label class="row grow fs14 mute-c"><span class="nowrap">まとめ方</span><select id="rby"><option value="list">1試合ずつ</option>${Object.entries(AGG).filter(([k]) => k !== 'env' || env).map(([k, x]) => `<option value="${k}">${esc(x.label)}ごと</option>`).join('')}</select></label>${Object.keys(recF).length ? '<button type="button" class="ng" id="rfclr">絞り込みをやめる</button>' : ''}</div>
+<div class="box">${
+    L.length
+      ? `<div class="tiles cols2"><div><i>試合</i><b>${s.n}</b></div><div><i>勝率</i><b>${s.rate}</b></div>${showFirst ? `<div><i>先攻勝率</i><b>${a.rate}</b></div><div><i>後攻勝率</i><b>${b.rate}</b></div>` : ''}</div>
+<p class="mute" style="margin:-6px 0 10px">${s.w}勝${s.l}敗${showFirst ? ` ・ 先攻 ${wl(a)} ・ 後攻 ${wl(b)}` : ''}</p>${recBy === 'list' ? '<div class="rh" id="rhist"></div>' : aggTable(L, recBy)}`
+      : '<p class="mute m0">条件に合う記録がありません。</p>'
+  }</div>`;
+  $('#rby').value = recBy;
+  if (L.length && recBy === 'list') endless($('#rhist'), L, histMax, 50, recRow, n => (histMax = n));
 }
-let rfT;
-$('#rflt').addEventListener('input', () => {
-  clearTimeout(rfT);
-  rfT = setTimeout(renderRecs, 200);
-});
-$('#rfclr').addEventListener('click', () => {
-  ['#rfq', '#rfn', '#rfr0', '#rfr1'].forEach(x => ($(x).value = ''));
-  renderRecs();
-});
+const recRow = r =>
+  `<div class="ri"><span class="wl${r.win ? '' : ' l'}">${r.win ? '勝' : '負'}</span><div><div><b>${esc(recDeckName(r))}</b> vs <b>${esc(r.opp)}</b></div><div class="m">${esc(r.date)}${r.env ? ' ・ ' + esc(r.env) : ''} ・ ${firstLabel(r)}${r.name ? ' ・ ' + esc(r.name) : ''}${r.memo ? ' ・ ' + esc(r.memo) : ''}</div></div><div class="row"><button data-redit="${esc(r.id)}">編集</button><button class="ng" data-rdel="${esc(r.id)}">削除</button></div></div>`;
 $('#rtabs').addEventListener('click', e => {
   const b = e.target.closest('[data-rt]');
   if (!b) return;
   recTab = b.dataset.rt;
-  recSort.key = 'n';
-  recSort.dir = -1;
   renderRecs();
 });
-$('#ragg').addEventListener('click', e => {
-  const h = e.target.closest('[data-rs]'),
-    o = e.target.closest('[data-ob]');
-  if (h) {
-    const k = h.dataset.rs;
-    if (recSort.key === k) recSort.dir *= -1;
-    else {
-      recSort.key = k;
-      recSort.dir = k === 'k' ? 1 : -1;
-    }
-  }
-  if (o) oppBy = o.dataset.ob;
-  if (h || o) renderRecs();
+$('#rview').addEventListener('change', e => {
+  if (e.target.id !== 'rby') return;
+  recBy = Object.hasOwn(AGG, e.target.value) ? e.target.value : 'list';
+  recSort.key = 'n';
+  recSort.dir = -1;
+  histMax = 50;
+  renderRecs();
 });
 function recReset() {
   recEdit = null;
@@ -289,17 +318,32 @@ $('#rsave').addEventListener('click', () => {
   saveRecs();
   recPut(r);
   toast(old ? '記録を更新しました' : '記録しました');
+  if (old) recTab = 'view'; /* 直した時は、元の一覧に戻る */
   recReset();
   renderRecs();
 });
-$('#rcancel').addEventListener('click', recReset);
-$('#rf').addEventListener('change', renderRecs);
-$('#rfe').addEventListener('change', renderRecs);
-$('#rhist').addEventListener('click', e => {
-  if (e.target.id === 'rmore') {
-    histMax += 100;
-    renderRecs();
-    return;
+$('#rcancel').addEventListener('click', () => {
+  recReset();
+  recTab = 'view';
+  renderRecs();
+});
+$('#rview').addEventListener('click', e => {
+  const fk = e.target.closest('[data-rfk]'),
+    h = e.target.closest('[data-rs]');
+  if (fk) return recFltDlg(fk.dataset.rfk);
+  if (e.target.id === 'rfclr') {
+    for (const k of Object.keys(recF)) delete recF[k];
+    histMax = 50;
+    return renderRecs();
+  }
+  if (h) {
+    const k = h.dataset.rs;
+    if (recSort.key === k) recSort.dir *= -1;
+    else {
+      recSort.key = k;
+      recSort.dir = k === 'k' ? 1 : -1;
+    }
+    return renderRecs();
   }
   const ed = e.target.closest('[data-redit]'),
     dl = e.target.closest('[data-rdel]');
@@ -320,6 +364,7 @@ $('#rhist').addEventListener('click', e => {
     $('#rsave').textContent = '更新する';
     $('#rcancel').hidden = false;
     recTab = 'rec';
+    renderRecs();
     $('#rtitle').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   if (dl) {

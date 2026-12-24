@@ -169,6 +169,65 @@
   text-align: right;
   white-space: nowrap;
 }
+/* 管理者用：1試合のくわしい内容（ログ・プレイ学習） */
+.lgsides {
+  display: grid;
+  gap: 10px;
+  margin: 8px 0;
+}
+@media (min-width: 640px) {
+  .lgsides {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.lgside {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+.lgdeck {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  font-size: 13px;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+.lgdeck li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 0;
+  border-bottom: 1px dashed var(--line);
+}
+/* 「最近の対戦」の1行（どのアプリでも、左に内容・右に勝敗） */
+#plogr .urow {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--line);
+}
+#plogr .urow > :first-child {
+  min-width: 0;
+}
+#plogr .urow > :last-child {
+  flex: none;
+  text-align: right;
+}
+.lgside .okc {
+  color: var(--ok, #1f8a4c);
+}
+.plrow {
+  cursor: pointer;
+}
+.plrow:active {
+  background: var(--line);
+}
+.plvs {
+  overflow-wrap: anywhere;
+}
 /* 管理者用「ログ」：横に長い表はスクロール */
 .plscroll {
   overflow-x: auto;
@@ -190,4 +249,11 @@
 .plsort:focus-visible {
   outline: 2px solid var(--court);
   outline-offset: 2px;
+}
+.nowrap {
+  white-space: nowrap;
+}
+/* 長い一覧の続きが自動で出る目印（endless） */
+.endl {
+  height: 60px;
 }

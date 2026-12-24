@@ -2,15 +2,7 @@
 
 /* ========== 対戦記録 ========== */
 .rgrid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
-  gap: 16px;
-  align-items: start;
-}
-@media (max-width: 800px) {
-  .rgrid {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  max-width: 640px;
 }
 .rform {
   display: grid;
@@ -57,21 +49,6 @@
 .seg label:has(input:focus-visible) {
   outline: 3px solid var(--sel);
   outline-offset: 2px;
-}
-.rflt {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-  gap: 6px;
-  align-items: end;
-  margin-bottom: 10px;
-}
-.rflt label {
-  font-size: 13px;
-  color: var(--mute);
-}
-.rflt input {
-  margin-top: 2px;
-  color: var(--ink);
 }
 .chk {
   display: grid;
@@ -132,7 +109,7 @@
 #achk[hidden],
 #acards[hidden],
 #rrec[hidden],
-#ragg[hidden] {
+#rview[hidden] {
   display: none;
 }
 .rtabs {
@@ -156,28 +133,67 @@
   background: var(--court);
   color: var(--on-accent);
 }
-.rbar {
-  display: flex;
-  flex-wrap: wrap;
+/* 閲覧の絞り込み：ドロップダウンのような箱。押すと、いくつでも選べる画面が出る */
+.rfs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 6px;
-  margin-bottom: 10px;
-}
-.rbar select {
-  width: auto;
-  flex: 1 1 150px;
-}
-.rseg {
-  display: inline-flex;
-  gap: 4px;
   margin-bottom: 8px;
 }
-.rseg button {
-  min-height: 38px;
-  font-weight: 700;
+.rfb {
+  position: relative;
+  display: grid;
+  gap: 0;
+  padding: 5px 26px 5px 10px;
+  text-align: left;
+  line-height: 1.35;
 }
-.rseg button.on {
-  background: var(--ink);
-  color: var(--bg);
+.rfb::after {
+  content: '▾';
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--mute);
+}
+.rfb i {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--mute);
+}
+.rfb b {
+  overflow: hidden;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rfb.on {
+  box-shadow: inset 0 0 0 2px var(--court);
+}
+.rpick2 {
+  display: grid;
+  max-height: 50vh;
+  margin: 8px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.rpick2 label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.rpick2 label[hidden] {
+  display: none;
+}
+.rpick2 input {
+  width: 20px;
+  height: 20px;
 }
 .rt th button {
   all: unset;
@@ -324,6 +340,15 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 0.55fr);
   gap: 8px;
   align-items: end;
+}
+/* 自分と相手のデッキの入れ替え */
+#sdswap {
+  grid-column: 1 / -1;
+  justify-self: start;
+  min-height: 38px;
+  padding: 4px 16px;
+  font-size: 14px;
+  font-weight: 700;
 }
 /* 集計表の合計行 */
 .rt tfoot td {

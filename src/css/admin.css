@@ -139,6 +139,7 @@ dialog .cimg {
 /* ========== 管理者のプレイを学習 ========== */
 .llist {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   font-size: 13px;
 }
@@ -148,13 +149,14 @@ dialog .cimg {
   align-items: baseline;
   padding: 6px 0;
   border-bottom: 1px solid var(--line, #e4e4e7);
-}
-.lrow .f1 {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* 長いデッキ名は切らずに、行ごと横にスクロールして見る */
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
   white-space: nowrap;
+}
+.lrow > * {
+  flex: none;
 }
 /* 学習の表：見出しをタップで並べ替え */
 .ltab th.ks {
@@ -172,37 +174,6 @@ dialog .cimg {
 .lrow[data-lg]:active {
   background: var(--line);
 }
-.lgsides {
-  display: grid;
-  gap: 10px;
-  margin: 8px 0;
-}
-@media (min-width: 640px) {
-  .lgsides {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-.lgside {
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 8px 10px;
-}
-.lgdeck {
-  list-style: none;
-  margin: 4px 0 0;
-  padding: 0;
-  font-size: 13px;
-  max-height: 40vh;
-  overflow-y: auto;
-}
-.lgdeck li {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 2px 0;
-  border-bottom: 1px dashed var(--line);
-}
-
 /* カード一覧（画像）：まだ公開していないカードのしるし */
 .cti .acnew {
   position: absolute;

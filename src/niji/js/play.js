@@ -54,7 +54,11 @@ function skillDlg(html, c) {
 }
 function zoneDlg(z) {
   const [p, k] = z.split(','), X = M.G, P = X.P[p], r = M.curtain ? null : M.req?.r;
-  if (k === 'set') { const c = P.set; if (!c) return; if (r && r.p === +p && r.opts.some(o => o.u === c.u && ['play', 'use'].includes(o.k))) { M.sel = M.sel === 'h' + c.u ? null : 'h' + c.u; return renderGame(); } return +p === viewer() && !(isDuo() && M.curtain) && c.id !== '?' ? infoDlg(c.id) : toast('裏向きのカードです'); }
+  if (k === 'set') { // 自分のセットカードは、裏向きでもいつでも説明を見られる。いま使えるなら「使う」ボタンも出す
+    const c = P.set, g = c && gameCard(c.id); if (!c) return; if (+p !== viewer() || (isDuo() && M.curtain) || !g) return toast('裏向きのカードです');
+    const can = r && !M.board && r.p === +p && r.opts.some(o => o.u === c.u && ['play', 'use'].includes(o.k));
+    return openDlg(`<p class="mute m0">セットしているカード（相手には裏向き）</p>${cardInfo(g)}<div class="row">${can ? '<button value="use" class="hot">このカードを使う</button>' : ''}<button value="x" class="pri">閉じる</button></div>`, v => { if (v === 'use') { M.sel = 'h' + c.u; renderGame(); } });
+  }
   if (k !== 'grave') { const s = P[k]; if (!s) return; const c = gameCard(s.c.id); return skillDlg(`${c ? cardInfo(c) : ''}${s.un.length ? `<b>下のカード（${s.un.length}）</b><div class="zgrid">${s.un.map(c => `<div>${cardH(X.d(c), { attr: `data-gi="${esc(c.id)}"` })}</div>`).join('')}</div>` : ''}`, s.c); }
   const L = P.grave.slice().sort((a, b) => cardOrd(X.d(a), X.d(b))).map(c => [c, '']);
   openDlg(`<h3>${esc(X.names[p])}のログ（${L.length}枚）</h3><div class="zgrid">${L.map(([c, t]) => `<div>${cardH(X.d(c), { attr: `data-gi="${esc(c.id)}"` })}<span class="mute fs13">${t}</span></div>`).join('') || 'まだありません。'}</div><button value="x" class="pri">閉じる</button>`);
