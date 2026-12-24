@@ -19,6 +19,42 @@
   color: var(--ink);
   margin-top: 2px;
 }
+/* 入力候補（06-records.js の recSuggest） */
+.sugw {
+  position: relative;
+}
+.sug {
+  position: absolute;
+  z-index: 15;
+  top: calc(100% + 2px);
+  left: 0;
+  right: 0;
+  max-height: 232px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  color: var(--ink);
+}
+.sug[hidden] {
+  display: none;
+}
+.sug div {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 16px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.sug div:last-child {
+  border-bottom: 0;
+}
+.sug div:active,
+.sug div[aria-selected='true'] {
+  background: var(--line);
+}
 .seg {
   display: flex;
   gap: 6px;

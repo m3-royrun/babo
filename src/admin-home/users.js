@@ -68,7 +68,7 @@ const USERS = new Map();
 const UBACK = new Map();
 const loadBackupTimes = () =>
   Promise.all(
-    CFG.apps.map(async a => {
+    CFG.apps.filter(a => !a.solo).map(async a => {
       try {
         const rows = await SB.rpc(a.id === 'app' ? 'backup_times' : a.id + '_save_times', {});
         UBACK.set(a.id, new Map((Array.isArray(rows) ? rows : []).filter(r => r && /^[0-9a-f-]{36}$/.test(String(r.user_id))).map(r => [r.user_id, r])));
@@ -182,7 +182,7 @@ function userInfoDlg(u) {
 ${made && !isNaN(made) ? `<dt>作成日</dt><dd>${made.getFullYear()}/${made.getMonth() + 1}/${made.getDate()}</dd>` : ''}
 </dl>
 <h4 class="mb6">最後にデータを保存した日時</h4>
-<dl class="uinfo">${CFG.apps.map(a => `<dt>${esc(a.name)}</dt><dd>${backupText(a.id, u.user_id)}</dd>`).join('')}</dl>
+<dl class="uinfo">${CFG.apps.filter(a => !a.solo).map(a => `<dt>${esc(a.name)}</dt><dd>${backupText(a.id, u.user_id)}</dd>`).join('')}</dl>
 <div class="row">${me ? '' : `<button type="button" id="uipw" class="pri">パスワード再発行</button>`}<button value="ok">閉じる</button></div>`,
     () => {},
   );

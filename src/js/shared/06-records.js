@@ -202,7 +202,12 @@ function renderRecs() {
   if (DECKS.some(d => d.id === dv) || recOnly.has(dv)) $('#rdeck').value = dv;
   if (!$('#renv').value && !recEdit) $('#renv').value = store.get('vbsim.lastEnv', '');
   if (!$('#rdate').value) $('#rdate').value = today();
-  const uniq = a => [...new Set(a.filter(Boolean))].sort();
+  /* 入力の候補：よく使うものから（recSuggest が出す） */
+  const uniq = a => {
+    const m = new Map();
+    for (const x of a) if (x) m.set(x, (m.get(x) || 0) + 1);
+    return [...m].sort((p, q) => q[1] - p[1] || p[0].localeCompare(q[0], 'ja')).map(x => x[0]);
+  };
   $('#roppl').innerHTML = uniq(RECS.map(r => r.opp))
     .map(x => `<option value="${esc(x)}">`)
     .join('');
@@ -322,6 +327,67 @@ $('#rsave').addEventListener('click', () => {
   recReset();
   renderRecs();
 });
+/* 入力候補：前に使った言葉を欄の下に出して、タップで入れる。文字を打つと絞り込む（ひらがな・カタカナ、大文字・小文字は区別しない）
+   候補の元は <datalist>。端末まかせの候補はスマホで出にくいので、自分で出す */
+function recSuggest(inp) {
+  const dl = document.getElementById(inp.getAttribute('list')),
+    box = document.createElement('div'),
+    norm = s => String(s).normalize('NFKC').toLowerCase().replace(/[ぁ-ん]/g, c => String.fromCharCode(c.charCodeAt(0) + 96));
+  let at = -1;
+  inp.removeAttribute('list');
+  box.className = 'sug';
+  box.id = inp.id + 'sug';
+  box.hidden = true;
+  box.setAttribute('role', 'listbox');
+  inp.setAttribute('role', 'combobox');
+  inp.setAttribute('aria-autocomplete', 'list');
+  inp.setAttribute('aria-controls', box.id);
+  inp.parentElement.classList.add('sugw');
+  inp.after(box);
+  const hide = () => {
+    box.hidden = true;
+    at = -1;
+    inp.setAttribute('aria-expanded', 'false');
+  };
+  const show = () => {
+    const q = norm(inp.value.trim()),
+      hit = [...dl.children].map(o => o.value).filter(v => norm(v).includes(q)),
+      L = [...hit.filter(v => norm(v).startsWith(q)), ...hit.filter(v => !norm(v).startsWith(q))].slice(0, 30);
+    if (!L.length || (L.length === 1 && L[0] === inp.value)) return hide();
+    box.innerHTML = L.map(v => `<div role="option" data-sug="${esc(v)}">${esc(v)}</div>`).join('');
+    box.scrollTop = 0;
+    box.hidden = false;
+    at = -1;
+    inp.setAttribute('aria-expanded', 'true');
+  };
+  const put = v => {
+    inp.value = v;
+    hide();
+  };
+  inp.addEventListener('focus', show);
+  inp.addEventListener('input', show);
+  inp.addEventListener('blur', hide);
+  inp.addEventListener('keydown', e => {
+    const O = [...box.children];
+    if (box.hidden || e.isComposing) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      at = (at + (e.key === 'ArrowDown' ? 1 : -1) + O.length) % O.length;
+      O.forEach((o, i) => o.setAttribute('aria-selected', i === at));
+      O[at].scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter' && at >= 0) put(O[at].dataset.sug);
+    else if (e.key === 'Escape') hide();
+    else return;
+    e.preventDefault();
+  });
+  /* 押しても欄から離れないように（離れると、選ぶ前に候補が消える） */
+  box.addEventListener('mousedown', e => e.preventDefault());
+  box.addEventListener('click', e => {
+    e.preventDefault();
+    const o = e.target.closest('[data-sug]');
+    if (o) put(o.dataset.sug);
+  });
+}
+['#renv', '#ropp', '#rname'].forEach(s => recSuggest($(s)));
 $('#rcancel').addEventListener('click', () => {
   recReset();
   recTab = 'view';

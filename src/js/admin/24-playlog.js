@@ -11,7 +11,7 @@ let plogDays = 7,
   plogApp = ''; /* ホーム：しぼりこむアプリの id（'' は全部） */
 /* 読む先：ゲームの中ならそのゲームだけ、ホームなら全部のゲーム */
 const PLOG_FN = ['play_stats', 'play_recent'];
-const PLOG_SRC = CFG.logAll ? CFG.apps.map(a => ({ id: a.id, name: a.sub, pre: a.id === 'app' ? '' : a.id + '_' })) : [{ id: CFG.game || 'app', name: '', pre: '' }];
+const PLOG_SRC = CFG.logAll ? CFG.apps.filter(a => !a.solo).map(a => ({ id: a.id, name: a.sub, pre: a.id === 'app' ? '' : a.id + '_' })) : [{ id: CFG.game || 'app', name: '', pre: '' }];
 const PLOG_STEP = 50; /* 「最近の対戦」を1度に出す数 */
 let plogMax = PLOG_STEP;
 function renderPlayLog() {

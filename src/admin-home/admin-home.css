@@ -47,7 +47,7 @@
   box-shadow: 0 5px 0 var(--drip);
   overflow: hidden;
 }
-.gm > a {
+.gm > .gh {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -60,12 +60,12 @@
   height: 48px;
   border-radius: 11px;
 }
-.gm > a span {
+.gm > .gh span {
   display: grid;
   flex: 1;
   min-width: 0;
 }
-.gm > a b {
+.gm > .gh b {
   font-family: 'M PLUS Rounded 1c', sans-serif;
   font-size: 20px;
   font-weight: 800;
@@ -73,7 +73,7 @@
 .gm small {
   color: var(--mute);
 }
-.gm > a > i {
+.gm > .gh > i {
   padding: 8px 14px;
   border-radius: 999px;
   background: var(--court);

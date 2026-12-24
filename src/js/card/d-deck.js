@@ -87,7 +87,7 @@ $('#pool').addEventListener('click', e => {
 $('#dname').addEventListener('input', () => {
   const d = edDeck();
   if (d) {
-    d.name = $('#dname').value.slice(0, 60) || '無題';
+    d.name = $('#dname').value.slice(0, 60);
     draftDirty = true;
     saveBtn();
   }
