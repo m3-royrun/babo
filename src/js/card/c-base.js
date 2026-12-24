@@ -7,6 +7,8 @@ let imT;
 /* 裏で中身が変わったとき：対戦中・入力中・ダイアログを開いている間は描き直さない */
 function calm() { if (view !== 'game' && !$('#dlg').open && !document.activeElement?.matches('input,textarea,select')) rerender(); }
 let toastT;
+/* 画面に出す文の中のカード名を、日本語訳に置きかえる（まべるーむの base.js の jaT。ほかのゲームはそのまま） */
+const trN = s => (typeof jaT === 'function' ? jaT(String(s)) : String(s));
 function toast(m) {
   let t = $('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
   t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 2400);

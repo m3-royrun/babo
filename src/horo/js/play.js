@@ -11,6 +11,8 @@ const PL = {
   more: r => multiR(r), skip: () => planNext(),
   sub: X => (X.bl >= 0 ? `第${X.bl + 1}ラインのバトル` : X.phase),
   mid: X => LN.map(l => `<div class="${X.bl === l ? 'on' : ''}">${X.bl === l ? 'バトル' : `第${l + 1}ライン`}</div>`).join(''),
+  grab: e => { const h = e.target.closest('[data-h]'); return h && [h, 'h' + h.dataset.h]; }, drag: (o, r) => o.k === 'play' || (o.k === 'hand' && r.act === 'charge'),
+  drop: at => { const z = at.closest('.ez.go'); return z && (toEna(z), true); },
 };
 /* まとめて選ぶ場面（使うエナ・山札の下に置く順番）。エンジンは1枚ずつ聞くので、まとめて選んだ残り（M.plan）は続けて自動で答える */
 const multiR = r => (['pay', 'order'].includes(r?.act) ? r : null);
@@ -48,7 +50,7 @@ function spotH(r) {
     const m = /第(\d)・(\d)ラインを重ねて/.exec(o.label), L = (m ? [m[1] - 1, m[2] - 1] : [o.l]).map(l => X.top(r.p, l)).filter(Boolean);
     return `<i class="spim">${L.map(c => cardH(X.d(c), { tag: 'div' })).join('') || '<em></em>'}</i>`;
   };
-  return `<div class="winov pkov" role="dialog" aria-label="出す場所を選ぶ"${isDuo() && OPT.face && r.p === 1 ? ' style="rotate:180deg"' : ''}><div class="pkcard spcard">${clockHTML()}<div class="sphd">${c ? cardH(X.d(c), { attr: `data-gi="${esc(c.id)}"` }) : ''}<h3>${G.mode === 'cpu' || G.online ? '' : esc(X.names[r.p]) + '：'}${esc(r.text)}<br>どこに出しますか？</h3></div>
+  return `${pkOpen(r, '出す場所を選ぶ', 'spcard')}<div class="sphd">${c ? cardH(X.d(c), { attr: `data-gi="${esc(c.id)}"` }) : ''}<h3>${whoQ(r)}${esc(r.text)}<br>どこに出しますか？</h3></div>
 <div class="splist">${spotOpts(r).sort((a, b) => /ダブル/.test(a.label) - /ダブル/.test(b.label) || a.l - b.l).map(o => `<button data-o="${r.opts.indexOf(o)}">${im(o)}<b>第${o.l + 1}ライン</b><span>${esc(w(o))}</span></button>`).join('')}</div>
 <div class="btns">${r.opts.filter(o => o.k !== 'play').map(o => `<button data-o="${r.opts.indexOf(o)}">${esc(o.label)}</button>`).join('')}<button data-g="board">盤面を確認</button></div></div></div>`;
 }
@@ -59,7 +61,7 @@ function pickH() {
   const it = (c, o) => `<div>${cardH(X.d(c), { cls: o ? ((mu ? msOn(okey(o)) : okey(o) === M.sel) ? 'sel' : '') : can.length ? 'no' : '', attr: o ? `data-pk="${okey(o)}"` : `data-gi="${esc(c.id)}"` })}${ord && msOn(okey(o)) ? `<i class="ordn">${M.ms.indexOf(okey(o)) + 1}</i>` : ''}<span>${esc(o?.k === 'ena' && !mu ? (o.e ? (o.e.used ? '使用済み' : '未使用') : (/（(使用済み|未使用)）$/.exec(o.label) || [])[1] || '') : X.d(c).n)}</span></div>`;
   const L = [...show.map(c => it(c, can.find(o => o.c === c))), ...can.filter(o => !show.includes(o.c)).sort((a, b) => (ord ? 0 : cardOrd(X.d(a.c), X.d(b.c)))).map(o => it(o.c, o))];
   const hint = !mu ? 'カードをタップして選んでください' : ord ? 'タップした順に番号がつきます。1が一番上、残った1枚が一番下です' : `${M.ms.length}/${r.n}枚${msCol(r, M.ms) ? '。タップで入れかえられます' : `。${COLN[r.need]}のエナが1枚は必要です`}`;
-  return `<div class="winov pkov" role="dialog" aria-label="カードを選ぶ"${isDuo() && OPT.face && r.p === 1 ? ' style="rotate:180deg"' : ''}><div class="pkcard">${clockHTML()}<h3>${G.mode === 'cpu' || G.online ? '' : esc(X.names[r.p]) + '：'}${esc(r.text)}</h3>
+  return `${pkOpen(r, 'カードを選ぶ')}<h3>${whoQ(r)}${esc(r.text)}</h3>
 <div class="pkgrid">${L.join('')}</div>
 <div class="pktx">${sd ? `<b>${esc(sd.n)}</b>　${esc((gameCard(sd.id)?.text || '効果なし').replace(/\n/g, '　'))}` : can.length ? `<span class="mute">${hint}</span>` : ''}</div>
 <div class="btns">${mu ? `<button class="hot" data-g="mok"${msOk(r) ? '' : ' disabled'}>${ord ? (msOk(r) ? 'この順番で置く' : `あと${r.opts.length - 1 - M.ms.length}枚選ぶ`) : M.ms.length < r.n ? `あと${r.n - M.ms.length}枚選ぶ` : msOk(r) ? `エナ${r.n}枚を使う` : `${COLN[r.need]}が1枚必要`}</button>${!ord && canUndo() ? '<button data-g="undo">やめる</button>' : ''}` : can.length ? `<button class="hot" ${so ? `data-o="${r.opts.indexOf(so)}"` : 'disabled'}>これにする</button><button ${sd ? `data-gi="${esc(sd.id)}"` : 'disabled'}>ⓘ 詳細</button>` : ''}${r.opts.filter(o => !can.includes(o)).map(o => `<button data-o="${r.opts.indexOf(o)}"${can.length ? '' : ' class="hot"'}>${esc(o.label)}</button>`).join('')}<button data-g="board">盤面を確認</button></div></div></div>`;
@@ -76,17 +78,14 @@ Object.assign(GACT, { spot: b => setSpot(b.dataset.n == null ? null : +b.dataset
 /* 操作の欄 */
 function actH() {
   const X = M.G, r = M.req?.r;
-  if (G.online?.ended) return `<div class="q">${esc(G.online.ended)}</div><div class="btns"><button class="hot" data-g="exit">ホームへ戻る</button></div>`;
-  if (G.over) return `<div class="q">${esc(X.names[G.over.winner])}の勝ち（${esc(X.reason)}）</div><div class="btns"><button class="hot" data-g="seewin">結果を見る</button><button data-g="exit">ホームへ戻る</button></div>`;
-  if (!r || M.curtain) return `${recentH()}<div class="q opq"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>${G.online && Online.waitingPeer() ? `${esc(X.names[1 - G.online.me])} が考えています` : X.round ? `ラウンド${X.round}・${esc(X.phase)}` : 'じゅんび中'}</div>`;
-  if (bigPick()) return `${recentH()}<div class="q">${esc(r.text)}</div><div class="btns"><button class="hot" data-g="pick">選択に戻る</button></div>`;
+  const top = actTop(r); if (top) return top;
   const so = selOpts(), btn = r.opts.filter(o => ['no', 'yes', 'bot', 're', 'draw', 'last'].includes(o.k) || (o.k === 'play' && r.act === 'trigger')), pick = r.opts.filter(o => o.k === 'ena' || o.k === 'card');
   const sc = M.sel && (r.opts.find(o => okey(o) === M.sel)?.c || X.P[r.p].hand.find(c => 'h' + c.u === M.sel)), sd = sc && X.d(sc);
   const pl = so.filter(o => o.k === 'play'), few = pl.length > 1 || (pl.length && spotNow(r) != null), at = spotNow(r);
   const tip = { main: '光ったラインへスワイプ（タップでもOK）', charge: 'エナゾーンへスワイプ（1ラウンドに1枚だけ）' }[r.act];
   const did = (o, i) => `<button data-o="${r.opts.indexOf(o)}" class="${['main', 'battle'].includes(r.act) && o.k === 'no' ? 'endm' : i === 0 && o.k !== 'no' ? 'hot' : ''}">${esc(o.k === 'sk' ? `${o.as === 'W' ? 'ワザを使う' : 'ブーストする'}（エナ${o.pay}・+${o.add}）` : ['hand', 'ena', 'card'].includes(o.k) ? 'これにする' : o.label.replace(/^第(\d)ラインの.+にオーバービート/, '第$1ラインにオーバービート'))}</button>`;
   const others = pick.filter(o => !(r.show || []).includes(o.c)).sort((a, b) => cardOrd(X.d(a.c), X.d(b.c)));
-  return `${sd ? '' : recentH()}<div class="q">${G.mode === 'cpu' || G.online ? '' : esc(X.names[r.p]) + '：'}${few ? (at != null ? `第${at + 1}ラインへの出し方を選んでください` : 'どのラインに出しますか？（盤面をタップでもOK）') : esc(r.text)}</div>
+  return `${sd ? '' : recentH()}<div class="q">${whoQ(r)}${few ? (at != null ? `第${at + 1}ラインへの出し方を選んでください` : 'どのラインに出しますか？（盤面をタップでもOK）') : esc(r.text)}</div>
 ${(r.show || []).length || pick.length ? `<div class="picks" style="--n:${(r.show || []).length + others.length}">${(r.show || []).map(c => { const o = pick.find(o => o.c === c); return cardH(X.d(c), { cls: o && okey(o) === M.sel ? 'sel' : '', attr: o ? `data-pk="${okey(o)}"` : `data-gi="${esc(c.id)}"` }); }).join('')}${others.map(o => cardH(X.d(o.c), { cls: okey(o) === M.sel ? 'sel' : '', attr: `data-pk="${okey(o)}" title="${esc(o.label)}"` })).join('')}</div>` : ''}
 ${sd ? `<div class="sdt"><b>${esc(sd.n)}</b>　${esc((gameCard(sd.id)?.text || '効果なし').replace(/\n/g, '　'))}</div>` : tip ? `<div class="sdt mute tip">${tip}</div>` : ''}
 <div class="btns">${few ? lineBtns(r, pl) : so.map(did).join('')}${few && at == null ? '<button data-g="desel">やめる</button>' : ''}${sd ? `<button data-gi="${esc(sd.id)}">ⓘ 詳細</button>` : ''}${(so.length && r.act === 'main' ? [] : btn).map((o, i) => did(o, so.length ? 1 : i)).join('')}</div>`;
@@ -98,7 +97,7 @@ function zoneDlg(z) {
 const gameCard = id => { const e = M.G?.db[id]; return card(id) || (e && e.id === id ? { ...e, no: noOf(id), name: e.n, rar: '', set: [], grade: '', aff: raceN(e.r), sum: true, text: descFx(e).map(x => '・' + x).join('\n') } : null); };
 function tapLine(p, l) {
   const r = M.req?.r, X = M.G;
-  if (r && !M.curtain) {
+  if (r && !M.curtain && !M.board) {
     const o = r.opts.find(o => o.k === 'line' && o.p === p && o.l === l); if (o) return answer(o);
     const s = r.p === p ? selOpts().filter(o => o.k === 'play' && o.l === l) : []; if (s.length === 1) return answer(s[0]); if (s.length) return setSpot(l); // 出し方が2つ以上あれば、下の欄で選ぶ
   }
@@ -107,6 +106,7 @@ function tapLine(p, l) {
 }
 /* 選んでいる手札をエナゾーンに置く（スワイプで離した時・選んでからエナゾーンをタップした時） */
 function toEna(z) {
+  if (M.board) return false;
   const r = M.req?.r; if (!r || M.curtain || r.act !== 'charge' || z.dataset.zi !== r.p + ',ena') return false;
   const o = selOpts().find(o => o.k === 'hand'); if (o) answer(o); return !!o;
 }
@@ -123,20 +123,4 @@ $('#game').addEventListener('click', e => {
   if (gi) return infoDlg(gi.dataset.gi);
   if (l) return tapLine(...l.dataset.l.split(',').map(Number));
   if (zi) { if (!toEna(zi)) zoneDlg(zi.dataset.zi); }
-});
-$('#game').addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const t = e.target.closest('[role=button][data-zi],[role=button][data-l]'); if (t) { e.preventDefault(); t.click(); } });
-/* ドラッグで出す */
-$('#game').addEventListener('pointerdown', e => {
-  dragged = false; const h = e.target.closest('[data-h]'); if (!h || !M.req) return;
-  const u = 'h' + h.dataset.h, x = e.clientX, y = e.clientY; let gh = null;
-  const mv = e => {
-    if (!gh) { if (Math.hypot(e.clientX - x, e.clientY - y) < 12 || !M.req || !M.req.r.opts.some(o => (o.k === 'play' || (o.k === 'hand' && M.req.r.act === 'charge')) && okey(o) === u)) return; M.sel = u; gh = h.cloneNode(true); gh.id = 'ghost'; renderGame(); document.body.append(gh); }
-    gh.style.left = e.clientX + 'px'; gh.style.top = e.clientY + 'px'; e.preventDefault();
-  };
-  const up = e => {
-    removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
-    if (!gh) return; gh.remove(); dragged = true; setTimeout(() => (dragged = false), 50);
-    const at = e.type === 'pointerup' && document.elementFromPoint(e.clientX, e.clientY), l = at && at.closest('[data-l]'), z = at && at.closest('.ez.go'); if (z) toEna(z); else if (l && l.classList.contains('go')) tapLine(...l.dataset.l.split(',').map(Number));
-  };
-  addEventListener('pointermove', mv, { passive: false }); addEventListener('pointerup', up); addEventListener('pointercancel', up);
 });

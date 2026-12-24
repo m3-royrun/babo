@@ -36,7 +36,7 @@ const ONG = {
   ...ONG_DECK, reqEnc, min: 30, score: P => P.tl, why: 'ラッシュポイントが多い',
   cutEnc: (k, d) => ({ p: d.p, a: d.a, b: d.b, n: d.n, v: d.v, m: d.m }),
   cutShow(m) {
-    const n = v => Number.isSafeInteger(v) && v >= 0, p = m.p === 0 || m.p === 1; if (m.k === 'note') return toast(onStr(m.m, 120));
+    const n = v => Number.isSafeInteger(v) && v >= 0, p = m.p === 0 || m.p === 1; if (m.k === 'note') return toast(trN(onStr(m.m, 120)));
     if ((m.k === 'turn' && p) || (m.k === 'battle' && n(m.a) && n(m.b)) || (m.k === 'point' && p && n(m.n) && n(m.v))) cutin(m.k, { p: m.p, a: m.a, b: m.b, n: m.n, v: m.v });
   },
 };

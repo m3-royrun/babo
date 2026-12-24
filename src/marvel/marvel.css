@@ -43,12 +43,17 @@
 .actbar .tip{font-size:13px;line-height:1.4;margin:0;color:var(--mute);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.actbar .sdt{-webkit-line-clamp:2}.actbar button.endm{color:#b3121b;box-shadow:inset 0 0 0 2.5px #d8151f}
 body.ingame .toast{top:calc(env(safe-area-inset-top) + 52px);max-width:min(92vw,420px);padding:4px 12px;font-size:13px;line-height:1.35}
 .tb,#ghost{user-select:none;-webkit-user-select:none}
-.pkcard{width:min(100%,640px);max-height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:10px;padding:14px 12px;background:var(--panel);border-radius:16px;border-bottom:6px solid var(--court);box-shadow:0 14px 40px #000a}.pkcard:has(.tclk){grid-template-rows:auto auto minmax(0,1fr) auto auto}.pkgrid{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 10px;overflow-y:auto;padding:5px}.pkgrid>div{width:clamp(88px,29%,150px);text-align:center}.pkgrid .cd{width:100%}.pkgrid span:not(.cd *){display:block;font-size:13px;font-weight:700;line-height:1.3;margin-top:4px}
 /* ---- カットイン：赤い帯が左から走る ---- */
-.cutin{position:fixed;inset:0;z-index:60;display:grid;place-items:center;pointer-events:none;animation:cutout var(--ms) linear forwards}
 .cband{width:100vw;min-height:clamp(112px,30vw,170px);display:grid;place-items:center;padding:14px;background:#d8151ff2;border-block:7px solid #fff;box-shadow:0 0 0 5px #1b1b1f;transform:skewY(-3deg);animation:cutin calc(var(--ms)*.25) cubic-bezier(.2,.8,.3,1) both}.battle .cband{background:#1b1b1ff2;box-shadow:0 0 0 5px #d8151f}.point .cband{background:#fffffff5;border-color:#d8151f;box-shadow:0 0 0 5px #fff}.point .ctxt{color:#c8101a}
 .ctxt{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;justify-content:center;color:#fff;transform:skewY(3deg);text-align:center;font-family:"Dela Gothic One",sans-serif}.ctxt>div{display:grid}.ctxt b{font-weight:400;font-size:clamp(28px,8.6vw,54px);line-height:1.2;overflow-wrap:anywhere}.ct2{font-size:clamp(16px,4.8vw,28px)}
 @keyframes cutout{0%,82%{opacity:1}100%{opacity:0}}@keyframes cutin{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}@media(prefers-reduced-motion:reduce){.cutin *{animation:none!important}}
 .sl .cd .nm{bottom:31cqw;-webkit-line-clamp:1}.mid5{grid-template-columns:repeat(5,calc(var(--cw)*.94))}
 @container (max-height:740px){.tb .actbar .tip{display:none}}
 .tb .actbar .btns:has(button:nth-child(9)) button{min-height:34px;padding:2px 9px;font-size:12.5px}
+/* 起動の効果を使えるカードの印（手札は左がわ、場は左上の下） */
+.hh .cd.sk::after,.sl.sk::after{content:"起動";position:absolute;z-index:3;left:2px;top:calc(var(--cw)*.42);padding:1px 4px;border-radius:5px;background:#ffd60a;color:#1b1b1f;font:900 12px/1.3 "Zen Kaku Gothic New",sans-serif;box-shadow:0 0 0 1.5px #1b1b1f}
+.actbar .skt{font-size:13px;font-weight:700;line-height:1.5}.actbar .skt i{font-style:normal;font-weight:900;padding:1px 5px;margin-right:2px;border-radius:5px;background:#ffd60a;color:#1b1b1f;box-shadow:0 0 0 1.5px #1b1b1f}
+/* カード名の日本語訳：絵の中の英語の名前に重ねる（--n は文字の数。長い名前は字を小さくする） */
+.jnm,.cd .jn{position:absolute;display:grid;place-items:center;white-space:nowrap;overflow:hidden;color:#fff;background:#232326;font-weight:900;font-family:"Zen Kaku Gothic New","Hiragino Sans",sans-serif;line-height:1}
+.jnm{left:6.5%;right:6.5%;top:63.4%;height:4.7%;font-size:min(4.7cqw,calc(83cqw/var(--n)))}
+.cd .jn{left:4%;right:4%;top:59.5%;height:9.5%;font-size:min(12cqw,calc(88cqw/var(--n)))}

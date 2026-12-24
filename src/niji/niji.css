@@ -17,7 +17,6 @@ input,select,textarea{background:#0b132c}
 .ophand i,.hbk{border-radius:3px;background:#2a4db0;box-shadow:0 0 0 1px #fff,0 0 0 2px #0006}.ophand button{flex:none;min-height:24px;padding:0 8px;font-size:12px;border-radius:6px}
 .tag{background:#2c3d74}.tag.kw{background:var(--court);color:var(--on-accent)}
 /* ---- カットイン：虹のふちの帯が左から走る ---- */
-.cutin{position:fixed;inset:0;z-index:60;display:grid;place-items:center;pointer-events:none;animation:cutout var(--ms) linear forwards}
 .cband{width:100vw;min-height:clamp(112px,30vw,170px);display:grid;place-items:center;padding:14px;background:linear-gradient(90deg,#e5383b,#f77f00,#f2c200,#2b9f4b,#1e88e5,#3b46b5,#8e3fc2) top/100% 7px no-repeat,linear-gradient(90deg,#e5383b,#f77f00,#f2c200,#2b9f4b,#1e88e5,#3b46b5,#8e3fc2) bottom/100% 7px no-repeat,#0b132cf0;transform:skewY(-3deg);animation:cutin calc(var(--ms)*.25) cubic-bezier(.2,.8,.3,1) both}
 .color.ok .cband{background-color:var(--cc)}.color.ng .cband{background-image:none;border-block:5px solid #6b7aa8}
 .ctxt{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;justify-content:center;color:#fff;transform:skewY(3deg);text-align:center;font-family:"Mochiy Pop One",sans-serif}.ctxt>div{display:grid}
