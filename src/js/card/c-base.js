@@ -75,21 +75,21 @@ function hideImg(id) { if (IMG[id]) URL.revokeObjectURL(IMG[id]); delete IMG[id]
 async function loadImgs() {
   if (imBusy) { imAgain = true; return; } imBusy = true;
   try {
-    const want = wantAll(), names = new Map(want), need = [];
+    const want = wantAll(), names = new Map(want), wait = new Map(); // wait：まだ端末にない画像 → それを使うカード（同じ画像は1回だけ受け取る）
     for (const id of Object.keys(IMG)) if (!names.has(id)) hideImg(id);
     let have = new Set(); try { have = new Set(await idb('readonly', s => s.getAllKeys())); } catch (e) {}
-    for (const [id, key] of want) { if (imgOf[id] === key) continue; const b = have.has(key) && (await idb('readonly', s => s.get(key)).catch(() => null)); if (b) showImg(id, key, b); else need.push([id, key]); }
+    for (const [id, key] of want) { if (imgOf[id] === key) continue; const b = have.has(key) && (await idb('readonly', s => s.get(key)).catch(() => null)); if (b) showImg(id, key, b); else wait.set(key, [...(wait.get(key) || []), id]); }
     applyBack();
     const keep = new Set(names.values()), old = [...have].filter(k => !keep.has(k)); if (old.length && want.length) await idb('readwrite', s => { old.forEach(k => s.delete(k)); }).catch(() => {});
-    let done = 0, bad = 0; const n = need.length;
+    const need = [...wait]; let done = 0, bad = 0; const n = need.length;
     if (n && navigator.onLine) {
       await Promise.all([0, 1, 2, 3].map(async () => {
         while (need.length && bad < 8) {
-          const [id, key] = need.shift(); setMS('busy', `カード画像を受け取り中 ${done + 1} / ${n}`);
+          const [key, ids] = need.shift(); setMS('busy', `カード画像を受け取り中 ${done + 1} / ${n}`);
           try {
             const buf = await (await SB.download(CFG.game + '/img/' + key)).arrayBuffer(); if (await sha256Hex(buf) !== key.slice(0, 64)) throw new Error('sha');
             const b = new Blob([buf], { type: { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[key.split('.')[1]] });
-            await idb('readwrite', s => s.put(b, key)).catch(() => {}); if (new Map(wantAll()).get(id) === key) showImg(id, key, b); done++;
+            await idb('readwrite', s => s.put(b, key)).catch(() => {}); const now = new Map(wantAll()); for (const id of ids) if (now.get(id) === key) showImg(id, key, b); done++;
           } catch (e) { bad++; }
         }
       }));
