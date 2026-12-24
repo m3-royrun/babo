@@ -1,6 +1,6 @@
 /* にじるーむ — engine.js：対戦エンジン（画面とは独立）。
  * 効果コード： 「;」区切り。 [タイミング[対象]!:][条件&条件>]動き,動き/動き
- *   タイミングなし＝いつも働く。タイミングの後ろの「!」＝ターン1回
+ *   タイミングなし＝いつも働く。タイミングの後ろの「!」＝ターン1回。「!!」＝ターン1回だが、「しない」を選んだ時は使ったことにしない
  *   動きは「,」（その後）か「/」（こうした場合：前ができた時だけ）でつなぐ。末尾の「?」＝してもよい。とちゅうに条件も書ける
  *   [対象] は「.」区切りの印（FILT の表）。 例 enter:niji5>sumlog[l1.s.Y]?
  * 選択はすべて ask() を通り、答え（番号）を順に記録する。
@@ -45,9 +45,9 @@ const fxCache = new Map();
 function parseFx(s) {
   if (!s) return []; if (fxCache.has(s)) return fxCache.get(s);
   const out = s.split(';').map(x => x.trim()).filter(Boolean).map(part => {
-    let t = '', tf = '', once = false, conds = [], body = part;
-    const m = /^([a-z]+)([ROYGBIV]*)(?:\[([^\]]*)\])?(!?):(.*)$/.exec(body);
-    if (m) { t = m[1]; tf = t === 'tr' ? m[2] : m[3] || ''; once = !!m[4]; body = m[5]; }
+    let t = '', tf = '', once = 0, conds = [], body = part;
+    const m = /^([a-z]+)([ROYGBIV]*)(?:\[([^\]]*)\])?(!{0,2}):(.*)$/.exec(body);
+    if (m) { t = m[1]; tf = t === 'tr' ? m[2] : m[3] || ''; once = m[4].length; body = m[5]; }
     const i = body.indexOf('>'); if (i >= 0) { conds = body.slice(0, i).split('&').filter(Boolean).map(readTok); body = body.slice(i + 1); }
     const steps = []; let cur = '', sep = ',', d = 0;
     for (const ch of body + ',') { if (ch === '[') d++; if (ch === ']') d--; if (!d && (ch === ',' || ch === '/')) { if (cur) steps.push({ ...readTok(cur.trim()), sep }); sep = ch; cur = ''; } else cur += ch; }
@@ -147,7 +147,7 @@ class Game extends GameBase {
     if (f.once) this.once.add(key);
     this.say(`${this.nm(x.c)}の効果${f.t === 'tr' ? '（トリガー）' : ''}`, x.p); await this.ev('note', { m: `${this.nm(x.c)}：${f.t === 'tr' ? 'トリガー' : TIMING[f.t] || ''}` });
     this.depth++; let ok = true;
-    for (const k of f.steps) { if (k.sep === '/' && !ok) continue; ok = await this.step(k, x); }
+    for (const [i, k] of f.steps.entries()) { if (k.sep === '/' && !ok) continue; ok = await this.step(k, x); if (!i && !ok && f.once === 2) this.once.delete(key); }
     if (x.pk?.length) this.P[x.p].deck.unshift(...x.pk.splice(0).reverse()); // 見たカードが残っていたら、デッキの下へ
     this.depth--; await this.ev('fx'); return ok;
   }
@@ -187,7 +187,7 @@ class Game extends GameBase {
       case 'duel': { const all = () => [0, 1].flatMap(r => this.field(r, {}, x).map(l => this.lab(r, l))), A = all().filter(a => all().some(b => this.pw(b.p, b.l) !== this.pw(a.p, a.l))), a = await this.ask(p, 'tgt', `${me}：パワーをくらべる1枚目を選んでください`, A, { bad: 'duel' }); if (!a) return false; const va = this.pw(a.p, a.l), b = await this.ask(p, 'tgt', `${me}：${this.nm(a.c)}（${va}）とくらべる2枚目を選んでください`, all().filter(b => this.pw(b.p, b.l) !== va), { bad: 'duel', force: true }), z = this.pw(b.p, b.l) < va ? b : a; return this.toLog(z.p, z.l, p); }
       case 'oyoko': { let y = false; const F = { ...parseF(k.f), t: 1 }; for (let i = 0; i < n; i++) { const o = await this.ask(q, 'tgt', `${me}：ヨコにするライバーを選んでください`, this.field(q, F, x).map(l => this.lab(q, l)), { bad: 'yoko' }); if (!o) break; O.line[o.l].yoko = true; y = true; this.say(`${this.nm(o.c)}をヨコにした`, q); } return y; }
       case 'zero': { const L = (await T('')).filter(o => this.pw(o.p, o.l) <= 0); for (const o of L) await this.toLog(o.p, o.l, p); return L.length > 0; }
-      case 'log': { const L = await T('ログに置くライバーを選んでください', 'kill'); let r = false; for (const o of L) { x.itpw = this.pw(o.p, o.l); if (await this.toLog(o.p, o.l, p)) r = true; } set1(L); return r; }
+      case 'log': { if (parseF(k.f).me && P.stage?.c === c) return this.step({ ...k, a: 'selflog' }, x); const L = await T('ログに置くライバーを選んでください', 'kill'); let r = false; for (const o of L) { x.itpw = this.pw(o.p, o.l); if (await this.toLog(o.p, o.l, p)) r = true; } set1(L); return r; }
       case 'yoko': { const F = parseF(k.f), L = (await this.pick(F.o || F.me || F.it ? k : { ...k, f: k.f + '.t' }, x, 'ヨコにするライバーを選んでください', 'yoko')).filter(o => { const s = this.P[o.p].line[o.l]; if (s.yoko && o.p === p) return false; s.yoko = true; this.say(`${this.nm(o.c)}をヨコにした`, o.p); return true; }); if (L[0]) x.itpw = this.pw(L[0].p, L[0].l); return set1(L); }
       case 'tate': { const L = await T('タテにするライバーを選んでください', 'tate'); for (const o of L) await this.stand(o.p, o.l); return set1(L); }
       case 'nostand': { const L = await T('次のスタートフェイズにタテにならないライバーを選んでください', 'hold'); for (const o of L) { this.P[o.p].line[o.l].hold = true; this.say(`${this.nm(o.c)}は次のスタートフェイズにタテにならない`, o.p); } return set1(L); }
@@ -369,7 +369,7 @@ class Game extends GameBase {
   skills(p) { return this.srcs(p).flatMap(c => parseFx(this.d(c).fx).map((f, i) => (f.t === 'main' && !(f.once && this.once.has(c.u + ':' + i)) && this.ok(f, { p, c }) && this.can(f.steps[0], { p, c }) ? { k: 'skill', c, i, label: `起動：${this.d(c).n}` } : null)).filter(Boolean)); }
   can(k, x) { // 最初の動きができるか（空うちの起動をボタンに出さない）
     const F = parseF(k.f), P = this.P[x.p]; if (['log', 'yoko', 'tate', 'pow', 'hand', 'bottom', 'nostand', 'nocall'].includes(k.a)) return F.me ? k.a !== 'yoko' || this.cond({ a: 't' }, x) : this.field(F.o ? 1 - x.p : x.p, k.a === 'yoko' && !F.o ? { ...F, t: 1 } : F, x).length > 0;
-    return ['disc', 'topdeck', 'underhand', 'bothand'].includes(k.a) ? P.hand.length > 0 : k.a === 'sethand' ? !!P.set : true;
+    return ['disc', 'topdeck', 'underhand', 'bothand'].includes(k.a) ? P.hand.length > 0 : k.a === 'sethand' ? !!P.set : k.a === 'sum' ? P.hand.some(h => this.hitS(h, k.f, x)) : true;
   }
   async payCost(p, c) { // レベルと同じ枚数を、手札かフィールドから選んでログに置く。やめたら false
     const P = this.P[p], need = this.d(c).cost, sel = []; let got = 0; const wt = h => { const at = this.find(h); return at ? this.costN(p, at.l, c) : 1; };

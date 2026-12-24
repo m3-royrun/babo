@@ -242,6 +242,8 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | カード編集・点検・自己テスト・プレイ学習の一覧 | `admin.js` | 管理者用 |
 | ブックマークレット・効果文の変換・取り込み | `import.js`（`njBookmarklet`・`text2fx`・`planImport`） | 管理者用 |
 
+タイミングの後ろの「!」はターン1回、「!!」は「しない」を選んだ時に使ったことにしないターン1回。新しい版が届いたら、対戦・デッキ編集の外で自動で開き直す（`card/c-main.js`。カードゲーム共通）。
+
 効果の種類を足す時に触る場所：`engine.js` の表と `cond()`・`step()`、`import.js` の `text2fx`、必要なら `cpu.js`。
 
 ## まべるーむ（`src/marvel/`）

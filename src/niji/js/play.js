@@ -47,10 +47,15 @@ function actH() {
 ${cols.length ? `<div class="cbtns">${cols.map(o => `<button data-o="${r.opts.indexOf(o)}" class="${o.v ? 'k' + o.v : 'ur'}" aria-label="${esc(o.label)}">${o.v ? COLN[o.v] : '？'}</button>`).join('')}</div>` : ''}
 <div class="btns">${acts.map((o, i) => did(o, i, 1)).join('')}${sd ? `<button data-gi="${esc(sd.id)}">ⓘ 詳細</button>` : ''}${btns.map((o, i) => did(o, i, !acts.length && !i && o.k !== 'no' && o.k !== 'man')).join('')}</div>`;
 }
+/* カードの説明。いま使える【起動メイン】があれば「効果を使う」ボタンも出す（チャンネル・ステージ・ライバー） */
+function skillDlg(html, c) {
+  const q = M.curtain || M.board ? null : M.req, L = q ? q.r.opts.filter(o => o.k === 'skill' && o.c?.u === c.u) : [];
+  openDlg(`${html}<div class="row">${L.map((o, i) => `<button value="sk${i}" class="hot">効果を使う${L.length > 1 ? i + 1 : ''}</button>`).join('')}<button value="x" class="pri">閉じる</button></div>`, v => { const m = /^sk(\d)$/.exec(v || ''); if (m) setTimeout(() => { if (M.req === q) answer(L[+m[1]]); }); });
+}
 function zoneDlg(z) {
   const [p, k] = z.split(','), X = M.G, P = X.P[p], r = M.curtain ? null : M.req?.r;
   if (k === 'set') { const c = P.set; if (!c) return; if (r && r.p === +p && r.opts.some(o => o.u === c.u && ['play', 'use'].includes(o.k))) { M.sel = M.sel === 'h' + c.u ? null : 'h' + c.u; return renderGame(); } return +p === viewer() && !(isDuo() && M.curtain) && c.id !== '?' ? infoDlg(c.id) : toast('裏向きのカードです'); }
-  if (k !== 'grave') { const s = P[k]; if (!s) return; const c = gameCard(s.c.id); return openDlg(`${c ? cardInfo(c) : ''}${s.un.length ? `<b>下のカード（${s.un.length}）</b><div class="zgrid">${s.un.map(c => `<div>${cardH(X.d(c), { attr: `data-gi="${esc(c.id)}"` })}</div>`).join('')}</div>` : ''}<button value="x" class="pri">閉じる</button>`); }
+  if (k !== 'grave') { const s = P[k]; if (!s) return; const c = gameCard(s.c.id); return skillDlg(`${c ? cardInfo(c) : ''}${s.un.length ? `<b>下のカード（${s.un.length}）</b><div class="zgrid">${s.un.map(c => `<div>${cardH(X.d(c), { attr: `data-gi="${esc(c.id)}"` })}</div>`).join('')}</div>` : ''}`, s.c); }
   const L = P.grave.slice().sort((a, b) => cardOrd(X.d(a), X.d(b))).map(c => [c, '']);
   openDlg(`<h3>${esc(X.names[p])}のログ（${L.length}枚）</h3><div class="zgrid">${L.map(([c, t]) => `<div>${cardH(X.d(c), { attr: `data-gi="${esc(c.id)}"` })}<span class="mute fs13">${t}</span></div>`).join('') || 'まだありません。'}</div><button value="x" class="pri">閉じる</button>`);
 }
@@ -62,7 +67,7 @@ function tapLine(p, l) {
     if (r.p === p && r.opts.some(o => ['atk', 'call'].includes(o.k) && o.l === l)) { M.sel = M.sel === 'a' + l ? null : 'a' + l; return renderGame(); }
   }
   const st = X.P[p].line[l]; if (!st) return; const k = gameCard(st.c.id);
-  openDlg(`${k ? cardInfo(k) : ''}<p class="m0">いまのパワー <b>${X.pw(p, l)}</b>・${st.yoko ? 'ヨコ' : 'タテ'}・色 ${[...X.colors(p, l)].map(c => COLN[c]).join('') || 'なし'}${st.hold ? '・次のスタートフェイズにタテにならない' : ''}${st.tmp.nocall ? '・このターンはカラーコールできない' : ''}</p><button value="x" class="pri">閉じる</button>`);
+  skillDlg(`${k ? cardInfo(k) : ''}<p class="m0">いまのパワー <b>${X.pw(p, l)}</b>・${st.yoko ? 'ヨコ' : 'タテ'}・色 ${[...X.colors(p, l)].map(c => COLN[c]).join('') || 'なし'}${st.hold ? '・次のスタートフェイズにタテにならない' : ''}${st.tmp.nocall ? '・このターンはカラーコールできない' : ''}</p>`, st.c);
 }
 /* 選んでいるカードを、光った場所（セット・ステージ・相手のカラーライン）に置く。スワイプで離した時・タップした時 */
 function toZone(z) {
