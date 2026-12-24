@@ -222,13 +222,14 @@ async function step(a) {
   } else { V = snapV(); syncAll(); hand(); hint(); }
 }
 function count() { const e = $('.endn[data-cnt]'); if (!e || still) return; const n = +e.dataset.cnt, t0 = performance.now(), f = t => { if (!e.isConnected) return; const k = Math.min(1, (t - t0) / 1100), v = Math.round(n * (1 - (1 - k) ** 3)); e.firstChild.textContent = v.toLocaleString(); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
-const playSel = i => { const c = S.b.hand.find(c => c.u === sel); if (!c) return; const d = Hy.card(c); if (!Hy.canPlay(S, c)) { toast(d.r === 9 ? 'このカードは使えません' : '気力がたりません'); return; } if (d.g && !(V.es[i]?.hp > 0)) return; step({ k: 'play', u: c.u, i: d.g ? i : -1 }); };
+const playSel = i => { const c = S.b.hand.find(c => c.u === sel); if (!c) return; const d = Hy.card(c); if (!Hy.canPlay(S, c)) { toast(d.r === 9 ? 'このカードは使えません' : '気力がたりません'); sel = null; hand(); hint(); return; } if (d.g && !(V.es[i]?.hp > 0)) return; step({ k: 'play', u: c.u, i: d.g ? i : -1 }); };
 const only = () => { const L = V.es.map((e, i) => (e.hp > 0 ? i : -1)).filter(i => i >= 0); return L.length === 1 ? L[0] : -1; };
 
 /* ---------- 操作 ---------- */
 let drag = null;
 app.addEventListener('pointerdown', e => {
-  const c = e.target.closest('.hand .card:not(.out)'); if (!c || busy || S?.ph !== 'battle') return; const u = +c.dataset.u; drag = { u, el: c, x: e.clientX, y: e.clientY, was: sel === u, mv: false }; if (sel !== u) { sel = u; hand(); hint(); }
+  if (busy || S?.ph !== 'battle' || scr !== 'game') return; const c = e.target.closest('.hand .card:not(.out)');
+  if (!c) { if (sel !== null && !e.target.closest('button')) { sel = null; hand(); hint(); } return; } const u = +c.dataset.u; drag = { u, el: c, x: e.clientX, y: e.clientY, was: sel === u, mv: false }; if (sel !== u) { sel = u; hand(); hint(); }
   try { c.setPointerCapture(e.pointerId); } catch (x) {}
 });
 const near = e => { const y0 = $('.me').getBoundingClientRect().top; if (e.clientY > y0) return -2; const c = S.b.hand.find(c => c.u === drag.u); if (!c || !Hy.card(c).g) return -1; let b = -1, m = 1e9; V.es.forEach((q, i) => { if (q.hp > 0) { const d = Math.abs(mid(foeEl(i))[0] - e.clientX); if (d < m) { m = d; b = i; } } }); return b; };
@@ -269,7 +270,7 @@ document.addEventListener('click', e => {
   else if (d.pick) { const c = S.deck.find(c => c.u === +d.pick), w = { up: '強化しますか？', cut: 'すてますか？', swap: 'ちがうカードに変えますか？' }[S.ch]; openDlg(`<h2>${w}</h2><div class="tri">${cardH(c, 'tabindex="-1"')}${S.ch === 'up' ? cardH({ ...c, up: 1 }, 'tabindex="-1"') : ''}</div><button value="ok" class="btn main">はい</button><button value="no" class="btn">いいえ</button>`, v => { if (v === 'ok') step({ k: 'pick', u: c.u }); }); }
   else if (d.item) { const i = HD.I[S.items[+d.item]], b = S.ph === 'battle'; openDlg(`<div class="fi">${ic(S.items[+d.item])}<h2>${esc(i.n)}</h2></div><p>${esc(i.tx)}</p>${b ? '<button value="use" class="btn main">使う</button>' : '<p class="mute">戦いの間に使えます</p>'}${OK}`, v => { if (v === 'use') step({ k: 'item', i: +d.item }); }); }
   else if (d.rel) openDlg(`<div class="fi">${ic(d.rel)}<h2>${esc(HD.R[d.rel].n)}</h2></div><p>${esc(HD.R[d.rel].tx)}</p>${OK}`);
-  else if (d.foe && S.ph === 'battle') { if (sel !== null && Hy.card(S.b.hand.find(c => c.u === sel)).g) playSel(+d.foe); else foeInfo(S.b.es[+d.foe].k, S.b.es[+d.foe]); }
+  else if (d.foe && S.ph === 'battle') { const c = sel !== null && S.b.hand.find(c => c.u === sel); if (c && Hy.card(c).g) playSel(+d.foe); else if (c) { sel = null; hand(); hint(); } else foeInfo(S.b.es[+d.foe].k, S.b.es[+d.foe]); }
 });
 addEventListener('resize', () => { if (S?.ph === 'battle' && scr === 'game' && !busy) hand(); });
 document.addEventListener('contextmenu', e => { if (e.target.closest('#app')) e.preventDefault(); });

@@ -1157,8 +1157,9 @@ dialog {
 .toast {
   position: fixed;
   z-index: 40;
+  pointer-events: none;
   left: 50%;
-  bottom: calc(var(--bot) + 90px);
+  bottom: calc(var(--bot) + 268px);
   transform: translateX(-50%);
   padding: 10px 16px;
   border-radius: 4px;
