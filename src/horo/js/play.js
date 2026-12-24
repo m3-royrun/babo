@@ -70,7 +70,7 @@ const setSpot = l => { M.spot = l == null ? null : { r: M.req?.r, sel: M.sel, l 
 const lineBtns = (r, L) => {
   const at = spotNow(r), ix = o => r.opts.indexOf(o);
   if (at != null) return L.filter(o => o.l === at).map(o => `<button data-o="${ix(o)}">${o.mode === 'dbl' ? `第${o.l2 + 1}と重ねてダブル` : o.mode === 'new' ? '新しく出す' : 'オーバービート'}<small>エナ${o.pay}</small></button>`).join('') + '<button data-g="spot">← ライン</button>';
-  return [...new Set(L.map(o => o.l))].sort().map(l => { const q = L.filter(o => o.l === l); return `<button class="lnb" ${q.length > 1 ? `data-g="spot" data-n="${l}"` : `data-o="${ix(q[0])}"`}>第${l + 1}<small>${q.length > 1 ? `${q.length}通り` : `エナ${q[0].pay}`}</small></button>`; }).join('');
+  return [...new Set(L.map(o => o.l))].sort().map(l => { const q = L.filter(o => o.l === l); return `<button class="lnb" ${q.length > 1 ? `data-g="spot" data-n="${l}"` : `data-o="${ix(q[0])}"`}>第${l + 1}<small>${q.length > 1 ? `${q.length}通り` : `${q[0].mode === 'dbl' ? 'ダブル・' : ''}エナ${q[0].pay}`}</small></button>`; }).join('');
 };
 Object.assign(GACT, { spot: b => setSpot(b.dataset.n == null ? null : +b.dataset.n), desel() { M.sel = null; renderGame(); } });
 /* 操作の欄 */
@@ -82,7 +82,7 @@ function actH() {
   if (bigPick()) return `${recentH()}<div class="q">${esc(r.text)}</div><div class="btns"><button class="hot" data-g="pick">選択に戻る</button></div>`;
   const so = selOpts(), btn = r.opts.filter(o => ['no', 'yes', 'bot', 're', 'draw', 'last'].includes(o.k) || (o.k === 'play' && r.act === 'trigger')), pick = r.opts.filter(o => o.k === 'ena' || o.k === 'card');
   const sc = M.sel && (r.opts.find(o => okey(o) === M.sel)?.c || X.P[r.p].hand.find(c => 'h' + c.u === M.sel)), sd = sc && X.d(sc);
-  const pl = so.filter(o => o.k === 'play'), few = pl.length > 3 || (pl.length && spotNow(r) != null), at = spotNow(r);
+  const pl = so.filter(o => o.k === 'play'), few = pl.length > 1 || (pl.length && spotNow(r) != null), at = spotNow(r);
   const tip = { main: '光ったラインへスワイプ（タップでもOK）', charge: 'エナゾーンへスワイプ（1ラウンドに1枚だけ）' }[r.act];
   const did = (o, i) => `<button data-o="${r.opts.indexOf(o)}" class="${['main', 'battle'].includes(r.act) && o.k === 'no' ? 'endm' : i === 0 && o.k !== 'no' ? 'hot' : ''}">${esc(o.k === 'sk' ? `${o.as === 'W' ? 'ワザを使う' : 'ブーストする'}（エナ${o.pay}・+${o.add}）` : ['hand', 'ena', 'card'].includes(o.k) ? 'これにする' : o.label.replace(/^第(\d)ラインの.+にオーバービート/, '第$1ラインにオーバービート'))}</button>`;
   const others = pick.filter(o => !(r.show || []).includes(o.c)).sort((a, b) => cardOrd(X.d(a.c), X.d(b.c)));

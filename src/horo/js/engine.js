@@ -286,7 +286,7 @@ class Game extends GameBase {
       case 'endsum': if (this.phase === '召喚' && this.turn === p) { this.endSum = true; this.say(`${this.names[p]}：召喚フェイズを終えた`, p); } break;
       case 'hurtany': case 'hurtgang': { const o = await this.ask(p, 'hurt', `${me}が出たので効果：1ダメージを与える自分のホロビトを選んでください`, this.gang(p, f.a === 'hurtany'), { force: this.v > 2 && p !== this.auto }); /* v 3：選べるのが1体（このホロビト自身など）でも、だまって決めずに見せる */ if (o) await this.hurt(p, o.l); break; }
       case 'gangdraw': case 'gangunuse': case 'gangena': {
-        const o = await this.may(p, 'hurt', '1ダメージを与える自分のギャングを選んでください', this.gang(p).filter(o => f.a !== 'gangena' || o.l !== l), '与えない'); if (!o) break;
+        const o = await this.may(p, 'hurt', `${me}の効果${f.t === 'sumstart' ? '（召喚フェイズのはじめ）' : ''}：1ダメージを与える自分のギャングを選んでください`, this.gang(p).filter(o => f.a !== 'gangena' || o.l !== l), '与えない'); if (!o) break;
         await this.hurt(p, o.l, f.a === 'gangena');
         if (f.a === 'gangunuse') await this.unuseCol(p, c, n || 1); else this.draw(p, n || 1); break;
       }
