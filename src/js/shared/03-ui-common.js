@@ -166,3 +166,17 @@ function applyBack() {
   }
   if (typeof drawBack === 'function') drawBack();
 }
+
+/* 操作欄のログ（.recent）とカードの説明（.sdt）を指でスクロールできるようにする。対戦画面を描きなおした後に呼ぶ。
+ * 自分でスクロールした所は、中身が同じ間はそのまま。ログは、一番新しいできごとの頭から見せる。続きがある側をうすくして知らせる（クラス up・dn） */
+const SCROLL_AT = {};
+const recentBox = (rows, tap) => `<div class="recent"${tap ? ' data-g="log" role="button" tabindex="0" aria-label="直近のできごと（上下にスクロール・タップでログを開く）"' : ''}>${rows}</div>`;
+function scrollFix(root) {
+  root.querySelectorAll('.actbar .recent, .actbar .sdt, .pktx').forEach(e => {
+    const n = e.classList[0], k = e.textContent, o = SCROLL_AT[n], keep = o && o.k === k && o.by, last = n === 'recent' && e.lastElementChild;
+    e.scrollTop = keep ? o.y : last ? last.offsetTop : 0;
+    const y0 = e.scrollTop, mark = by => { SCROLL_AT[n] = { k, y: e.scrollTop, by }; e.classList.toggle('up', e.scrollTop > 2); e.classList.toggle('dn', e.scrollHeight - e.scrollTop - e.clientHeight > 2); };
+    mark(keep); e.addEventListener('scroll', () => mark(keep || Math.abs(e.scrollTop - y0) > 2), { passive: true });
+  });
+}
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.recent[data-g]')) { e.preventDefault(); e.target.click(); } });

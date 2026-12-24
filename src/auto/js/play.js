@@ -135,7 +135,7 @@ function renderGame() {
   if (!X || !G) { root.innerHTML = '<div class="wrap"><p>試合がありません。</p><button data-view="play">ホームへ戻る</button></div>'; return; }
   if (!G.tut) playTick(); if (G.online?.role === 'host') Online.queueState(); const me = viewer(), op = 1 - me, pk = pickH(), py = root.querySelector('.pkgrid')?.scrollTop || 0;
   root.innerHTML = `<div class="tb ${isDuo() && OPT.face && me === 1 ? 'face' : ''}">${sbH(op, me)}${infoH(op, true)}${stageH(op)}${midH()}${stageH(me)}${infoH(me, false)}<div class="hh" aria-label="${esc(X.names[me])}の手札">${handH(me, !(isDuo() && M.curtain))}</div><div class="actbar" aria-live="polite">${pk ? '' : clockHTML()}${actH()}</div><aside class="side"><b>ログ</b><div class="hlog">${logH(120)}</div></aside></div>${pk}${winH()}${switchH()}`;
-  if (pk) root.querySelector('.pkgrid').scrollTop = py; fitHand(); const sd = root.querySelector('.side'); if (sd) sd.scrollTop = sd.scrollHeight; X.fresh = null; logFill(); if (G.tut) Coach.draw();
+  if (pk) root.querySelector('.pkgrid').scrollTop = py; fitHand(); scrollFix(root); const sd = root.querySelector('.side'); if (sd) sd.scrollTop = sd.scrollHeight; X.fresh = null; logFill(); if (G.tut) Coach.draw();
 }
 /* 大きな知らせ（直接攻撃・覚醒・ターンの始まり） */
 let bnT;
