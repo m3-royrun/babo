@@ -19,30 +19,29 @@ function renderCards() {
   if (grid) {
     /* 画像で並べる（「カード」タブと同じ。タップで編集） */
     setCols(el, acCols);
-    el.innerHTML =
-      list
-        .slice(0, cardMax)
-        .map(
-          c =>
-            `<div class="ct"><button class="cti${IMG[c.id] ? ' pic' : ''}" data-edit="${esc(c.id)}" style="${imgCss(c.id)}" aria-label="${esc(c.name)}を編集">${IMG[c.id] ? '' : `<b>${esc(c.name)}</b><span>${esc(c.type === 'event' ? 'イベント' : stStr(c))}</span>`}${unsynced.has(c.id) ? '<span class="acnew">未公開</span>' : ''}</button>${acCols >= 4 ? '' : `<div class="ctl">${esc(c.name)}<span class="mute">${esc(c.no)}${c.rar ? ' ' + esc(c.rar) : ''}</span></div>`}</div>`,
-        )
-        .join('') +
-        (list.length > cardMax ? `<button class="w100 span-all" id="cmore">もっと見る（残り${list.length - cardMax}枚）</button>` : '') ||
-      '<p class="mute span-all">該当するカードがありません。</p>';
+    endless(
+      el,
+      list,
+      cardMax,
+      120,
+      c =>
+        `<div class="ct"><button class="cti${IMG[c.id] ? ' pic' : ''}" data-edit="${esc(c.id)}" style="${imgCss(c.id)}" aria-label="${esc(c.name)}を編集">${IMG[c.id] ? '' : `<b>${esc(c.name)}</b><span>${esc(c.type === 'event' ? 'イベント' : stStr(c))}</span>`}${unsynced.has(c.id) ? '<span class="acnew">未公開</span>' : ''}</button>${acCols >= 4 ? '' : `<div class="ctl">${esc(c.name)}<span class="mute">${esc(c.no)}${c.rar ? ' ' + esc(c.rar) : ''}</span></div>`}</div>`,
+      n => (cardMax = n),
+      '<p class="mute span-all">該当するカードがありません。</p>',
+    );
     $('#accols').innerHTML = colSelHTML(acCols);
     return;
   }
-  el.innerHTML =
-    list
-      .slice(0, cardMax)
-      .map(
-        c =>
-          `<div>${cardInfo(c)}<div class="row mt4"><button data-edit="${esc(c.id)}">編集</button><button class="ng" data-delc="${esc(c.id)}">削除</button></div></div>`,
-      )
-      .join('') +
-      (list.length > cardMax
-        ? `<button class="span-all" id="cmore">もっと見る（残り${list.length - cardMax}枚）</button>`
-        : '') || '<p class="mute">該当するカードがありません。</p>';
+  endless(
+    el,
+    list,
+    cardMax,
+    60,
+    c =>
+      `<div>${cardInfo(c)}<div class="row mt4"><button data-edit="${esc(c.id)}">編集</button><button class="ng" data-delc="${esc(c.id)}">削除</button></div></div>`,
+    n => (cardMax = n),
+    '<p class="mute">該当するカードがありません。</p>',
+  );
 }
 /* カード一覧の見せ方：画像（1行に5〜1枚）／リスト（文字・編集と削除のボタンつき） */
 let acView = store.get('vbsim.acView', 'grid'),
@@ -280,11 +279,6 @@ $('#achk').addEventListener('click', e => {
 });
 $('#cft').addEventListener('change', renderCards);
 $('#clist').addEventListener('click', e => {
-  if (e.target.id === 'cmore') {
-    cardMax += 60;
-    renderCards();
-    return;
-  }
   const ed = e.target.closest('[data-edit]');
   if (ed) editCard(ed.dataset.edit);
   const d = e.target.closest('[data-delc]');

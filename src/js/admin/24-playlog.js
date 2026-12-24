@@ -174,10 +174,6 @@ function plogDlg({ r, d, app }) {
   );
 }
 document.addEventListener('click', e => {
-  if (e.target.id === 'plogmore') {
-    plogMax += PLOG_STEP;
-    return drawPlayRecent();
-  }
   const b = e.target.closest('[data-plg]');
   if (b && $('#plogr')?.contains(b)) plogDlg(PLOG_RECENT[+b.dataset.plg]);
 });
@@ -229,15 +225,17 @@ async function loadPlayLog() {
 function drawPlayRecent() {
   const er = $('#plogr');
   if (!er) return;
-  const all = PLOG_RECENT.map((x, i) => ({ ...x, i })).filter(x => !plogApp || x.app.id === plogApp),
-    rows = all.slice(0, plogMax);
+  const rows = PLOG_RECENT.map((x, i) => ({ ...x, i })).filter(x => !plogApp || x.app.id === plogApp);
+  if (!rows.length) return void (er.innerHTML = '<p class="mute">まだ対戦の記録はありません。</p>');
   const deck = d => `<br><span class="plvs fs14"><b>${esc(d.decks[0] || '（デッキ名なし）')}</b> <span class="mute">vs</span> ${esc(d.decks[1] || '（デッキ名なし）')}</span>`;
-  er.innerHTML = rows.length
-    ? `<p class="mute fs13">デッキ名のある行を押すと、くわしい内容が見られます。</p><div class="ulist">${rows
-        .map(
-          ({ r, d, app, i }) =>
-            `<div class="urow${d ? ' plrow' : ''}"${d ? ` role="button" tabindex="0" data-plg="${i}"` : ''}><div>${plogWho(r)}${d ? deck(d) : ''}<br><span class="mute fs13">${esc(fmtDate(r.started_at))}・${app.name ? esc(app.name) + '・' : ''}${esc(PLAY_MODES[r.mode] || '')}</span></div><div class="fs14">${r.ended_at ? esc(PLAY_RES[r.result] || '終了') : '<span class="mute">途中まで</span>'}${d?.score ? `<br><b>${esc(d.score)}</b>` : ''}</div></div>`,
-        )
-        .join('')}</div>${all.length > rows.length ? `<button type="button" class="w100 mt6" id="plogmore">もっと見る（残り${all.length - rows.length}試合）</button>` : ''}`
-    : '<p class="mute">まだ対戦の記録はありません。</p>';
+  er.innerHTML = '<p class="mute fs13">デッキ名のある行を押すと、くわしい内容が見られます。</p><div class="ulist"></div>';
+  endless(
+    er.lastChild,
+    rows,
+    plogMax,
+    PLOG_STEP,
+    ({ r, d, app, i }) =>
+      `<div class="urow${d ? ' plrow' : ''}"${d ? ` role="button" tabindex="0" data-plg="${i}"` : ''}><div>${plogWho(r)}${d ? deck(d) : ''}<br><span class="mute fs13">${esc(fmtDate(r.started_at))}・${app.name ? esc(app.name) + '・' : ''}${esc(PLAY_MODES[r.mode] || '')}</span></div><div class="fs14">${r.ended_at ? esc(PLAY_RES[r.result] || '終了') : '<span class="mute">途中まで</span>'}${d?.score ? `<br><b>${esc(d.score)}</b>` : ''}</div></div>`,
+    n => (plogMax = n),
+  );
 }

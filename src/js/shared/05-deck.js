@@ -287,14 +287,7 @@ function renderDecks() {
   const grid = poolView === 'grid';
   $('#pool').classList.toggle('cgrid', grid);
   setCols($('#pool'), poolCols);
-  $('#pool').innerHTML =
-    list
-      .slice(0, poolMax)
-      .map(c => (grid ? poolTile(c, d) : poolRow(c, d)))
-      .join('') +
-      (list.length > poolMax
-        ? `<button class="w100 span-all" id="pmore">もっと見る（残り${list.length - poolMax}件）</button>`
-        : '') || '<p class="mute">条件に合うカードがありません。</p>';
+  endless($('#pool'), list, poolMax, 60, c => (grid ? poolTile(c, d) : poolRow(c, d)), n => (poolMax = n), '<p class="mute">条件に合うカードがありません。</p>');
 }
 function poolTile(c, d) {
   const n = d.cards[c.id] || 0;
@@ -315,11 +308,6 @@ $('#fclr').addEventListener('click', () => {
   refilter();
 });
 $('#pool').addEventListener('click', e => {
-  if (e.target.id === 'pmore') {
-    poolMax += 60;
-    renderDecks();
-    return;
-  }
   const tl = e.target.closest('[data-tile],[data-rl]');
   if (tl) return tileDlg(tl.dataset.tile || tl.dataset.rl);
   const ci = e.target.closest('[data-ci]');

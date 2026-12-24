@@ -250,3 +250,10 @@
   outline: 2px solid var(--court);
   outline-offset: 2px;
 }
+.nowrap {
+  white-space: nowrap;
+}
+/* 長い一覧の続きが自動で出る目印（endless） */
+.endl {
+  height: 60px;
+}

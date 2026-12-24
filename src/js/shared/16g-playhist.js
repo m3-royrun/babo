@@ -171,9 +171,10 @@ function plhRender() {
     .join('')}</select><button type="button" id="plhdir">${dir > 0 ? '▲ ' + word[0] : '▼ ' + word[1]}</button></div>${flt}${plhRateHTML(all)}
 <p class="mute m0 fs13">${on ? `全${all.length}戦中 ${L.length}戦` : `全${all.length}戦`} ・ 数字は${esc(PLH_UNIT.label)}</p>${
     L.length
-      ? `<div class="rh">${L.slice(0, plhMax).map(plhRow).join('')}</div>${L.length > plhMax ? '<button type="button" class="w100" id="plhmore">もっと見る</button>' : ''}<button type="button" class="ng" id="plhall">${on ? `絞り込んだ${L.length}戦をまとめて削除` : 'すべて削除'}</button>`
+      ? `<button type="button" class="ng" id="plhall">${on ? `絞り込んだ${L.length}戦をまとめて削除` : 'すべて削除'}</button><div class="rh" id="plhrows"></div>`
       : '<p class="m0">条件に合う対戦がありません。</p>'
   }`;
+  if (L.length) endless($('#plhrows'), L, plhMax, 30, plhRow, n => (plhMax = n));
 }
 /* 削除：確かめている間に増えた対戦を消さないよう、決めておいた id だけを消す */
 function plhDelete(ids) {
@@ -212,8 +213,7 @@ $('#plhist')?.addEventListener('click', e => {
   if (e.target.id === 'plhclr') {
     for (const k of Object.keys(plhF)) delete plhF[k];
     plhMax = PLH_PAGE;
-  } else if (e.target.id === 'plhmore') plhMax += 30;
-  else if (e.target.id === 'plhdir') {
+  } else if (e.target.id === 'plhdir') {
     const { key, dir } = plhSorted([]);
     store.set('playhist.sort', { key, dir: -dir });
   } else return;

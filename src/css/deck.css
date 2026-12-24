@@ -21,7 +21,7 @@
 .dl {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 10px;
+  gap: 8px;
   padding-bottom: 90px;
 }
 .dkw {
@@ -153,12 +153,12 @@
 }
 .dk {
   display: grid;
-  grid-template-columns: 72px minmax(0, 1fr);
+  grid-template-columns: 51px minmax(0, 1fr);
   gap: 12px;
   align-items: stretch;
   text-align: left;
-  padding: 8px;
-  min-height: 116px;
+  padding: 6px 8px;
+  min-height: 83px;
   border-radius: 14px;
   background: linear-gradient(100deg, #1b1b1f 0%, #2a1416 60%, #5a1418 100%);
   color: #fff;
@@ -167,7 +167,7 @@
   overflow: hidden;
 }
 .dk .kc {
-  width: 72px;
+  width: 51px;
   aspect-ratio: 63/88;
   border-radius: 6px;
   background: #333 center/cover no-repeat;
@@ -389,6 +389,7 @@
 }
 /* デッキ編集：デッキ名は太く大きく */
 #dname {
+  border: 2px solid light-dark(var(--ink), #fff);
   font-weight: 800;
   font-size: 22px;
   letter-spacing: 0.02em;

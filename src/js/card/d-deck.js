@@ -53,11 +53,6 @@ function poolTile(c, d) {
   return `<div class="ct${n ? ' in' : ''}"><button class="cti${IMG[c.id] ? ' pic' : ''}" data-ci="${esc(c.id)}" style="${imgCss(c.id)}" aria-label="${esc(c.name)}">${IMG[c.id] ? '' : `<b>${esc(c.name)}</b><span>${esc(stStr(c))}</span>`}${n ? `<span class="ctn">${n}</span>` : ''}</button><div class="cnt sm"><button data-dm="${esc(c.id)}" aria-label="減らす"${n ? '' : ' disabled'}>−</button><b>${n}</b><button data-dp="${esc(c.id)}" aria-label="増やす">＋</button></div></div>`;
 }
 $('#pool').addEventListener('click', e => {
-  if (e.target.id === 'pmore') {
-    poolMax += 60;
-    renderDecks();
-    return;
-  }
   const tl = e.target.closest('[data-tile]');
   if (tl) return tileDlg(tl.dataset.tile);
   const ci = e.target.closest('[data-ci]');
@@ -231,12 +226,5 @@ function renderDecks() {
   const grid = poolView === 'grid';
   $('#pool').classList.toggle('cgrid', grid);
   setCols($('#pool'), poolCols);
-  $('#pool').innerHTML =
-    list
-      .slice(0, poolMax)
-      .map(c => (grid ? poolTile(c, d) : poolRow(c, d)))
-      .join('') +
-      (list.length > poolMax
-        ? `<button class="w100 span-all" id="pmore">もっと見る（残り${list.length - poolMax}件）</button>`
-        : '') || '<p class="mute">条件に合うカードがありません。</p>';
+  endless($('#pool'), list, poolMax, 60, c => (grid ? poolTile(c, d) : poolRow(c, d)), n => (poolMax = n), '<p class="mute">条件に合うカードがありません。</p>');
 }

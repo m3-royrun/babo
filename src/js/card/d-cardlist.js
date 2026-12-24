@@ -6,8 +6,8 @@ function renderCardList() {
   clF.draw($('#clf'));
   const list = clF.apply(DB), g = $('#clgrid');
   $('#clcnt').textContent = `${list.length}種類`; setCols(g, clCols);
-  g.innerHTML = list.slice(0, clMax).map(c => cardTile(c, 'data-cl', clCols)).join('') + (list.length > clMax ? `<button class="w100 span-all" id="clmore">もっと見る（残り${list.length - clMax}種類）</button>` : '') || '<p class="mute span-all">条件に合うカードがありません。</p>';
+  endless(g, list, clMax, 120, c => cardTile(c, 'data-cl', clCols), n => (clMax = n), '<p class="mute span-all">条件に合うカードがありません。</p>');
   $('#clcols').innerHTML = colSelHTML(clCols);
 }
-$('#clgrid').addEventListener('click', e => { if (e.target.id === 'clmore') { clMax += 120; return renderCardList(); } const c = card(e.target.closest('[data-cl]')?.dataset.cl); if (c) cardDlg(c); });
+$('#clgrid').addEventListener('click', e => { const c = card(e.target.closest('[data-cl]')?.dataset.cl); if (c) cardDlg(c); });
 $('#clcols').addEventListener('click', e => { const b = e.target.closest('[data-cols]'); if (b) { clCols = +b.dataset.cols; store.set('clCols', clCols); renderCardList(); } });

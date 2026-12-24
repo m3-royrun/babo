@@ -131,7 +131,7 @@
           <div id="dev" hidden>
             <div class="row mb10">
               <button id="dback">← デッキ一覧</button><span class="f1"></span
-              ><button id="dimg">画像で保存</button><button id="dcopy">複製</button
+              ><button id="dimg">画像を作成</button><button id="dcopy">複製</button
               ><!--ADMIN--><button id="ddist" class="pri">デッキを配布</button><!--/ADMIN--><button class="ng" id="ddel">削除</button>
             </div>
             <div class="dgrid one">
@@ -235,46 +235,11 @@
       <section class="view" id="v-recs">
         <div class="wrap">
           <h2 class="vtitle mb12">対戦記録</h2>
-          <div class="rtabs" role="tablist" id="rtabs">
-            <button data-rt="rec" class="on" role="tab">記録登録</button>
-            <button data-rt="env" role="tab">環境別</button>
-            <button data-rt="deck" role="tab">デッキ別</button>
-            <button data-rt="opp" role="tab">対戦相手別</button>
+          <div class="rtabs cols2" role="tablist" id="rtabs">
+            <button data-rt="rec" class="on" role="tab">登録</button>
+            <button data-rt="view" role="tab">閲覧</button>
           </div>
-          <div class="rbar">
-            <select id="rf" aria-label="デッキで絞り込み"></select>
-            <select id="rfe" aria-label="環境で絞り込み"></select>
-          </div>
-          <div class="box" id="ragg" hidden>
-            <div class="rflt" id="rflt">
-              <label
-                >名前で絞り込み<input id="rfq" type="search" placeholder="部分一致" autocomplete="off"
-              /></label>
-              <label
-                >試合数<input id="rfn" type="number" min="0" inputmode="numeric" placeholder="◯回以上"
-              /></label>
-              <label
-                >勝率（下限）<input
-                  id="rfr0"
-                  type="number"
-                  min="0"
-                  max="100"
-                  inputmode="numeric"
-                  placeholder="◯%以上"
-              /></label>
-              <label
-                >勝率（上限）<input
-                  id="rfr1"
-                  type="number"
-                  min="0"
-                  max="100"
-                  inputmode="numeric"
-                  placeholder="◯%以下"
-              /></label>
-              <button type="button" id="rfclr" class="ng">クリア</button>
-            </div>
-            <div id="raggb"></div>
-          </div>
+          <div id="rview" hidden></div>
           <div class="rgrid" id="rrec">
             <div class="box rform">
               <h3 id="rtitle">記録する</h3>
@@ -322,12 +287,6 @@
                 <button class="hot f1" id="rsave">記録する</button><button id="rcancel" hidden>やめる</button>
               </div>
             </div>
-            <div class="box">
-              <div id="rsum"></div>
-              <h3>履歴</h3>
-              <p class="mute mb6" id="rhn"></p>
-              <div class="rh" id="rhist"></div>
-            </div>
           </div>
         </div>
       </section>
@@ -370,6 +329,7 @@
               /></label>
             </div>
             <div class="pside" id="pside1">
+              <button type="button" id="sdswap" aria-label="上と下のデッキを入れ替える">↕ デッキを入れ替え</button>
               <label
                 ><span id="sd1l">CPU（上側）のデッキ</span
                 ><select id="sd1"></select
