@@ -33,11 +33,11 @@ const Cpu = {
   },
   pick(G, r, level = 1) {
     const { p, act, opts } = r, q = 1 - p, P = G.P[p], no = opts.findIndex(o => o.k === 'no'), loose = () => (level ? 0 : (Math.random() - 0.5) * 4);
-    const best = (f, min = -1e9) => { let b = no, bv = min; opts.forEach((o, i) => { if (['no', 'man'].includes(o.k)) return; const v = f(o) + loose(); if (v > bv) { bv = v; b = i; } }); return b < 0 ? 0 : b; };
+    const best = (f, min = -1e9) => { let b = no, bv = min; const S = (Cpu.pts = []); opts.forEach((o, i) => { if (['no', 'man'].includes(o.k)) return; const v = f(o) + loose(); S[i] = v; if (v > bv) { bv = v; b = i; } }); return b < 0 ? 0 : b; };
     switch (act) {
       case 'mulligan': return P.hand.filter(c => G.d(c).k === 'L' && G.d(c).cost <= 3).length < 2 ? 1 : 0;
       case 'main': {
-        const n = (Cpu.cnt = Cpu.key === G.round ? Cpu.cnt + 1 : 0); Cpu.key = G.round; if (n > 25) return no;
+        const X = (G.cx ||= {}), n = (X.cnt = X.key === G.round ? X.cnt + 1 : 0); X.key = G.round; if (n > 25) return no; // 同じターンに選びすぎない（試合ごとに数える。先読みの写しにも引きつぐ）
         const full = !P.line.includes(null);
         return best(o => {
           const d = G.d(o.c); if (o.k === 'skill') return 0.5 + Cpu.evt(G, p, d); const rest = P.hand.filter(c => c !== o.c).map(c => Cpu.keep(G, p, c)).sort((a, b) => a - b).slice(0, o.pay), short = o.pay - rest.length, price = rest.reduce((t, v) => t + 0.25 + Math.max(0, v) * 0.3, 0) + short * 2.2;
@@ -64,6 +64,28 @@ const Cpu = {
       case 'yn': return 0;
     }
     const i = opts.findIndex(o => !['no', 'man'].includes(o.k)); return Math.max(0, i);
+  },
+  /* 先読み（card/c-look.js）に渡すもの */
+  look: {
+    n: 400, min: 6, z: 1, max: 12, acts: ['main', 'act', 'block', 'set'],
+    /* 見えていないカード（2人のデッキ、相手の手札とセットカード）と、裏のカラーカードの色を配り直す */
+    deal(g, p, rnd) {
+      const mix = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+      for (const s of [0, 1]) {
+        const P = g.P[s], opp = s !== p, pool = mix([...P.deck, ...(opp ? P.hand : []), ...(opp && P.set ? [P.set] : [])]);
+        if (opp) { P.hand = P.hand.map(() => pool.pop()); if (P.set) P.set = pool.pop(); } P.deck = pool;
+        const H = P.col.filter(z => z && !z.up), c = mix(H.map(z => z.c)); H.forEach((z, i) => (z.c = c[i]));
+      }
+    },
+    key: (X, r, o) => (o.k === 'no' ? 'no' : r.act === 'main' ? [o.k, noOf(o.c.id), o.i, o.pay, X.P[r.p].line[o.l] ? o.l : ''].join() : r.act === 'set' ? noOf(o.c.id) : [o.k, o.l, o.l2].join()),
+    value: (g, p) => (g.winner === p ? 1 : 0),
+    /* 試す手：ふだんの手を先頭に、同じ手をまとめて、よさそうな順に。「終わる」はいつも試す */
+    cands(X, r) {
+      const K = Cpu.look; Cpu.pts = []; const h = Cpu.pick(X, r, 1), S = Cpu.pts; if (r.opts.length < 2 || !K.acts.includes(r.act)) return [h];
+      const seen = new Set([K.key(X, r, r.opts[h])]), L = [];
+      r.opts.forEach((o, i) => { if (o.k === 'man') return; const k = K.key(X, r, o); if (seen.has(k)) return; seen.add(k); L.push([i, o.k === 'no' ? 99 : S[i] ?? 0]); });
+      return [h, ...L.sort((a, b) => b[1] - a[1]).slice(0, K.max - 1).map(x => x[0])];
+    },
   },
 };
 if (typeof module !== 'undefined') module.exports = { Cpu };

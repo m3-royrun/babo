@@ -320,6 +320,10 @@ class Game extends GameBase {
   async respond(p, l, l2) {
     const q = 1 - p, ctx = { cancel: false, call: l2 === null }, who = l2 === null ? null : { c: this.top(q, l2) };
     for (const c of this.srcs(q)) { await this.fire(l2 === null ? 'opcall' : c === who.c ? 'atkme' : 'atkd', q, [c], { ctx, ...(who && { it: who.c, by: 1 }) }, c === who?.c ? null : who); if (ctx.cancel || !this.P[p].line[l]) return true; if (l2 !== null && !this.P[q].line[l2]) return true; }
+    return this.blk(p, l, l2);
+  }
+  async blk(p, l, l2) {
+    const q = 1 - p; this.pt = { k: 'block', l, l2 };
     const B = this.P[q].line.map((s, i) => (s && !s.yoko && !s.tmp.noblock && this.stat(q, i, 'BLOCK') ? this.lab(q, i) : null)).filter(Boolean);
     const o = await this.may(q, 'block', `${this.nm(this.top(p, l))}（${this.pw(p, l)}）の${l2 === null ? 'カラーコール' : '攻撃'}をブロックしますか？`, B, 'ブロックしない', { from: l, to: l2 });
     if (!o) return false;
@@ -328,16 +332,23 @@ class Game extends GameBase {
   async attack(p, l, l2) {
     const s = this.P[p].line[l]; s.yoko = true; this.bt = { p, l, l2 }; this.say(`${this.nm(s.c)}が${this.nm(this.top(1 - p, l2))}を攻撃`, p); await this.ev('atk');
     await this.fire('atk', p, [s.c]);
-    if (this.P[p].line[l] === s && this.P[1 - p].line[l2] && !(await this.respond(p, l, l2)) && this.P[p].line[l] === s && this.P[1 - p].line[l2]) await this.battle(p, l, l2);
+    if (this.P[p].line[l] === s && this.P[1 - p].line[l2]) await this.attack2(p, l, l2);
+    this.atkEnd();
+  }
+  async attack2(p, l, l2, from) { const s = this.P[p].line[l]; if (!(await (from ? this.blk(p, l, l2) : this.respond(p, l, l2))) && this.P[p].line[l] === s && this.P[1 - p].line[l2]) await this.battle(p, l, l2); }
+  atkEnd() {
     this.bt = null; for (const R of this.P) for (const z of R.line) if (z) delete z.tmp.bp;
   }
   async colorCall(p, l) {
     const s = this.P[p].line[l]; s.yoko = true; this.bt = { p, l, l2: null }; this.say(`${this.nm(s.c)}がカラーコール！`, p); await this.ev('atk'); await this.fire('ocalling', p, this.srcs(p), { it: s.c, by: 1 }, { c: s.c });
-    if (this.P[p].line[l] === s && !(await this.respond(p, l, null)) && this.P[p].line[l] === s) {
+    if (this.P[p].line[l] === s) await this.call2(p, l);
+    this.bt = null;
+  }
+  async call2(p, l, from) {
+    const s = this.P[p].line[l]; if (!(await (from ? this.blk(p, l, null) : this.respond(p, l, null))) && this.P[p].line[l] === s) {
       const o = await this.ask(p, 'color', `カラーコールするカラーカードを選んでください（${this.nm(s.c)}の色：${[...this.colors(p, l)].map(c => COLN[c]).join('・') || 'なし'}）`, this.cols(1 - p), { cols: this.colors(p, l) });
       if (o) await this.hitColor(p, l, o.i, false);
     }
-    this.bt = null;
   }
   /* 相手の攻撃でログに置かれる代わりに、ほかのことをする（save）。できたら true */
   async saved({ p, c }) {
@@ -422,7 +433,8 @@ class Game extends GameBase {
 
   /* ---- 試合の流れ ---- */
   async play() { try { await this.main(); } catch (e) { if (!(e instanceof GameOver)) throw e; } this.phase = '決着'; await this.ev('over'); return this.winner; }
-  async main() {
+  async main(from) {
+    if (from) { await this.turn1(this.turn, from); this.turn = 1 - this.turn; for (;;) { this.round++; await this.turn1(this.turn); this.turn = 1 - this.turn; } }
     this.turn = this.first; this.say(`先攻は${this.names[this.first]}`); const N = p => (p === this.first ? 5 : 7);
     for (const p of this.order()) this.draw(p, N(p), true);
     for (const p of this.order()) {
@@ -431,28 +443,34 @@ class Game extends GameBase {
     }
     for (;;) { this.round++; await this.turn1(this.turn); this.turn = 1 - this.turn; }
   }
-  async turn1(p) {
-    const P = this.P[p], man = { k: 'man', label: '手動で動かす' }; this.once.clear(); this.say(`― ターン${this.round}：${this.names[p]} ―`); this.phase = 'スタート'; await this.ev('turn', { p });
+  /* from … 先読みで、選ぶ場面（main・act・block・set）から続ける時の印 */
+  async turn1(p, from) {
+    const P = this.P[p], man = { k: 'man', label: '手動で動かす' }, fk = from ? { main: 1, act: 2, block: 2, set: 3 }[from.k] : 0; if (!fk) {
+    this.once.clear(); this.say(`― ターン${this.round}：${this.names[p]} ―`); this.phase = 'スタート'; await this.ev('turn', { p });
     if (this.round > 2) { // 先攻・後攻とも、1ターン目のスタートフェイズは行わない
       this.draw(p, Math.max(1, 5 - P.hand.length));
       for (let l = 0; l < 5; l++) { const s = P.line[l]; if (!s) continue; if (s.hold) { s.hold = false; if (s.yoko) this.say(`${this.nm(s.c)}はタテにならない`, p); } else await this.stand(p, l); }
       await this.ev('fx');
     }
     this.phase = 'メイン'; for (const c of this.srcs(p)) await this.fire('mstart', p, [c]);
-    for (;;) {
+    }
+    if (fk < 2) for (;;) {
+      this.pt = { k: 'main' };
       const L = [...this.plays(p), ...this.skills(p)], o = await this.ask(p, 'main', L.length ? '出すカードを選んでください' : '使えるカードがありません', [...L, man, { k: 'no', label: this.round === 1 ? 'メインを終える' : 'アクションへ進む' }], { force: true });
       if (o.k === 'no') break; if (o.k === 'man') await this.manual(p); else if (o.k === 'skill') { const f = parseFx(this.d(o.c).fx)[o.i]; await this.runFx(f, { p, c: o.c, it: null }, o.c.u + ':' + o.i); } else await this.play1(p, o);
     }
-    if (this.round > 1) { // 先攻の1ターン目はアクションフェイズを行わない
+    if (fk < 3 && this.round > 1) { // 先攻の1ターン目はアクションフェイズを行わない
       this.phase = 'アクション';
+      if (from?.k === 'block') { if (from.l2 === null) { await this.call2(p, from.l, 1); this.bt = null; } else { await this.attack2(p, from.l, from.l2, 1); this.atkEnd(); } }
       for (;;) {
+        this.pt = { k: 'act' };
         const L = P.line.flatMap((s, l) => (!s || s.yoko ? [] : [...(s.tmp.noatk ? [] : this.P[1 - p].line.map((t, l2) => (t && t.yoko ? { k: 'atk', l, l2, c: s.c, label: `${this.d(s.c).n} → ${this.d(t.c).n}` } : null)).filter(Boolean)), ...(s.tmp.nocall ? [] : [{ k: 'call', l, c: s.c, label: 'カラーコール' }])]));
         if (!L.length) break;
         const o = await this.ask(p, 'act', '攻撃かカラーコールをするライバーを選んでください', [...L, man, { k: 'no', label: 'アクションを終える' }], { force: true });
         if (o.k === 'no') break; if (o.k === 'man') await this.manual(p); else if (o.k === 'atk') await this.attack(p, o.l, o.l2); else await this.colorCall(p, o.l);
       }
     }
-    this.phase = 'セット';
+    this.phase = 'セット'; this.pt = { k: 'set' };
     const s = await this.may(p, 'set', `セットエリアに裏向きで置くカードを選んでください${P.set ? '（いまのセットカードはログへ）' : ''}`, P.hand.map(c => ({ k: 'hand', u: c.u, c, label: this.d(c).n })), '置かない');
     if (s) { if (P.set) { P.grave.push(P.set); this.say(`${this.names[p]}：セットしていた${this.nm(P.set)}をログへ`, p); } P.set = this.take(P.hand, s.c); this.say(`${this.names[p]}：1枚セットした`, p); await this.ev('ena', { p }); }
     this.phase = 'エンド'; for (const c of this.srcs(p)) await this.fire('end', p, [c]);

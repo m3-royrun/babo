@@ -461,7 +461,9 @@ class Game extends GameBase {
 
   /* ---- 試合の流れ ---- */
   async play() { try { await this.main(); } catch (e) { if (!(e instanceof GameOver)) throw e; } await this.ev('over'); return this.winner; }
-  async main() {
+  /* from … 先読みで、選ぶ場面（charge・main・battle）から続ける時の印 */
+  async main(from) {
+    if (!from) {
     this.say(`先手は${this.names[this.first]}`);
     for (const p of this.order()) this.draw(p, 6, true);
     for (const p of this.order()) {
@@ -469,45 +471,47 @@ class Game extends GameBase {
       if (o.k === 're') { const P = this.P[p]; P.deck.push(...P.hand.splice(0)); this.shuffle(P.deck); this.draw(p, 6, true); this.say(`${this.names[p]}は手札を引き直した`, p); }
     }
     for (const P of this.P) { for (let i = 0; i < 5; i++) P.hearts.push({ c: P.deck.pop(), down: false }); P.ena.push({ c: P.deck.pop(), used: false }); }
-    for (;;) {
-      this.round++; this.say(`― ラウンド${this.round} ―`);
-      for (const p of this.order()) await this.summon(p);
+    }
+    for (;; from = null) {
+      if (!from) { this.round++; this.say(`― ラウンド${this.round} ―`); }
+      const O = this.order(); if (from?.k !== 'battle') for (const p of from ? O.slice(O.indexOf(from.p)) : O) await this.summon(p, from?.p === p ? from.k : '');
       this.phase = 'バトル';
-      let w0 = null;
-      for (let l = 0; l < 5; l++) { const w = await this.battle(l); if (!l) w0 = w; }
+      const bf = from?.k === 'battle' ? from : null; if (!bf) this.w0 = null;
+      for (let l = bf ? bf.l : 0; l < 5; l++) { const w = await this.battle(l, bf?.l === l ? bf : null); if (!l) this.w0 = w; }
       this.bl = -1; this.phase = 'エンド';
       for (const P of this.P) { const s = P.line.filter(Boolean); P.line = [0, 1, 2, 3, 4].map(i => s[i] || null); }
       const n0 = this.P.map(P => P.hand.length);
       for (const p of this.order()) this.draw(p, this.P[p].ena.filter(e => !e.used).length);
       await this.ev('enadraw', { n: this.P.map((P, i) => P.hand.length - n0[i]) }); // エナドロー：使わなかったエナの枚数だけ引いた
       for (const P of this.P) P.ena.forEach(e => (e.used = false));
-      this.first = w0 === null ? 1 - this.first : w0;
+      this.first = this.w0 === null ? 1 - this.first : this.w0;
       this.say(`次の先手は${this.names[this.first]}`); await this.ev('end');
     }
   }
-  async summon(p) {
-    const P = this.P[p]; this.turn = p; this.phase = '召喚';
+  async summon(p, from) {
+    const P = this.P[p]; this.turn = p; this.phase = '召喚'; if (!from) {
     if (this.round > 1) { if (!P.deck.length) this.end(1 - p, `${this.names[p]}の山札がなくなった`); this.draw(p, 1); }
-    await this.ev('turn', { p });
+    await this.ev('turn', { p }); }
+    if (from !== 'main') { this.pt = { k: 'charge', p };
     const e = await this.may(p, 'charge', 'エナに置くカードを1枚選んでください', this.hands(p, () => true), '置かない');
     if (e) { P.ena.push({ c: this.take(P.hand, e.c), used: false }); this.say(`${this.names[p]}：${this.nm(e.c)}をエナへ`, p); await this.ev('ena', { p }); }
     this.endSum = false;
-    for (let l = 0; l < 5; l++) if (P.line[l]) await this.fire('sumstart', [this.at(p, l)]);
+    for (let l = 0; l < 5; l++) if (P.line[l]) await this.fire('sumstart', [this.at(p, l)]); }
     while (!this.endSum) {
-      const opts = P.hand.filter(c => this.d(c).k === 'H').flatMap(c => this.spots(p, c, { hand: true }));
+      this.pt = { k: 'main', p }; const opts = P.hand.filter(c => this.d(c).k === 'H').flatMap(c => this.spots(p, c, { hand: true }));
       const o = await this.ask(p, 'main', opts.length ? '出すホロビトを選んでください' : '出せるホロビトがありません', [...opts, { k: 'no', label: '召喚を終える' }], { force: true });
       if (o.k === 'no') break;
       await this.pay(p, o.pay, o.c, o.has); await this.place(p, this.take(P.hand, o.c), o);
     }
     for (let l = 0; l < 5; l++) if (P.line[l]) await this.fire('sumend', [this.at(p, l)]);
   }
-  async battle(l) {
-    if (!this.P[0].line[l] && !this.P[1].line[l]) { for (const P of this.P) P.grave.push(...P.zone[l].splice(0).map(z => z.c)); return null; }
-    this.bl = l; this.say(`第${l + 1}ラインのバトル`); await this.ev('battle', { l });
-    await this.fire('start', [this.at(0, l), this.at(1, l)]);
-    let cur = this.first, pass = 0;
+  async battle(l, from) {
+    if (!from && !this.P[0].line[l] && !this.P[1].line[l]) { for (const P of this.P) P.grave.push(...P.zone[l].splice(0).map(z => z.c)); return null; }
+    if (!from) { this.bl = l; this.say(`第${l + 1}ラインのバトル`); await this.ev('battle', { l });
+    await this.fire('start', [this.at(0, l), this.at(1, l)]); }
+    let cur = from ? from.cur : this.first, pass = from ? from.pass : 0;
     while (pass < 2) {
-      this.turn = cur;
+      this.turn = cur; this.pt = { k: 'battle', l, cur, pass };
       const opts = this.wazaOpts(cur, l);
       const o = opts.length ? await this.ask(cur, 'battle', `第${l + 1}ライン：ワザやブーストを使いますか？`, [...opts, { k: 'no', label: 'パス' }]) : { k: 'no' };
       if (o.k === 'no') pass++;

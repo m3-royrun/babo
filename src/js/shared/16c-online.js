@@ -649,6 +649,7 @@ const Online = (() => {
       if (played() && m.t !== 'bye') toast('通信が戻りました');
     }
     if (m.t === 'ping') return;
+    if (m.t === 'chat') return Chat.on(m);
     if (m.t === 'back') return S.role === 'host' ? resend() : undefined;
     if (m.t === 'bye') {
       /* 親：対戦が始まる前に子が抜けた時は、そのまま次の相手を待つ */

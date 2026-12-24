@@ -87,11 +87,12 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | ログイン（全部のゲームで共通の控え）・ログアウト・上のユーザー名 | `boot/00-sb.js`（`C.ses`・`C.old`）・`boot/00-auth.js`（`renderWho`・`logoutDlg`） | 全部とホーム |
 | オンライン対戦の通信・ルームを作る／入る画面 | `shared/16h-room.js`（`RT`・`onlineSetup`） | 全部 |
 | オンライン対戦の残り時間（1手の時間は `ON_TURN_MS`） | `shared/16i-clock.js`（見た目は `game.css` の `.tclk`・`#tbig`） | 全部 |
+| オンライン対戦のチャット（定型文と60文字までの自由入力。サーバーには残さない） | `shared/16j-chat.js`（見た目は `guide.css` のおわり） | 全部 |
 | プレイ履歴 | `shared/16g-playhist.js` | 全部 |
 | マスタの受け取り・画像のキャッシュ・アカウントへの保存 | `card/c-base.js` | ほろ・にじ・おと |
 | オンライン対戦の本体（ゲームごとの部分は各 `online.js` の `ONG`） | `card/c-online.js` | ほろ・にじ・おと |
 | 対戦モード・一手戻す・ログ・メニュー・画面切り替え・長押しで詳細・ボタンの動き（`GACT`）／起動 | `card/c-play.js`／`card/c-main.js` | ほろ・にじ・おと |
-| CPUの先読み（強さ「つよい」。候補の手ごとに、見えていないカードを配り直して最後まで試す）と、強さの選択肢 | `card/c-look.js`（ゲームごとの部分は `cpu.js` の `Cpu.look`）・`card/c-play.js` の `lvInit`・`cpuAnswer` | ほろ・おと |
+| CPUの先読み（強さ「つよい」。候補の手ごとに、盤面を写し（エンジンの `fork`・`resume`・`pt`）、見えていないカードを配り直して試す）と、強さの選択肢 | `card/c-look.js`（ゲームごとの部分は `cpu.js` の `Cpu.look`）・`card/c-play.js` の `lvInit`・`cpuAnswer` | ほろ・にじ・まべ・おと |
 | デッキの保存・デッキ画面・カードリスト・対戦の準備・バックアップの画面 | `card/d-base.js`・`d-deck.js`・`d-cardlist.js`・`d-play.js`・`d-ui.js`（デッキ画面の言葉・並べ方は各ゲームの `deck.js` の `DV`） | ほろ・にじ・まべ |
 | カードの管理（番号＋レアリティで1枚ずつ。ID は「番号」か「番号_レアリティ」） | `card/d-base.js` の `splitRar`・`buildDB`・`sibs`・`oneNo`、`card/d-engine.js` の `noOf`・`sameNo` | ほろ・にじ・まべ |
 | 対戦エンジンの土台（選択・シャッフル・ログ・乱数） | `card/d-engine.js` の `GameBase` | ほろ・にじ・まべ |

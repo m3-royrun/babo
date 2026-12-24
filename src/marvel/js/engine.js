@@ -98,6 +98,9 @@ const QUIET = ['aim', 'foe', 'me', 'winr', 'sel', 'selvo']; // 選ぶだけの�
 const PHN = ['ドロー', 'アクション', 'バトル', 'カウンター', 'エンド'];
 const FLD = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], BT = [0, 1, 2, 3], BS = [4, 5, 6, 7, 8, 9], WIN_N = 9, HAND_N = 9;
 const STEP = [0, 1, 1, 2], distOf = (l, l2) => STEP[l] + STEP[l2] + 1; // レンジ：フロント→フロント＝1、ウィングは＋1、バックは＋2
+/* カードごとに変わらない値（特徴・名前の読み）と、効果コードに key があるかを控える（毎回調べると、先読みが間に合わない） */
+const NFO = new WeakMap(), nfo = d => { let v = NFO.get(d); if (!v) { v = { T: tagsOf(d).map(nk), nm: nk(charName(d.n)), full: nk(d.n) }; NFO.set(d, v); } return v; };
+const fxKeys = new Map(), hasKey = (d, key) => { const fx = d.fx; if (!fx) return false; let m = fxKeys.get(key); if (!m) fxKeys.set(key, (m = new Map())); let v = m.get(fx); if (v === undefined) m.set(fx, (v = fx.includes(key))); return v; };
 class Game extends GameBase {
   // cfg: {decks:[{番号:枚数},…], names, seed, first?}   io: {ask(req)→番号, ev(種類)}
   constructor(cfg, db, io) {
@@ -121,7 +124,7 @@ class Game extends GameBase {
   fxs(c) {
     const at = this.find(c), s = at && this.at(at.p, at.l); if (!s || s.set) return parseFx(this.d(c).fx);
     if (s.tmp.blank && s.c === c) return []; const raw = k => this.d(k).fx || '';
-    if (at.un ? raw(s.c).includes('sblank[U]') : s.un.some(u => raw(u).includes('sblank[host]'))) return [];
+    if (at.un ? hasKey(this.d(s.c), 'sblank[U]') : s.un.length && s.un.some(u => hasKey(this.d(u), 'sblank[host]'))) return [];
     const L = parseFx(raw(c)); return !at.un && s.gfx?.r === this.round ? [...L, ...s.gfx.L] : L;
   }
   /* いちばん高い・低い、だけを残す */
@@ -129,7 +132,7 @@ class Game extends GameBase {
   hit(c, F, x = {}, at = null) { // カード c が対象の印に合うか。at = 場の位置（いまのパワー・レベル、表か裏かを見る時）
     const d = this.d(c), s = at && this.at(at.p, at.l), N = v => this.num(v, x); if (F.x && c === x.c) return false; if ((F.lF || F.lW || F.lK) && !(at && this.inLoc(at.l, F))) return false; if (F.dn && x.c && this.d(x.c).n === d.n) return false; if (F.sm && this.d(x.c).n !== d.n) return false; if (F.si && !(x.it && this.d(x.it).n === d.n)) return false; if (F.wd && !(s && !s.set && this.pw(at.p, at.l) < d.pow)) return false; if (F.ha && !(d.fx || '').split(';').some(f => f === F.ha || (F.ha === 'AUTO' && f.startsWith('auto@')) || (F.ha === 'ACTI' && f.startsWith('acti@'))) && !(s && !s.set && KWN[F.ha] && this.kw(at.p, at.l, F.ha))) return false; if (F.na && (!s || s.tmp.did)) return false;
     if (s) { if (F.t ? !s.set : s.set && !F.A) return false; if (F.b && !isB(at.l)) return false; if (F.s && isB(at.l)) return false; if (s.set) return !(F['#'] || F['='] || F.c || F.p != null || F.q != null || F.ne || F.or || F['~'] || F.ha || F.je != null || F.jl != null || F.ke != null); } else if (F.t) return false;
-    const pw = s ? this.pw(at.p, at.l) : d.pow, lv = s ? this.lv(at.p, at.l) : d.cost, T = tagsOf(d).map(nk), nm = nk(charName(d.n)), full = nk(d.n);
+    const { T, nm, full } = nfo(d), pw = F.p == null && F.q == null ? 0 : s ? this.pw(at.p, at.l) : d.pow, lv = F.l == null && F.g == null && F.e == null ? 0 : s ? this.lv(at.p, at.l) : d.cost;
     return !(F.l != null && lv > N(F.l)) && !(F.g != null && lv < N(F.g)) && !(F.e != null && lv !== N(F.e)) && !(F.p != null && pw > N(F.p)) && !(F.q != null && pw < N(F.q)) && !(F.c && ![...F.c].some(k => d.c.includes(k))) && !(F['#'] && !F['#'].some(t => T.includes(t))) && !(F['='] && !F['='].some(t => nm.includes(t) || full.includes(t))) && !(F.ne && (d.fx || d.hasfx)) && !(F['~'] && F['~'].some(t => full.includes(t))) && !(F.or && !F.or.some(G => this.hit(c, G, x, at))) &&
       !(F.jl != null && d.cost > N(F.jl)) && !(F.jg != null && d.cost < N(F.jg)) && !(F.je != null && d.cost !== N(F.je)) && !(F.kl != null && d.pow > N(F.kl)) && !(F.ke != null && d.pow !== N(F.ke)) && !(F.ye != null && d.rg !== N(F.ye)) &&
       !((F.re ?? F.rl ?? F.rg) != null && (r => (F.re != null && r !== N(F.re)) || (F.rl != null && r > N(F.rl)) || (F.rg != null && r < N(F.rg)))(s ? this.rg(at.p, at.l) : d.rg));
@@ -181,7 +184,7 @@ class Game extends GameBase {
   /* 常時の効果をあつめる：fn(効果の1つ, x, 出しているカード) */
   autos(fn, key) {
     if (!this.hasFix(key) || this.ad > 2) return; this.ad = (this.ad || 0) + 1; // 入れ子が深くなりすぎないように
-    for (const p of [0, 1]) for (const l of FLD) { const s = this.at(p, l); if (!s || s.set) continue; for (const c of s.un.length ? [s.c, ...s.un] : [s.c]) { if (!s.gfx && !(this.d(c).fx || '').includes(key)) continue; for (const f of this.fxs(c)) if (f.ty === 'auto' && this.inZone(f.z, l) && f.steps.some(k => k.a === key)) { const x = this.setX(f, { p: c === s.c ? p : c.o, c }); if (this.ok(f, x)) for (const k of f.steps) if (k.a === key) fn(k, x, s, c); } } }
+    for (const p of [0, 1]) for (const l of FLD) { const s = this.at(p, l); if (!s || s.set) continue; for (const c of s.un.length ? [s.c, ...s.un] : [s.c]) { if (!s.gfx && !hasKey(this.d(c), key)) continue; for (const f of this.fxs(c)) if (f.ty === 'auto' && this.inZone(f.z, l) && f.steps.some(k => k.a === key)) { const x = this.setX(f, { p: c === s.c ? p : c.o, c }); if (this.ok(f, x)) for (const k of f.steps) if (k.a === key) fn(k, x, s, c); } } }
     this.ad--;
   }
   stat(p, l, key) {
@@ -194,11 +197,18 @@ class Game extends GameBase {
     if (!this.hasFix(key) || this.deep > 1) return null; const s = this.at(p, l), at = { p, l }; let v = null; this.deep = (this.deep || 0) + 1;
     this.autos((k, x, h, c) => { if (k.a !== key) return; const F = parseF(k.f); if (F.me ? c === s.c : F.host ? h === s && c !== s.c : (F.o ? p !== x.p : p === x.p) && this.hit(s.c, F, x, at)) v = this.num(k.n, x); }, key); this.deep--; return v;
   }
-  hasFix(key) { for (const P of this.P) for (const s of P.line) if (s && !s.set) { if (s.gfx || (this.d(s.c).fx || '').includes(key)) return true; for (const u of s.un) if ((this.d(u).fx || '').includes(key)) return true; } return false; } // 毎回ぜんぶ調べないように
-  pw(p, l) { const s = this.ch(p, l); return s ? Math.max(0, this.d(s.c).pow + (s.tmp.pow || 0) + this.stat(p, l, 'spow') + this.perun(p, l)) : 0; }
+  hasFix(key) { if (!this.mm) return this.hasFix0(key); let v = this.mm.get(key); if (v === undefined) this.mm.set(key, (v = this.hasFix0(key))); return v; }
+  hasFix0(key) { for (const P of this.P) for (const s of P.line) if (s && !s.set) { if (s.gfx || hasKey(this.d(s.c), key)) return true; for (const u of s.un) if (hasKey(this.d(u), key)) return true; } return false; } // 毎回ぜんぶ調べないように
+  /* 盤面が変わらない間（出せる手をならべる時・CPUが考える時）は、同じ計算をくり返さない */
+  pure(fn) { if (this.mm) return fn(); this.mm = new Map(); try { return fn(); } finally { this.mm = null; } }
+  memo(k, fn) { if (!this.mm || this.deep || this.ad) return fn(); let v = this.mm.get(k); if (v === undefined) this.mm.set(k, (v = fn())); return v; }
+  pw(p, l) { return this.mm ? this.memo(p * 10 + l, () => this.pw0(p, l)) : this.pw0(p, l); }
+  rg(p, l) { return this.mm ? this.memo(20 + p * 10 + l, () => this.rg0(p, l)) : this.rg0(p, l); }
+  lv(p, l) { return this.mm ? this.memo(40 + p * 10 + l, () => this.lv0(p, l)) : this.lv0(p, l); }
+  pw0(p, l) { const s = this.ch(p, l); return s ? Math.max(0, this.d(s.c).pow + (s.tmp.pow || 0) + this.stat(p, l, 'spow') + this.perun(p, l)) : 0; }
   perun(p, l) { if (!this.hasFix('sperun')) return 0; const s = this.at(p, l), at = { p, l }; let v = 0; this.autos((k, x) => { if (k.a !== 'sperun') return; const F = parseF(k.f); if (F.o ? p !== x.p : p === x.p) v += this.num(k.n, x) * s.un.filter(u => this.hit(u, { ...F, o: 0 }, x)).length; }, 'sperun'); return v; }
-  rg(p, l) { const s = this.ch(p, l); if (!s) return 0; const b = this.fix(p, l, 'rset') ?? s.tmp.rset; return Math.max(0, (b ?? this.d(s.c).rg) + (s.tmp.rng || 0) + this.stat(p, l, 'srng')); }
-  lv(p, l) { const s = this.at(p, l); return !s ? 0 : s.set ? 1 : Math.max(0, (this.fix(p, l, 'lset') ?? this.d(s.c).cost) + (s.tmp.lv || 0) + this.stat(p, l, 'slv')); }
+  rg0(p, l) { const s = this.ch(p, l); if (!s) return 0; const b = this.fix(p, l, 'rset') ?? s.tmp.rset; return Math.max(0, (b ?? this.d(s.c).rg) + (s.tmp.rng || 0) + this.stat(p, l, 'srng')); }
+  lv0(p, l) { const s = this.at(p, l); return !s ? 0 : s.set ? 1 : Math.max(0, (this.fix(p, l, 'lset') ?? this.d(s.c).cost) + (s.tmp.lv || 0) + this.stat(p, l, 'slv')); }
   /* 手札のカードのレベル（「手札のこのカードはLv-2」） */
   hlv(p, c) { let v = this.d(c).cost; for (const f of parseFx(this.d(c).fx)) if (f.ty === 'auto' && f.z === 'hand') { const x = this.setX(f, { p, c }); if (this.ok(f, x)) for (const k of f.steps) if (k.a === 'slv') v += this.num(k.n, x); } return Math.max(0, v); }
   hcan(p, c, key) { return parseFx(this.d(c).fx).some(f => f.ty === 'auto' && f.z === 'hand' && f.steps.some(k => k.a === key) && this.ok(f, this.setX(f, { p, c }))); }
@@ -218,17 +228,17 @@ class Game extends GameBase {
   async fireAll(t, p, c, at, more = {}) {
     if (this.depth > 10) return;
     for (const q of this.order()) { const w = (q === p ? 'o' : 'p') + t, P = this.P[q];
-      for (const [z, L] of [['field', this.srcs(q)], ['hand', P.hand.slice()], ['retreat', P.grave.slice()], ['void', P.void.slice()]]) for (const s of L) for (const [i, f] of this.fxs(s).entries()) {
+      for (const [z, L] of [['field', this.srcs(q)], ['hand', P.hand.slice()], ['retreat', P.grave.slice()], ['void', P.void.slice()]]) for (const s of L) { if (z !== 'field' && !hasKey(this.d(s), '.' + w)) continue; for (const [i, f] of this.fxs(s).entries()) {
         if (f.ty !== 'trig' || f.t !== w) continue; const loc = z === 'field' && this.find(s); if (z === 'field' ? !loc || !this.inZone(f.z, loc.l) : f.z !== z) continue;
         const x = { p: q, c: s, it: c, itl: this.d(c).cost, ...more }; if (!this.hit(c, parseF(f.tf), x, at && this.at(at.p, at.l)?.c === c ? at : null)) continue; await this.runFx(f, x, s.u + ':' + i);
-      } }
+      } } }
   }
   async turnFire(t, p) { for (const c of this.srcs(p)) { const a = this.find(c); if (a) await this.fire(t, p, c, {}, a.l); } }
   /* もう使ったか。「起動がもう1回できる」（tmp.actx）があれば、その分だけ使える */
   isUsed(f, key, c) { if (!f.once || !this.once.has(key)) return false; const a = f.ty === 'acti' && this.find(c), s = a && !a.un && this.at(a.p, a.l); return !(s && s.tmp.actx > 0); }
   used(f, key) { const c = this.by?.c, a = f.ty === 'acti' && this.once.has(key) && c && this.find(c), s = a && !a.un && this.at(a.p, a.l); if (s && s.tmp.actx > 0) { s.tmp.actx--; return true; } return f.once > 1 && !this.once.has(key + '#') ? this.once.add(key + '#') : this.once.add(key); }
   /* 両方のプレイヤーのどちらかで起きたことを、自分側の「いつ」として知らせる（t … 自分の側、対象なし） */
-  async tell(t, p, more = {}) { if (this.depth > 10) return; for (const c of [...this.srcs(p), ...this.P[p].hand]) { const a = this.find(c); for (const [i, f] of this.fxs(c).entries()) if (f.ty === 'trig' && f.t === t && (a ? this.inZone(f.z, a.l) : f.z === 'hand')) await this.runFx(f, { p, c, it: null, ...more }, c.u + ':' + i); } }
+  async tell(t, p, more = {}) { if (this.depth > 10) return; for (const c of [...this.srcs(p), ...this.P[p].hand.filter(c => hasKey(this.d(c), '.' + t))]) { const a = this.find(c); for (const [i, f] of this.fxs(c).entries()) if (f.ty === 'trig' && f.t === t && (a ? this.inZone(f.z, a.l) : f.z === 'hand')) await this.runFx(f, { p, c, it: null, ...more }, c.u + ':' + i); } }
   async runFx(f, x, key) {
     if (this.isUsed(f, key, x.c)) return false; x.key = key; const by0 = this.by; x.by = by0; x.ev = x.it; this.by = { p: x.p, c: x.c }; try { return await this.runFx1(f, x, key); } finally { this.by = by0; }
   }
@@ -434,7 +444,7 @@ class Game extends GameBase {
   // パワーが0になったキャラはリトリート
   /* ベースのカード・セットカードが増えたか、前に見た時とくらべて知らせる */
   async baseUp() { if (this.depth > 10) return; for (const p of [0, 1]) { const L = BS.map(l => this.at(p, l)).filter(Boolean), a = L.length, b = L.filter(s => s.set).length, o = this.nb?.[p] || [0, 0]; (this.nb ||= [])[p] = [a, b]; if (a > o[0]) await this.tell('obase', p); if (b > o[1]) await this.tell('psetup', 1 - p); } }
-  async sweep() { await this.baseUp(); for (let i = 0; i < 12; i++) { const z = [0, 1].flatMap(p => FLD.map(l => [p, l])).find(([p, l]) => this.ch(p, l) && this.pw(p, l) <= 0); if (!z) return; await this.leave(z[0], z[1], 'grave', 'はパワーが0になり、リトリートした', this.by ? undefined : 'pw'); } }
+  async sweep() { await this.baseUp(); for (let i = 0; i < 12; i++) { const z = this.pure(() => [0, 1].flatMap(p => FLD.map(l => [p, l])).find(([p, l]) => this.ch(p, l) && this.pw(p, l) <= 0)); if (!z) return; await this.leave(z[0], z[1], 'grave', 'はパワーが0になり、リトリートした', this.by ? undefined : 'pw'); } }
 
   /* ---- コール ---- */
   /* レベルの合計が、ちょうど need になる組み合わせがあるか */
@@ -445,7 +455,8 @@ class Game extends GameBase {
   /* コールのためにリトリートできないカードか */
   stay(p, l) { return this.has(p, l, 'snopay') || (this.once.has('nopayhi' + p) && !!this.ch(p, l) && this.lv(p, l) >= 5); }
   callable(p, c) { if (parseFx(this.d(c).fx).some(f => f.z === 'hand' && f.steps.some(k => k.a === 'snocall'))) return false; const v = this.hlv(p, c); if (v <= 3) return this.uniOk(p, c); const { rest, need } = this.payL(p, c); return need >= 0 && this.sums(rest.map(l => this.lv(p, l)), need); }
-  calls1(p, only) {
+  calls1(p, only) { return this.pure(() => this.calls2(p, only)); }
+  calls2(p, only) {
     const out = [];
     for (const c of this.P[p].hand) {
       if ((only && !this.isCounter(p, c)) || !this.callable(p, c)) continue; const d = this.d(c), lv = this.hlv(p, c), big = lv > 3, S = new Set(this.spots(p)); if (big) { FLD.forEach(l => this.at(p, l) && isB(l) && S.add(l)); if (![...S].some(l => !isB(l))) S.add(4); }
@@ -467,8 +478,9 @@ class Game extends GameBase {
     this.once.add('called' + p); this.take(this.P[p].hand, o.c); await this.put(p, o.c, l, { cost: n }); return true;
   }
   /* いま使える起動・対抗起動。counter：対抗起動だけ */
-  skills(p, counter) {
-    const P = this.P[p], S = [...this.srcs(p).map(c => [c, this.find(c).l]), ...['hand', 'grave', 'void'].flatMap(z => P[z].map(c => [c, { hand: 'hand', grave: 'retreat', void: 'void' }[z]]))];
+  skills(p, counter) { return this.pure(() => this.skills2(p, counter)); }
+  skills2(p, counter) {
+    const P = this.P[p], S = [...this.srcs(p).map(c => [c, this.find(c).l]), ...['hand', 'grave', 'void'].flatMap(z => P[z].filter(c => hasKey(this.d(c), 'acti@')).map(c => [c, { hand: 'hand', grave: 'retreat', void: 'void' }[z]]))];
     return S.flatMap(([c, z]) => this.fxs(c).map((f, i) => { if (!(f.ty === 'cacti' || (!counter && f.ty === 'acti')) || this.isUsed(f, c.u + ':' + i, c) || (typeof z === 'number' ? !this.inZone(f.z, z) : f.z !== z)) return null; const x = this.setX(f, { p, c }); return this.ok(f, x) && this.can(f.steps[0], x) ? { k: 'skill', c, u: c.u, i, label: `${TYPEN[f.ty]}：${this.d(c).n}` } : null; }).filter(Boolean));
   }
   async skill(p, o) { const f = this.fxs(o.c)[o.i]; if (!f) return; await this.runFx(f, { p, c: o.c, it: null }, o.c.u + ':' + o.i); await this.sweep(); }
@@ -476,27 +488,32 @@ class Game extends GameBase {
   /* ---- 攻撃 ---- */
   targets(p, l) { const r = this.rg(p, l); const of = this.has(p, l, 'sonlyf'), o6 = this.has(p, l, 'sonlysix'); return BT.filter(l2 => this.dist(p, l, l2) <= r && !(this.at(1 - p, l2)?.set) && !(of && l2 !== 0) && !(o6 && !(this.at(1 - p, l2) && this.lv(1 - p, l2) === 6))); }
   left(p, l) { const s = this.ch(p, l); if (!s || this.has(p, l, 'snoatk')) return 0; return Math.max(0, 1 + (this.kw(p, l, 'DOUBLE') || s.tmp.again ? 1 : 0) + (s.tmp.extra || 0) - (s.tmp.did || 0)); }
-  tgtOpts(p, l) { const s = this.ch(p, l), only = (s.tmp.did || 0) > 0 && s.tmp.again === 1 && !s.tmp.extra && !this.kw(p, l, 'DOUBLE'), air = this.kw(p, l, 'AIR'); return this.targets(p, l).flatMap(l2 => { const t = this.at(1 - p, l2), n = this.d(s.c).n; return t ? [{ k: 'atk', l, l2, c: s.c, label: `${n} → ${this.d(t.c).n}` }, ...(air && !only ? [{ k: 'atk', l, l2, air: 1, c: s.c, label: `${LOCN[l2]}をウィークネスとして攻撃` }] : [])] : only ? [] : [{ k: 'atk', l, l2, c: s.c, label: `${n} → ${LOCN[l2]}のウィークネス` }]; }); }
+  tgtOpts(p, l) { return this.pure(() => this.tgtOpts2(p, l)); }
+  tgtOpts2(p, l) { const s = this.ch(p, l), only = (s.tmp.did || 0) > 0 && s.tmp.again === 1 && !s.tmp.extra && !this.kw(p, l, 'DOUBLE'), air = this.kw(p, l, 'AIR'); return this.targets(p, l).flatMap(l2 => { const t = this.at(1 - p, l2), n = this.d(s.c).n; return t ? [{ k: 'atk', l, l2, c: s.c, label: `${n} → ${this.d(t.c).n}` }, ...(air && !only ? [{ k: 'atk', l, l2, air: 1, c: s.c, label: `${LOCN[l2]}をウィークネスとして攻撃` }] : [])] : only ? [] : [{ k: 'atk', l, l2, c: s.c, label: `${n} → ${LOCN[l2]}のウィークネス` }]; }); }
   /* 交互に1回ずつ動く（カウンターステップ・カウンターフェイズ）。2人続けて「なにもしない」で終わる。できることがない人は、自動で「なにもしない」 */
-  async counter(first, kind, extra = () => [], stop = () => false) {
-    let pass = 0, w = first;
+  async counter(first, kind, extra = () => [], stop = () => false, from = null) {
+    let pass = from ? from.pass : 0, w = from ? from.w : first;
     for (let i = 0; pass < 2 && i < 60; i++) {
       const ck = kind + w, L = [...extra(w), ...(this.once.has(ck) ? [] : this.calls1(w, true)), ...this.skills(w, true)];
-      const o = L.length ? await this.ask(w, 'counter', kind === 'cs' ? `${this.nm(this.at(this.bt.p, this.bt.l).c)}（${this.pw(this.bt.p, this.bt.l)}）の攻撃に対抗しますか？` : 'カウンターフェイズ：使うカードを選べます', [...L, { k: 'no', label: 'なにもしない' }], { force: true, kind }) : { k: 'no' };
+      this.pt = { k: 'counter', kind, w, pass, g: this.grp }; const o = L.length ? await this.ask(w, 'counter', kind === 'cs' ? `${this.nm(this.at(this.bt.p, this.bt.l).c)}（${this.pw(this.bt.p, this.bt.l)}）の攻撃に対抗しますか？` : 'カウンターフェイズ：使うカードを選べます', [...L, { k: 'no', label: 'なにもしない' }], { force: true, kind }) : { k: 'no' };
       if (o.k === 'no') pass++; else { pass = 0; if (o.k === 'play') { if (await this.call(w, o)) this.once.add(ck); } else if (o.k === 'block') { this.once.add('b' + this.at(w, o.l).c.u); this.bt.l2 = o.l; this.bt.air = 0; this.bt.t = this.at(w, o.l).c; this.say(`${this.nm(this.bt.t)}がブロック！`, w); await this.ev('atk'); } else await this.skill(w, o); if (stop()) return; }
       w = 1 - w;
     }
   }
   async attack(p, o) {
     const q = 1 - p, s = this.ch(p, o.l), l = o.l; s.tmp.did = (s.tmp.did || 0) + 1; this.bt = { p, l, l2: o.l2, air: o.air || 0, t: this.at(q, o.l2)?.c || null };
-    const B = this.bt, here = () => this.at(p, l) === s && !s.set, legal = () => (this.at(q, B.l2)?.c || null) === B.t && this.targets(p, l).includes(B.l2);
+    const B = this.bt, here = () => this.at(p, l) === s && !s.set;
     this.say(`${this.nm(s.c)}が${B.t && !B.air ? this.nm(B.t) : LOCN[B.l2] + 'のウィークネス'}を攻撃`, p); await this.ev('atk');
     if (B.t && !B.air) { const t = this.at(q, B.l2); t.tmp.hitn = (t.tmp.hitn || 0) + 1; }
     await this.fire('atk', p, s.c, {}, l); for (const u of s.un.slice()) await this.fire('hatk', u.o, u, { it: s.c }, l); await this.fireAll('atk', p, s.c, { p, l }); if (B.t && !B.air && here() && this.at(q, B.l2)?.c === B.t) { await this.fire('atkd', q, B.t, {}, B.l2); await this.fireAll('atkd', q, B.t, { p: q, l: B.l2 }); } else if (!B.t || B.air) await this.tell('wk', q); await this.sweep();
+    await this.attack2(p, null, s);
+  }
+  async attack2(p, from, s = this.at(p, this.bt.l)) {
+    const q = 1 - p, B = this.bt, l = B.l, here = () => this.at(p, l) === s && !s.set, legal = () => (this.at(q, B.l2)?.c || null) === B.t && this.targets(p, l).includes(B.l2);
     for (let i = 0; i < 12 && here(); i++) {
-      if (!legal()) { const L = this.tgtOpts(p, l); if (!L.length || this.rg(p, l) < 1) { this.say('攻撃の対象がなくなった', p); this.bt = null; return; } const t = await this.ask(p, 'act', '攻撃の対象を選び直してください', L, { force: L.length > 1 }); Object.assign(B, { l2: t.l2, air: t.air || 0, t: this.at(q, t.l2)?.c || null }); await this.ev('atk'); }
+      if (!legal()) { const L = this.tgtOpts(p, l); if (!L.length || this.rg(p, l) < 1) { this.say('攻撃の対象がなくなった', p); this.bt = null; return; } this.pt = null; const t = await this.ask(p, 'act', '攻撃の対象を選び直してください', L, { force: L.length > 1 }); Object.assign(B, { l2: t.l2, air: t.air || 0, t: this.at(q, t.l2)?.c || null }); await this.ev('atk'); }
       const re = () => !here() || !legal();
-      if (!this.has(p, l, 'sskipcs')) await this.counter(q, 'cs', w => (w !== q ? [] : this.targets(p, l).filter(m => m !== B.l2 && this.kw(q, m, 'BLOCK') && !this.once.has('b' + this.at(q, m).c.u)).map(m => ({ k: 'block', p: q, l: m, c: this.at(q, m).c, label: `ブロック：${this.d(this.at(q, m).c).n}` }))), re);
+      if (!this.has(p, l, 'sskipcs')) await this.counter(q, 'cs', w => (w !== q ? [] : this.targets(p, l).filter(m => m !== B.l2 && this.kw(q, m, 'BLOCK') && !this.once.has('b' + this.at(q, m).c.u)).map(m => ({ k: 'block', p: q, l: m, c: this.at(q, m).c, label: `ブロック：${this.d(this.at(q, m).c).n}` }))), re, i ? null : from);
       if (!re()) { await this.judge(p, l, B); break; }
     }
     this.bt = null;
@@ -544,7 +561,8 @@ class Game extends GameBase {
 
   /* ---- 試合の流れ ---- */
   async play() { try { await this.main(); } catch (e) { if (!(e instanceof GameOver)) throw e; } this.phase = '決着'; this.bt = null; await this.ev('over'); return this.winner; }
-  async main() {
+  async main(from) {
+    if (from) { await this.turn1(this.turn, from); this.turn = 1 - this.turn; for (;;) { this.round++; await this.turn1(this.turn); this.turn = 1 - this.turn; } }
     this.turn = this.first; this.say(`先攻は${this.names[this.first]}`); for (const p of this.order()) this.draw(p, 6, true);
     for (const p of this.order()) { // 何枚でも選んで、デッキの下に置き、同じ枚数を引き直してからシャッフル
       const P = this.P[p], sel = [];
@@ -553,30 +571,35 @@ class Game extends GameBase {
     }
     for (;;) { this.round++; await this.turn1(this.turn); this.turn = 1 - this.turn; }
   }
-  async turn1(p) {
-    const P = this.P[p], man = { k: 'man', label: '手動で動かす' }; this.once.clear(); this.calls = this.round === 1 ? 1 : 3; this.dep = 1; for (const R of this.P) for (const s of R.line) if (s) s.mv = 0;
+  /* from … 先読みで、選ぶ場面（main・adj・act・counter）から続ける時の印。g … 攻撃の順番（0 フロント・1 ウィング・2 バック） */
+  async turn1(p, from) {
+    const P = this.P[p], man = { k: 'man', label: '手動で動かす' }, fk = from ? { main: 1, adj: 2, act: 3, counter: from.kind === 'cs' ? 3 : 4 }[from.k] : 0; if (!fk) {
+    this.once.clear(); this.calls = this.round === 1 ? 1 : 3; this.dep = 1; for (const R of this.P) for (const s of R.line) if (s) s.mv = 0;
     this.say(`― ターン${this.round}：${this.names[p]} ―`); this.phase = 'ドロー'; await this.ev('turn', { p }); await this.turnFire('start', p); await this.turnFire('pstart', 1 - p); await this.sweep(); this.draw(p, 2); await this.ev('fx');
     this.phase = 'アクション';
-    for (;;) {
+    }
+    if (fk < 2) for (;;) {
       const mv = FLD.filter(l => { const s = this.ch(p, l); return s && !s.mv && s.in !== this.round && !this.has(p, l, 'snomv'); }).flatMap(l => (isB(l) ? this.free(p, 'b') : this.free(p, 's').slice(0, 1)).map(l2 => ({ k: 'mv', p, l, l2, c: this.at(p, l).c, label: `${locN(l2)}へ移動` })));
       const L = [...(this.calls ? this.calls1(p) : []), ...(this.dep && this.free(p, 's').length ? P.hand.map(c => ({ k: 'dep', u: c.u, c, label: '伏せて1枚引く' })) : []), ...mv, ...this.skills(p)];
-      const o = await this.ask(p, 'main', `コール あと${this.calls}回・ベース配置 ${this.dep ? 'あと1回' : 'ずみ'}`, [...L, man, { k: 'no', label: this.round === 1 ? 'アクションを終える' : 'バトルへ進む' }], { force: true });
+      this.pt = { k: 'main' }; const o = await this.ask(p, 'main', `コール あと${this.calls}回・ベース配置 ${this.dep ? 'あと1回' : 'ずみ'}`, [...L, man, { k: 'no', label: this.round === 1 ? 'アクションを終える' : 'バトルへ進む' }], { force: true });
       if (o.k === 'no') break;
       if (o.k === 'man') await this.manual(p); else if (o.k === 'play') { if (await this.call(p, o)) this.calls--; } else if (o.k === 'dep') { this.dep = 0; this.setAt(p, this.take(P.hand, o.c)); this.say(`${this.names[p]}：ベース配置（1枚伏せた）`, p); await this.ev('place', {}); this.draw(p, 1); }
       else if (o.k === 'mv') { const s = this.at(p, o.l); P.line[o.l] = null; P.line[o.l2] = s; s.mv = 1; this.say(`${this.nm(s.c)}が${locN(o.l2)}へ移動`, p); await this.ev('place', {}); await this.sweep(); } else await this.skill(p, o);
     }
-    if (this.round > 1 && !this.once.has('skipb')) {
+    if (fk < 4 && this.round > 1 && (fk > 1 || !this.once.has('skipb'))) {
       this.phase = 'バトル';
-      if (BT.some(l => this.ch(p, l))) for (let i = 0; i < 30; i++) { // 位置の入れ替え（移動にはならない）
-        const L = BT.filter(l => this.ch(p, l)).flatMap(l => BT.filter(m => m !== l).map(m => ({ k: 'sw', p, l, l2: m, c: this.at(p, l).c, label: `${LOCN[m]}へ` }))), o = await this.ask(p, 'adj', 'バトルのキャラの位置を入れ替えられます', [...L, { k: 'no', label: '攻撃に進む' }], { force: true }); if (o.k === 'no') break;
+      if (fk < 3 && BT.some(l => this.ch(p, l))) for (let i = 0; i < 30; i++) { // 位置の入れ替え（移動にはならない）
+        this.pt = { k: 'adj' }; const L = BT.filter(l => this.ch(p, l)).flatMap(l => BT.filter(m => m !== l).map(m => ({ k: 'sw', p, l, l2: m, c: this.at(p, l).c, label: `${LOCN[m]}へ` }))), o = await this.ask(p, 'adj', 'バトルのキャラの位置を入れ替えられます', [...L, { k: 'no', label: '攻撃に進む' }], { force: true }); if (o.k === 'no') break;
         [P.line[o.l], P.line[o.l2]] = [P.line[o.l2], P.line[o.l]]; this.say(`${this.nm(o.c)}を${LOCN[o.l2]}に置き直した`, p); await this.ev('fx');
       }
-      for (const [g, name] of [[[0], 'フロント'], [[1, 2], 'ウィング'], [[3], 'バック']]) for (let i = 0; i < 12; i++) {
+      if (from?.kind === 'cs') { this.grp = from.g; await this.attack2(p, from); }
+      for (const [gi, [g, name]] of [[[0], 'フロント'], [[1, 2], 'ウィング'], [[3], 'バック']].entries()) if (!from || gi >= (from.g || 0)) for (let i = 0; i < 12; i++) {
+        this.grp = gi;
         const L = g.flatMap(l => (this.left(p, l) ? this.tgtOpts(p, l) : [])); if (!L.length) break;
-        const o = await this.ask(p, 'act', `${name}の攻撃：相手を選んでください`, [...L, man, { k: 'no', label: '攻撃しない' }], { force: true }); if (o.k === 'no') break; if (o.k === 'man') await this.manual(p); else await this.attack(p, o);
+        this.pt = { k: 'act', g: gi }; const o = await this.ask(p, 'act', `${name}の攻撃：相手を選んでください`, [...L, man, { k: 'no', label: '攻撃しない' }], { force: true }); if (o.k === 'no') break; if (o.k === 'man') await this.manual(p); else await this.attack(p, o);
       }
     }
-    this.phase = 'カウンター'; await this.counter(1 - p, 'cp');
+    this.phase = 'カウンター'; await this.counter(1 - p, 'cp', undefined, undefined, from?.kind === 'cp' ? from : null);
     this.phase = 'エンド'; await this.turnFire('end', p); for (const r of [p, 1 - p]) await this.turnFire('tend', r); await this.sweep(); for (const R of this.P) for (const s of R.line) if (s) s.tmp = {}; await this.sweep();
     while (P.hand.length > HAND_N) { const o = await this.ask(p, 'card', `手札は${HAND_N}枚までです。捨てるカードを選んでください（あと${P.hand.length - HAND_N}枚）`, P.hand.map(c => ({ k: 'hand', u: c.u, c, label: this.d(c).n })), { bad: 'disc' }); P.grave.push(this.take(P.hand, o.c)); this.say(`${this.names[p]}：${this.nm(o.c)}を捨てた`, p); }
     await this.ev('end');

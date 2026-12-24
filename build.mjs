@@ -55,6 +55,7 @@ const JS = {
     'shared/16b-deck-lock.js',
     'shared/16c-online.js',
     'shared/16h-room.js',
+    'shared/16j-chat.js',
     'shared/16d-dist.js',
     'shared/16e-changelog.js',
     'shared/16f-playlog.js',
@@ -383,21 +384,21 @@ const DECK_GAME_JS = {
   head: ['=boot/00-config', '=boot/00-sb', '=shared/01-core', 'data', '=card/d-engine', 'engine', 'cpu', '=card/c-base', 'base', '=card/d-base', '=shared/03-ui-common', '=shared/03c-nav', '=shared/03b-dialog', 'filter', '=card/d-filter'],
   user: ['=user/90-stubs'],
   mid: ['=shared/05a-sortable', '=shared/05b-deck-common', '=shared/05c-deck-image', 'deck', '=card/d-deck', '=card/d-cardlist', '=shared/06-records', '=shared/16a-backup', '=shared/16d-dist', '=shared/16e-changelog'],
-  userB: ['=shared/16f-playlog', '=shared/16i-clock', 'board', 'cutin', '=card/c-play', 'play', '=card/d-play', '=shared/16g-playhist', '=shared/16b-deck-lock', '=card/d-online', 'online', '=card/c-online', '=shared/16h-room', '=card/d-learn'],
+  userB: ['=shared/16f-playlog', '=shared/16i-clock', 'board', 'cutin', '=card/c-play', 'play', '=card/d-play', '=shared/16g-playhist', '=shared/16b-deck-lock', '=card/d-online', 'online', '=card/c-online', '=shared/16h-room', '=shared/16j-chat', '=card/d-learn'],
   adminB: ['=card/d-publish', 'import', '=card/d-import', 'admin', '=card/d-admin', '=admin/22-dist', '=admin/23-changelog', '=admin/24-playlog', '=admin/25-back'],
   tail: ['=boot/00-auth', 'ui', '=card/d-ui', '=card/c-main'],
 };
 // ルールの説明（設定の中）：GUIDE_JS を user に足す
 const GUIDE_JS = ['guide', '=shared/03e-guide'];
 // デッキを組むゲームのチュートリアル（設定の中）：台本 tutor.js と、動かすしくみ d-tutor を d-play の後ろに足す
-const LOOK_JS = '=card/c-look'; // CPUの先読み（ほろ・おと）
+const LOOK_JS = '=card/c-look'; // CPUの先読み（ほろ・にじ・まべ・おと）
 const withLook = js => ({ ...js, userB: [LOOK_JS, ...js.userB] });
 const withTutor = js => ({ ...js, user: [...js.user, ...GUIDE_JS], userB: js.userB.flatMap(f => (f === '=card/d-play' ? [f, 'tutor', '=shared/03f-coach', '=card/d-tutor'] : [f])) });
 const AUTO_JS = {
   head: ['=boot/00-config', '=boot/00-sb', '=shared/01-core', 'data', 'engine', 'cpu', '=card/c-base', 'base', '=shared/03-ui-common', '=shared/03c-nav', '=shared/03b-dialog'],
   user: ['=user/90-stubs', ...GUIDE_JS],
   mid: ['cardlist', '=shared/06-records', '=shared/16a-backup', '=shared/16e-changelog'],
-  userB: [LOOK_JS, '=shared/16f-playlog', '=shared/16i-clock', '=card/c-play', 'play', '=shared/03f-coach', 'tutor', '=shared/16g-playhist', 'online', '=card/c-online', '=shared/16h-room'],
+  userB: [LOOK_JS, '=shared/16f-playlog', '=shared/16i-clock', '=card/c-play', 'play', '=shared/03f-coach', 'tutor', '=shared/16g-playhist', 'online', '=card/c-online', '=shared/16h-room', '=shared/16j-chat'],
   adminB: ['=admin/23-changelog', '=admin/24-playlog', 'admin', '=admin/25-back'],
   tail: ['=boot/00-auth', 'ui', '=card/c-main'],
 };
@@ -418,7 +419,7 @@ const GAMES = [
     },
   },
   {
-    id: 'niji', dir: 'niji', name: 'にじるーむ', label: 'にじなな', maker: MAKER + '・ANYCOLOR株式会社', short: 'にじ', ver: '0.7.1', prod: true, font: true, js: withTutor(DECK_GAME_JS), page: { FONT: 'Mochiy+Pop+One', EXDECK: '例：月ノ美兎', FIRST: '先攻', SECOND: '後攻' }, theme: '#0b132c', bg: '#101a3a',
+    id: 'niji', dir: 'niji', name: 'にじるーむ', label: 'にじなな', maker: MAKER + '・ANYCOLOR株式会社', short: 'にじ', ver: '0.7.1', prod: true, font: true, js: withLook(withTutor(DECK_GAME_JS)), page: { FONT: 'Mochiy+Pop+One', EXDECK: '例：月ノ美兎', FIRST: '先攻', SECOND: '後攻' }, theme: '#0b132c', bg: '#101a3a',
     swap: {
       ...dbSwap('niji'),
       '01-core': [['（オフライン）', '']],

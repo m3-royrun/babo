@@ -25,13 +25,14 @@ const Cpu = {
       else if (k.a === 'attach') v += me && !me.un ? 0.5 - mine : 0.3; else v += (Cpu.GAIN[k.a] || 0) * Math.min(3, n) - (Cpu.COST[k.a] || 0) * n;
     } return v;
   },
-  pick(G, r, level = 1) {
+  pick(G, r, level = 1) { return G.pure(() => Cpu.pick1(G, r, level)); },
+  pick1(G, r, level) {
     const { p, act, opts } = r, q = 1 - p, P = G.P[p], no = opts.findIndex(o => o.k === 'no'), loose = () => (level ? 0 : (Math.random() - 0.5) * 4);
-    const best = (f, min = -1e9) => { let b = no, bv = min; opts.forEach((o, i) => { if (['no', 'man'].includes(o.k)) return; const v = f(o) + loose(); if (v > bv) { bv = v; b = i; } }); return b < 0 ? 0 : b; };
+    const best = (f, min = -1e9) => { let b = no, bv = min; const S = (Cpu.pts = []); opts.forEach((o, i) => { if (['no', 'man'].includes(o.k)) return; const v = f(o) + loose(); S[i] = v; if (v > bv) { bv = v; b = i; } }); return b < 0 ? 0 : b; };
     switch (act) {
       case 'mulligan': { const low = P.hand.filter(c => G.d(c).cost <= 3).length; if (r.sel?.length >= 2 || low >= 3) return opts.findIndex(o => o.k === 'yes'); const i = opts.findIndex(o => o.k === 'hand' && G.d(o.c).cost > 3); return i >= 0 ? i : opts.findIndex(o => o.k === 'yes'); }
       case 'main': case 'counter': {
-        const key = act + G.round; Cpu.cnt = Cpu.key === key ? Cpu.cnt + 1 : 0; Cpu.key = key; if (Cpu.cnt > 30) return no; const empty = BT.filter(l => !P.line[l]).length, B = G.bt;
+        const key = act + G.round; const X = (G.cx ||= {}); X.cnt = X.key === key ? X.cnt + 1 : 0; X.key = key; if (X.cnt > 30) return no; const empty = BT.filter(l => !P.line[l]).length, B = G.bt;
         const bad = B && B.p === q && G.at(q, B.l) ? (!B.t || B.air ? 3 + (G.P[q].tl >= WIN_N - 1 ? 50 : 0) : G.pw(q, B.l) >= G.pw(p, B.l2) ? Cpu.val(G, p, B.l2) : 0) : 0;
         return best(o => {
           if (o.k === 'block') { const a = G.pw(q, B.l), b = G.pw(p, o.l), v = Cpu.val(G, p, o.l); return bad * 0.8 + (b > a ? 1.5 : b === a ? Cpu.val(G, q, B.l) - v : -v); }
@@ -43,7 +44,7 @@ const Cpu = {
         }, 0.3);
       }
       case 'adj': { // いちばんよい並びに近づける入れ替えだけ行う
-        if ((Cpu.an = Cpu.ak === G.round ? Cpu.an + 1 : 0) > 5) { Cpu.ak = G.round; return no; } Cpu.ak = G.round;
+        const X = (G.cx ||= {}); X.an = X.ak === G.round ? X.an + 1 : 0; X.ak = G.round; if (X.an > 5) return no;
         const S = L => L.reduce((t, s, l) => t + (s ? Cpu.place(G, p, s.r, s.w, l) : 0), 0), L0 = BT.map(l => (G.ch(p, l) ? { r: G.rg(p, l), w: G.pw(p, l) } : null)), b0 = S(L0);
         return best(o => { const L = L0.slice(); [L[o.l], L[o.l2]] = [L[o.l2], L[o.l]]; return S(L) - b0; }, 0.4);
       }
@@ -55,6 +56,27 @@ const Cpu = {
       case 'yn': return 0;
     }
     return Math.max(0, opts.findIndex(o => !['no', 'man'].includes(o.k)));
+  },
+  /* 先読み（card/c-look.js）に渡すもの */
+  look: {
+    n: 400, min: 4, z: 1, max: 12, acts: ['main', 'act', 'counter', 'adj'],
+    /* 見えていないカード（2人のデッキ、相手の手札とセットカード）を、持ち主ごとに混ぜて配り直す */
+    deal(g, p, rnd) {
+      const mix = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+      for (const s of [0, 1]) {
+        const P = g.P[s], opp = s !== p, S = opp ? P.line.filter(z => z && z.set && !z.un.length && z.c.o === s) : [], pool = mix([...P.deck, ...(opp ? P.hand.filter(c => c.o === s) : []), ...S.map(z => z.c)]);
+        if (opp) { P.hand = P.hand.map(c => (c.o === s ? pool.pop() : c)); S.forEach(z => (z.c = pool.pop())); } P.deck = pool;
+      }
+    },
+    key: (X, r, o) => (o.k === 'no' ? 'no' : [o.k, o.k === 'play' || o.k === 'dep' || o.k === 'skill' ? noOf(o.c.id) : '', o.i, o.l, o.l2, o.air].join()),
+    value: (g, p) => (g.winner === p ? 1 : 0),
+    /* 試す手：ふだんの手を先頭に、同じ手をまとめて、よさそうな順に。「終わる」はいつも試す */
+    cands(X, r) {
+      const K = Cpu.look; Cpu.pts = []; const h = Cpu.pick(X, r, 1), S = Cpu.pts; if (r.opts.length < 2 || !K.acts.includes(r.act)) return [h];
+      const seen = new Set([K.key(X, r, r.opts[h])]), L = [];
+      r.opts.forEach((o, i) => { if (o.k === 'man') return; const k = K.key(X, r, o); if (seen.has(k)) return; seen.add(k); L.push([i, o.k === 'no' ? 99 : S[i] ?? 0]); });
+      return [h, ...L.sort((a, b) => b[1] - a[1]).slice(0, K.max - 1).map(x => x[0])];
+    },
   },
 };
 if (typeof module !== 'undefined') module.exports = { Cpu };

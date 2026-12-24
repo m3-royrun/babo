@@ -68,7 +68,7 @@ const Online = (() => {
   const join = () => { const code = onCodeNorm($('#oncode').value); if (!okCode(code)) return setErr('ルームIDは6文字です（英大文字と数字）'); return open('child', code, async () => ({ topic: await SB.rpc(CFG.game + '_join_room', { p_code: code }) })); };
   const hello = () => send({ t: 'hello', v: ON_VER, mv: MA.version, name: S.name, ...ONG.hello(S) });
   function onMsg(m) {
-    if (!active() || !m || typeof m.t !== 'string') return; S.last = Date.now(); if (m.t === 'ping') return;
+    if (!active() || !m || typeof m.t !== 'string') return; S.last = Date.now(); if (m.t === 'ping') return; if (m.t === 'chat') return Chat.on(m);
     if (m.t === 'bye') return S.role === 'host' && S.phase === 'wait' ? undefined : end(S.phase === 'play' ? '相手が退出しました' : '相手がルームを閉じました');
     return S.role === 'host' ? hostMsg(m) : childMsg(m);
   }
