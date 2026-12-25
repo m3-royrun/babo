@@ -65,7 +65,7 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | にゃんこ管理者用 | `/nyanko-admin/`・`/dev/nyanko-admin/` | `src/nyanko-admin/` | Supabase |
 | 氷点 | `/hyoten/`・`/dev/hyoten/` | `src/hyoten/`（`data.js` カード・敵・山・できごと・実績の一覧 ／ `engine.js` ルール ／ `art.js` 絵 ／ `fx.js` エフェクト・効果音・BGM ／ `save.js` 記録と同期 ／ `app.js` 画面と操作） | Supabase（記録） |
 | 六刻の魔宴（ろくるーむ） | `/rokkoku/`・`/dev/rokkoku/` | `src/rokkoku/`（`game.js` ゲーム全部とBGM ／ `fx.js` カードごとの演出と効果音 ／ `index.html` 画面の土台と見た目 ／ `app.js` ログインとのつなぎ ／ `rokkoku.css` ログイン画面の色 ／ `img/` カードの絵） | ログインだけ（記録は端末の中） |
-| びえるーむ | `/biel/`・`/dev/biel/` | `src/biel/`（`app.js` 画面と操作 ／ `engine.js` 進み方のルールと物語の読みとり ／ `story1.js`・`story2.js` 物語 ／ `data.js` 人物・エモート・贈り物・メッセージ ／ `art.js` 立ち絵 ／ `scene.js` 背景と音 ／ `index.html` 見た目） | ログインだけ（記録は端末の中） |
+| びえるーむ | `/biel/`・`/dev/biel/` | `src/biel/`（`app.js` 画面と操作 ／ `engine.js` 進み方のルールと物語の読みとり ／ `main1.js`・`main2.js` 本編 ／ `side.js` 自由時間の場面 ／ `data.js` 人物・表情・エモート・メッセージ ／ `scene.js` 音 ／ `img/` 立ち絵・背景・1枚絵 ／ `index.html` 見た目 ／ `later/` 絵がそろったら戻す7人・アプリには入れない） | ログインだけ（記録は端末の中） |
 | ほろるーむ（ユーザー用） | `/horo/`・`/dev/horo/` | `src/horo/` | Supabase |
 | ほろるーむ（管理者用） | `/admin/horo/`・`/dev/admin/horo/` | 同上 | Supabase |
 | にじるーむ（ユーザー用） | `/niji/`・`/dev/niji/` | `src/niji/` | Supabase |

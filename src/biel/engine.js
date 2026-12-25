@@ -1,49 +1,62 @@
 /* びえるーむ — engine.js：物語の読みとりと、進み方のルール（画面にはさわらない）
- * 1週間に3回行動・12週間。好感度が線（B.NEED）をこえると、次の場面（0〜6）に進む。6の告白のあとは、いつでも結末へ行ける */
+ * 本編の章 → 自由時間（FREE 回だけ、だれかに会いに行ける）→ 次の章。5章の終わりでルートが決まり、好感度で結末が変わる */
 const B = (() => {
-  const WEEKS = 12, ACTS = 3, NEED = [0, 6, 25, 46, 68, 90, 112], BEST = 142, SAD = 30, SC = {};
-  const ST = { 気配り: 'kiku', センス: 'sense', 度胸: 'guts' };
-  for (const raw of (STORY1 + STORY2).split('\n')) {
+  const ids = Object.keys(BCAST), ID = { r: 'ritsu', a: 'allen', k: 'rei' }, SC = {};
+  const FREE = 2, NEED = [0, 14, 26, 40, 54], BEST = 160, GOOD = 92, ALL = 32; // NEED … ふたりの時間の1〜5話を見られる好感度
+  /* 1行を読む。id … ふたりの時間の相手（せりふの人の名前を書かない） */
+  function one(s, id) {
+    let m;
+    if ((m = s.match(/^:(?:([rak])\.)?(\w+) (.+)$/))) return { w: m[1] ? ID[m[1]] : id, c: m[2], t: m[3] };
+    if ((m = s.match(/^@(\S+) (.+)$/))) return { v: m[1], t: m[2] };
+    if ((m = s.match(/^s( [rak ]*)?$/))) return { s: (m[1] || '').trim().split(/\s+/).filter(Boolean).map(x => ID[x]) };
+    if ((m = s.match(/^c(?: (\w+))?$/))) return { cg: m[1] || '' };
+    if ((m = s.match(/^b (\w+)\.(\w+)$/))) return { b: [m[1], m[2]] };
+    if ((m = s.match(/^([nmexzu]) (.+)$/))) return m[1] === 'z' ? { z: +m[2] } : { [m[1]]: m[2] };
+    throw new Error('読めない行：' + s);
+  }
+  function opt(s, id) {
+    const [t, how, ...r] = s.split('|'), o = { t, k: {}, r: [] };
+    if (id) { const m = r.join('|').match(/^(\w+) (.+)$/); o.k[id] = +how; o.r = m[2].split(' // ').map((x, j) => ({ w: id, c: j && m[1] === 'surprise' && +how >= 7 ? 'shy' : m[1], t: x })); return o; }
+    for (const h of how.split(' ')) {
+      const m = h.match(/^([rakt])(-?\d+)$/); if (m) o.k[ID[m[1]] || 't'] = +m[2]; else if (h[0] === '!') o.to = h.slice(1); else if (h[0] === '>') o.rt = h.slice(1); else throw new Error('読めない数：' + s);
+    }
+    o.r = r.join('|').split(' // ').map(x => one(x)); return o;
+  }
+  for (const raw of (MAIN1 + MAIN2 + SIDE).split('\n')) {
     const s = raw.trim(); if (!s) continue; let m;
-    if ((m = s.match(/^=(\w+)\.(\w+) (.+) @(\w+)\.(\w+)$/))) { SC.now = SC[m[1] + '.' + m[2]] = { id: m[1], k: m[2], title: m[3], pl: m[4], tm: m[5], L: [] }; continue; }
-    const L = SC.now.L;
-    if ((m = s.match(/^:(\w+) (.+)$/))) L.push({ c: m[1], t: m[2] });
-    else if ((m = s.match(/^([nmexz]) (.+)$/))) L.push(m[1] === 'n' || m[1] === 'm' ? { [m[1]]: m[2] } : m[1] === 'z' ? { z: +m[2] } : { [m[1]]: m[2] });
-    else if (s[0] === '?') L.push({ q: s.slice(1).trim(), o: [] });
-    else if ((m = s.match(/^(?:-|\*(\D+)(\d+)) ?(.+?)\|(\d+)\|(\w+) (.+)$/))) L.at(-1).o.push({ t: m[3], a: +m[4], e: m[5], r: m[6].split(' // '), ...(m[1] ? { st: ST[m[1].trim()], nd: +m[2], sn: m[1].trim() } : {}) });
-    else throw new Error('読めない行：' + s);
+    if ((m = s.match(/^=(?:(\w+)\.)?(\w+) (.+) @(\w+)\.(\w+)(?: (\w+))?$/))) { const k = m[1] ? m[1] + '.' + m[2] : m[2]; SC.now = SC[k] = { k, id: m[1] || '', title: m[3], pl: m[4], tm: m[5], mood: m[6] || '', L: [] }; continue; }
+    const { L, id } = SC.now;
+    if (s[0] === '?') L.push({ q: s.slice(1).trim(), o: [] });
+    else if (s[0] === '-') L.at(-1).o.push(opt(s.slice(1).trim(), id));
+    else if ((m = s.match(/^\*(\D+)(\d+) (.+)$/))) L.at(-1).o.push({ ...opt(m[3], id), nd: 30 });
+    else L.push(one(s, id));
   }
   delete SC.now;
-  const ids = Object.keys(BCAST), zero = v => Object.fromEntries(ids.map(i => [i, v]));
-  const fresh = name => ({ v: 1, name, w: 1, a: ACTS, yen: 800, st: { kiku: 2, sense: 2, guts: 2 }, aff: zero(0), ev: zero(0), chat: zero(0), msg: zero(0), box: [], bag: {}, love: '', done: 0 });
-  const met = (S, i) => S.ev[i] > 0;
-  /* 次の場面に進めるか。告白（6）は、もう恋人がいる時は起きない */
-  const ready = (S, i) => S.ev[i] <= 6 && S.aff[i] >= NEED[S.ev[i]] && !(S.ev[i] === 6 && S.love);
-  /* その週、だれがどこにいるか（週ごとに決まっていて、読み直しても変わらない） */
-  const whereAt = (S, i) => { const n = SC[`${i}.${S.ev[i]}`]; if (ready(S, i) && n) return [n.pl, n.tm]; const A = BCAST[i].at; return A[(S.w * 7 + ids.indexOf(i) * 3 + S.a) % A.length].split('.'); };
-  const around = S => { // 会える人：知り合いと、まだ会っていない人（週が進むと増える）
-    const un = ids.filter(i => !met(S, i)), show = un.filter((_, k) => k < 4 || S.w >= 3); return [...ids.filter(i => met(S, i)), ...show];
-  };
-  const add = (S, i, n) => { S.aff[i] = Math.max(0, Math.min(160, S.aff[i] + n)); };
-  function visit(S, i) { // 会いに行く：場面の名前を返す
-    S.a--; if (ready(S, i)) { const k = `${i}.${S.ev[i]}`; S.ev[i]++; return k; }
-    S.chat[i]++; return `${i}.t${(S.chat[i] - 1) % 3 + 1}`;
+  const ENDS = ['rbest', 'rgood', 'rbad', 'abest', 'agood', 'abad', 'kbest', 'kgood', 'kbad', 'bad1', 'bad2', 'xend'], RT = { r: 'ritsu', a: 'allen', k: 'rei', x: '' };
+  const zero = () => Object.fromEntries(ids.map(i => [i, 0]));
+  const fresh = name => ({ v: 2, name, aff: zero(), t: 0, ep: zero(), chat: zero(), msg: zero(), box: [], rt: '', free: 0, cur: 'c1', next: '' });
+  const add = (S, i, n) => { if (i === 't') S.t = Math.max(0, S.t + n); else S.aff[i] = Math.max(0, S.aff[i] + n); };
+  const can = (S, o) => !(o.nd && S.aff[ids.find(i => o.k[i] != null)] < o.nd) && !(o.rt === 'x' && ids.some(i => S.aff[i] < ALL));
+  const isEnd = k => ENDS.includes(k), isSide = k => k.includes('.');
+  /* 自由時間に会える人（だれかのルートに入ったら、その人だけ） */
+  const around = S => (RT[S.rt] ? [RT[S.rt]] : ids);
+  /* 会いに行くと見られる場面：好感度が足りていれば次の話、足りなければふだんの会話 */
+  const side = (S, i) => (S.ep[i] < 5 && S.aff[i] >= NEED[S.ep[i]] ? `${i}.${S.ep[i] + 1}` : `${i}.t${(S.chat[i] % 3) + 1}`);
+  function visit(S, i) { const k = side(S, i); if (/\.t/.test(k)) S.chat[i]++; else S.ep[i]++; S.free--; S.cur = k; return k; }
+  /* 場面 k が終わった：次の場面の名前を返す。自由時間なら ''、結末のあとは null */
+  function after(S, k) {
+    S.cur = ''; if (isEnd(k)) { S.done = 1; return null; }
+    if (isSide(k)) return '';
+    const m = k.match(/^([crakx])(\d)$/), n = +m[2], rest = f => { S.free = f; for (const i of around(S)) if (S.msg[i] < BMSG[i].length && S.aff[i] >= 10 && S.box.filter(x => x.at === k).length < 2) S.box.unshift({ i, k: S.msg[i]++, r: -1, at: k }); return ''; };
+    if (m[1] === 'c') { if (n < 5) { S.next = 'c' + (n + 1); return rest(FREE); } S.next = ''; return (S.cur = S.rt + '1'); }
+    if (m[1] === 'x') { if (n === 1) { S.next = 'x2'; return rest(1); } return (S.cur = 'xend'); }
+    if (n < 4) { S.next = m[1] + (n + 1); return rest(1); }
+    return (S.cur = m[1] + ending(S));
   }
-  /* 同じ会話の2周目からは、好感度は半分 */
-  const gain = (S, k, a) => (/\.t/.test(k) && S.chat[k.split('.')[0]] > 3 ? Math.ceil(a / 2) : a);
-  function work(S, k) { S.a--; const hit = Math.random() < .3; S.st[k] = Math.min(9, S.st[k] + 1); const yen = 600 + S.st[k] * 60 + (hit ? 400 : 0); S.yen += yen; return { yen, hit }; }
-  /* 行動が終わったら：週が変わる。12週が終わったら true */
-  function endAct(S) {
-    if (S.a > 0) return false; if (S.w >= WEEKS) { S.done = 1; return true; } S.w++; S.a = ACTS; S.yen += 300;
-    const c = ids.filter(i => S.ev[i] >= 2 && S.msg[i] < BMSG[i].length).sort((a, b) => S.msg[a] - S.msg[b] || S.aff[b] - S.aff[a]).slice(0, 2);
-    for (const i of c) S.box.unshift({ i, k: S.msg[i]++, r: -1, w: S.w }); return false;
-  }
-  function gift(S, i, g) { S.bag[g]--; if (!S.bag[g]) delete S.bag[g]; const love = BCAST[i].gift === g; const n = love ? 8 : 3; add(S, i, n); return { love, n }; }
+  const go = S => { S.free = 0; S.cur = S.next; S.next = ''; return S.cur; };
+  const ending = S => { const p = S.aff[RT[S.rt]] + Math.min(10, S.t); return p >= BEST ? 'best' : p >= GOOD ? 'good' : 'bad'; };
   function emote(S, i, e) { const c = BCAST[i], k = c.like.includes(e) ? 0 : c.no === e ? 2 : 1, n = [3, 1, -1][k]; add(S, i, n); return { k, n }; }
-  /* 結末：[だれ, best・good・sad]。だれとも深くならなければ null（ひとりの結末） */
-  function ending(S) {
-    if (S.love) return [S.love, S.aff[S.love] >= BEST ? 'best' : 'good'];
-    const i = [...ids].sort((a, b) => S.aff[b] - S.aff[a])[0]; return S.aff[i] >= SAD ? [i, 'sad'] : null;
-  }
-  return { SC, ids, WEEKS, ACTS, NEED, BEST, fresh, met, ready, whereAt, around, add, gain, visit, work, endAct, gift, emote, ending };
+  const face = (i, e) => { const f = BFACE[i]; return f.has.split(' ').includes(e) ? e : f.as[e] || f.has.split(' ')[0]; };
+  const okS = o => !!o && o.v === 2 && typeof o.name === 'string' && ids.every(i => [o.aff, o.ep, o.chat, o.msg].every(x => Number.isInteger(x?.[i]))) && Array.isArray(o.box) && o.box.every(m => Object.hasOwn(BMSG, m.i) && BMSG[m.i][m.k] && (m.r < 0 || BMSG[m.i][m.k][m.r + 1])) && Number.isInteger(o.free) && ['', 'r', 'a', 'k', 'x'].includes(o.rt) && [o.cur, o.next].every(k => k === '' || Object.hasOwn(SC, k)) && !!(o.cur || o.next || o.done);
+  return { SC, ids, ENDS, RT, FREE, NEED, BEST, GOOD, ALL, fresh, add, can, isEnd, isSide, around, side, visit, after, go, ending, emote, face, okS };
 })();

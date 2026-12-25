@@ -1,11 +1,11 @@
 /* びえるーむ — biel.css：共用のログイン画面（auth.css）を、このゲームの色にする。ゲームの見た目は index.html の中 */
 :root {
-  --panel: #fffaf7;
-  --mute: #8d6f7d;
+  --panel: #17121f;
+  --mute: #a79db0;
   --head-bg: none;
   --envtag-bg: #f5c400;
   --envtag-ink: #2a2200;
-  --court: #b8456a;
+  --court: #d9b877;
   --on-accent: #fff;
 }
 body.locked > #app,
@@ -14,7 +14,7 @@ body.locked > #app,
   display: none;
 }
 .authbox .logo {
-  color: var(--wine);
+  color: #f1dcb0;
 }
 .authbox .l1,
 .authbox .mute {
@@ -22,14 +22,14 @@ body.locked > #app,
   color: var(--mute);
 }
 .authbox input {
-  background: #fff;
-  color: var(--ink);
-  border: 1px solid #e3c6d1;
-  border-radius: 12px;
+  background: #0a090f;
+  color: var(--pa);
+  border: 1px solid #d9b87777;
+  border-radius: 2px;
   padding: 11px;
 }
 .authbox .bad {
-  color: #b3203f;
+  color: #ff9db0;
 }
 .authbox .bad:empty {
   display: none;
