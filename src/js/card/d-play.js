@@ -56,12 +56,25 @@ function fitHand() {
 }
 /* メニューの真ん中に出すもの（c-play.js の menuDlg） */
 const menuMid = () => `\n<b>ログ</b><div class="hlog hlb" id="glog">${logH(400) || '<div>まだありません</div>'}</div>`;
+/* プレイ履歴（16g-playhist.js）に出す値 */
+const playInfo = () => M.G && { lv: M.cfg && G.mode === 'cpu' ? LVN[M.cfg.lv] || '' : '', names: M.G.names, decks: G.online ? [0, 1].map(k => (k === G.online.me ? Online.deckName() : '')) : M.cfg.dn, score: M.G.P.map(PL.score), round: M.G.round ? `${M.G.round}${PL.turn}` : '', first: M.first0, why: M.G.reason };
+/* カードの詳細に出す形。いまのマスタにないカード（試合を始めたあとに消えた・トークン）は、試合が持っている情報から作る */
+const gameCard = id => { const e = M.G?.db[id]; return card(id) || (e && e.id === id ? { ...e, no: noOf(id), name: e.n, rar: '', set: [], grade: '', aff: '', sum: true, text: descFx(e).map(x => '・' + x).join('\n'), ...PL.gc(e) } : null); };
+/* 場所の中のカードの一覧。L … [カード, 下に出す文（なければ出さない）] */
+const zoneBox = (title, L) => openDlg(`<h3>${title}（${L.length}枚）</h3><div class="zgrid">${L.map(([c, t]) => `<div>${cardH(M.G.d(c), { attr: `data-gi="${esc(c.id)}"` })}${t == null ? '' : `<span class="mute fs13">${t}</span>`}</div>`).join('') || 'まだありません。'}</div><button value="x" class="pri">閉じる</button>`);
 const infoDlg = id => { const c = gameCard(id); if (c) cardDlg(c); };
 Object.assign(GACT, {
   zinfo: b => zoneDlg(b.dataset.z),
   mok() { const r = M.req?.r, o = r && r.opts.find(o => okey(o) === M.ms[0]); if (!o || !msOk(r)) return; M.plan = Object.assign(M.ms.slice(1), { act: r.act }); answer(o); }, // まとめて選んだ時（ほろるーむ）
   again() { if (G.tut) return Tutor.start(); if (G.gt) return gtNext(); const f = M.cfg.from, m = M.cfg.mode; if (!f || startFrom(f.sel, m, f.nm)) { startGame({ ...M.cfg, gid: newGid(), seed: newSeed(), first: pickFirst(OPT.fst) }); playStart(m); } renderGame(); },
 });
+/* 大きな知らせ（カットイン）の外わく。演出の速さに合わせる（演出なしなら出さない）。draw … 中身の HTML を返す */
+function cutBand(k, draw, cls = '') {
+  document.querySelector('.cutin')?.remove();
+  const ms = CUT_MS[k] * +OPT.sp, X = M.G; if (!ms || !X || view !== 'game') return;
+  const e = document.createElement('div'); e.className = `cutin ${k}${cls}${isDuo() && OPT.face && viewer() === 1 ? ' flip' : ''}`; e.style.setProperty('--ms', ms + 'ms'); e.setAttribute('role', 'status');
+  e.innerHTML = draw(X); document.body.appendChild(e); setTimeout(() => e.remove(), ms + 60); return e;
+}
 let dragged = false;
 
 /* ========== 対戦画面（ほろるーむ・にじるーむで同じ部分。ゲームごとの値は play.js の PL） ========== */
@@ -94,15 +107,10 @@ function startGame(cfg, log = []) {
   M.G = new Game(cfg, db, io); if (cfg.tut) Tutor.prep(M.G);
   M.G.play().catch(e => { console.error(e); ERRLOG.push(String(e?.message || e)); if (!live()) return; if (!cfg.tut) store.set('game', null); M.id++; M.G = G = null; show('play'); toast('試合を続けられませんでした。もう一度始めてください'); });
 }
-/* 上の帯 */
-const sbH = (up, bot) => {
-  const X = M.G, now = p => (X.turn === p && X.round && !G.over ? 'now' : ''), pn = p => `${X.round ? `<i class="fst">${X.first === p ? '先' : '後'}</i>` : ''}${esc(X.names[p])}`;
-  return `<div class="sb"><button class="menu" data-g="menu" aria-label="メニュー">≡</button><div class="pn ${now(up)}">${pn(up)}</div><div class="mid"><b>${X.round ? `${PL.turn}${X.round}` : '準備'}</b>${G.over ? '試合終了' : esc(PL.sub(X))}</div><div class="pn r ${now(bot)}">${pn(bot)}</div><button class="lgb" data-g="log">ログ</button></div>`;
-};
 /* 決着・対戦終了の大きな表示 */
 function winH() {
   if (M.hideWin) return '';
-  if (G.online?.ended) return `<div class="winov" role="dialog" aria-label="対戦終了"><div class="wincard"><span class="wt">対戦終了</span><b>${esc(G.online.ended)}</b><div class="btns"><button class="hot" data-g="exit">ホームへ戻る</button><button data-g="seeboard">盤面を見る</button></div></div></div>`;
+  if (G.online?.ended) return endedH();
   if (!G.over) return '';
   const X = M.G, w = G.over.winner, msg = `<span class="wt">試合終了</span><b>${esc(X.names[w])}の勝利！</b><span class="ws">${esc(X.reason)}・${X.round}${PL.turn}</span>${gtMsg()}`;
   return `<div class="winov" role="dialog" aria-label="${esc(X.names[w])}の勝利"><div class="wincard">${isDuo() && OPT.face ? `<div class="wflip">${msg}</div>` : ''}${msg}<div class="btns">${againH()}<button data-g="exit"${G.online ? ' class="hot"' : ''}>ホームへ戻る</button><button data-g="seeboard">盤面を見る</button>${G.mode === 'hot' || G.tut ? '' : `<button data-g="rec"${M.recd ? ' disabled' : ''}>${M.recd ? '記録しました' : '対戦記録に残す'}</button>`}${canUndo() ? '<button data-g="undo" class="undo">↶ 一手戻る</button>' : ''}</div></div></div>`;
@@ -174,6 +182,23 @@ function recThis() {
   const r = { id: 'r' + Date.now() + Math.random().toString(36).slice(2, 6), t: Date.now(), date: today(), deckId: on ? Online.deckId() : c.did[0], deckName: on ? Online.deckName() : c.dn[0], opp: on ? 'オンラインの相手' : c.dn[1], first: M.first0 === me, win: G.over.winner === me, name: X.names[1 - me], memo: `${CFG.name}・${X.round}${PL.turn}`, env: String(store.get('vbsim.lastEnv', '') || '') };
   RECS.push(r); saveRecs(); recPut(r); M.recd = true; renderGame(); toast('対戦記録に残しました');
 }
+/* 盤面のタップ。ゲームごとの動きは PL：now（手札を押したらすぐ決まる場面）・tap（ほかの物。済んだら true）・tapPk（選ぶ画面のカード）・tapZone（場所） */
+$('#game').addEventListener('click', e => {
+  if (dragged) { dragged = false; return; } if (!M.G) return;
+  const q = s => e.target.closest(s), g = q('[data-g]'), h = q('[data-h]'), pk = q('[data-pk]'), gi = q('[data-gi]'), o = q('[data-o]'), l = q('[data-l]'), zi = q('[data-zi]');
+  if (g) return GACT[g.dataset.g]?.(g);
+  if (o && M.req) return answer(M.req.r.opts[+o.dataset.o]);
+  if (PL.tap?.(q)) return;
+  if (h || pk) {
+    if (h && M.req && !M.curtain && PL.now?.includes(M.req.r.act)) { const x = M.req.r.opts.find(o => o.u === +h.dataset.h); return x ? answer(x) : undefined; }
+    if (!M.req || (h && isDuo() && M.curtain)) { const c = h && M.G.P.flatMap(P => P.hand).find(c => c.u === +h.dataset.h); return c && infoDlg(c.id); }
+    const k = h ? 'h' + h.dataset.h : pk.dataset.pk; if (!h && PL.tapPk?.(k)) return; M.sel = M.sel === k ? null : k; return renderGame();
+  }
+  if (gi) return infoDlg(gi.dataset.gi);
+  if (l) return tapLine(...l.dataset.l.split(',').map(Number));
+  if (PL.tapZone?.(zi, q)) return;
+  if (zi) zoneDlg(zi.dataset.zi);
+});
 /* キーボードでも、場・山などを押せるように */
 $('#game').addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const t = e.target.closest('[role=button]:is([data-zi],[data-l],[data-call])'); if (t) { e.preventDefault(); t.click(); } });
 /* ドラッグで出す・攻撃する・動かす。つかむ物 PL.grab・動かせる手 PL.drag・ライン以外に置く時 PL.drop は、各ゲームの play.js */

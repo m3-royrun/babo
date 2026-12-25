@@ -193,7 +193,7 @@ async function learnStatus() {
 function learnGameDlg(g) {
   if (!g) return;
   const when = new Date(g.at);
-  const modeName = { cpu: '自分 vs CPU', hot: '自分 vs 自分（1台で両方）', duo: '1台で対戦（2人で対面）' }[g.mode] || esc(g.mode || '');
+  const modeName = MODE_NAME[g.mode] || esc(g.mode || '');
   const res = g.result === 'win' ? '<span class="ok">P1の勝ち</span>' : g.result === 'lose' ? '<span class="bad">P1の負け</span>' : '<span class="mute">途中で終わった</span>';
   const deckList = cards => {
     const rows = Object.entries(cards || {})

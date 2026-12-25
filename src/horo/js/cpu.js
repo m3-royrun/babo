@@ -115,7 +115,6 @@ const Cpu = {
       g.rand = rnd;
       for (const s of [0, 1]) { const P = g.P[s], opp = s !== p, pool = g.shuffle([...P.deck, ...P.hearts.map(h => h.c), ...(opp ? P.hand : [])]); P.hearts.forEach(h => (h.c = pool.pop())); if (opp) P.hand = P.hand.map(() => pool.pop()); P.deck = pool; }
     },
-    value: (g, p) => (g.winner === p ? 1 : 0),
     /* 盤面の見きわめ（net.js）に入れる数。p の側だけを見たもの。項目や並びを変えたら、学習し直す */
     feat(G, p) {
       const q = 1 - p, P = G.P[p], O = G.P[q], E = P.ena, L = []; let hp = 0, n = 0, pw = 0, co = 0, dn = 0, un = 0, bar = 0, win = 0, out = 0, fx = 0;

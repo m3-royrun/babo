@@ -14,13 +14,6 @@ function pv(i, k) {
   return b + (i.m[k] || 0);
 }
 const isChar = i => i.c.type === 'char';
-function shuffle(a) {
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = (Math.random() * (i + 1)) | 0;
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
 function newPlayer(name, deck, cpu) {
   const cards = [];
   for (const [id, n] of Object.entries(deck.cards)) {

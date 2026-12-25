@@ -18,7 +18,7 @@ const AD = {
   /* カードを編集（画面は card/d-admin.js の editCard） */
   no: '番号', noLen: 24, txLen: 2000, fxLen: 500, blank: { n: '', c: 'R', cost: 1, pow: 1000, rg: 1, tg: '', fx: '' },
   form: (i, s) => `${i('n', '名前', 'maxlength="80"')}${i('c', '色（R Y B G P O）', 'maxlength="2" autocapitalize="characters"')}${i('cost', 'レベル', 'type="number" min="0" max="12"')}${i('pow', 'パワー', 'type="number" min="0" max="50000" step="500"')}${i('rg', 'レンジ', 'type="number" min="0" max="9"')}${i('tg', '特徴（/ 区切り）', 'maxlength="160"')}`,
-  tx: '公式の文（英語）', noFx: '自動で処理する効果はありません',
+  tx: '公式の文（英語）',
   more: E => `<label>日本語のカード名<input id="e-jn" maxlength="80" value="${esc(E.jn || '')}"></label><label>日本語訳<textarea id="e-ja" rows="5" maxlength="2000">${esc(E.ja || '')}</textarea></label><button type="button" id="e-tr">英語の文から訳と効果コードを作り直す</button><div id="e-tm"></div>`,
   bind(tidy, pv) { $('#e-tr').onclick = () => { const r = readText(tidy('#e-tx')); $('#e-ja').value = r.ja; $('#e-fx').value = r.fx; $('#e-tm').innerHTML = [...r.miss.map(x => '訳せなかった文：' + x), ...r.fxmiss.map(x => '自動で処理できない効果：' + x)].map(x => `<div class="bad fs13">${esc(x)}</div>`).join(''); pv(); }; },
   save: tidy => ({ jm: undefined, ja: tidy('#e-ja'), jn: tidy('#e-jn') || undefined }),

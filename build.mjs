@@ -17,11 +17,12 @@
 // Supabase の URL と公開キー（publishable）は config/envs.json に書く。service role の鍵は絶対に入れない
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { Script } from 'node:vm';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // アプリの版（直したら上げる。画面の左上に「Ver.」で出る）
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.6.1';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ROOT, 'src');
@@ -151,6 +152,7 @@ const userOnly = t => {
 };
 function putAssets(dir, assets, files = [], isAdmin = false) {
   if (!isAdmin) assets = assets.map(([p, b]) => [p, userOnly(b)]);
+  for (const [p, b] of assets) if (p.endsWith('.js')) new Script(b, { filename: p }); // 文法がまちがっていたら、ここでビルドを止める（実行はしない）
   const h = createHash('sha256');
   for (const [p, b] of assets) h.update(p).update(b);
   const R = 'r' + h.digest('hex').slice(0, 8);
@@ -265,7 +267,7 @@ function build(env, app) {
 /*DEV*/
 // ドロボーにゃんこ（src/nyanko/）。ゲーム本体は1つ、ログインとセーブは cloud.js
 // 管理者の機能は別のアプリ（nyanko-admin）に分ける。ゲームのほうには入れない（アカウントは管理者用ホームで発行する）
-const NYANKO_VERSION = '1.4.1';
+const NYANKO_VERSION = '1.4.2';
 function buildNyanko(env) {
   const conf = ENVS[env];
   noSecrets(env, conf);
@@ -341,7 +343,7 @@ function buildNyankoAdmin(env) {
 }
 
 // 氷点（src/hyoten/）。1人用の冒険カードゲーム。ログインの画面とダイアログは共用、ルールは engine.js だけで動く
-const HYOTEN_VERSION = '0.2.0';
+const HYOTEN_VERSION = '0.2.1';
 function buildHyoten(env) {
   const conf = ENVS[env];
   noSecrets(env, conf);
@@ -410,7 +412,7 @@ const DB_NAMES = { '16d-dist': ['dist_decks'], '16e-changelog': ['changelog'], '
 const dbSwap = id => Object.fromEntries(Object.entries(DB_NAMES).map(([f, L]) => [f, L.map(n => [`'${n}'`, `'${id}_${n}'`])]));
 const GAMES = [
   {
-    id: 'horo', dir: 'horo', name: 'ほろるーむ', label: 'ホロビート', maker: MAKER, short: 'ほろ', ver: '2.12.0', prod: true, font: true, js: withLook(withTutor(DECK_GAME_JS)), page: { FONT: 'Yuji+Boku', EXDECK: '例：赤単七尾', FIRST: '先手', SECOND: '後手' }, theme: '#1a1127', bg: '#251a35',
+    id: 'horo', dir: 'horo', name: 'ほろるーむ', label: 'ホロビート', maker: MAKER, short: 'ほろ', ver: '2.12.1', prod: true, font: true, js: withLook(withTutor(DECK_GAME_JS)), page: { FONT: 'Yuji+Boku', EXDECK: '例：赤単七尾', FIRST: '先手', SECOND: '後手' }, theme: '#1a1127', bg: '#251a35',
     swap: {
       ...dbSwap('horo'),
       '01-core': [['（オフライン）', '']],
@@ -419,14 +421,14 @@ const GAMES = [
     },
   },
   {
-    id: 'niji', dir: 'niji', name: 'にじるーむ', label: 'にじなな', maker: MAKER + '・ANYCOLOR株式会社', short: 'にじ', ver: '0.9.0', prod: true, font: true, js: withLook(withTutor(DECK_GAME_JS)), page: { FONT: 'Mochiy+Pop+One', EXDECK: '例：月ノ美兎', FIRST: '先攻', SECOND: '後攻' }, theme: '#0b132c', bg: '#101a3a',
+    id: 'niji', dir: 'niji', name: 'にじるーむ', label: 'にじなな', maker: MAKER + '・ANYCOLOR株式会社', short: 'にじ', ver: '0.9.1', prod: true, font: true, js: withLook(withTutor(DECK_GAME_JS)), page: { FONT: 'Mochiy+Pop+One', EXDECK: '例：月ノ美兎', FIRST: '先攻', SECOND: '後攻' }, theme: '#0b132c', bg: '#101a3a',
     swap: {
       ...dbSwap('niji'),
       '01-core': [['（オフライン）', '']],
     },
   },
   {
-    id: 'marvel', dir: 'marvel', name: 'まべるーむ', label: 'マーベル', maker: 'CARDFUN・JASON・MARVEL', short: 'まべ', ver: '0.8.0', prod: true, font: true, page: { FONT: 'Dela+Gothic+One', EXDECK: '例：赤青アイアンマン', FIRST: '先攻', SECOND: '後攻' }, theme: '#d8151f', bg: '#ffffff',
+    id: 'marvel', dir: 'marvel', name: 'まべるーむ', label: 'マーベル', maker: 'CARDFUN・JASON・MARVEL', short: 'まべ', ver: '0.8.1', prod: true, font: true, page: { FONT: 'Dela+Gothic+One', EXDECK: '例：赤青アイアンマン', FIRST: '先攻', SECOND: '後攻' }, theme: '#d8151f', bg: '#ffffff',
     js: withLook(withTutor({ ...DECK_GAME_JS, head: DECK_GAME_JS.head.flatMap(f => (f === 'data' ? ['data', 'ja'] : [f])) })),
     swap: {
       ...dbSwap('marvel'),
@@ -434,7 +436,7 @@ const GAMES = [
     },
   },
   {
-    id: 'autorica', dir: 'auto', nobk: true, name: 'おとるーむ', label: 'オートリカ', maker: 'amii games. ', short: 'おと', ver: '0.6.0', prod: true, font: false, js: AUTO_JS, theme: '#3f4751', bg: '#24282e',
+    id: 'autorica', dir: 'auto', nobk: true, name: 'おとるーむ', label: 'オートリカ', maker: 'amii games. ', short: 'おと', ver: '0.6.1', prod: true, font: false, js: AUTO_JS, theme: '#3f4751', bg: '#24282e',
     swap: {
       '06-records': [['デッキ', '機士']],
       '16g-playhist': [['デッキ', '機士']],
@@ -521,7 +523,7 @@ function buildGame(g, env, isAdmin) {
 }
 
 // ホーム：ユーザー用（src/home/）は環境のいちばん上（/ と /dev/）、管理者用（src/admin-home/）は admin/ に置く。2つはつながない
-const HOME_VERSION = '1.9.0';
+const HOME_VERSION = '1.9.1';
 function buildHome(env, isAdmin) {
   const conf = ENVS[env];
   noSecrets(env, conf);

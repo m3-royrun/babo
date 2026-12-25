@@ -17,7 +17,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 
 ```text
 .
-├── build.mjs               ビルド（dist/ に全アプリを作る）。各アプリの版の番号もここ
+├── build.mjs               ビルド（dist/ に全アプリを作る）。各アプリの版の番号もここ。JavaScript の文法がまちがっていたら止まる
 ├── config/envs.json        本番・開発の Supabase の URL と公開キー
 ├── docs/REPO_MAP.md        このファイル
 ├── tools/                  release.mjs：develop から main（本番）の中身を作る ／ cpu-train/：バボカのCPUの学習（説明は中の README.md）
@@ -94,7 +94,9 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | 対戦モード・一手戻す・ログ・メニュー・画面切り替え・長押しで詳細・ボタンの動き（`GACT`）／起動 | `card/c-play.js`／`card/c-main.js` | ほろ・にじ・おと |
 | CPUの先読み（強さ「つよい」。候補の手ごとに、盤面を写し（エンジンの `fork`・`resume`・`pt`）、見えていないカードを配り直して試す）と、強さの選択肢 | `card/c-look.js`（ゲームごとの部分は `cpu.js` の `Cpu.look`）・`card/c-play.js` の `lvInit`・`cpuAnswer` | ほろ・にじ・まべ・おと |
 | CPUの見きわめ（数ターン先で止めた盤面が、勝ちそうかを出す） | 計算は `card/c-look.js` の `netGuess`、入れる数は各ゲームの `cpu.js` の `Cpu.look.feat`、覚えた値は各ゲームの `net.js`（手で直さない。`feat` を変えたら `tools/cpu-train/card/` で学習し直す） | ほろ・にじ・まべ |
-| デッキの保存・デッキ画面・カードリスト・対戦の準備・バックアップの画面 | `card/d-base.js`・`d-deck.js`・`d-cardlist.js`・`d-play.js`・`d-ui.js`（デッキ画面の言葉・並べ方は各ゲームの `deck.js` の `DV`） | ほろ・にじ・まべ |
+| お知らせ（`toast`）・ダイアログ／配列をまぜる（`shuffle`）・対戦モードの名前（`MODE_NAME`） | `shared/03b-dialog.js`／`shared/01-core.js` | 全部とホーム |
+| デッキ画面の本体（一覧・編集・保存・並べ方・デッキ画像の書き出し） | `shared/05b-deck-common.js`。ゲームごとの決まりと言葉は `DV`（ばぼは `shared/05-deck.js`、ほろ・にじ・まべは `card/d-deck.js` と各ゲームの `deck.js` の `DG`） | ばぼ・ほろ・にじ・まべ |
+| デッキの保存・カードリスト・対戦の準備・バックアップの画面 | `card/d-base.js`・`d-cardlist.js`・`d-play.js`・`d-ui.js` | ほろ・にじ・まべ |
 | カードの管理（番号＋レアリティで1枚ずつ。ID は「番号」か「番号_レアリティ」） | `card/d-base.js` の `splitRar`・`buildDB`・`sibs`・`oneNo`、`card/d-engine.js` の `noOf`・`sameNo` | ほろ・にじ・まべ |
 | 対戦エンジンの土台（選択・シャッフル・ログ・乱数） | `card/d-engine.js` の `GameBase` | ほろ・にじ・まべ |
 | 公式カードの取り込み（確認 → 下書き） | `card/d-import.js`（ゲームごとは `import.js` のブックマークレット・`fromOfficial`・`IMP`） | ほろ・にじ・まべ |
@@ -102,13 +104,13 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | デッキ画像 | `shared/05c-deck-image.js`（色と内訳は各ゲームの `DIMG`） | ばぼ・ほろ・にじ・まべ |
 | オンライン対戦の盤面の確認（共通部分） | `card/c-online.js` の `onInt`・`onArr`・`onHead`・`onBack` | ほろ・にじ・まべ・おと |
 | オンライン対戦のデッキの部分・プレイ学習の送信 | `card/d-online.js`・`d-learn.js` | ほろ・にじ |
-| 対戦画面の本体（`startGame`・`renderGame`・決着・手札を光らせる `markHand`・選ぶ画面を手札によけて出す `placePk`・選ぶ画面の外わく `pkOpen`・操作欄の共通部分 `actTop`・手札がかくれた時の「盤面を見る」`addFold`・ドラッグ）。ゲームごとの値と動きは各 `play.js` の `PL` | `card/d-play.js` | ほろ・にじ・まべ |
+| 対戦画面の本体（`startGame`・`renderGame`・決着・手札を光らせる `markHand`・選ぶ画面を手札によけて出す `placePk`・選ぶ画面の外わく `pkOpen`・操作欄の共通部分 `actTop`・手札がかくれた時の「盤面を見る」`addFold`・ドラッグ・タップ・カットインの外わく `cutBand`・場所の一覧 `zoneBox`・プレイ履歴に出す値 `playInfo`）。ゲームごとの値と動きは各 `play.js` の `PL` | `card/d-play.js` | ほろ・にじ・まべ |
 | カード裏面（デッキ・手札の裏・セット・ハートなどの絵） | 管理者用で選ぶ画面：`admin/25-back.js`／あてる：`shared/03-ui-common.js` の `applyBack`／見た目：`game.css` の `.hasback`。マスタの `back` に画像の名前を入れる（ばぼは `02-data.js` の `syncBack`、ほかは `c-base.js` の `backKey`） | 全部 |
 | 舞台の絵（おとるーむの「狂 ↔ 煌」のゲージの背景） | 管理者用で選ぶ画面：`auto/js/admin.js` の `drawBoard`／あてる：`auto/js/play.js` の `midH`・`auto.css` の `.trk.bd`。マスタの `board` に画像の名前を入れる | おと |
 | カードの絞り込み・並べ替えの画面（項目はアコーディオン。開いた項目は `flt.open`）。項目は各 `filter.js` | `card/d-filter.js` | ほろ・にじ |
 | 管理者用：カード一覧・取り込み／書き出し・引っ越し・点検・自己テスト・プレイ学習の一覧・下書きと公開。ゲームごとの値は各 `admin.js` の `AD` | `card/d-admin.js`・`d-publish.js` | ほろ・にじ |
 
-- `card/` の名前：`c-` は3ゲーム共通、`d-` はデッキを組む2ゲーム（ほろ・にじ）の共通。表・関数の名前は `CFG.game`（horo・niji・autorica）から作る
+- `card/` の名前：`c-` は4ゲーム（ほろ・にじ・まべ・おと）の共通、`d-` はデッキを組む3ゲーム（ほろ・にじ・まべ）の共通。表・関数の名前は `CFG.game`（horo・niji・autorica）から作る
 - 各ゲームのフォルダ（`src/horo/js/` など）に残っているのは、そのゲームだけの部分。下の表のファイル名のうち、`publish.js`・`cardlist.js`（おとるーむ以外）・`learn.js`・`main.js` は、まるごと `card/` に移した
 - ゲームごとの設定（名前・色・本番に出すか・言葉の置きかえ）は、`build.mjs` の `GAMES` の表
 
@@ -122,8 +124,8 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | カードのデータ・マスタのキャッシュ | `shared/02-data.js` |
 | カード表示の部品・タブの切替 | `shared/03-ui-common.js` |
 | ダイアログ | `shared/03b-dialog.js` |
-| デッキの編集・絞り込み・ラベル・デッキ画像 | `shared/05-deck.js`（`deckCheck`・`deckFilter`・`renderDecks`。枚数は `DECK_N`）・デッキ画像は `shared/05c-deck-image.js` |
-| デッキの一覧・下書きの保存・画像の書き出し（ほろるーむと共用） | `shared/05b-deck-common.js`（`renderDeckList`・`sortedDecks`・`saveDraft`・`deckImageURL`・`showDeckImage`）と、デッキ画面のボタンの動き |
+| デッキの決まり・絞り込み・役割ラベル（ばぼるーむだけの部分） | `shared/05-deck.js`（`deckCheck`・`deckFilter`・`DV`。枚数は `DECK_N`）・デッキ画像は `shared/05c-deck-image.js` |
+| デッキ画面の本体（ほろるーむ・にじるーむ・まべるーむと共用） | `shared/05b-deck-common.js`（`renderDecks`・`renderDeckList`・`deckTabHTML`・`tileDlg`・`saveDraft`・`showDeckImage` など） |
 | 一覧の並べ替え（つかんで動かす。ほろるーむと共用） | `shared/05a-sortable.js`（`makeSortable`。見た目は `deck.css` の `.sorting`） |
 | カードリスト | `shared/19-cardlist.js` |
 | 対戦記録（「登録」と「閲覧」。絞り込みは `REC_F`・`REC_G`、まとめ方は `AGG`、登録の入力候補は `recSuggest`） | `shared/06-records.js` |
@@ -174,7 +176,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | CPU の判断 | `cpu.js`（点の付け方 `W` は自己対戦で決めた値。ルールや効果を変えたら、前の版と対戦させて強さを確かめる） | 両方 |
 | マスタの受け取り・画像のキャッシュ・デッキの保存・アカウントへの自動保存・はじめのデッキ（1回だけ追加）・前の版からの引っ越し | `base.js`（`initMaster`・`loadImgs`・`sync`・`mergeIn`・`addStarters`） | 両方 |
 | カードの絞り込み・並べ替え | `filter.js`（項目は `FROWS`、並べ替えは `FSORT`） | 両方 |
-| デッキの編集・デッキ画像 | `deck.js`（`deckCheck`・`canAdd`）・画面は `card/d-deck.js`。一覧・保存・並べ替えは `shared/05b-deck-common.js`・`05a-sortable.js` | 両方 |
+| デッキの編集・デッキ画像 | `deck.js`（`deckCheck`・`canAdd`）・画面は `shared/05b-deck-common.js`（値は `card/d-deck.js`）・並べ替えは `shared/05a-sortable.js` | 両方 |
 | カードリスト | `cardlist.js` | 両方 |
 | カードの詳細・盤面のカード1枚・保存の画面 | `ui.js` | 両方 |
 | 盤面の描き方 | `board.js`（`boardH`・`linesH`） | ユーザー用 |
@@ -193,7 +195,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 
 | 直したいこと | 直す場所 |
 | --- | --- |
-| 一覧・並び順・保存・並べ替えの動き | `shared/05b-deck-common.js`・`05a-sortable.js`（1回直せば両方に効く） |
+| 画面の本体（一覧・編集・並び順・保存・並べ替え） | `shared/05b-deck-common.js`・`05a-sortable.js`（1回直せば全部に効く） |
 | 枚数の決まり・カードの見せ方 | ばぼるーむは `shared/05-deck.js`、ほかは各ゲームの `deck.js` |
 | 配置・大きさ・影 | `src/css/deck.css`（両方に効く。ほろるーむの色だけは `horo.css`） |
 
@@ -201,7 +203,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 
 ## おとるーむ（`src/auto/`）
 
-カードゲーム「autorica（オートリカ）」の対戦シミュレーター。共通の山札で遊ぶゲームなので、デッキの機能はありません。見た目（`src/css/` 全部・色・書体）はばぼるーむと同じで、盤面だけ `auto.css` で足しています。**いまは開発用だけ**（`build.mjs` の `buildGame` を env が dev の時だけ呼ぶ）。
+カードゲーム「autorica（オートリカ）」の対戦シミュレーター。共通の山札で遊ぶゲームなので、デッキの機能はありません。見た目（`src/css/` 全部・色・書体）はばぼるーむと同じで、盤面だけ `auto.css` で足しています。
 
 - 共用：`00-sb`・`00-auth`・`01-core`・`03-ui-common`・`03b-dialog`・`06-records`・`16a-backup`・`16e-changelog`・`16f-playlog`・`16g-playhist`、管理者用は `23-changelog`・`24-playlog`（`build.mjs` の `AUTO_JS`・`GAMES` の `swap`）。**ここを直すと、おとるーむにも効きます**
 - カードの中身（名前・数値・効果コード）と画像はリポジトリに入れない。一覧は `autorica_master` 表、画像は `master` 置き場の `autorica/img/`
@@ -225,7 +227,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 
 ## にじるーむ（`src/niji/`）
 
-カードゲーム「NIJISANJI 7 Colors Card Game（にじなな）」の対戦シミュレーター。ファイルの分け方・共用ファイルの使い方は**ほろるーむと同じ**（`build.mjs` の `DECK_GAME_JS`・`GAMES` の `swap`・`buildGame`）。共用ファイルを直すと、にじるーむにも効きます。**いまは開発用だけ**。
+カードゲーム「NIJISANJI 7 Colors Card Game（にじなな）」の対戦シミュレーター。ファイルの分け方・共用ファイルの使い方は**ほろるーむと同じ**（`build.mjs` の `DECK_GAME_JS`・`GAMES` の `swap`・`buildGame`）。共用ファイルを直すと、にじるーむにも効きます。
 
 | 機能 | 担当ファイル（`src/niji/js/`） | 入るアプリ |
 | --- | --- | --- |
@@ -250,7 +252,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 
 ## まべるーむ（`src/marvel/`）
 
-カードゲーム「MARVEL HERO RUSH」（英語版）の対戦シミュレーター。ファイルの分け方・共用ファイルの使い方は**にじるーむと同じ**（上の表と同じ名前のファイルが同じ役割。「共用する部品」の「ほろ・にじ」は、まべるーむも使う）。**いまは開発用だけ**。ちがうところだけ書く。
+カードゲーム「MARVEL HERO RUSH」（英語版）の対戦シミュレーター。ファイルの分け方・共用ファイルの使い方は**にじるーむと同じ**（上の表と同じ名前のファイルが同じ役割。「共用する部品」の「ほろ・にじ」は、まべるーむも使う）。ちがうところだけ書く。
 
 | 機能 | 担当ファイル（`src/marvel/js/`） | 入るアプリ |
 | --- | --- | --- |

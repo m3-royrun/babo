@@ -1,5 +1,5 @@
 /* まべるーむ — deck.js：デッキの決まり（50枚ちょうど・色は2色まで・同じ名前は3枚まで。ラッシュポイント9枚は、対戦では自動で用意する）と、デッキ画面の言葉・色
- * 画面の本体は card/d-deck.js、デッキ画像は shared/05c-deck-image.js、一覧・保存は shared/05b-deck-common.js、絞り込みは filter.js */
+ * 画面の本体は shared/05b-deck-common.js と card/d-deck.js、デッキ画像は shared/05c-deck-image.js、絞り込みは filter.js */
 const NAME_N = 3, COL_N = 2;
 const deckCols = d => [...COLS].filter(k => Object.keys(d.cards).some(id => card(id)?.c.includes(k)));
 /* そのデッキに入れても2色以内か */
@@ -17,13 +17,13 @@ function canAdd(d, id) {
   if (sumBy(d, x => x.n === c.n) >= NAME_N) { toast(`同じ名前のカードは${NAME_N}枚までです`); return false; } if (!fits(c, deckCols(d))) { toast(`デッキの色は${COL_N}色までです`); return false; } return true;
 }
 /* デッキ画面（card/d-deck.js）に渡す、このゲームだけの値 */
-const DV = {
+const DG = {
   cost: 'レベル', from: 0, colName: '色ごと', noCurve: () => false,
   byCol: (a, b) => COLS.indexOf(a.c[0]) - COLS.indexOf(b.c[0]) || cardOrd(a, b),
   keyPt: (c, n) => n * 10 + c.cost,
   chips: k => k.cols.map(c => `<span class="rchip hc-${c}">${COLN[c]} ${k.kn[c]}</span>`).join(''),
   stat: k => k.cols.map(c => `<span>${COLN[c]} ${k.kn[c]}</span>`).join('') || '<span>色は2色まで</span>',
-  pool: k => DB.filter(c => fits(c, k.cols)), // 2色そろったら、そのデッキで使えるカードだけを出す
+  list: k => DB.filter(c => fits(c, k.cols)), // 2色そろったら、そのデッキで使えるカードだけを出す
   found: (k, n) => (k.cols.length >= COL_N ? `この2色で使えるカード ${n}件` : `${n}件`),
 };
 const rcVar = c => `--rc:var(--c${c.c[0]})`; // カードの枠の色

@@ -128,7 +128,7 @@ const readText = (() => {
   const opAt = n => '相手の' + (n.at || n.ja).replace(/^(自分|相手)の/, ''), ow = (n, a) => (n.f === null || !['field', 'battle', 'base'].includes(n.z) ? null : `${a}[${n.f.split('.').filter(t => t !== 'a' && t !== 'o' && !/^n\d+$/.test(t)).join('.')}]${n.n || 1}`);
 
   /* ---- どうする ---- [日本語（言い切り）, 効果コード] */
-  const num = v => (v === 'X' ? 'X' : v), dst = z => ({ BATTLE: 'b', BASE: 's' })[z.toUpperCase()] || '';
+  const dst = z => ({ BATTLE: 'b', BASE: 's' })[z.toUpperCase()] || '';
   const AC = [
     [/^draws? (\d+|X|a) cards?$/i, m => [`カードを${m[1] === 'a' ? 1 : m[1]}枚引く`, `draw${m[1] === 'a' ? 1 : m[1]}`]],
     [/^discards? this card(?: (?:in|from) (?:your )?HAND)?$/i, () => ['このカードを手札から捨てる', 'selfdisc']],
@@ -222,7 +222,7 @@ const readText = (() => {
         const K = KWJ[m[1]]; s = s.slice(m[0].length); if ((m = REM.exec(s))) s = s.slice(m[0].length); else if (/^ ?\(/.test(s)) { const e = /^ ?\((?:COUNTER·ACTI|TRIG|AUTO|ACTI)? ?(?:【[^】]*】)? ?:?/.exec(s); let t = s.slice(e[0].length), i = t.search(NEXT); s = i < 0 ? '' : t.slice(i); }
         L.push(`【${K[0]}】（${K[2]}）`); fx.push(K[1]); continue;
       }
-      let ty = '', zs = [], raw = ''; if ((m = HEAD.exec(s))) { ty = m[1]; zs = m[2].split('/').map(x => x.trim().toUpperCase()).filter(Boolean); s = s.slice(m[0].length); }
+      let ty = '', zs = []; if ((m = HEAD.exec(s))) { ty = m[1]; zs = m[2].split('/').map(x => x.trim().toUpperCase()).filter(Boolean); s = s.slice(m[0].length); }
       const i = s.search(NEXT), b = (i < 0 ? s : i ? s.slice(0, i) : s).trim(); s = i > 0 ? s.slice(i) : '';
       if (!b) continue; const r = body(b, ty, zs), zj = zs.map(z => ZJ[z] || (miss.push('【' + z + '】'), z)).join('・');
       L.push((ty ? `${TYJ[ty]}【${zj}】：` : '') + r.ja); miss.push(...r.miss); if (r.code) fx.push(r.code); else fxmiss.push((ty ? `${TYJ[ty]}：` : '') + r.ja);

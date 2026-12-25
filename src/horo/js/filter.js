@@ -4,7 +4,7 @@
 const KW = { DD: 'ダブルダメージ', TD: 'トリプルダメージ', BAR: 'バリア', IND: '破壊されない', ena: 'エナ詠み', race: '共鳴', DBL: 'ダブルオーバービート', draw: 'カードを引く', P: 'パワーアップ' };
 const kwOf = c => (c._kw ??= Object.keys(KW).filter(k => parseFx(c.fx).some(f => f.a === k || (k === 'ena' && f.conds.some(x => x[0] === 'ena')) || (k === 'race' && f.conds.some(x => x[0] === 'race')))));
 const RARS = ['C', 'UC', 'R', 'SR', 'DR', 'SEC'];
-const uniqOf = f => [...new Set(DB.flatMap(f))];
+/* レアリティと収録は、card/d-filter.js が足す */
 const FROWS = [
   ['c', '色', c => [c.c], () => Object.entries(COLN)],
   ['k', '種類', c => [c.k], () => Object.entries(KIND)],
@@ -13,10 +13,7 @@ const FROWS = [
   ['tr', 'トリガー', c => [c.tr || '-'], () => [...Object.entries(TRN), ...(DB.some(c => !c.tr) ? [['-', 'なし']] : [])]],
   ['kw', '能力', kwOf, () => Object.entries(KW).filter(([k]) => DB.some(c => kwOf(c).includes(k)))],
   ['r', '種族', c => [c.r], () => Object.keys(RACES).filter(r => DB.some(c => c.r === r)).map(r => [r, raceN(r)])],
-  ['rar', 'レアリティ', c => c.rars, () => RARS.filter(r => DB.some(c => c.rars.includes(r))).map(r => [r, r])],
-  ['set', '収録', c => c.set, () => uniqOf(c => c.set).sort().map(s => [s, s])],
 ];
-const rarN = c => Math.max(-1, ...c.rars.map(r => RARS.indexOf(r)));
 const FSORT = {
   no: ['番号', byNo], name: ['名前', (a, b) => (a.pos || a.name).localeCompare(b.pos || b.name, 'ja')], cost: ['コスト', (a, b) => a.cost - b.cost], pow: ['パワー', (a, b) => a.pow - b.pow],
   c: ['色', (a, b) => 'RGB'.indexOf(a.c) - 'RGB'.indexOf(b.c)], k: ['種類', byKind], r: ['種族', (a, b) => (a.r === '') - (b.r === '') || a.aff.localeCompare(b.aff, 'ja')],

@@ -155,7 +155,7 @@ function renderSelfTest() {
 async function renderLearn() {
   const el = $('#alearn'); el.innerHTML = '<p class="mute">読み込み中…</p>';
   try { LRN = []; for (let o = 0; o < 5000; o += 200) { const p = (await SB.rpc(CFG.game + '_learn_page', { p_offset: o, p_limit: 200 })) || []; LRN.push(...p); if (p.length < 200) break; } } catch (e) { return void (el.innerHTML = loadErrHTML(e)); }
-  const M3 = { cpu: '自分 vs CPU', hot: '自分 vs 自分', duo: '1台で対戦' }, cpu = LRN.filter(g => g.mode === 'cpu'), win = cpu.filter(g => g.winner === 0).length;
+  const cpu = LRN.filter(g => g.mode === 'cpu'), win = cpu.filter(g => g.winner === 0).length;
   el.innerHTML = `<div class="box"><h3 class="mb6">プレイ学習</h3><p class="mute fs14">CPU戦・1台での対戦の手順が、終わるたびに届きます（オンライン対戦は集めません）。書き出したファイルを渡してもらえれば、CPUを強くする材料にできます。</p><p>${LRN.length}試合${cpu.length ? `・CPU戦の人間の勝率 ${Math.round((win / cpu.length) * 100)}%（${cpu.length}試合）` : ''}</p><div class="row"><button type="button" class="pri" data-ln="out"${LRN.length ? '' : ' disabled'}>記録を書き出す</button><button type="button" class="ng" data-ln="purge"${LRN.length ? '' : ' disabled'}>全部消す</button></div></div>
-${LRN.slice(0, 100).map((g, i) => `<div class="urow"><div><b>${esc((g.dn || [])[0])}</b> 対 <b>${esc((g.dn || [])[1])}</b><div class="mute fs13">${esc(g.byName || g.by)}・${M3[g.mode] || ''}・${+g.round || 0}${PL.turn}・${esc((g.names || [])[g.winner])}の勝ち・${fmtDate(g.saved)}</div></div><div class="row"><button type="button" data-ln="see" data-i="${i}">流れを見る</button></div></div>`).join('')}`;
+${LRN.slice(0, 100).map((g, i) => `<div class="urow"><div><b>${esc((g.dn || [])[0])}</b> 対 <b>${esc((g.dn || [])[1])}</b><div class="mute fs13">${esc(g.byName || g.by)}・${MODE_NAME[g.mode] || ''}・${+g.round || 0}${PL.turn}・${esc((g.names || [])[g.winner])}の勝ち・${fmtDate(g.saved)}</div></div><div class="row"><button type="button" data-ln="see" data-i="${i}">流れを見る</button></div></div>`).join('')}`;
 }

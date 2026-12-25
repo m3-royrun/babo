@@ -34,6 +34,7 @@ $('#sgo').addEventListener('click', () => {
 /* プレイ履歴（16g-playhist.js）に出す値 */
 const PLH_UNIT = { name: '残りライフ', label: '残りライフ' };
 const playInfo = () => M.G && { lv: M.cfg && G.mode === 'cpu' ? LVN[M.cfg.lv] || '' : '', names: M.G.names, decks: M.G.P.map(p => M.G.db[p.k]?.n || ''), score: M.G.P.map(p => p.life), round: M.G.round ? `${M.G.round}ターン` : '', first: M.G.first, why: M.G.reason };
+const PL = { turn: 'ターン', sub: X => X.phase }; // 上の帯（card/c-play.js の sbH）
 const wait = ms => new Promise(r => setTimeout(r, ms * +OPT.sp)), isDuo = () => !!G && G.mode === 'duo';
 const EVMS = { start: 300, turn: 600, use: 450, ene: 450, atk: 950, hit: 450, heal: 250, summon: 650, awaken: 1500, end: 200 };
 const clearSel = () => { M.sel = new Set(); M.at = null; };
@@ -122,9 +123,8 @@ function actH() {
   }
   return `${recentH()}<div class="sdt mute">手札を選ぶと役ができます。光っているカードは効果が使えます</div><div class="btns">${bt('end', 'ターン終了', 'endm')}${X.canKishi(p) ? '' : bt('kishi', '機士の効果')}</div>`;
 }
-const sbH = (up, bot) => { const X = M.G, now = p => (X.turn === p && X.round && !G.over ? 'now' : ''), pn = p => `${X.round ? `<i class="fst">${X.first === p ? '先' : '後'}</i>` : ''}${esc(X.names[p])}`; return `<div class="sb"><button class="menu" data-g="menu" aria-label="メニュー">≡</button><div class="pn ${now(up)}">${pn(up)}</div><div class="mid"><b>${X.round ? `ターン${X.round}` : '準備'}</b>${G.over ? '試合終了' : esc(X.phase)}</div><div class="pn r ${now(bot)}">${pn(bot)}</div><button class="lgb" data-g="log">ログ</button></div>`; };
 function winH() {
-  if (M.hideWin) return ''; if (G.online?.ended) return `<div class="winov" role="dialog" aria-label="対戦終了"><div class="wincard"><span class="wt">対戦終了</span><b>${esc(G.online.ended)}</b><div class="btns"><button class="hot" data-g="exit">ホームへ戻る</button><button data-g="seeboard">盤面を見る</button></div></div></div>`;
+  if (M.hideWin) return ''; if (G.online?.ended) return endedH();
   if (!G.over) return ''; const X = M.G, w = G.over.winner, dr = w === 2, msg = `<span class="wt">試合終了</span><b>${dr ? '引き分け' : esc(X.names[w]) + 'の勝利！'}</b><span class="ws">${esc(X.reason)}</span>${gtMsg()}`;
   return `<div class="winov" role="dialog" aria-label="試合終了"><div class="wincard">${isDuo() && OPT.face ? `<div class="wflip">${msg}</div>` : ''}${msg}<div class="btns">${againH()}<button data-g="exit"${G.online ? ' class="hot"' : ''}>ホームへ戻る</button><button data-g="seeboard">盤面を見る</button>${G.mode === 'hot' || dr || G.tut ? '' : `<button data-g="rec"${M.recd ? ' disabled' : ''}>${M.recd ? '記録しました' : '対戦記録に残す'}</button>`}${canUndo() ? '<button data-g="undo" class="undo">↶ 一手戻る</button>' : ''}</div></div></div>`;
 }

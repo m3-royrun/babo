@@ -1,11 +1,7 @@
 /* 氷点 — app.js：画面と操作。一覧は data.js（HD）、ルールは engine.js（Hy）、絵は art.js（Art）、光・音は fx.js（Fx）、記録の保存は save.js（Save） */
-let G = null, toastT;
+let G = null;
 const view = 'game'; // 00-auth.js が見る名前（調整中になっても、遊んでいる間は止めない）
 function backupOffer() {}
-function toast(m) {
-  let t = $('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.append(t); }
-  t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 2200);
-}
 const $$ = s => [...document.querySelectorAll(s)], app = $('#app'), ic = Art.ic, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pace = () => (still ? 0.35 : META?.fast ? 0.55 : 1), wait = ms => new Promise(r => setTimeout(r, ms * pace()));
 let S = null, scr = 'title', busy = false, sel = null, lastBg = '', pre = { mt: 0, hero: 0, lv: 0, trek: 0 }, tab = 'card';

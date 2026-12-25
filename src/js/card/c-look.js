@@ -3,14 +3,24 @@
  *   ・今の場面は、盤面を写して作る（エンジンの fork・resume。G.pt のある場面だけ）。写せない場面は、同じ種（seed）で始めて、これまでの答え（M.log）を入れ直して作る。画面の試合にはさわらない
  *   ・相手の手札・山札の順番は見ない（手札の枚数だけ同じにして、残りのカードから配り直す）。裏で進める時は、2人ともふつうの考え方（Cpu.pick）
  *   ・はじめは全部の候補を少しずつ試し、はっきり悪い候補から外して、残りをくわしく試す
- * ゲームごとの部分は cpu.js の Cpu.look：cands（候補）・deal（配り直し）・value（結果 0〜1）・fit（答えの確かめ。なければそのまま）・n（試す回数）・min・z（外す厳しさ）
+ * ゲームごとの部分は cpu.js の Cpu.look：cands（候補。なければ lookCands と、同じ手かを見る key）・deal（配り直し。mix はカードをまぜる関数）・fit（答えの確かめ。なければそのまま）・n（試す回数）・min・z（外す厳しさ）
  *   deep（何ターン先まで進めるか）・feat（見きわめに入れる数）・side（手番も見るか）。net.js（自己対戦で覚えた値）があるゲームだけ、deep ターン先で止めて、その盤面の見きわめ（0〜1）を使う */
 const LOOK_MS = 1000; // 1手に使う時間の上限（ミリ秒）
 const lookRng = s => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+/* 結果（0〜1）。引き分けは 2 */
+const lookValue = (g, p) => (g.winner === p ? 1 : g.winner === 2 ? 0.5 : 0);
+const lookDeal = (g, p, seed) => { const rnd = lookRng(seed); Cpu.look.deal(g, p, rnd, a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }); };
+/* 試す手：ふだんの手を先頭に、同じ手をまとめて、よさそうな順に。「終わる」はいつも試す */
+function lookCands(X, r) {
+  const K = Cpu.look; Cpu.pts = []; const h = Cpu.pick(X, r, 1), S = Cpu.pts; if (r.opts.length < 2 || !K.acts.includes(r.act)) return [h];
+  const seen = new Set([K.key(X, r, r.opts[h])]), L = [];
+  r.opts.forEach((o, i) => { if (o.k === 'man') return; const k = K.key(X, r, o); if (seen.has(k)) return; seen.add(k); L.push([i, o.k === 'no' ? 99 : S[i] ?? 0]); });
+  return [h, ...L.sort((a, b) => b[1] - a[1]).slice(0, K.max - 1).map(x => x[0])];
+}
 async function lookRun(cfg, db, log, p, a, seed) {
   const K = Cpu.look; let i = 0, first = true;
-  const g = new Game(cfg, db, { ask: r => { if (i < log.length) return log[i++]; if (first) { first = false; K.deal(g, p, lookRng(seed)); return K.fit ? K.fit(g, r, a) : a; } return Cpu.pick(g, r, 1); } });
-  await g.play(); return K.value(g, p);
+  const g = new Game(cfg, db, { ask: r => { if (i < log.length) return log[i++]; if (first) { first = false; lookDeal(g, p, seed); return K.fit ? K.fit(g, r, a) : a; } return Cpu.pick(g, r, 1); } });
+  await g.play(); return lookValue(g, p);
 }
 /* 盤面の見きわめ：この先 p が勝てそうな度合い（0〜1）。入力（自分側・相手側の feat と手番）→ 中間 h 個 → 1つの、小さなネットワーク */
 const NETW = typeof NET === 'object' ? { h: NET.h, w: Float32Array.from(NET.w.split(' '), Number) } : null;
@@ -24,9 +34,9 @@ function netGuess(g, p) {
 const LOOK_STOP = new Error('stop');
 async function lookFork(G, p, a, seed) {
   const K = Cpu.look, guess = K.guess || (NETW && netGuess), end = K.deep && guess ? G.round + K.deep : 1e9; let first = true;
-  const g = G.fork(null, lookRng(seed ^ 0x5bd1e995)); g.io = { ask: r => { if (first) { first = false; g.sim = 1; K.deal(g, p, lookRng(seed)); return a; } if (g.round >= end) throw LOOK_STOP; return Cpu.pick(g, r, 1); } };
+  const g = G.fork(null, lookRng(seed ^ 0x5bd1e995)); g.io = { ask: r => { if (first) { first = false; g.sim = 1; lookDeal(g, p, seed); return a; } if (g.round >= end) throw LOOK_STOP; return Cpu.pick(g, r, 1); } };
   try { await g.resume(); } catch (e) { if (e !== LOOK_STOP) throw e; return guess(g, p); }
-  return K.value(g, p);
+  return lookValue(g, p);
 }
 /* 画面を動かすために、ひと息つく（setTimeout は何度も続けると1回4ミリ秒以上待たされるので、MessageChannel を使う） */
 const lookCh = typeof MessageChannel === 'function' ? new MessageChannel() : null;
@@ -37,7 +47,7 @@ function worse(a, b, z) {
   return m < -z * Math.sqrt((v + 0.02) / n);
 }
 async function lookPick(cfg, X, log, r, ms = LOOK_MS, live = () => true) {
-  const K = Cpu.look, fk = !!X.fork && !!X.pt && X.pt.k === r.act, C = K.cands(X, r); if (C.length < 2) return C[0];
+  const K = Cpu.look, fk = !!X.fork && !!X.pt && X.pt.k === r.act, C = (K.cands || lookCands)(X, r); if (C.length < 2) return C[0];
   const S = C.map(() => []), t0 = performance.now(), base = (Math.random() * 1e9) | 0; let L = C.map((_, i) => i), t = t0, n = 0; // S … 候補ごとの結果（n 回目までは、残っている全部の候補を試しおわっている）
   const mean = i => S[i].slice(0, n).reduce((x, y) => x + y, 0) / n, top = () => L.reduce((x, i) => (mean(i) > mean(x) ? i : x), L[0]), late = () => performance.now() - t0 > ms;
   all: for (let used = 0; used < K.n && L.length > 1; ) {

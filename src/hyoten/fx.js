@@ -46,7 +46,7 @@ const Fx = (() => {
   };
   /* BGM：山ごとの和音に、鈴のような音をまばらに重ねる。戦いでは低い音の刻みが入り、寒いと高い音、暑いと低い太鼓がふえる */
   const CH = [[[57, 64, 67, 72], [53, 60, 64, 69], [48, 55, 64, 67], [55, 62, 65, 71]], [[52, 59, 62, 67], [50, 57, 62, 66], [48, 55, 59, 64], [47, 54, 59, 62]], [[50, 57, 60, 65], [46, 53, 58, 62], [43, 50, 58, 62], [45, 52, 57, 61]]];
-  const hz = n => 440 * 2 ** ((n - 69) / 12); let next = 0, bar = 0, tm = 0;
+  const hz = n => 440 * 2 ** ((n - 69) / 12); let next = 0, bar = 0;
   function beat() {
     if (!A || !song || api.nobgm || document.hidden) return; const now = A.currentTime; if (next < now) next = now + 0.05; if (next > now + 0.3) return; const m = song.mode, L = m === 'boss' ? 2.4 : m === 'fight' ? 3 : 4.6, c = CH[song.mt][bar % 4], t0 = next - now;
     c.forEach((n, i) => { tone(t0, hz(n) * (i % 2 ? 1.003 : 0.997), L * 1.15, 0.022, 'triangle', 0, bus, L * 0.3); if (i < 2) tone(t0, hz(n - 12), L * 1.1, 0.03, 'sine', 0, bus, L * 0.2); });

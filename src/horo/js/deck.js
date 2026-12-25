@@ -1,5 +1,5 @@
 /* ほろるーむ — deck.js：デッキの決まり（50枚・同じ名前は4枚まで）と、デッキ画面の言葉・色
- * 画面の本体は card/d-deck.js、デッキ画像は shared/05c-deck-image.js、一覧・保存は shared/05b-deck-common.js、絞り込みは filter.js */
+ * 画面の本体は shared/05b-deck-common.js と card/d-deck.js、デッキ画像は shared/05c-deck-image.js、絞り込みは filter.js */
 function deckCheck(d) {
   let n = 0, e = 0, miss = 0;
   const nm = {}, col = {};
@@ -26,13 +26,13 @@ function canAdd(d, id) {
   return k < SAME_N;
 }
 /* デッキ画面（card/d-deck.js）に渡す、このゲームだけの値 */
-const DV = {
+const DG = {
   cost: 'コスト', from: 1, colName: '色順', noCurve: () => false,
   byCol: (a, b) => 'RGB'.indexOf(a.c) - 'RGB'.indexOf(b.c) || a.cost - b.cost || byNo(a, b),
   keyPt: (c, n) => n * 10 + (c.type === 'char' ? c.cost : 0),
   chips: k => `<span class="rchip out">ホロビト ${k.c}</span><span class="rchip out">ワザ ${k.e}</span>${Object.entries(k.col).map(([c, n]) => `<span class="rchip hc-${c}">${COLN[c]} ${n}</span>`).join('')}`,
   stat: k => `<span>ホロビト ${k.c}</span><span>ワザ ${k.e}</span>`,
-  pool: () => DB, found: (k, n) => `${n}件`,
+  list: () => DB, found: (k, n) => `${n}件`,
 };
 const rcVar = c => `--rc:var(--${c.c})`; // カードの枠の色
 /* デッキ画像（描くのは shared/05c-deck-image.js） */

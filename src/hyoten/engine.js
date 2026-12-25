@@ -5,7 +5,7 @@
  * かけ合わせ：ちがう種類のカードを続けて使うと、おまけの効果（HD.CB）。1つの番に、同じ組み合わせは1回だけ
  *   ±4度から +2（寒いと積雪がへらない・暑いと積雪がとける） ／ ±7度から +4 で、番の終わりに2ダメージ ／ ±10度 +6 で、番の終わりに5ダメージ ／ -1〜1度 風+2 */
 const Hy = (() => {
-  const { TYPE, C, R, I, K, M, H, LV, MOD, EV, AC } = HD;
+  const { C, R, I, K, M, H, EV } = HD;
   const CB = HD.CB, pairOf = (a, b) => (!a || !b || a === b || a === 'z' || b === 'z' ? '' : ['i', 's', 'w', 'f'].filter(t => t === a || t === b).join(''));
   const TMAX = 10, TMIN = -10, HAND = 10, LAYERS = 10, VER = 2;
   const POOL = Object.keys(C).filter(k => C[k].r > 0 && C[k].r < 9), LOCKED = POOL.filter(k => C[k].lk).sort((a, b) => C[a].lk - C[b].lk);

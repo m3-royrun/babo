@@ -481,7 +481,7 @@ ${clockHTML()}<div class="actbar">${actBarInner()}</div>${winHTML()}`;
   if (G.online) Online.paint();
   fitHands();
   scrollFix(el);
-  markFresh(el, op, hw);
+  markFresh(el, hw);
   markHand(el);
   const lp = $('#logp');
   if (lp) lp.scrollTop = lp.scrollHeight;
@@ -493,7 +493,7 @@ let freshG = null,
   freshSeen = new Set(),
   freshAt = new Map(),
   freshMine = false;
-function markFresh(el, op, hw) {
+function markFresh(el, hw) {
   const bs = [...el.querySelectorAll('.mat.top [data-u]')],
     t = Date.now();
   if (freshG !== G) {
@@ -739,19 +739,4 @@ ${free ? `<div><b>手動調整</b>（自動処理されないスキル用）<div
       dlg.close();
       renderGame();
     };
-}
-
-let toastT;
-function toast(m) {
-  if (G && G.online && G.online.role === 'host') Online.fwdToast(m);
-  let t = $('.toast');
-  if (!t) {
-    t = document.createElement('div');
-    t.className = 'toast';
-    document.body.appendChild(t);
-  }
-  t.textContent = m;
-  t.hidden = false;
-  clearTimeout(toastT);
-  toastT = setTimeout(() => (t.hidden = true), 2000);
 }

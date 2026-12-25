@@ -364,7 +364,7 @@ function gen(stage,seed){
 
 // ---------- 状態 ----------
 let L=null,map=null,P=null,G=[],CAMS=[],CHIPS=[],FX=[],STONES=[],BELLS=[],PARTS=[],LASERS=[],TH=THEMES[0],SKN=SKINS[0];
-let TEXTS=[],BAN=null,FLASH=null,SHK=0,SHA=0,SLOW=0,dustT=0;
+let TEXTS=[],BAN=null,FLASH=null,SLOW=0,dustT=0;
 let DFc=DIF(1),susBeep=0,maxM=0,hudS='',stage=1,state='title',scr='home',camY=0,stT=0,spotted=0,noiseT=0,gotChips=0,gotRare=0,dying=null,LIMIT=60,lastSec=-1;
 const tile=(x,y)=>{const r=map[Math.floor(y)];return r?r[Math.floor(x)]:undefined};
 const walkB=(x,y)=>solidW(tile(x,y));
@@ -390,7 +390,7 @@ function startStage(fresh){
   CAMS=L.cams.map(c=>({...c,a:c.base,m:0,off:0}));
   CHIPS=L.chips.map(c=>({x:c[0],y:c[1],rare:!!c[2],got:false}));
   LASERS=L.lasers.map(l=>({...l,dis:0}));
-  FX=[];STONES=[];BELLS=[];PARTS=[];TEXTS=[];BAN=null;FLASH=null;SHK=0;SLOW=0;stT=0;spotted=0;gotChips=0;gotRare=0;dying=null;lastSec=-1;
+  FX=[];STONES=[];BELLS=[];PARTS=[];TEXTS=[];BAN=null;FLASH=null;SLOW=0;stT=0;spotted=0;gotChips=0;gotRare=0;dying=null;lastSec=-1;
   setupLoadout();LIMIT=Math.round(20+L.H*.55)+MOD.time;DFc.sus*=MOD.sus;DFc.vr*=MOD.vr;DFc.cr*=MOD.vr;
   buildItems();
   camY=P.y*CS-VH*.62;
@@ -491,7 +491,6 @@ function throwItem(x,y){
   STONES.push({x0:P.x,y0:P.y,x1:x,y1:y,t:0,dur:.25+Math.hypot(x-P.x,y-P.y)*.06,k});
 }
 function burst(x,y,n,cols,sp,o){o=o||{};for(let i=0;i<n;i++){const a=Math.random()*6.28,v=(sp||2)*(.4+Math.random());PARTS.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-(o.up||0),t:0,life:(o.life||.5)+Math.random()*.5,c:cols[i%cols.length],s:(o.s||1)*(.6+Math.random()*.8),shape:o.shape,g:o.g||0,rot:Math.random()*6})}}
-function shake(t,a){SHK=Math.max(SHK,t);SHA=Math.max(SHA,a)}
 function gFlash(col,a){const e=document.createElement('i');e.className='gfl';e.style.background=col;e.style.setProperty('--a',a);document.body.appendChild(e);setTimeout(()=>e.remove(),900)}
 function flash(col,t,amp){FLASH={col,t0:performance.now(),d:t,amp:amp||.3}}
 function banner(txt,sub,col,rays){BAN={txt,sub,col,rays,t0:performance.now()}}
@@ -526,7 +525,6 @@ const laserOn=l=>l.dis<=0&&((stT+l.ph)%(l.on+l.off))<l.on;
 function update(dt){
   if(AIM.on)dt*=.3;
   if(SLOW>0){SLOW-=dt;dt*=.35}
-  if(SHK>0){SHK-=dt;if(SHK<=0)SHA=0}
   for(const p of PARTS){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.94;p.vy=p.vy*.94+(p.g||0)*dt}PARTS=PARTS.filter(p=>p.t<p.life);
   for(const tx of TEXTS)tx.t+=dt;TEXTS=TEXTS.filter(tx=>tx.t<1.2);
   if(dying){dying.t+=dt;if(dying.t>1.1){const w=dying.why;dying=null;showCaught(w)}return}
@@ -1148,8 +1146,7 @@ function draw(){
   ctx.fillStyle='#0a1419';ctx.fillRect(0,0,VW,VH);
   if(!map)return;
   const tm=performance.now()/1000,d=CS*.3;
-  const sx=SHK>0?(Math.random()-.5)*SHA*2:0,sy=SHK>0?(Math.random()-.5)*SHA*2:0;
-  ctx.save();ctx.translate(OX+sx,-camY+sy);
+  ctx.save();ctx.translate(OX,-camY);
   const y0=Math.max(0,Math.floor(camY/CS)-1),y1=Math.min(map.length-1,y0+Math.ceil(VH/CS)+2);
   // 床
   ctx.fillStyle=TH.floor;ctx.fillRect(0,y0*CS,W*CS,(y1-y0+1)*CS);

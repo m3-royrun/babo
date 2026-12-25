@@ -76,18 +76,11 @@ $('#resume').addEventListener('click', e => {
   const s = gtSaved();
   if (s && gtPlay(s)) show('game');
 });
-const gtShuffle = a => {
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = (Math.random() * (i + 1)) | 0;
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-};
 /* CPUのデッキを n 回分。ひとまわりするまで同じものは使わず、足りない時だけくり返す（続けて同じにはしない） */
 function gtDraw(pool, n) {
   const out = [];
   while (pool.length && out.length < n) {
-    const L = gtShuffle(pool.slice());
+    const L = shuffle(pool.slice());
     if (L.length > 1 && L[0] === out.at(-1)) L.push(L.shift());
     out.push(...L);
   }
@@ -97,7 +90,7 @@ function gtDraw(pool, n) {
 function gtStart(sel, nm, n) {
   const rnd = sel === RANDOM,
     all = typeof deckCheck === 'function' ? gtPool() : DECKS.map(d => d.id),
-    me = rnd ? gtShuffle(all)[0] : sel,
+    me = rnd ? shuffle(all)[0] : sel,
     opp = gtDraw(gtPool(me), n);
   if (!me || !opp.length) return '構築条件を満たしたデッキがありません';
   return gtRun({ n, i: 0, me, opp, nm, sel }, rnd);

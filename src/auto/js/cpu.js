@@ -71,7 +71,6 @@ const Cpu = {
     /* 見えていないカード（山札と相手の手札）を混ぜて配り直す */
     deal(g, p, rnd) { g.rnd = rnd; const O = g.P[1 - p], pool = [...g.deck, ...O.hand.map(c => g.clean(c))]; g.shuffle(pool); O.hand = O.hand.map(() => pool.pop()); g.deck = pool; },
     fit: (g, r, a) => (g.valid(r, a) ? a : Cpu.pick(g, r, 1)),
-    value: (g, p) => (g.winner === p ? 1 : g.winner === 2 ? 0.5 : 0),
     /* 試す手：ふだんの手を先頭に、点の高い役を種類ごとに3つまで・使える効果・ターン終了。カードを選ぶ場面は、1枚だけ入れかえた選び方 */
     cands(X, r) {
       const h = Cpu.pick(X, r, 1), p = r.p, L = [h], seen = new Set(), all = [...X.P.flatMap(P => [...P.hand, ...P.stage, ...P.ene]), ...X.trash];

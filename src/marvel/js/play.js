@@ -2,11 +2,11 @@
  * 試合の状態は「種（seed）＋選んだ答えの並び」で持つ（engine.js）。一手戻す・途中から再開・プレイ学習は、これを入れ直して再現する
  *   M … この端末で動いている試合。G … 共用ファイル（ログなど）が見る形（base.js）
  * オンライン対戦の子は、親から届いた盤面を表示するだけ（online.js） */
-/* プレイ履歴（16g-playhist.js）に出す値 */
+/* プレイ履歴（16g-playhist.js）のスコアの言葉。値は card/d-play.js の playInfo */
 const PLH_UNIT = { name: 'ラッシュポイント', label: 'ラッシュポイントの枚数' };
-const playInfo = () => M.G && { lv: M.cfg && G.mode === 'cpu' ? LVN[M.cfg.lv] || '' : '', names: M.G.names, decks: G.online ? [0, 1].map(k => (k === G.online.me ? Online.deckName() : '')) : M.cfg.dn, score: M.G.P.map(p => p.tl), round: M.G.round ? `${M.G.round}ターン` : '', first: M.first0, why: M.G.reason };
 /* 共通の対戦画面（card/d-play.js）に渡す、このゲームだけの値。menu … 対戦のメニューに足すもの */
 const PL = {
+  score: p => p.tl, gc: e => ({ tags: tagsOf(e), sum: !e.id.startsWith('TR-'), text: descFx(e).join('\n'), ja: descFx(e).join('\n') }), now: ['mulligan'],
   turn: 'ターン', slow: ['main', 'act', 'counter'], fast: 160, ev: { note: 450, place: 350, atk: 450, destroy: 350 },
   sub: X => (X.bt ? '攻撃' : X.phase), mid: X => PHN.map(n => `<div class="${X.phase === n ? 'on' : ''}">${n}</div>`).join(''),
   menu: () => `<label class="ckl jpk"><input type="checkbox" id="gjp"${JP ? ' checked' : ''}><span><b>日本語訳</b><small class="mute">カードの名前と文を日本語で表示する</small></span></label>`,
@@ -35,14 +35,12 @@ function pickH() {
 <div class="pkgrid">${L.join('')}</div><div class="pktx">${sd ? `<b>${esc(trN(sd.n))}</b>　${txLine(gameCard(sd.id) || {})}` : '<span class="mute">カードをタップして選んでください</span>'}</div>
 <div class="btns"><button class="hot" ${s0 ? `data-o="${r.opts.indexOf(s0)}"` : 'disabled'}>これにする</button><button ${sd ? `data-gi="${esc(sd.id)}"` : 'disabled'}>ⓘ 詳細</button>${r.opts.filter(o => o.k !== 'card').map(o => `<button data-o="${r.opts.indexOf(o)}">${esc(trN(o.label))}</button>`).join('')}<button data-g="board">盤面を確認</button></div></div></div>`;
 }
-/* 押したらすぐ決まる場面（引き直すカード選び） */
-const TAPNOW = ['mulligan'];
 /* 操作の欄 */
 function actH() {
   const X = M.G, r = M.req?.r;
   const top = actTop(r); if (top) return top;
   const so = SO(), at = M.sel?.[0] === 'a' && X.P[r.p].line[+M.sel.slice(1)], sc = M.sel && (at ? at.c : X.P[r.p].hand.find(c => 'h' + c.u === M.sel)), sd = sc && !(at && at.set) && X.d(sc);
-  const free = ['main', 'act', 'counter', 'adj'].includes(r.act), acts = so.filter(o => o.k === 'dep' || (o.k === 'atk' && o.air) || (o.k === 'hand' && !TAPNOW.includes(r.act)));
+  const free = ['main', 'act', 'counter', 'adj'].includes(r.act), acts = so.filter(o => o.k === 'dep' || (o.k === 'atk' && o.air) || (o.k === 'hand' && !PL.now.includes(r.act)));
   /* 起動の効果が2つ以上ある時は、ボタンを並べると手札がかくれるので、「起動」の印のカードを押してから出す */
   const sk0 = skOpts(r), many = !sc && r.act === 'main' && sk0.length > 1, seen = u => X.P[r.p].hand.some(c => c.u === u) || X.P[r.p].line.some(s => s && (s.c.u === u || s.un.some(c => c.u === u)));
   const sk = sk0.filter(o => (many ? !seen(o.c.u) : !sc || o.c.u === sc.u || at?.un?.some(u => u.u === o.c.u))), btns = r.opts.filter(o => ['yes', 'btn', 'slot', 'block'].includes(o.k)), end = r.opts.filter(o => o.k === 'no' || (o.k === 'man' && !sd));
@@ -53,9 +51,8 @@ function actH() {
 }
 function zoneDlg(z) {
   const [p, k] = z.split(','), X = M.G, L = X.P[p][k].slice().sort((a, b) => cardOrd(X.d(a), X.d(b)));
-  openDlg(`<h3>${esc(X.names[p])}の${k === 'grave' ? 'リトリート' : 'ヴォイド'}（${L.length}枚）</h3><div class="zgrid">${L.map(c => `<div>${cardH(X.d(c), { attr: `data-gi="${esc(c.id)}"` })}</div>`).join('') || 'まだありません。'}</div><button value="x" class="pri">閉じる</button>`);
+  zoneBox(`${esc(X.names[p])}の${k === 'grave' ? 'リトリート' : 'ヴォイド'}`, L.map(c => [c]));
 }
-const gameCard = id => { const e = M.G?.db[id]; return card(id) || (e && e.id === id ? { ...e, no: noOf(id), name: e.n, rar: '', set: [], grade: '', aff: '', tags: tagsOf(e), sum: !id.startsWith('TR-'), text: descFx(e).join('\n'), ja: descFx(e).join('\n') } : null); };
 function tapLine(p, l) {
   const r = M.req?.r, X = M.G, st = X.P[p].line[l];
   if (r && !M.curtain && !M.board) {
@@ -65,14 +62,3 @@ function tapLine(p, l) {
   if (!st) return; if (st.set) return p === viewer() && !(isDuo() && M.curtain) && st.c.id !== '?' ? infoDlg(st.c.id) : toast('裏向きのカードです'); const k = gameCard(st.c.id);
   openDlg(`${k ? cardInfo(k) : ''}<p class="m0">いま：レベル <b>${X.lv(p, l)}</b>・パワー <b>${X.pw(p, l)}</b>・レンジ <b>${X.rg(p, l)}</b>${Object.keys(KWN).filter(w => X.kw(p, l, w)).map(w => `・${KWN[w]}`).join('')}</p>${st.un.length ? `<b>付いているカード（${st.un.length}）</b><div class="zgrid">${st.un.map(c => `<div>${cardH(X.d(c), { attr: `data-gi="${esc(c.id)}"` })}</div>`).join('')}</div>` : ''}<button value="x" class="pri">閉じる</button>`);
 }
-$('#game').addEventListener('click', e => {
-  if (dragged) { dragged = false; return; } if (!M.G) return;
-  const q = s => e.target.closest(s), g = q('[data-g]'), h = q('[data-h]'), pk = q('[data-pk]'), gi = q('[data-gi]'), o = q('[data-o]'), l = q('[data-l]'), zi = q('[data-zi]');
-  if (g) return GACT[g.dataset.g]?.(g); if (o && M.req) return answer(M.req.r.opts[+o.dataset.o]);
-  if (h || pk) {
-    if (h && M.req && !M.curtain && TAPNOW.includes(M.req.r.act)) { const x = M.req.r.opts.find(o => o.u === +h.dataset.h); return x ? answer(x) : undefined; }
-    if (!M.req || (h && isDuo() && M.curtain)) { const c = h && M.G.P.flatMap(P => P.hand).find(c => c.u === +h.dataset.h); return c && infoDlg(c.id); }
-    const k = h ? 'h' + h.dataset.h : pk.dataset.pk; M.sel = M.sel === k ? null : k; return renderGame();
-  }
-  if (gi) return infoDlg(gi.dataset.gi); if (l) return tapLine(...l.dataset.l.split(',').map(Number)); if (zi) zoneDlg(zi.dataset.zi);
-});
