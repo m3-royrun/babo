@@ -6,7 +6,7 @@
  *   ・通信が切れたら自動でつなぎ直し、つながったら親がいまの盤面を送り直す（その間、持ち時間は止まる）。
  *     3分たっても戻らない／相手が退出した時は、その対戦は終わり
  *   ・アプリを開き直した時も同じ対戦に戻る：どちらの端末もルームの情報を、親の端末は盤面も、その端末の中にだけ控えておく
- *   ・「1手戻る」：どちらも、自分の最後の手の前まで戻せる（子は親にたのむ）。戻すと2人の画面に「〇〇が1手戻った」と出す（16i-clock.js の undoCut）
+ *   ・「1手戻る」：どちらも、自分の番の間だけ、選んだばかりの1手を戻せる。続けては戻せず、相手の番になったら戻せない（子は親にたのむ）。戻すと2人の画面に「〇〇が1手戻った」と出す（16i-clock.js の undoCut）
  *   ・オンライン対戦の対戦記録は残さない
  * やりとりは Supabase Realtime の Broadcast（非公開チャンネル。そのルームの2人だけが入れる）で行い、サーバーには残さない。
  * 相手から届いたものは「データ」：形を確かめ、画面に出す文字は esc() を通す（HTML は受け取らない）
@@ -124,7 +124,7 @@ function onDecode(s) {
 }
 
 /* ========== オンライン対戦 ========== */
-const ON_VER = 5; /* やりとりの形の版（親と子でちがえばつながない） */
+const ON_VER = 6; /* やりとりの形の版（親と子でちがえばつながない） */
 /* 持ち時間：試合全体25分（1手の時間は 16i-clock.js の ON_TURN_MS。親の端末の時計で数え、時間切れの手はCPUと同じ考え方で自動で選ぶ） */
 const ON_GAME_MS = 25 * 60 * 1000;
 /* 切断：ON_QUIET_MS なにも届かなければ「相手の通信が切れた」とみなし、ON_BACK_MS まで戻るのを待つ */
@@ -756,9 +756,15 @@ const Online = (() => {
       act(a, cleanArg(a, v));
     }
   }
-  /* ---- 1手戻る：who が最後に動かす前の盤面（08-engine.js の snap が控えたもの）に、2人とも戻す ---- */
+  /* ---- 1手戻る：who が選んだばかりの1手の前の盤面（08-engine.js の snap が控えたもの）に、2人とも戻す ---- */
   let undoN = 0; /* 最後に戻した時の番号（それより前の盤面を見て押したものは受けない） */
-  const undoAt = who => (played() && G.wait && !G.busy && !G.picking && !waits.size ? HIST.findLastIndex(g => g.wait && g.wait.who === who) : -1);
+  /* 戻せるのは1手だけ：いまも自分の番で、同じターンの中で、あとに相手が動いていない時。戻したら、次の手を選ぶまで戻せない（控えを空にする） */
+  const undoAt = who => {
+    if (!played() || !G.wait || G.wait.who !== who || G.busy || G.picking || waits.size) return -1;
+    const i = HIST.length - 1,
+      h = HIST[i];
+    return h && h.wait && h.wait.who === who && h.setNo === G.setNo && h.turnNo === G.turnNo ? i : -1;
+  };
   const canUndo = () => !!S && S.phase === 'play' && played() && !paused() && (S.role === 'host' ? undoAt(0) >= 0 : !!G.online.un && !G.busy);
   function undoOf(who) {
     const i = undoAt(who);
@@ -767,7 +773,7 @@ const Online = (() => {
       o = G.online,
       { hide, peek, showLog } = G;
     G = HIST[i];
-    HIST = HIST.slice(0, i);
+    HIST = [];
     Object.assign(G, { online: o, sel: [], busy: false, picking: false, hide, peek, showLog });
     G.log.push({ t: `— ${nm} が1手戻しました —`, s: false });
     undoN = ++seq;

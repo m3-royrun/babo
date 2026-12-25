@@ -22,7 +22,7 @@ function undo() {
 }
 /* 下側に見せるプレイヤー。1台で2人分を動かす時は、いま操作する人の盤面が下に来る */
 const viewer = () => (G.online ? G.online.me : G.mode === 'cpu' ? 0 : M.curtain || !M.req ? M.holder : M.req.r.p);
-const logH = n => M.G.log.slice(-n).map(x => `<div class="p${x.p}${/^― /.test(x.t) ? ' rd' : ''}">${esc(trN(x.t))}</div>`).join('');
+const logH = n => M.G.log.slice(-n).map(x => `<div class="p${x.p}${/^― /.test(x.t) ? ' rd' : ''}">${logTx(x, trN)}</div>`).join('');
 addEventListener('resize', () => view === 'game' && fitHand());
 /* CPUの強さ。「つよい」は先読み（c-look.js）があるゲームだけ */
 const LVN = { 0: 'よわい', 1: 'ふつう', 2: 'つよい' }, hasLook = typeof lookPick === 'function', LV_TOP = hasLook ? '2' : '1';

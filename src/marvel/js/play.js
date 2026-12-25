@@ -50,8 +50,8 @@ function actH() {
 <div class="btns">${acts.map(o => did(o, 1)).join('')}${sk.map(o => did(o, 1)).join('')}${sd ? `<button data-gi="${esc(sd.id)}">ⓘ 詳細</button>` : ''}${btns.map((o, i) => did(o, o.k !== 'btn' && !i)).join('')}${end.map(o => did(o)).join('')}</div>`;
 }
 function zoneDlg(z) {
-  const [p, k] = z.split(','), X = M.G, L = X.P[p][k].slice().sort((a, b) => cardOrd(X.d(a), X.d(b)));
-  zoneBox(`${esc(X.names[p])}の${k === 'grave' ? 'リトリート' : 'ヴォイド'}`, L.map(c => [c]));
+  const [p, k] = z.split(','), X = M.G, L = X.P[p][k];
+  zoneBox(`${esc(X.names[p])}の${k === 'grave' ? 'リトリート' : 'ヴォイド'}`, L.map(c => [c]), k === 'grave' ? '落とした順' : undefined);
 }
 function tapLine(p, l) {
   const r = M.req?.r, X = M.G, st = X.P[p].line[l];

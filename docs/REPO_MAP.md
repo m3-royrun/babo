@@ -123,6 +123,8 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | Supabase との通信 | `boot/00-sb.js` |
 | ログイン | `boot/00-auth.js` |
 | 共通の小道具（`esc`、長い一覧の続きを自動で出す `endless` など） | `shared/01-core.js` |
+| ログのカード名（水色・タップでカード） | 控える：`shared/01-core.js` の `cn`・`cnLinks`（カードゲームは `card/d-engine.js`・`auto/js/engine.js` の `nm`）／出す：`shared/03-ui-common.js` の `logTx` |
+| ドロップエリア・墓地などの並べ方 | `shared/03-ui-common.js` の `zoneOrd`（ばぼ：`14-render.js` の `zoneDlg`、カードゲーム：`card/d-play.js` の `zoneBox`、おとるーむ：`auto/js/play.js`） |
 | カードのデータ・マスタのキャッシュ | `shared/02-data.js` |
 | カード表示の部品・タブの切替 | `shared/03-ui-common.js` |
 | ダイアログ | `shared/03b-dialog.js` |

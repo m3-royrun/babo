@@ -53,7 +53,8 @@ function log(t, s) {
     LOG_WHY = '';
     t = t.replace(/^(?:[^：]{1,24}：)?/, m => m + why + '、');
   }
-  G.log.push({ t, s: !!s });
+  const c = SIM ? null : cnLinks(t);
+  G.log.push(c ? { t, s: !!s, c } : { t, s: !!s });
   handSoon();
 }
 function allCourt(p) {
@@ -235,13 +236,13 @@ async function doAppear(list) {
     if (list.length > 1 && G.cur.opp && G.cur.opp.dropSideOnce) {
       G.cur.opp.dropSideOnce = false;
       moveTo([list[1]], p.drop);
-      log(`${p.name}：相手のスキルで、サイドブロッカーの${list[1].c.name}をドロップ`);
+      log(`${p.name}：相手のスキルで、サイドブロッカーの${cn(list[1].c)}をドロップ`);
     }
-    log(`${p.name}：ブロック登場 ${list.map((i, n) => i.c.name + (n ? '' : '（センター）')).join('、')}`);
+    log(`${p.name}：ブロック登場 ${list.map((i, n) => cn(i.c) + (n ? '' : '（センター）')).join('、')}`);
   } else {
     const i = list[0];
     p.court[area].push(i);
-    log(`${p.name}：${PH[area]}キャラ ${i.c.name} が登場`);
+    log(`${p.name}：${PH[area]}キャラ ${cn(i.c)} が登場`);
   }
   if (area === 'block' && G.inc && G.inc.blockout != null) {
     const bo = G.inc.blockout;
@@ -377,7 +378,7 @@ function offFormula(p, ph, o) {
   const one = (i, k, label) => {
     if (!i) return;
     const fs = i.fxs && i.fxs[k];
-    parts.push(`${label}${shortName(i.c.name)}${i.fx[k] != null ? i.fx[k] + (fs ? `（${fs}で${i.fx[k]}に）` : '') : i.c[k] ?? 0}`);
+    parts.push(`${label}${cn(i.c, shortName(i.c.name))}${i.fx[k] != null ? i.fx[k] + (fs ? `（${fs}で${i.fx[k]}に）` : '') : i.c[k] ?? 0}`);
     /* 同じスキルで同じだけ上がったものは「×回数」にまとめる */
     const g = [];
     for (const x of (i.ml || []).filter(x => x.k === k)) {
@@ -448,7 +449,7 @@ async function lostToGuts(wi, lg) {
     const a = r[0] || areas[0];
     pull(i);
     W.court[a].unshift(i);
-    log(`${W.name}：相手がロストしたので、${i.c.name}を${AN[a]}エリアのガッツにする`);
+    log(`${W.name}：相手がロストしたので、${cn(i.c)}を${AN[a]}エリアのガッツにする`);
   }
 }
 async function lostSalvage(wi, x) {
@@ -472,7 +473,7 @@ async function lostSalvage(wi, x) {
     pull(i);
     if (x.hand) W.hand.push(i);
     else W.court[x.area].unshift(i);
-    log(`${W.name}：相手がロストしたので、ドロップエリアの${i.c.name}を${x.hand ? '手札に加える' : AN[x.area] + 'エリアのガッツにする'}`);
+    log(`${W.name}：相手がロストしたので、ドロップエリアの${cn(i.c)}を${x.hand ? '手札に加える' : AN[x.area] + 'エリアのガッツにする'}`);
   }
 }
 async function lost(reason) {
@@ -525,12 +526,12 @@ async function playEvent(i) {
   p.ev.push(i);
   const skOk = evSkillOk(i);
   log(
-    `${p.name}：イベント「${i.c.name}」をプレイ${skOk ? '' : '（このターンはスキルを使えないので、イベントエリアに置くだけ）'}`,
+    `${p.name}：イベント「${cn(i.c)}」をプレイ${skOk ? '' : '（このターンはスキルを使えないので、イベントエリアに置くだけ）'}`,
   );
   const sk = skOk ? skillsOf(i.c)[0] : null;
   if (sk && sk.turn1) G.cur.t1[i.c.name] = 1;
   if ((G.cur.opp.evNull || []).some(x => evPh(i.c).includes(x))) {
-    log(`「${i.c.name}」のスキルは相手の効果で無効`);
+    log(`「${cn(i.c)}」のスキルは相手の効果で無効`);
     return ask(G.turn, 'free');
   }
   G.busy = true;
@@ -556,7 +557,7 @@ async function resolveEvPlay(ev) {
     if (ph && PHK[ph[1]] !== G.phase) continue;
     if (!fMatch(ev.c, tp.f) || !selfRoleOk(x.i, sk) || skillNull(x.i)) continue;
     if (!courtTops(p).some(t => t.i === x.i)) continue;
-    log(`${p.name}：「${x.i.c.name}」のスキル（${sk.trigger}）`);
+    log(`${p.name}：「${cn(x.i.c)}」のスキル（${sk.trigger}）`);
     const ctx = await runSkill(pi, sk, x.i);
     if (await afterSk(ctx)) return true;
     if (await resolvePend()) return true;
@@ -660,7 +661,7 @@ async function manualMove(src, dst) {
   }
   const DN = { drop: 'ドロップエリア', deckTop: 'デッキの上', deckBottom: 'デッキの下', hand: '手札', ev: 'イベントエリア' };
   log(
-    `手動調整：${MZ[src]}の${got.map(i => i.c.name).join('、')}を${DN[dst] || (dst.startsWith('g:') ? AN[dst.slice(2)] + 'エリアのガッツ' : AN[dst.slice(2)] + 'エリアの一番上')}へ`,
+    `手動調整：${MZ[src]}の${got.map(i => cn(i.c)).join('、')}を${DN[dst] || (dst.startsWith('g:') ? AN[dst.slice(2)] + 'エリアのガッツ' : AN[dst.slice(2)] + 'エリアの一番上')}へ`,
   );
   G.sel = [];
   renderGame();

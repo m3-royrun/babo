@@ -61,7 +61,13 @@ const playInfo = () => M.G && { lv: M.cfg && G.mode === 'cpu' ? LVN[M.cfg.lv] ||
 /* カードの詳細に出す形。いまのマスタにないカード（試合を始めたあとに消えた・トークン）は、試合が持っている情報から作る */
 const gameCard = id => { const e = M.G?.db[id]; return card(id) || (e && e.id === id ? { ...e, no: noOf(id), name: e.n, rar: '', set: [], grade: '', aff: '', sum: true, text: descFx(e).map(x => '・' + x).join('\n'), ...PL.gc(e) } : null); };
 /* 場所の中のカードの一覧。L … [カード, 下に出す文（なければ出さない）] */
-const zoneBox = (title, L) => openDlg(`<h3>${title}（${L.length}枚）</h3><div class="zgrid">${L.map(([c, t]) => `<div>${cardH(M.G.d(c), { attr: `data-gi="${esc(c.id)}"` })}${t == null ? '' : `<span class="mute fs13">${t}</span>`}</div>`).join('') || 'まだありません。'}</div><button value="x" class="pri">閉じる</button>`);
+/* エリアの一覧。L：[[カード, 説明], …] を置いた順で渡す（ここで並べる）。put：置いた順の呼び方 */
+const zoneBox = (title, L0, put = '置いた順') => {
+  const ORD = [['kind', '種類順'], ['name', '名前順'], ['new', put]], o = zoneOrd(ORD), d = x => M.G.d(x[0]), many = L0.length > 1;
+  const L = o === 'new' ? L0.slice().reverse() : L0.slice().sort((a, b) => (o === 'name' ? trN(d(a).n).localeCompare(trN(d(b).n), 'ja') : 0) || cardOrd(d(a), d(b)));
+  openDlg(`<h3>${title}（${L.length}枚）</h3>${many ? zoneOrdH(ORD) : ''}${many && o === 'new' ? '<p class="mute m0 fs13">左上が新しい順</p>' : ''}<div class="zgrid">${L.map(([c, t]) => `<div>${cardH(M.G.d(c), { attr: `data-gi="${esc(c.id)}"` })}${t == null ? '' : `<span class="mute fs13">${t}</span>`}</div>`).join('') || 'まだありません。'}</div><button value="x" class="pri">閉じる</button>`);
+  if (many) zoneOrdOn(() => zoneBox(title, L0, put));
+};
 const infoDlg = id => { const c = gameCard(id); if (c) cardDlg(c); };
 Object.assign(GACT, {
   zinfo: b => zoneDlg(b.dataset.z),
@@ -93,7 +99,7 @@ function startGame(cfg, log = []) {
       else if (G.online && r.p === 1) i = await Online.askRemote(r);
       else i = await new Promise(res => { M.req = { r, res }; M.sel = null; M.board = false; M.curtain = cfg.mode === 'duo' && M.holder !== r.p; keepGame(); Online.asked(); renderGame(); });
       if (!live()) return never;
-      M.req = null; M.sel = null; M.log.push([i, cpu ? 0 : PL.more?.(r) ? 2 : 1, ...(G.online ? [r.p] : [])]); keepGame(); return i;
+      M.req = null; M.sel = null; M.log.push([i, cpu ? 0 : PL.more?.(r) ? 2 : 1, ...(G.online ? [r.p, M.G.turn] : [])]); keepGame(); return i;
     },
     async ev(k, d) {
       if (!live()) return never; if (rep.length) return;

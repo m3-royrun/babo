@@ -53,7 +53,7 @@ const EFFECT_SPLITS = [
       if (!i || pv(i, PK[m[6]]) == null) return log('対象のキャラがいません');
       if (n) addP(i, PK[m[6]], n);
       ctx.tgt = i;
-      log(`${i.c.name}：${m[2]}のカード${cnt}枚（${m[4]}枚につき＋${m[7]}）で${PN[PK[m[6]]]}＋${n}（→${pv(i, PK[m[6]])}）`);
+      log(`${cn(i.c)}：${m[2]}のカード${cnt}枚（${m[4]}枚につき＋${m[7]}）で${PN[PK[m[6]]]}＋${n}（→${pv(i, PK[m[6]])}）`);
     },
   ],
   [
@@ -109,7 +109,7 @@ const EFFECT_SPLITS = [
     (ctx, m) => {
       if (!ctx.self) return;
       (G.cur.evDropDraw = G.cur.evDropDraw || {})[ctx.self.u] = +m[1];
-      log(`「${ctx.self.c.name}」：このターン中、イベントエリアからドロップされた時に${m[1]}枚引く`);
+      log(`「${cn(ctx.self.c)}」：このターン中、イベントエリアからドロップされた時に${m[1]}枚引く`);
     },
   ],
   [
@@ -120,7 +120,7 @@ const EFFECT_SPLITS = [
       const r = P0.deck.slice(-n).reverse();
       ctx.revealed = r;
       ctx.last = r;
-      log(`${P0.name}：デッキの上を公開 ${r.map(i => i.c.name).join('、')}`);
+      log(`${P0.name}：デッキの上を公開 ${r.map(i => cn(i.c)).join('、')}`);
       await showCards(ctx, `${P0.name}：デッキの上から公開`, r);
     },
   ],
@@ -334,7 +334,7 @@ const CLAUSE_RULES = [
       ctx.lookRest = rest.filter(i => !got.includes(i));
       ctx.added = (ctx.added || 0) + got.length;
       log(
-        `${P0.name}：残りのカードから${got.length ? got.map(i => i.c.name).join('、') + 'を手札に' : '手札に加えず'}`,
+        `${P0.name}：残りのカードから${got.length ? got.map(i => cn(i.c)).join('、') + 'を手札に' : '手札に加えず'}`,
       );
     },
   ],
@@ -427,7 +427,7 @@ const CLAUSE_RULES = [
       if (i) {
         addP(i, PK[m[3]], n);
         ctx.tgt = i;
-        log(`${i.c.name}：${PN[PK[m[3]]]}＋${n}`);
+        log(`${cn(i.c)}：${PN[PK[m[3]]]}＋${n}`);
       }
     },
   ],
@@ -437,7 +437,7 @@ const CLAUSE_RULES = [
       const i = ctx.self;
       if (i) {
         for (const k of P) if (i.c[k] != null) setP(i, k, 0);
-        log(`${i.c.name}：パラメータすべて0`);
+        log(`${cn(i.c)}：パラメータすべて0`);
       }
     },
   ],
@@ -463,7 +463,7 @@ const CLAUSE_RULES = [
         if (i.fxs) delete i.fxs[k];
       } else setP(i, k, +m[3]);
       ctx.tgt = i;
-      log(`${i.c.name}：${PN[k]}ポイントを${pv(i, k)}に`);
+      log(`${cn(i.c)}：${PN[k]}ポイントを${pv(i, k)}に`);
     },
   ],
   /* 自分の烏野のキャラ1人のアタックポイントに+1する／パラメータ1つに+2する／サーブポイントかトスポイントに+1する */
@@ -486,19 +486,19 @@ const CLAUSE_RULES = [
       else if (m[3]) k = await chooseParam(ctx, i, [PK[m[2]], PK[m[3]]]);
       else k = PK[m[2]];
       if (!k || pv(i, k) == null) {
-        log(`${i.c.name}：対応するポイントがないため＋できません`);
+        log(`${cn(i.c)}：対応するポイントがないため＋できません`);
         return;
       }
       if (k === 'ts' && i === ctx.self && i.tsCap != null) {
         const room = Math.max(0, i.tsCap - pv(i, 'ts'));
-        if (room < n) log(`${i.c.name}：このキャラのスキルではトスポイントは${i.tsCap}まで`);
+        if (room < n) log(`${cn(i.c)}：このキャラのスキルではトスポイントは${i.tsCap}まで`);
         n = Math.min(n, room);
         if (!n) return;
       }
       addP(i, k, n);
       ctx.tgt = i;
       ctx.lastK = k;
-      log(`${i.c.name}：${PN[k]}＋${n}（→${pv(i, k)}）`);
+      log(`${cn(i.c)}：${PN[k]}＋${n}（→${pv(i, k)}）`);
     },
   ],
 
@@ -524,7 +524,7 @@ const CLAUSE_RULES = [
           );
         await toHand(P0, got);
         tot += got.length;
-        if (got.length) log(`${P0.name}：${m[1]}から${got.map(i => i.c.name).join('、')}を手札に`);
+        if (got.length) log(`${P0.name}：${m[1]}から${got.map(i => cn(i.c)).join('、')}を手札に`);
       }
       ctx.added = tot;
     },
@@ -626,7 +626,7 @@ const CLAUSE_RULES = [
       }
       await toHand(P0, got);
       ctx.added = got.length;
-      if (got.length) log(`${P0.name}：ガッツ${got.map(i => i.c.name).join('、')}を手札に`);
+      if (got.length) log(`${P0.name}：ガッツ${got.map(i => cn(i.c)).join('、')}を手札に`);
     },
   ],
   /* 自分のアタックエリアから「日向 翔陽」1人を手札に加える／自分のトスキャラ1人を手札に加える */
@@ -655,7 +655,7 @@ const CLAUSE_RULES = [
       const got = handLocked(P0) ? [] : await pickCards(ctx, ctx.pi, '手札に戻すキャラ', list, 0, 1, 'best');
       await toHand(P0, got);
       ctx.added = got.length;
-      if (got.length) log(`${P0.name}：${got[0].c.name}を手札に`);
+      if (got.length) log(`${P0.name}：${cn(got[0].c)}を手札に`);
     },
   ],
   /* デッキの上から1枚を公開し、そのカードが青葉城西の場合、そのカードを手札に加える */
@@ -666,7 +666,7 @@ const CLAUSE_RULES = [
       const list = (ctx.revealed || []).filter(i => P0.deck.includes(i));
       const got = handLocked(P0) ? [] : await toHand(P0, list);
       ctx.added = (ctx.added || 0) + got.length;
-      if (got.length) log(`${P0.name}：公開した${got.map(i => i.c.name).join('、')}を手札に`);
+      if (got.length) log(`${P0.name}：公開した${got.map(i => cn(i.c)).join('、')}を手札に`);
     },
   ],
   /* デッキの上から2枚をドロップし、その中の白鳥沢の3年のカード1枚までを手札に加える */
@@ -690,13 +690,13 @@ const CLAUSE_RULES = [
           );
       await toHand(P0, got);
       ctx.added = got.length;
-      if (got.length) log(`${P0.name}：${got.map(i => i.c.name).join('、')}を手札に`);
+      if (got.length) log(`${P0.name}：${got.map(i => cn(i.c)).join('、')}を手札に`);
     },
   ],
   [
     /このキャラを手札に加え|このカードを手札に加え/,
     async ctx => {
-      if (ctx.self && (await toHand(ctx.p, [ctx.self])).length) log(`${ctx.self.c.name}を手札に`);
+      if (ctx.self && (await toHand(ctx.p, [ctx.self])).length) log(`${cn(ctx.self.c)}を手札に`);
     },
   ],
 
@@ -721,7 +721,7 @@ const CLAUSE_RULES = [
       for (const i of got) {
         pull(i);
         P0.court[A].unshift(i);
-        log(`${P0.name}：ガッツの${i.c.name}を${AN[A]}エリアのガッツにする`);
+        log(`${P0.name}：ガッツの${cn(i.c)}を${AN[A]}エリアのガッツにする`);
       }
     },
   ],
@@ -762,7 +762,7 @@ const CLAUSE_RULES = [
         ib = bb.indexOf(y[0]);
       aa[ia] = y[0];
       bb[ib] = x[0];
-      log(`${P0.name}：${AN[A]}エリアの${x[0].c.name}と${AN[B]}エリアの${y[0].c.name}のガッツを入れ替え`);
+      log(`${P0.name}：${AN[A]}エリアの${cn(x[0].c)}と${AN[B]}エリアの${cn(y[0].c)}のガッツを入れ替え`);
     },
   ],
 
@@ -782,7 +782,7 @@ const CLAUSE_RULES = [
       const arr = P0.court[A];
       arr[arr.indexOf(y[0])] = x[0];
       P0.hand[P0.hand.indexOf(x[0])] = y[0];
-      log(`${P0.name}：手札の${x[0].c.name}と${AN[A]}エリアのガッツ${y[0].c.name}を入れ替え`);
+      log(`${P0.name}：手札の${cn(x[0].c)}と${AN[A]}エリアのガッツ${cn(y[0].c)}を入れ替え`);
     },
   ],
   /* ---- 手札を捨てる・デッキに置く ---- */
@@ -804,7 +804,7 @@ const CLAUSE_RULES = [
       const got = await pickCards(ctx, oi, 'イベントエリアに置くカード', list, +m[2], +m[2], 'worst');
       moveTo(got, O.ev);
       ctx.did = got.length > 0;
-      log(`${O.name}：${got.map(i => i.c.name).join('、')}をイベントエリアに置く`);
+      log(`${O.name}：${got.map(i => cn(i.c)).join('、')}をイベントエリアに置く`);
     },
   ],
   [
@@ -841,7 +841,7 @@ const CLAUSE_RULES = [
         pull(i);
         const up = m[2] === '上か下' && (await ask2(ctx.pi, 'デッキの上に置きますか？', '上', '下', false));
         up ? P0.deck.push(i) : P0.deck.unshift(i);
-        log(`${P0.name}：手札の${i.c.name}をデッキの${up ? '上' : '下'}に置く`);
+        log(`${P0.name}：手札の${cn(i.c)}をデッキの${up ? '上' : '下'}に置く`);
       }
     },
   ],
@@ -912,7 +912,7 @@ const CLAUSE_RULES = [
       const got = millTop(P0, +m[1]);
       ctx.last = got;
       ctx.count = got.length;
-      log(`${P0.name}：デッキの上から${got.map(i => i.c.name).join('、')}をドロップ`);
+      log(`${P0.name}：デッキの上から${got.map(i => cn(i.c)).join('、')}をドロップ`);
     },
   ],
   [
@@ -1046,7 +1046,7 @@ function backAttack(ctx, n) {
   }
   const why = skillClash(P0, i, 'attack');
   if (why) {
-    log(`バックアタック：${i.c.name}は登場できません（${why}）`);
+    log(`バックアタック：${cn(i.c)}は登場できません（${why}）`);
     return;
   }
   const from = whereIs(i);
@@ -1056,11 +1056,11 @@ function backAttack(ctx, n) {
   resetMods(i);
   setP(i, 'at', n, 'バックアタック');
   ctx.tgt = i;
-  log(`${P0.name}：バックアタック${n}！${i.c.name}が${from ? from + 'から' : ''}アタックエリアに登場（アタック${n}）`);
+  log(`${P0.name}：バックアタック${n}！${cn(i.c)}が${from ? from + 'から' : ''}アタックエリアに登場（アタック${n}）`);
   applyAppearMods(ctx.pi, i, 'attack');
   if (G.cur.baBuff) {
     addP(i, 'at', G.cur.baBuff, G.cur.baSrc || 'スキル');
-    log(`${i.c.name}：バックアタックで登場したのでアタック＋${G.cur.baBuff}`);
+    log(`${cn(i.c)}：バックアタックで登場したのでアタック＋${G.cur.baBuff}`);
   }
   (G.pendAppear = G.pendAppear || []).push({ i, area: 'attack', fromHand: false });
 }
@@ -1073,7 +1073,7 @@ async function placeBySkill(ctx, i, where) {
   const P0 = ctx.p;
   const why = skillClash(P0, i, where === 'side' ? 'block' : where);
   if (why) {
-    log(`${P0.name}：${i.c.name}は登場できません（${why}）`);
+    log(`${P0.name}：${cn(i.c)}は登場できません（${why}）`);
     return;
   }
   pull(i);
@@ -1091,7 +1091,7 @@ async function placeBySkill(ctx, i, where) {
   await chooseAlias(ctx.pi, i, where === 'side' ? 'block' : where);
   ctx.tgt = i;
   log(
-    `${P0.name}：${i.c.name}がスキルで${where === 'side' ? 'サイドブロッカー' : PH[where] + 'エリア'}に登場`,
+    `${P0.name}：${cn(i.c)}がスキルで${where === 'side' ? 'サイドブロッカー' : PH[where] + 'エリア'}に登場`,
   );
   applyAppearMods(ctx.pi, i, where === 'side' ? 'block' : where);
   (G.pendAppear = G.pendAppear || []).push({
@@ -1131,7 +1131,7 @@ async function runLater(j) {
         'worst',
       );
       moveTo(got, p.drop);
-      if (got.length) log(`${p.name}：引く以外で手札に加えたため、${got[0].c.name}をドロップ`);
+      if (got.length) log(`${p.name}：引く以外で手札に加えたため、${cn(got[0].c)}をドロップ`);
     }
   } else if (j.t === 'appear') {
     /* 登場した時の「登場するたび」（相手の－・自分の＋・相手が引く）。もうコートにいなければ何もしない */
@@ -1256,7 +1256,7 @@ async function lookTop(ctx, n, f, k, upto) {
   /* 残りのカードはデッキの上に置いたまま。あとの文（「加えなかったカードを…」）で動かす */
   ctx.lookRest = look.filter(i => !got.includes(i) && P0.deck.includes(i));
   log(
-    `${P0.name}：デッキの上${look.length}枚を見て、${got.length ? got.map(i => i.c.name).join('、') + 'を手札に' : '手札に加えず'}`,
+    `${P0.name}：デッキの上${look.length}枚を見て、${got.length ? got.map(i => cn(i.c)).join('、') + 'を手札に' : '手札に加えず'}`,
   );
 }
 /* ========== 次の相手のターン中の効果（NEXT_TURN_RULES） ==========
@@ -1497,7 +1497,7 @@ function appearMods(pi, i, area) {
     if ((g.role === area || (g.role === 'block' && area === 'sides')) && fMatch(i.c, g.f)) {
       const W = G.p[pi ^ 1],
         k = draw(W, g.n);
-      log(`${W.name}：相手の${i.c.name}が登場したので、カード${k}枚を引く`);
+      log(`${W.name}：相手の${cn(i.c)}が登場したので、カード${k}枚を引く`);
     }
   /* 先に自分の効果（＋と「パラメータは－されない」）、そのあと相手の効果（－） */
   for (const b of G.cur.buff || []) {
@@ -1505,7 +1505,7 @@ function appearMods(pi, i, area) {
       const k = b.k === 'any' ? PHP[area === 'block' ? 'block' : area] || 'at' : b.k;
       if (pv(i, k) != null) {
         addP(i, k, b.n, b.src);
-        log(`${i.c.name}：${PN[k]}＋${b.n}`);
+        log(`${cn(i.c)}：${PN[k]}＋${b.n}`);
       }
       if (b.nm) i.noMinus = true;
     }
@@ -1520,14 +1520,14 @@ function appearMods(pi, i, area) {
       const lower = d.set != null ? d.set < (pv(i, d.k) ?? 0) : d.n < 0;
       if (lower && i.noMinus) {
         log(
-          `${i.c.name}：パラメータは－されないので、相手のスキル（${PN[d.k]}${d.set != null ? 'を' + d.set + 'に' : d.n}）は効かない`,
+          `${cn(i.c)}：パラメータは－されないので、相手のスキル（${PN[d.k]}${d.set != null ? 'を' + d.set + 'に' : d.n}）は効かない`,
         );
         continue;
       }
       const dsrc = (d.src ? shortName(d.src) : '相手のスキル') + '（相手）';
       if (d.set != null) setP(i, d.k, d.set, dsrc);
       else addP(i, d.k, d.n, dsrc);
-      log(`${i.c.name}：相手のスキルで${PN[d.k]}${d.set != null ? 'が' + d.set + 'に' : d.n}`);
+      log(`${cn(i.c)}：相手のスキルで${PN[d.k]}${d.set != null ? 'が' + d.set + 'に' : d.n}`);
     }
   }
 }
@@ -1573,6 +1573,6 @@ async function simulAttack(ctx, aff, n) {
   addP(a, 'at', X);
   ctx.tgt = a;
   log(
-    `${P0.name}：${nm}！${got.map(i => i.c.name).join('、')}を払い、${a.c.name}のアタック＋${X}（→${pv(a, 'at')}）`,
+    `${P0.name}：${nm}！${got.map(i => cn(i.c)).join('、')}を払い、${cn(a.c)}のアタック＋${X}（→${pv(a, 'at')}）`,
   );
 }

@@ -26,18 +26,24 @@ function zoneDlg(pi, key) {
   let list,
     title,
     court = false;
-  let total = 0;
+  let total = 0,
+    ord = '';
+  const ORD = [['name', '名前順'], ['new', key === 'drop' ? '落とした順' : '置いた順']];
   const nOf = new Map();
   if (key === 'drop' || key === 'event') {
     const z = key === 'drop' ? p.drop : p.ev;
     total = z.length;
-    for (const i of z) {
+    ord = zoneOrd(ORD);
+    if (ord === 'name') for (const i of z) {
       if (!nOf.has(i.c.id)) nOf.set(i.c.id, { i, n: 0 });
       nOf.get(i.c.id).n++;
     }
-    list = [...nOf.values()]
-      .map(x => x.i)
-      .sort((a, b) => byKindName(a.c, b.c));
+    list =
+      ord === 'new'
+        ? z.slice().reverse()
+        : [...nOf.values()]
+            .map(x => x.i)
+            .sort((a, b) => byKindName(a.c, b.c));
     title = key === 'drop' ? 'ドロップエリア' : 'イベントエリア';
   } else if (key === 'side0' || key === 'side1') {
     const s = p.court.sides[key === 'side0' ? 0 : 1];
@@ -49,7 +55,7 @@ function zoneDlg(pi, key) {
     court = true;
   }
   const g = court ? Math.max(0, list.length - 1) : 0;
-  openDlg(`<h3>${esc(p.name)}の${title}</h3><p class="mute m0">${court ? `キャラ ${list.length ? 1 : 0}人 ・ ガッツ <b>${g}</b>枚` : `${total || list.length}枚${nOf.size ? `（${nOf.size}種類・名前順）` : ''}`}${court && g ? '（上が新しい順）' : ''}</p>
+  openDlg(`<h3>${esc(p.name)}の${title}</h3><p class="mute m0">${court ? `キャラ ${list.length ? 1 : 0}人 ・ ガッツ <b>${g}</b>枚` : `${total || list.length}枚${nOf.size ? `（${nOf.size}種類）` : ord ? '（上が新しい順）' : ''}`}${court && g ? '（上が新しい順）' : ''}</p>${total > 1 ? zoneOrdH(ORD) : ''}
 <div class="zl">${
     list
       .map(
@@ -66,6 +72,7 @@ function zoneDlg(pi, key) {
       )
       .join('') || '<p class="mute">カードなし</p>'
   }</div><button value="x">閉じる</button>`);
+  if (total > 1) zoneOrdOn(() => zoneDlg(pi, key));
 }
 
 /* ========== ゲーム描画 ========== */
@@ -660,7 +667,7 @@ function logHTML(n) {
       if (open) h += '</div>';
       h += `<div class="lt"><div class="lh${l.p === 1 ? ' p2' : ''}">${esc(l.t)}</div>`;
       open = true;
-    } else h += `<div class="ll${l.s ? ' s' : ''}">${esc(l.t)}</div>`;
+    } else h += `<div class="ll${l.s ? ' s' : ''}">${logTx(l)}</div>`;
   }
   return h + (open ? '</div>' : '');
 }
