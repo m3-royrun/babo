@@ -79,7 +79,7 @@ class Game extends GameBase {
   // cfg: {decks:[{番号:枚数},…], names, seed, first?}   io: {ask(req)→番号, ev(種類)}
   constructor(cfg, db, io) {
     super(cfg, db, io);
-    this.v = cfg.v || 1; this.auto = cfg.mode === 'cpu' ? 1 : -1; // v 3＝1ダメージを与える相手が1体でも聞く。v 2＝使うエナ・山札の下に置く順番を選ぶ（前の版の記録は、自動のまま再現する）。auto＝聞かずに自動で決める人
+    this.v = cfg.v || 1; this.auto = cfg.mode === 'cpu' ? 1 : -1; // v 4＝同時に発動した効果の順番・割れたハートを見る順番を選ぶ。バトル後の処理を公式の総合ルール（6.3.2・7.8）とFAQの順番に合わせた。v 3＝1ダメージを与える相手が1体でも聞く。v 2＝使うエナ・山札の下に置く順番を選ぶ（前の版の記録は、自動のまま再現する）。auto＝聞かずに自動で決める人
     this.bl = -1;
     let u = 1;
     this.P = cfg.decks.map(d => ({
@@ -116,7 +116,8 @@ class Game extends GameBase {
       case 'dheart': return P.hearts.some(h => h.down);
       case 'hand': return P.hand.length >= N;
       case 'adj': return [l - 1, l + 1].some(i => i >= 0 && i < 5 && P.line[i] && this.pw(p, i) >= N);
-      case 'race': { const u = z.find(q => q.c === x.c && q.r); if (u) return u.r === n.slice(1); } return !!s && this.d(this.top(p, l)).r === n.slice(1);
+      /* 共鳴：働く時点で、そのラインのホロビトの種族で決まる（使ったあとに変わったり、いなくなったりしたら働かない。公式FAQ） */
+      case 'race': if (this.v >= 4) { const t = s && this.d(this.top(p, l)).r; return !!t && (t === n.slice(1) || RACE_OF(t) === n.slice(1)); } { const u = z.find(q => q.c === x.c && q.r); if (u) return u.r === n.slice(1); } return !!s && this.d(this.top(p, l)).r === n.slice(1);
       case 'fam': return P.line.filter((q, i) => q && RACE_OF(this.d(this.top(p, i)).r) === 'ファミリー').length >= N;
       case 'kinds': return this.kinds(p, l) >= N;
       case 'lost': return P.lost === this.round;
@@ -158,6 +159,7 @@ class Game extends GameBase {
 
   /* ---- 効果の発動 ---- */
   async fire(t, list, more = {}) {
+    if (this.v >= 4) return this.fireAll(t, list, more);
     // 先手の効果から順に
     const L = [];
     for (const p of this.order()) for (const x of list) if (x && x.p === p && x.c) L.push(x);
@@ -172,6 +174,22 @@ class Game extends GameBase {
       if (ok) await this.run(f, y);
     }
   }
+  /* 同時に発動した効果（総合ルール 7.8・8.1.2）：先手の効果を全部、そのあと後手。同じ人の別々のカードなら、どれから使うかを選ぶ。1枚のカードの中は上から順。
+   * 途中で条件が合うようになった効果は働き、合わなくなった効果・その場からいなくなったカードの効果は働かない */
+  async fireAll(t, list, more) {
+    const L = [], stay = ['end', 'sumstart', 'sumend'].includes(t);
+    for (const p of this.order()) for (const x of list) if (x && x.p === p && x.c) for (const f of x.zone ? parseFx(this.d(x.c).fx) : this.fx(x.c)) if (f.t === t) L.push({ x, f, y: { ...x, ...more } });
+    const ok = ({ x, f, y }) => (x.zone ? !stay || this.P[x.p].zone[x.l].some(z => z.c === x.c) : (!stay || this.top(x.p, x.l) === x.c) && this.fx(x.c).includes(f)) && this.ok(f, y);
+    const note = ({ x, f }, m) => (t === 'enter' || t === 'dbl' ? this.ev('note', { m: `${this.nm(x.c)}の出たとき効果：${m}` }) : undefined); // 出たときの効果は、働いたか・条件が足りないかをいつも知らせる
+    for (;;) {
+      const p = this.order().find(p => L.some(e => e.x.p === p && ok(e))); if (p === undefined) break;
+      const R = L.filter(e => e.x.p === p && ok(e)), S = [...new Set(R.map(e => e.x.c))]; let c = S[0];
+      if (S.length > 1 && p !== this.auto && new Set(R.map(e => e.f.a + e.f.n)).size > 1) c = (await this.ask(p, 'fxorder', '同時に発動した効果です。先に使うカードを選んでください', S.map(c => ({ k: 'card', c, label: this.d(c).n })))).c;
+      for (const e of R) if (e.x.c === c && ok(e)) { L.splice(L.indexOf(e), 1); await note(e, ACTN[e.f.a]?.(e.f.n) || ''); await this.run(e.f, e.y); }
+    }
+    if (t === 'enter' || t === 'dbl') for (const e of L) if (!this.ok(e.f, e.y)) { const m = `条件（${e.f.conds.map(([k, n]) => (CONDN[k] ? CONDN[k](n, this.d(e.x.c).c) : k)).join('・')}）が足りません`; this.say(`${this.nm(e.x.c)}の出たとき効果：${m}`, e.x.p); await note(e, m); }
+  }
+  later(t, x) { if (this.hold) { this.hold.push([t, x]); return; } return this.fire(t, [x]); } // ダメージを同時に与える間は、ダウン・破壊の効果をためておく
   at(p, l) { return { p, l, c: this.top(p, l) }; }
   draw(p, n, quiet) {
     let k = 0;
@@ -228,7 +246,7 @@ class Game extends GameBase {
       case 'reveal': { const o = await this.may(p, 'reveal', `見せるホロビトを選んでください（コスト${n}以上）`, this.hands(p, d => d.k === 'H' && d.cost >= n), '見せない'); if (o) { this.say(`${this.names[p]}：手札の${this.nm(o.c)}を見せた`, p); this.draw(p, 1); } break; }
       case 'discopp': await this.discard(q, '捨てる手札を選んでください'); break;
       case 'crush': if (this.P[q].line[l] && this.pw(p, l) >= 2 * this.pw(q, l) && !this.stay(q, l)) { x.b && (x.b.crushed = true); await this.destroy(q, l); } break;
-      case 'barhit': await this.hitPlayer(q, this.stat(p, l, 'BAR'), true); break;
+      case 'barhit': if (x.late) { x.late.push(this.stat(p, l, 'BAR')); break; } await this.hitPlayer(q, this.stat(p, l, 'BAR'), true); break;
       case 'unuse': for (let i = 0; i < (n || 1); i++) await this.unuse(p); break;
       case 'nextline': {
         if (l > 3 || !P.line[l + 1]) break;
@@ -326,7 +344,7 @@ class Game extends GameBase {
     const e = this.stat(p, l, 'TOENA') ? 1 : this.stat(p, l, 'TOENAU') ? 2 : 0;
     this.P[p].lost = this.round; s.cs.pop(); if (e) this.P[p].ena.push({ c, used: e === 2 }); else this.P[p].grave.push(c);
     this.say(`${this.nm(c)}が破壊された${e ? '（エナへ）' : ''}`, p);
-    await this.ev('destroy', { p, l }); await this.fire('destroyed', [{ p, l, c }]);
+    await this.ev('destroy', { p, l }); await this.later('destroyed', { p, l, c });
   }
   async destroy(p, l, ena) { // ena＝一番上のカードを使用済みでエナへ
     const s = this.P[p].line[l]; if (!s) return;
@@ -335,11 +353,11 @@ class Game extends GameBase {
     for (const t of s.cs) if (t === c && toEna) this.P[p].ena.push({ c, used: !fresh }); else this.P[p].grave.push(t);
     this.say(`${this.nm(c)}が破壊された${toEna ? '（エナへ）' : ''}`, p);
     await this.ev('destroy', { p, l });
-    await this.fire('destroyed', [{ p, l, c }]);
+    await this.later('destroyed', { p, l, c });
   }
   async hurt(p, l, ena) {
     const s = this.P[p].line[l]; if (!s) return;
-    if (!s.down) { s.down = true; this.say(`${this.nm(this.top(p, l))}がダウン`, p); await this.ev('down', { p, l }); await this.fire('downed', [this.at(p, l)]); }
+    if (!s.down) { s.down = true; this.say(`${this.nm(this.top(p, l))}がダウン`, p); await this.ev('down', { p, l }); await this.later('downed', this.at(p, l)); }
     else if (this.stat(p, l, 'IND')) this.say(`${this.nm(this.top(p, l))}は破壊されない`, p);
     else await this.destroy(p, l, ena);
   }
@@ -359,7 +377,8 @@ class Game extends GameBase {
   async check(p) {
     const P = this.P[p];
     while (P.chk.length) {
-      const c = P.chk[0], d = this.d(c), T = d.tr, opts = [];
+      const TR = this.v >= 4 ? P.chk.filter(c => this.d(c).tr) : []; // 一度に何枚か割れたら、見る順番を選べる
+      const c = TR.length > 1 && p !== this.auto && !TR.every(c => sameNo(c.id, TR[0].id)) ? (await this.ask(p, 'chkorder', `ハートが${P.chk.length}枚割れました。先に確かめるトリガーを選んでください`, TR.map(c => ({ k: 'card', c, label: `${TRN[this.d(c).tr]}トリガー ${this.d(c).n}` })))).c : TR[0] || P.chk[0], d = this.d(c), T = d.tr, opts = [];
       if (T === 'E' || T === 'O') for (const o of this.spots(p, c, { free: true, kinds: T === 'E' ? 'NO' : 'O' })) opts.push(o);
       if (T === 'D') opts.push({ k: 'draw', label: '墓地に置いて3枚引く' });
       if (T === 'L') opts.push({ k: 'last', label: '見せて手札に加え、1枚引く' });
@@ -498,15 +517,16 @@ class Game extends GameBase {
     const e = await this.may(p, 'charge', 'エナに置くカードを1枚選んでください', this.hands(p, () => true), '置かない');
     if (e) { P.ena.push({ c: this.take(P.hand, e.c), used: false }); this.say(`${this.names[p]}：${this.nm(e.c)}をエナへ`, p); await this.ev('ena', { p }); }
     this.endSum = false;
-    for (let l = 0; l < 5; l++) if (P.line[l]) await this.fire('sumstart', [this.at(p, l)]); }
+    if (this.v >= 4) await this.fire('sumstart', this.each(p)); else for (let l = 0; l < 5; l++) if (P.line[l]) await this.fire('sumstart', [this.at(p, l)]); }
     while (!this.endSum) {
       this.pt = { k: 'main', p }; const opts = P.hand.filter(c => this.d(c).k === 'H').flatMap(c => this.spots(p, c, { hand: true }));
       const o = await this.ask(p, 'main', opts.length ? '出すホロビトを選んでください' : '出せるホロビトがありません', [...opts, { k: 'no', label: '召喚を終える' }], { force: true });
       if (o.k === 'no') break;
       await this.pay(p, o.pay, o.c, o.has); await this.place(p, this.take(P.hand, o.c), o);
     }
-    for (let l = 0; l < 5; l++) if (P.line[l]) await this.fire('sumend', [this.at(p, l)]);
+    if (this.v >= 4) await this.fire('sumend', this.each(p)); else for (let l = 0; l < 5; l++) if (P.line[l]) await this.fire('sumend', [this.at(p, l)]);
   }
+  each(p) { return [0, 1, 2, 3, 4].filter(l => this.P[p].line[l]).map(l => this.at(p, l)); }
   async battle(l, from) {
     if (!from && !this.P[0].line[l] && !this.P[1].line[l]) { for (const P of this.P) P.grave.push(...P.zone[l].splice(0).map(z => z.c)); return null; }
     if (!from) { this.bl = l; this.say(`第${l + 1}ラインのバトル`); await this.ev('battle', { l });
@@ -526,7 +546,20 @@ class Game extends GameBase {
     const b = { crushed: false }, L = w === null ? null : 1 - w;
     this.say(w === null ? `引き分け（${v[0]}）` : `${this.names[w]}の勝ち（${v[w]} 対 ${has[L] ? v[L] : 'なし'}）`, w === null ? -1 : w);
     await this.ev('result', { l, w });
-    if (w !== null) {
+    /* 公式FAQの順番：1 勝ったときの効果 → 2 負けたときの効果（バリアもここ）→ 3 ホロビトへのダメージ → 4 プレイヤーへのダメージ → 5 割れたハートの確認 → 6 バトルが終わったときの効果 → 7 ワザゾーンを墓地へ
+     * プレイヤーへのダメージの量は2のあとで決まり、そのあとホロビトが変わっても変わらない（「バリアで減らす分のダメージ」は、量が決まってから与える） */
+    if (w !== null && this.v >= 4) {
+      await this.fire('win', [this.at(w, l), ...this.P[w].zone[l].filter(z => z.as === 'W').map(z => ({ p: w, l, c: z.c, zone: true }))], { b });
+      const lose = this.P[L].line[l] && has[L] && !b.crushed, late = []; if (lose) await this.fire('lose', [this.at(L, l)], { late });
+      const live = lose && this.P[L].line[l], bar = live ? this.stat(L, l, 'BAR') : 0, safe = live && this.stat(L, l, 'NODMG'), dmg = this.P[w].line[l] ? this.pdmg(w, l) : 1;
+      for (const n of late) await this.hitPlayer(w, n, true);
+      if (live && !safe) await this.hurt(L, l);
+      if (bar) this.say(`${bar}バリア`, L);
+      await this.hitPlayer(L, dmg - bar, false);
+    } else if (w === null && has[0] && this.v >= 4) { // 引き分け：2体に同時に1ダメージ → そのあと、ダウン・破壊の効果を先手から
+      const H = (this.hold = []); for (const p of this.order()) await this.hurt(p, l); this.hold = null;
+      for (const [t, x] of H) await this.fire(t, [x]);
+    } else if (w !== null) {
       const zs = this.P[w].zone[l].filter(z => z.as === 'W').map(z => ({ p: w, l, c: z.c, zone: true }));
       await this.fire('win', [this.at(w, l), ...zs], { b });
       let bar = 0;

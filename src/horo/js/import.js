@@ -25,7 +25,7 @@ function hbBookmarklet() {
   var filtered = Array.from(q.values()).some(function (v) { return v && v !== 'all'; });
   var all = row('radio', 'hb-r', '全部のカード', !filtered);
   row('radio', 'hb-r', filtered ? 'いまの検索結果だけ' : 'いまの検索結果だけ（先に公式の検索で絞る）', filtered).disabled = !filtered;
-  var pic = row('checkbox', 'hb-i', 'カード画像も入れる（自分用・時間がかかります）', false);
+  var pic = row('checkbox', 'hb-i', 'カード画像も入れる（自分用・数分かかります）', true);
   var act = el('div'); box.append(act, msg);
   var text = function (n) { return n ? n.textContent.replace(/\s+/g, ' ').trim() : ''; };
   var kana = function (n) { var c = n.cloneNode(true); c.querySelectorAll('ruby').forEach(function (r) { r.textContent = r.getAttribute('data-ruby') || text(r.querySelector('rt')); }); return text(c); };
@@ -53,7 +53,8 @@ function hbBookmarklet() {
         var r = await fetch(PATH + '?' + prm.toString()); if (!r.ok) { throw new Error('公式ページを読めませんでした（' + r.status + '）'); }
         var fresh = 0; new DOMParser().parseFromString(await r.text(), 'text/html').querySelectorAll('li.hb_card_item').forEach(function (li) {
           var c = read(li); if (!c || seen[c.key]) { return; } seen[c.key] = 1; fresh++;
-          var id = c.no + '|' + c.rar; if (!map[id]) { map[id] = Object.assign({}, c, { rar: c.rar ? [c.rar] : [], illust: c.illust ? [c.illust] : [], set: c.set ? [c.set] : [] }); }
+          var k = 1, id = c.no + '|' + c.rar; while (map[id]) { k++; id = c.no + '|' + c.rar + k; } /* 同じレアリティで絵がちがうもの（SEC が2種類など）は、SEC2 のように番号を付けて分ける */
+          if (k === 1 || c.rar) { map[id] = Object.assign({}, c, { rar: c.rar ? [c.rar + (k > 1 ? k : '')] : [], illust: c.illust ? [c.illust] : [], set: c.set ? [c.set] : [] }); }
         });
         if (!fresh) { break; }
       }
@@ -61,7 +62,7 @@ function hbBookmarklet() {
       if (wantPic) { for (var i = 0; i < L.length && !stop; i++) { say('画像を入れています… ' + (i + 1) + ' / ' + L.length); try { L[i].img = await shrink(L[i].src); } catch (e) { bad++; } } }
       if (stop) { say('やめました。'); menu(); return; }
       L.forEach(function (o) { delete o.key; delete o.src; }); L.sort(function (a, b) { return a.no < b.no ? -1 : a.no > b.no ? 1 : 0; });
-      count = L.length; out = JSON.stringify({ app: 'hororoom', v: 2, at: new Date().toISOString(), cards: L });
+      count = L.length; out = JSON.stringify({ app: 'hororoom', v: 2, bm: 3, part: all.checked ? 0 : 1, at: new Date().toISOString(), cards: L });
       say(count + '枚を集めました（' + (out.length / 1048576).toFixed(1) + 'MB' + (bad ? '・画像の失敗' + bad + '枚' : '') + '）。' + (wantPic ? 'ファイルに保存して、' : 'コピーかファイル保存をして、') + 'ほろるーむで取り込んでください。');
       done(wantPic);
     } catch (e) { say('うまくいきませんでした：' + e.message); menu(); }
@@ -137,7 +138,7 @@ function fromOfficial(o) { // ブックマークレットの1枚 → ほろる�
 }
 /* 共通の取り込み（card/d-import.js）に渡す、このゲームだけの値 */
 const IMP = {
-  app: 'hororoom', title: '公式カードリスト', link: '公式カードリスト', url: 'https://www.takaratomy.co.jp/products/horobeat-cardgame/cardlist/', keepFx: true,
+  app: 'hororoom', title: '公式カードリスト', link: '公式カードリスト', url: 'https://www.takaratomy.co.jp/products/horobeat-cardgame/cardlist/', keepFx: true, bm: 3,
   open: 'を開いて、そのブックマークを押します。', save: '出てきた画面でカードを集め、コピーかファイル保存をして、下の欄に入れます。',
   field: { n: '名前', k: '種類', c: '色', cost: 'コスト', pow: 'パワー', b: 'ブースト', r: '種族', tr: 'トリガー' }, val: (k, c) => (k === 'b' ? (c.b ? 'あり' : 'なし') : k === 'k' ? KIND[c.k] : k === 'c' ? COLN[c.c] : k === 'tr' ? TRN[c.tr] || 'なし' : c[k]),
   bad: c => (Number.isFinite(c.cost) && Number.isFinite(c.pow) ? '' : 'コストかパワーが数字ではありません'),
