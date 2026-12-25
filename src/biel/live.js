@@ -2,11 +2,12 @@
  * run(曲, 置く場所, 設定, 終わったら) … 3本のリボンを流れてくる光を、いちばん下の輪に重なった時にたたく */
 const BLive = (() => {
   const COL = ['#b58ae6', '#f0c863', '#6fa6ee'], W3 = [0.2, 0.5, 0.8];
-  /* 旋律の高さで、3本のどれを流れるか決める。かんたんは、半分くらいの数にする */
+  /* 旋律の高さで、3本のどれを流れるか決める。かんたんは、1秒に1つくらいまでにする */
   function chart(o, lv) {
-    const L = o.N.map(n => ({ t: n[0] * o.st, m: n[1], i: n[0] })), s = [...L].map(n => n.m).sort((a, b) => a - b), lo = s[s.length / 3 | 0], hi = s[s.length * 2 / 3 | 0]; let last = -9, out = [];
-    for (const n of L) { if (lv === 0 && n.i % 2) continue; if (n.t - last < (lv === 0 ? .52 : lv === 1 ? .24 : .12)) continue; let k = n.m <= lo ? 0 : n.m <= hi ? 1 : 2; if (out.length > 1 && out.at(-1).k === k && out.at(-2).k === k && lv) k = (k + 1) % 3; out.push({ t: n.t, k, s: 0 }); last = n.t; }
-    if (lv === 2) { const add = []; out.forEach((n, i) => { if (i % 5 === 4) add.push({ t: n.t, k: (n.k + 1) % 3, s: 0 }); }); out.push(...add); out.sort((a, b) => a.t - b.t); }
+    const L = o.N.map(n => ({ t: n[0] * o.st, m: n[1], i: n[0] })), s = [...L].map(n => n.m).sort((a, b) => a - b), lo = s[s.length / 3 | 0], hi = s[s.length * 2 / 3 | 0], gap = [.95, .24, .12][lv]; let last = -9, out = [];
+    for (const n of L) { if (lv === 0 && n.i % 2) continue; if (n.t - last < gap) continue; let k = n.m <= lo ? 0 : n.m <= hi ? 1 : 2; if (out.length > 1 && out.at(-1).k === k && out.at(-2).k === k) k = (k + 1) % 3; out.push({ t: n.t, k, s: 0 }); last = n.t; }
+    /* むずかしい：旋律のあいだを、手拍子（裏拍）でうめて、ときどき2本同時 */
+    if (lv === 2) { const add = []; out.forEach((n, i) => { const nx = out[i + 1]; if (nx) { const c = Math.round((nx.t - n.t) / o.st); if (c >= 4 && c <= 8) add.push({ t: n.t + (c >> 1) * o.st, k: n.k === nx.k ? (n.k + 1) % 3 : 3 - n.k - nx.k, s: 0 }); } if (i % 6 === 5) add.push({ t: n.t, k: (n.k + 1) % 3, s: 0 }); }); out.push(...add); out.sort((a, b) => a.t - b.t); }
     return out;
   }
   function run(id, el, { lv = 1, off = 0, auto = false, calm = false } = {}, fin) {
