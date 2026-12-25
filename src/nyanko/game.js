@@ -48,43 +48,43 @@ const CMP={
  slow:{e:'🕰️',a:1,t:v=>`${v}秒間 敵の動きがスローになる`},
  blink:{e:'✨',a:1,t:v=>`向いている方へ最大${v}マス瞬間移動`},
  magnet:{e:'🧲',a:1,t:v=>`半径${v}マスのデータを引き寄せる`},
- box:{e:'📦',a:1,t:v=>`${v}秒間 ダンボールに変身（止まれば見つからない）`}
+ box:{e:'📦',a:1,t:v=>`${v}秒間 ダンボールに変身（止まるか、ゆっくり歩けば見つからない）`}
 };
 function parseSk(name,spec){const c=spec.split('+').map(t=>{const m=t.match(/^([a-z]+)([\d.]*)(?:x(\d))?$/);return{k:m[1],v:+m[2]||0,n:+(m[3]||1)}});const act=c.find(x=>CMP[x.k].a)||null;return{name,c,act,e:CMP[(act||c[0]).k].e}}
 const TYPES={
  plain:{n:'ふつう猫'},mabo:{n:'まぼろし猫'},sp:{n:'伝説の猫'},
- moe:{n:'萌え猫',acc:'ribbon',ac:'#ff6b9a',ac2:'#8fd3ff',eyes:'kira',blush:1,cats:[['ぷりん','ぷるぷるアピール','su11+xp6'],['いちご','いちごミルク','su12+tm3'],['みるく','あまえ声','su8+xp10'],['ももか','うるうるビーム','charm1.6+gr2'],['ここあ','ほっぺすりすり','charm1.8+cn15'],['あまね','天使のウインク','charm2.5x2+su12'],['ゆめりん','ゆめかわオーラ','charm2x2+gr3']]},
- boku:{n:'ぼく猫',acc:'cap',ac:'#3d8bff',ac2:'#ff6b5b',eyes:'normal',blush:1,cats:[['たろう','あそびたい盛り','sp6+tm4'],['こてつ','かけっこ自慢','sp8+nz15'],['ぽんた','ぽんぽこ忍び','nz20+fl'],['そらくん','ぼくダッシュ','dash1.2+sp5'],['ちび太','すきまくぐり','blink2+nz15'],['はやと','光速スタート','dash2x2+gr2'],['ゆうま','ひみつ基地','box5x2+sp6']]},
- onee:{n:'おねえさん猫',acc:'lash',ac:'#ff3b6b',ac2:'#b04cff',eyes:'lash',cats:[['ミレイ','大人の余裕','su15+xp8'],['カオル','香水の残り香','vr8+su8'],['シズカ','しとやか歩き','nz25+su6'],['ルリ','流し目','charm1.8+xp10'],['アヤメ','夜の帳','slow2+su10'],['ローズ','薔薇のとげ','charm3x2+vr6'],['マダム・レイコ','マダムの貫禄','slow3x2+cn25']]},
+ moe:{n:'萌え猫',acc:'ribbon',ac:'#ff6b9a',ac2:'#8fd3ff',eyes:'kira',blush:1,cats:[['ぷりん','ぷるぷるアピール','su11+xp6'],['いちご','いちごミルク','su14+tm5'],['みるく','あまえ声','su8+xp10'],['ももか','うるうるビーム','charm1.6+gr2'],['ここあ','ほっぺすりすり','charm1.8+cn15'],['あまね','天使のウインク','charm2.5x2+su12'],['ゆめりん','ゆめかわオーラ','charm2x2+gr3']]},
+ boku:{n:'ぼく猫',acc:'cap',ac:'#3d8bff',ac2:'#ff6b5b',eyes:'normal',blush:1,cats:[['たろう','あそびたい盛り','sp6+tm7'],['こてつ','かけっこ自慢','sp8+nz15'],['ぽんた','ぽんぽこ忍び','nz20+fl'],['そらくん','ぼくダッシュ','dash1.7+sp7'],['ちび太','すきまくぐり','blink2+nz15'],['はやと','光速スタート','dash2.6x2+gr2'],['ゆうま','ひみつ基地','box5x2+sp6']]},
+ onee:{n:'おねえさん猫',acc:'lash',ac:'#ff3b6b',ac2:'#b04cff',eyes:'lash',cats:[['ミレイ','大人の余裕','su15+xp8'],['カオル','香水の残り香','vr8+su8'],['シズカ','しとやか歩き','nz25+su6'],['ルリ','流し目','charm1.8+xp10'],['アヤメ','夜の帳','slow2.8+su12'],['ローズ','薔薇のとげ','charm3x2+vr6'],['マダム・レイコ','マダムの貫禄','slow4x2+cn25']]},
  ike:{n:'イケメン猫',acc:'shades',ac:'#11161a',ac2:'#3a2a60',eyes:'cool',cats:[['リョウ','クールな背中','nz15+vr6'],['カイト','風を切る','sp7+su8'],['ジン','ポーカーフェイス','su14+fl'],['シオン','ふりむきざま','blink2.5+su8'],['アキラ','ノールック','dash1.5+vr6'],['ノア','影を踏ませない','blink3x2+nz20'],['レオン','キメ顔','camo1.5+su10']]},
- oji:{n:'いけおじ猫',acc:'stache',ac:'#3a2a20',ac2:'#e9eef0',eyes:'cool',cats:[['ゲンさん','年の功','tm5+xp8'],['テツ','職人の手さばき','mg1+tm3'],['ハルオ','昼行灯','gr3+su8'],['マスター','一杯のコーヒー','slow2+tm4'],['ダンディ','紳士のたしなみ','hack3+cn15'],['セバスチャン','完璧な段取り','hack5x2+tm5'],['ジョージ','いぶし銀','slow3.5x2+sh']]},
- tsun:{n:'ツンデレ猫',acc:'twin',ac:'#ff3b5b',ac2:'#3d8bff',eyes:'tsun',blush:1,cats:[['リン','べ、別に！','sp6+su10'],['ツバキ','ぷいっ','vr10+cn10'],['ヒナ','照れ隠し','gr2+sp5'],['カレン','にらみつけ','charm1.2x2+sp6'],['ナギ','ツンツン突破','dash1.3+su10'],['アスカ','あんたバカ？','charm2.2x2+sp8'],['ルナ','月夜のデレ','lullaby2+su10']]},
- neru:{n:'ねぼすけ猫',acc:'nightcap',ac:'#7a8cff',ac2:'#ff8fb0',eyes:'sleepy',cats:[['ねむ','寝ぼけ歩き','nz20+tm3'],['まくら','まくら投げ','su10+gr2'],['うとうと','こっくりこっくり','fl+su8'],['ふとん','おふとん包み','box3+nz15'],['ぬくぬく','ぬくもり','slow2.5+nz10'],['すやすや','子守歌','lullaby2.2+nz20'],['ゆめみ','夢の中へ','lullaby2.6+gr3']]},
- doc:{n:'はかせ猫',acc:'glasses',ac:'#ffc46b',ac2:'#c9d6d4',eyes:'normal',cats:[['ハカセ','計算づく','xp15+tm3'],['メガネ','観察眼','vr10+xp8'],['ガリレオ','それでも動く','sp6+xp10'],['キュリー','ひらめき回路','hack3.5+xp8'],['ダーウィン','進化論','magnet2.5+xp12'],['エジソン','大発明','hack6x2+cn15'],['テスラ','電磁パルス','hack4x3+mg1']]},
- nin:{n:'忍者猫',acc:'band',ac:'#2b2f4a',ac2:'#8b1d2c',eyes:'cool',cats:[['ツムジ','つむじ風','sp8+fl'],['キリ','霧隠れ','hd+nz15'],['シノブ','忍び足','nz30'],['コタロウ','変わり身','box4+nz15'],['サスケ','縮地','blink2.5+fl'],['カゲマル','影分身','camo1.5+hd'],['ハンゾウ','隠形の術','camo2x2+nz20']]},
- roy:{n:'王子・姫猫',acc:'crown',ac:'#ffc46b',ac2:'#dfe7ec',eyes:'kira',cats:[['ルイ','王家の財宝','cn25+su6'],['エリカ','気品','su12+cn12'],['ティアラ','きらめき','mg1+cn15'],['アーサー','王の威光','charm1.5+cn20'],['クイーン','女王の命令','slow2+cn20'],['プリンス','王子のお忍び','camo1.5+cn30'],['キング','王の帰還','camo2x2+cn40']]},
- gal:{n:'ギャル猫',acc:'topshades',ac:'#ff5bd0',ac2:'#ffc46b',eyes:'kira',blush:1,cats:[['ゆるふわ','ゆるふわ癒し','cn15+sp5'],['てぃな','映えスポット','xp12+cn10'],['あげみ','テンションMAX','sp9+tm3'],['ぱりぴ','パリピ乱入','dash1.4+cn15'],['ちゅき','ちゅきちゅき','charm2+cn10'],['キララ','キラキラ吸引','magnet3.5x2+cn25'],['マジ卍','マジ卍ダッシュ','dash2.2x2+cn20']]},
- genki:{n:'元気っ子猫',acc:'bandaid',ac:'#f3d2a8',eyes:'normal',blush:1,cats:[['ハル','はるかぜ','sp7+tm4'],['ナツ','夏休み','tm6+cn10'],['ダイチ','大地を蹴る','sp9+fl'],['ヒカリ','ひかりの速さ','dash1.6+tm3'],['ツバサ','大ジャンプ','blink2.2+sp5'],['タイヨウ','太陽パワー','dash2.5x2+sp6'],['ユウキ','勇気百倍','blink3.5x2+sh']]},
- mahou:{n:'魔法使い猫',acc:'witch',ac:'#6a3cff',ac2:'#2b2a6b',eyes:'kira',cats:[['ポポ','見習い魔法','xp10+gr2'],['リリ','ほうき乗り','sp7+hd'],['ミント','おまじない','su10+tm4'],['ルミナ','時の魔法','slow2.2+xp8'],['ノクス','テレポート','blink2.5+gr2'],['メルル','透明マント','camo1.8+xp10'],['マーリン','大魔導','slow4x2+mg1']]},
- chef:{n:'コック猫',acc:'chef',ac:'#ffffff',eyes:'normal',blush:1,cats:[['パン','つまみ食い','mg1+sp5'],['ショコラ','甘い香り','su9+cn12'],['ナポリ','てきぱき調理','tm4+fl'],['マカロン','おいしいにおい','charm1.6+mg1'],['ポトフ','じっくり煮込み','slow2+mg1'],['ムッシュ','フルコース','magnet4x2+tm4'],['シェフ・ボン','三ツ星の段取り','magnet5x2+cn30']]},
- kaizoku:{n:'海賊猫',acc:'pirate',ac:'#ff3b5b',ac2:'#22323d',eyes:'cool',cats:[['ジャック','宝の地図','cn20+vr6'],['ビル','荒波歩き','fl+sp6'],['アン','見張り台','vr12+tm3'],['フック','かぎ爪','magnet2.5+cn10'],['キッド','砲撃','hack3.5+sp5'],['ドレイク','海賊船ダッシュ','dash2x2+cn25'],['ひげ船長','七つの海','box4x2+cn35']]},
- idol:{n:'アイドル猫',acc:'idol',ac:'#ff8fe0',ac2:'#8fd3ff',eyes:'kira',blush:1,cats:[['あいり','センター','xp12+su8'],['みゆ','ファンサ','cn18+xp8'],['りおな','ステップ','sp7+xp6'],['ゆいか','投げキッス','charm2+xp10'],['あんず','アンコール','charm1.4+tm5'],['せいら','ステージライト','slow2.8x2+xp12'],['ひめの','神アイドル','charm3x2+cn20']]},
- bushi:{n:'侍猫',acc:'samurai',ac:'#ffffff',ac2:'#ff3b5b',eyes:'cool',cats:[['タケル','すり足','nz25+sp5'],['ゴロウ','不動心','su15+tm3'],['ムサシ','二刀流','sp6+vr8'],['コジロウ','つばめ返し','blink2+su8'],['ヨシツネ','八艘跳び','blink2.8+sp6'],['ノブナガ','天下布武','hack4x2+sh'],['ケンシン','義の剣','lullaby2.4+su12']]},
- tantei:{n:'探偵猫',acc:'detective',ac:'#a9763c',ac2:'#6f7d86',eyes:'normal',cats:[['ワトソン','聞き込み','xp10+tm4'],['ポアロ','灰色の脳細胞','vr8+su10'],['コナン','見た目は子ども','gr3+nz15'],['マープル','編み物しながら','slow2+vr6'],['アケチ','変装','box3.5+su8'],['ホームズ','名推理','slow3x3+xp15'],['ルパン','怪盗の美学','camo1.8+mg1']]},
- santa:{n:'サンタ猫',acc:'santa',ac:'#ff3b5b',eyes:'kira',blush:1,cats:[['トナカイ','鈴の音','sp7+cn10'],['ベル','ジングル','cn16+tm3'],['スノウ','雪の足あと','nz18+gr2'],['ホリー','プレゼント配り','magnet3+cn15'],['ノエル','煙突くぐり','blink2+cn15'],['ルドルフ','赤鼻ライト','dash1.8x2+cn15'],['サンタ','聖夜の奇跡','slow3x2+cn40']]}
+ oji:{n:'いけおじ猫',acc:'stache',ac:'#3a2a20',ac2:'#e9eef0',eyes:'cool',cats:[['ゲンさん','年の功','tm8+xp8'],['テツ','職人の手さばき','mg1.5+tm5'],['ハルオ','昼行灯','gr4+su8'],['マスター','一杯のコーヒー','slow2.5+tm7'],['ダンディ','紳士のたしなみ','hack4x2+cn20+nz12'],['セバスチャン','完璧な段取り','hack6x2+tm8+su18+nz18'],['ジョージ','いぶし銀','slow3.5x2+sh']]},
+ tsun:{n:'ツンデレ猫',acc:'twin',ac:'#ff3b5b',ac2:'#3d8bff',eyes:'tsun',blush:1,cats:[['リン','べ、別に！','sp6+su10'],['ツバキ','ぷいっ','vr10+cn10'],['ヒナ','照れ隠し','gr3+sp6+nz8'],['カレン','にらみつけ','charm1.2x2+sp6'],['ナギ','ツンツン突破','dash1.3+su10'],['アスカ','あんたバカ？','charm2.2x2+sp8'],['ルナ','月夜のデレ','lullaby2.2+su20']]},
+ neru:{n:'ねぼすけ猫',acc:'nightcap',ac:'#7a8cff',ac2:'#ff8fb0',eyes:'sleepy',cats:[['ねむ','寝ぼけ歩き','nz20+tm5'],['まくら','まくら投げ','su10+gr2'],['うとうと','こっくりこっくり','fl+su8'],['ふとん','おふとん包み','box2.4+nz10'],['ぬくぬく','ぬくもり','slow2.5+nz10'],['すやすや','子守歌','lullaby2.2+nz20'],['ゆめみ','夢の中へ','lullaby3+gr3']]},
+ doc:{n:'はかせ猫',acc:'glasses',ac:'#ffc46b',ac2:'#c9d6d4',eyes:'normal',cats:[['ハカセ','計算づく','xp15+tm5'],['メガネ','観察眼','vr10+xp8'],['ガリレオ','それでも動く','sp6+xp10'],['キュリー','ひらめき回路','hack5x2+xp12+vr6'],['ダーウィン','進化論','magnet2.8x2+xp12'],['エジソン','大発明','hack7x2+cn30+vr14'],['テスラ','電磁パルス','hack5x3+mg1.5+nz18']]},
+ nin:{n:'忍者猫',acc:'band',ac:'#2b2f4a',ac2:'#8b1d2c',eyes:'cool',cats:[['ツムジ','つむじ風','sp8+fl'],['キリ','霧隠れ','hd+nz15'],['シノブ','忍び足','nz26'],['コタロウ','変わり身','box2.8+nz12'],['サスケ','縮地','blink2.5+fl'],['カゲマル','影分身','camo1.5+hd'],['ハンゾウ','隠形の術','camo1.4x2+nz8']]},
+ roy:{n:'王子・姫猫',acc:'crown',ac:'#ffc46b',ac2:'#dfe7ec',eyes:'kira',cats:[['ルイ','王家の財宝','cn25+su6'],['エリカ','気品','su12+cn12'],['ティアラ','きらめき','mg1+cn15'],['アーサー','王の威光','charm1.5+cn20'],['クイーン','女王の命令','slow2.4+cn20'],['プリンス','王子のお忍び','camo1.5+cn30'],['キング','王の帰還','camo1.4x2+cn35']]},
+ gal:{n:'ギャル猫',acc:'topshades',ac:'#ff5bd0',ac2:'#ffc46b',eyes:'kira',blush:1,cats:[['ゆるふわ','ゆるふわ癒し','cn15+sp5'],['てぃな','映えスポット','xp12+cn12'],['あげみ','テンションMAX','sp9+tm5'],['ぱりぴ','パリピ乱入','dash1.4+cn15'],['ちゅき','ちゅきちゅき','charm2+cn10'],['キララ','キラキラ吸引','magnet4x2+cn28'],['マジ卍','マジ卍ダッシュ','dash2.6x2+cn20']]},
+ genki:{n:'元気っ子猫',acc:'bandaid',ac:'#f3d2a8',eyes:'normal',blush:1,cats:[['ハル','はるかぜ','sp7+tm7'],['ナツ','夏休み','tm10+cn12'],['ダイチ','大地を蹴る','sp10+fl+nz8'],['ヒカリ','ひかりの速さ','dash1.8+tm5'],['ツバサ','大ジャンプ','blink2.4+sp9'],['タイヨウ','太陽パワー','dash3x2+sp8'],['ユウキ','勇気百倍','blink3.5x2+sh']]},
+ mahou:{n:'魔法使い猫',acc:'witch',ac:'#6a3cff',ac2:'#2b2a6b',eyes:'kira',cats:[['ポポ','見習い魔法','xp10+gr2'],['リリ','ほうき乗り','sp8+hd+nz6'],['ミント','おまじない','su10+tm7'],['ルミナ','時の魔法','slow2.8+xp10'],['ノクス','テレポート','blink2.5+gr2'],['メルル','透明マント','camo1.8+xp10'],['マーリン','大魔導','slow5x2+mg1.5']]},
+ chef:{n:'コック猫',acc:'chef',ac:'#ffffff',eyes:'normal',blush:1,cats:[['パン','つまみ食い','mg1+sp5'],['ショコラ','甘い香り','su9+cn12'],['ナポリ','てきぱき調理','tm7+fl'],['マカロン','おいしいにおい','charm1.6+mg1'],['ポトフ','じっくり煮込み','slow2+mg1'],['ムッシュ','フルコース','magnet5x2+tm7'],['シェフ・ボン','三ツ星の段取り','magnet5x2+cn30']]},
+ kaizoku:{n:'海賊猫',acc:'pirate',ac:'#ff3b5b',ac2:'#22323d',eyes:'cool',cats:[['ジャック','宝の地図','cn20+vr6'],['ビル','荒波歩き','fl+sp6'],['アン','見張り台','vr12+tm5'],['フック','かぎ爪','magnet2.8x2+cn10'],['キッド','砲撃','hack5x2+sp7+nz8'],['ドレイク','海賊船ダッシュ','dash2.4x2+cn25'],['ひげ船長','七つの海','box4x2+cn35']]},
+ idol:{n:'アイドル猫',acc:'idol',ac:'#ff8fe0',ac2:'#8fd3ff',eyes:'kira',blush:1,cats:[['あいり','センター','xp12+su8'],['みゆ','ファンサ','cn18+xp8'],['りおな','ステップ','sp7+xp6'],['ゆいか','投げキッス','charm2+xp10'],['あんず','アンコール','charm1.4+tm8'],['せいら','ステージライト','slow3.6x2+xp15'],['ひめの','神アイドル','charm3x2+cn20']]},
+ bushi:{n:'侍猫',acc:'samurai',ac:'#ffffff',ac2:'#ff3b5b',eyes:'cool',cats:[['タケル','すり足','nz25+sp5'],['ゴロウ','不動心','su15+tm5'],['ムサシ','二刀流','sp6+vr8'],['コジロウ','つばめ返し','blink2.3+su14'],['ヨシツネ','八艘跳び','blink2.8+sp6'],['ノブナガ','天下布武','hack4x2+sh'],['ケンシン','義の剣','lullaby2.4+su12']]},
+ tantei:{n:'探偵猫',acc:'detective',ac:'#a9763c',ac2:'#6f7d86',eyes:'normal',cats:[['ワトソン','聞き込み','xp10+tm7'],['ポアロ','灰色の脳細胞','vr8+su10'],['コナン','見た目は子ども','gr3+nz15'],['マープル','編み物しながら','slow2+vr6'],['アケチ','変装','box3+su8'],['ホームズ','名推理','slow3.4x3+xp18'],['ルパン','怪盗の美学','camo1.8+mg1']]},
+ santa:{n:'サンタ猫',acc:'santa',ac:'#ff3b5b',eyes:'kira',blush:1,cats:[['トナカイ','鈴の音','sp7+cn10'],['ベル','ジングル','cn16+tm5'],['スノウ','雪の足あと','nz18+gr2'],['ホリー','プレゼント配り','magnet3.2x2+cn15'],['ノエル','煙突くぐり','blink2.4+cn15'],['ルドルフ','赤鼻ライト','dash2.4x2+cn15+vr6'],['サンタ','聖夜の奇跡','slow3.6x2+cn40']]}
 };
-const OSK={kuro:['ネコ歩き','nz20+sp5'],shiro:['まっしろ肌','su10+cn10'],tora:['茶トラ走り','sp8+tm3'],saba:['サバの目くらまし','vr8+nz15'],mike:['三毛の箱入り','box3+cn15'],hachi:['ハチワレ疾風','dash1.2+nz10'],siam:['シャムの流し目','charm1.5+su8'],gold:['黄金の招き手','magnet4x2+cn40'],ghost:['すりぬけ','camo1.5+gr2'],galaxy:['星降る夜','slow3x2+vr8']};
+const OSK={kuro:['ネコ歩き','nz20+sp5'],shiro:['まっしろ肌','su10+cn10'],tora:['茶トラ走り','sp8+tm3'],saba:['サバの目くらまし','vr8+nz15'],mike:['三毛の箱入り','box2.8+cn15'],hachi:['ハチワレ疾風','dash1.2+nz10'],siam:['シャムの流し目','charm1.5+su8'],gold:['黄金の招き手','magnet4x2+cn40'],ghost:['すりぬけ','camo1.5+gr2'],galaxy:['星降る夜','slow4x2+vr12']};
 const RR=[1,1,1,2,2,3,3];
 const SKINS=SKINS0.map(s=>({...s,t:s.r<3?'plain':'mabo',sk:parseSk(...OSK[s.id])}));
 Object.keys(TYPES).filter(t=>TYPES[t].cats).forEach((t,ti)=>{const T=TYPES[t];T.cats.forEach(([nm,sn,spec],j)=>{const r=RR[j],c=COATS[(ti*5+j*3+1)%COATS.length];SKINS.push({id:t+j,name:nm,r,t,body:c.b,eye:c.e,pat:c.pat,p1:c.p1,p2:c.p2,light:c.l,acc:T.acc,ac:(j%2&&T.ac2)||T.ac,eyes:T.eyes,blush:T.blush,sk:parseSk(sn,spec)})})});
 [
- {id:'tenshi',name:'天使ネコ',body:'#fff8f0',eye:'#5ab8ff',pat:'none',light:1,acc:'halo',ac:'#ffd86b',eyes:'kira',blush:1,sk:['天使の子守歌','lullaby3+sh']},
+ {id:'tenshi',name:'天使ネコ',body:'#fff8f0',eye:'#5ab8ff',pat:'none',light:1,acc:'halo',ac:'#ffd86b',eyes:'kira',blush:1,sk:['天使の子守歌','lullaby2.6+sh']},
  {id:'akuma',name:'小悪魔ネコ',body:'#3a2550',eye:'#ff5b9a',pat:'none',acc:'horns',ac:'#b28cff',eyes:'tsun',blush:1,sk:['小悪魔の誘惑','charm4x3+su15']},
- {id:'robo',name:'ロボネコ',body:'#b9c6cc',eye:'#ff3b5b',pat:'shine',p1:'#ffffff',light:1,acc:'antenna',ac:'#ff3b5b',eyes:'cool',sk:['システム掌握','hack8x3+vr10']},
- {id:'niji',name:'虹ネコ',body:'#ffffff',eye:'#b28cff',pat:'rainbow',light:1,acc:'',eyes:'kira',sk:['虹の橋','camo2x2+sp10']},
- {id:'kage',name:'影の頭領',body:'#14181f',eye:'#ff3b5b',pat:'none',acc:'band',ac:'#8b1d2c',eyes:'cool',sk:['無影','camo2.5x2+nz30']},
- {id:'sakura',name:'桜の精ネコ',body:'#ffd6e2',eye:'#ff6b9a',pat:'none',light:1,acc:'flower',ac:'#ff8fb0',eyes:'lash',blush:1,sk:['花吹雪','slow5x2+su15']},
- {id:'yuki',name:'雪の女王ネコ',body:'#e8f4ff',eye:'#5ab8ff',pat:'none',light:1,acc:'crown',ac:'#bfe6ff',eyes:'lash',sk:['絶対零度','slow4x3+vr12']},
+ {id:'robo',name:'ロボネコ',body:'#b9c6cc',eye:'#ff3b5b',pat:'shine',p1:'#ffffff',light:1,acc:'antenna',ac:'#ff3b5b',eyes:'cool',sk:['システム掌握','hack8x3+vr20+nz30']},
+ {id:'niji',name:'虹ネコ',body:'#ffffff',eye:'#b28cff',pat:'rainbow',light:1,acc:'',eyes:'kira',sk:['虹の橋','camo1.8x2+sp10']},
+ {id:'kage',name:'影の頭領',body:'#14181f',eye:'#ff3b5b',pat:'none',acc:'band',ac:'#8b1d2c',eyes:'cool',sk:['無影','camo1.9x2+nz15']},
+ {id:'sakura',name:'桜の精ネコ',body:'#ffd6e2',eye:'#ff6b9a',pat:'none',light:1,acc:'flower',ac:'#ff8fb0',eyes:'lash',blush:1,sk:['花吹雪','slow6x3+su25+nz25']},
+ {id:'yuki',name:'雪の女王ネコ',body:'#e8f4ff',eye:'#5ab8ff',pat:'none',light:1,acc:'crown',ac:'#bfe6ff',eyes:'lash',sk:['絶対零度','slow5x3+vr18+su15']},
  {id:'daio',name:'ネコ大王',body:'#f3c443',eye:'#ff6b5b',pat:'shine',p1:'#fff6c8',light:1,acc:'crown',ac:'#ff5b73',eyes:'cool',sk:['大王の号令','lullaby3.5x2+cn50']}
 ].forEach(o=>SKINS.push({...o,r:4,t:'sp',sk:parseSk(...o.sk)}));
 const SK={};SKINS.forEach(s=>SK[s.id]=s);
@@ -183,6 +183,8 @@ const ITEMS=[
  {id:'chaff',name:'チャフグレネード',s:'チャフ',p:120,thr:true,d:'投げた先のカメラとレーザーを3秒止める（せまい範囲）'},
  {id:'sleep',name:'眠り玉',s:'眠り玉',p:150,thr:true,d:'当たった警備員を4秒だけ眠らせる'}
 ];
+const SHT=1.0;    // 「1回だけセーフ」のあと、見つからない秒数
+const BOXV=.55;   // ダンボール中、この速さまでなら見つからない（1＝全力）
 let SKL=null,RIT=null,MOD={spd:1,noise:1,sus:1,time:0,coin:1,xp:1,vr:1,mag:0,hd:0,gr:0,fl:0,sh:0},SMOKES=[],SLOWE=0,SHIELD=0;
 function lvRew(lv){const ic=ICONS.find(a=>a[2]===lv&&lv>1);if(ic)return{k:'icon',id:ic[0],e:ic[1],label:'アイコン '+ic[1]+(ic[3]?' ✨':'')};
  if(lv%5===0){const v=lv%10===0?1000:500;return{k:'coin',v,label:v+' コイン'}}
@@ -468,7 +470,7 @@ function useSkill(){
     if(d<.6){ok=false;toast('その方向には跳べない…',1000)}else{burst(P.x,P.y,20,['#fff1c1','#8fd3ff'],2.5,{shape:'star'});P.x+=nx*d;P.y+=ny*d;burst(P.x,P.y,24,['#fff1c1','#8fd3ff','#ffffff'],3,{shape:'star'});snd(1600,.08,'sine',.05);snd(2400,.12,'sine',.04,.05);toast(`${SKL.name}！`,900)}break}
   case'magnet':{let n=0;for(const c of CHIPS)if(!c.got&&Math.hypot(c.x-P.x,c.y-P.y)<v){c.pull=1;n++}
     if(n){FX.push({x:P.x,y:P.y,r:0,max:v,t:0,c:'#ffc46b',lw:3});toast(`${SKL.name}！ データを引き寄せた`,1200)}else{ok=false;toast('近くにデータがない…',1100)}break}
-  case'box':if(P.box>0)return;P.box=v;snd(300,.12,'triangle',.05);snd(450,.12,'triangle',.05,.08);toast(`${SKL.name}！ 止まっていれば見つからない`,1400);break;
+  case'box':if(P.box>0)return;P.box=v;snd(300,.12,'triangle',.05);snd(450,.12,'triangle',.05,.08);toast(`${SKL.name}！ ゆっくり動けば見つからない`,1600);break;
   }
   if(ok){SKL.n--;updItems()}
 }
@@ -546,7 +548,7 @@ function update(dt){
   }
   P.hid=tile(P.x,P.y)===3&&(!P.run||MOD.hd);
   for(const s of SMOKES)s.t+=dt;SMOKES=SMOKES.filter(s=>s.t<3);
-  const inv=P.cam>0||(P.box>0&&mag<=.12)||SMOKES.some(s=>Math.hypot(s.x-P.x,s.y-P.y)<1.2);
+  const inv=P.cam>0||(P.box>0&&mag<=BOXV)||SMOKES.some(s=>Math.hypot(s.x-P.x,s.y-P.y)<1.2);
   BG.run=P.run&&!inv&&mag>.12;
   if(P.run&&!inv&&!(P.dash>0)){noiseT-=dt;if(noiseT<=0){noiseT=.32;noise(P.x,P.y,3.3*MOD.noise,'step')}dustT-=dt;if(dustT<=0){dustT=.09;const bx=P.x-Math.cos(P.a)*.3,by=P.y+.25-Math.sin(P.a)*.2;for(let k=0;k<2;k++)PARTS.push({x:bx+(Math.random()-.5)*.25,y:by,vx:-Math.cos(P.a)*.6+(Math.random()-.5)*.5,vy:-.3-Math.random()*.3,t:0,life:.45,c:'#c9d6d4',s:2.2,shape:'dust'})}}else noiseT=0;
   // きしむ床
@@ -579,7 +581,7 @@ function update(dt){
   BELLS=BELLS.filter(b=>b.n>0||b.t>0);
   for(const f of FX){f.t+=dt;f.r=f.max*Math.max(0,Math.min(1,f.t/.5))}FX=FX.filter(f=>f.t<.7);maxM=0;
   // 警備員
-  const realDt=dt;if(SLOWE>0){SLOWE-=dt;dt*=.3;if(SLOWE<=0){SLOWE=0;updItems()}}
+  const realDt=dt;if(SLOWE>0){SLOWE-=dt;dt*=.18;if(SLOWE<=0){SLOWE=0;updItems()}}
   const R=vRange();
   for(const g of G){
     g.t+=dt;
@@ -647,7 +649,7 @@ function moveAlong(g,sp,dt){
 }
 function setStat(sk){if(hudS===sk)return;hudS=sk;$('st').textContent={alert:'発見！',warn:'警戒',hide:'隠れ中',run:'ダッシュ',calm:'潜伏中',aim:'狙い中',camo:'迷彩中'}[sk];document.body.dataset.s=sk}
 function caught(who,why){
-  if(why!=='time'&&SHIELD>0){SHIELD--;P.cam=2;P.camT=2;for(const g of G){g.m=0;if(g.st==='found'||g.st==='sus'){g.st='ret';g.path=findPath(g.x,g.y,g.wp[g.wi][0],g.wp[g.wi][1])}}for(const c of CAMS)c.m=0;flash('124,255,196',.4,.25);banner('セーフ！','🍀 1回だけ見のがしてもらえた','#7cffc4',1);[660,880,1320].forEach((f,i)=>snd(f,.15,'sine',.06,i*.08));updItems();return}
+  if(why!=='time'&&SHIELD>0){SHIELD--;P.cam=SHT;P.camT=SHT;for(const g of G){g.m=0;if(g.st==='found'||g.st==='sus'){g.st='ret';g.path=findPath(g.x,g.y,g.wp[g.wi][0],g.wp[g.wi][1])}}for(const c of CAMS)c.m=0;flash('124,255,196',.4,.25);banner('セーフ！','🍀 1回だけ見のがしてもらえた','#7cffc4',1);[660,880,1320].forEach((f,i)=>snd(f,.15,'sine',.06,i*.08));updItems();return}
   aimMode(false);setStat('alert');state='dying';dying={t:0,who,why};setMode('home');
   if(why==='time'){snd(600,.15,'square',.05);snd(450,.15,'square',.05,.18);snd(300,.5,'square',.05,.36)}
   else{snd(200,.5,'sawtooth',.07);snd(120,.6,'sawtooth',.07,.18)}}
@@ -1365,8 +1367,8 @@ function drawPlayer(tm){
   if(!P.hid){const ca=P.cam>0?.45:1;drawEyes(tm,0,ca);drawAccC(tm,ca);ctx.globalAlpha=ca*(sk.pat==='ghost'?.85:1);for(const l of['body','face','head'])cosCanvas(x,y,r,l,fx,Math.sin(P.a));ctx.globalAlpha=1}
   if(P.box>0){const w=r*2.4,h=r*2,bx=x,by=y+r*.1;ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(bx,by+h*.5,w*.55,h*.15,0,0,7);ctx.fill();
     ctx.fillStyle='#b98a52';rr(bx-w/2,by-h/2,w,h,4);ctx.fill();ctx.fillStyle='#d6a96c';rr(bx-w/2,by-h/2,w,h*.32,4);ctx.fill();ctx.fillStyle='#ecd6a6';ctx.fillRect(bx-w*.08,by-h/2,w*.16,h*.32);
-    ctx.fillStyle='#3a2a1a';rr(bx-w*.32,by,w*.64,h*.16,3);ctx.fill();if(P.mv<=.12||Math.sin(tm*6)>0){ctx.fillStyle=SKN.eye;circ(bx-w*.13,by+h*.08,r*.08);ctx.fill();circ(bx+w*.13,by+h*.08,r*.08);ctx.fill()}
-    if(P.mv>.12){ctx.font=`800 ${Math.round(r*.7)}px ${FONT}`;ctx.textAlign='center';ctx.fillStyle='#ffc46b';ctx.fillText('!',bx+w*.6,by-h*.4)}}
+    ctx.fillStyle='#3a2a1a';rr(bx-w*.32,by,w*.64,h*.16,3);ctx.fill();if(P.mv<=BOXV||Math.sin(tm*6)>0){ctx.fillStyle=SKN.eye;circ(bx-w*.13,by+h*.08,r*.08);ctx.fill();circ(bx+w*.13,by+h*.08,r*.08);ctx.fill()}
+    if(P.mv>BOXV){ctx.font=`800 ${Math.round(r*.7)}px ${FONT}`;ctx.textAlign='center';ctx.fillStyle='#ffc46b';ctx.fillText('!',bx+w*.6,by-h*.4)}}
 }
 
 // ---------- ループ ----------
