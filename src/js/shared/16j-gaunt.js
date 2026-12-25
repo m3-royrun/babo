@@ -1,7 +1,8 @@
 /* ばぼるーむ — 16j-gaunt.js（ほかのゲームと共用）
  * 対戦の画面の「ソロ・マルチ・履歴」のタブと、ソロの「勝ち抜きバトル」
  * 勝ち抜きバトル：自分のデッキを1つ決めて、CPUと続けて対戦する（回数は GT_NS）。CPUのデッキは、登録してあるデッキからランダムで、
- *   同じデッキは2回使わない（自分と同じデッキは使うことがある）。CPUはいつも最強。負けたらそこで終わり、引き分けは同じ相手ともう一度
+ *   使えるデッキが対戦回数より少ない時だけ、同じデッキをくり返し使う（自分と同じデッキは使うことがある）。
+ *  CPUはいつも最強。負けたらそこで終わり、引き分けは同じ相手ともう一度
  * 試合の中身は「自分 vs CPU」と同じ（G.mode は 'cpu'）。勝ち抜きの状態は G.gt に持つ：{ n 対戦回数, i いま何戦目（0から）, me 自分のデッキ, opp [CPUのデッキ], nm 名前 }
  * ゲームごとの部分は、各ゲームの startFrom(選んだデッキ, モード, …, gt) だけ */
 
@@ -46,21 +47,17 @@ $('#ptabs')?.addEventListener('click', e => {
 const GT_NS = [2, 3, 4, 5];
 /* CPUが使えるデッキ。おとるーむは、同じ機士を2人で使えないルールなので、自分の機士をのぞく */
 const gtPool = me => (typeof deckCheck === 'function' ? DECKS.filter(d => !deckCheck(d).errs.length) : DECKS.filter(d => d.id !== me)).map(d => d.id);
-const gtMax = () => (typeof deckCheck === 'function' ? gtPool().length : DECKS.length - 1);
 let gtN = GT_NS.includes(store.get('gaunt.n', 3)) ? store.get('gaunt.n', 3) : 3;
 /* 準備の画面（onlineSetup から、描きなおすたびに呼ばれる） */
 function gtSetup() {
   ptRender();
   const box = $('#gtbox');
   if (!box) return;
-  const on = gtOn(),
-    max = gtMax();
+  const on = gtOn();
   box.hidden = !on;
   if (on) {
     $('#pside1').hidden = true;
-    const n = Math.min(gtN, Math.max(2, max)),
-      what = typeof deckCheck === 'function' ? 'デッキ' : '機士';
-    const h = `<b>対戦回数</b><div class="seg" role="radiogroup" aria-label="対戦回数">${GT_NS.map(k => `<label${k > max ? ' class="off"' : ''}><input type="radio" name="gtn" value="${k}"${k === n ? ' checked' : ''}${k > max ? ' disabled' : ''}>${k}回</label>`).join('')}</div><p class="mute m0 fs13">最強のCPUと続けて対戦します。負けたらそこで終わりです。CPUの${what}は${what === 'デッキ' ? '登録してあるデッキから' : ''}ランダムで、同じ${what}は2回出ません。${max < 5 ? `<br>いま使える${what}が${max}${what === 'デッキ' ? 'つ' : '人'}なので、${max < 2 ? 'まだ遊べません' : `${max}回まで選べます`}。` : ''}</p>`;
+    const h = `<b>対戦回数</b><div class="seg" role="radiogroup" aria-label="対戦回数">${GT_NS.map(k => `<label><input type="radio" name="gtn" value="${k}"${k === gtN ? ' checked' : ''}>${k}回</label>`).join('')}</div><p class="mute m0 fs13">決めた回数を負けるまでCPUと連続で対戦。<br>CPUは${typeof deckCheck === 'function' ? '登録したデッキ' : '機士'}をランダムで使用。</p>`;
     if (box.dataset.h !== h) box.innerHTML = box.dataset.h = h;
   }
   /* とちゅうの勝ち抜きバトル */
@@ -86,14 +83,23 @@ const gtShuffle = a => {
   }
   return a;
 };
+/* CPUのデッキを n 回分。ひとまわりするまで同じものは使わず、足りない時だけくり返す（続けて同じにはしない） */
+function gtDraw(pool, n) {
+  const out = [];
+  while (pool.length && out.length < n) {
+    const L = gtShuffle(pool.slice());
+    if (L.length > 1 && L[0] === out.at(-1)) L.push(L.shift());
+    out.push(...L);
+  }
+  return out.slice(0, n);
+}
 /* はじめから。うまくいかない理由（文）を返す */
 function gtStart(sel, nm, n) {
   const rnd = sel === RANDOM,
     all = typeof deckCheck === 'function' ? gtPool() : DECKS.map(d => d.id),
     me = rnd ? gtShuffle(all)[0] : sel,
-    opp = gtShuffle(gtPool(me)).slice(0, n);
-  if (!me) return 'デッキを選んでください';
-  if (opp.length < n) return `CPUが使えるデッキが足りません（${n}つ必要です）`;
+    opp = gtDraw(gtPool(me), n);
+  if (!me || !opp.length) return '構築条件を満たしたデッキがありません';
   return gtRun({ n, i: 0, me, opp, nm, sel }, rnd);
 }
 /* 「試合開始」から */

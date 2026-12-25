@@ -43,8 +43,10 @@ function renderSetup() {
   $('#sd1').innerHTML = opts;
   /* はじめはどちらも「ランダム」（デッキが1つだけならそのデッキ） */
   const def = DECKS.length > 1 ? RANDOM : L[0]?.id || '';
-  $('#sd0').value = a || def;
-  $('#sd1').value = b || def;
+  /* 前に選んでいたデッキ（ランダム）がなくなっていたら、はじめの選び方に戻す */
+  const has = v => (v === RANDOM ? DECKS.length > 1 : L.some(d => d.id === v));
+  $('#sd0').value = has(a) ? a : def;
+  $('#sd1').value = has(b) ? b : def;
   const LB = modeOf(document.querySelector('[name=mode]:checked').value).label;
   $('#sd0l').textContent = LB[0] + 'のデッキ';
   $('#sd1l').textContent = LB[1] + 'のデッキ';

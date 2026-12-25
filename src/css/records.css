@@ -378,11 +378,7 @@
 .plh[hidden] {
   display: none;
 }
-/* 勝ち抜きバトル（16j-gaunt.js）：選べない回数・決着の表示に足す1行 */
-.seg label.off {
-  opacity: 0.4;
-  cursor: default;
-}
+/* 勝ち抜きバトル（16j-gaunt.js）：決着の表示に足す1行 */
 .wincard .gtm {
   font-weight: 800;
   color: var(--court);
