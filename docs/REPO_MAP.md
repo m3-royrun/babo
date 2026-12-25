@@ -88,9 +88,9 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | 画面の土台（HTML）・見た目の同じところ | `src/html/deck-game.html`・`src/css/deck-game.css`（言葉は `build.mjs` の `GAMES` の `page`） | ほろ・にじ |
 | ログイン（全部のゲームで共通の控え）・ログアウト・上のユーザー名 | `boot/00-sb.js`（`C.ses`・`C.old`）・`boot/00-auth.js`（`renderWho`・`logoutDlg`） | 全部とホーム |
 | オンライン対戦の通信・ルームを作る／入る画面 | `shared/16h-room.js`（`RT`・`onlineSetup`） | 全部 |
-| オンライン対戦の残り時間（1手の時間は `ON_TURN_MS`） | `shared/16i-clock.js`（見た目は `game.css` の `.tclk`・`#tbig`） | 全部 |
+| オンライン対戦の残り時間（1手の時間は `ON_TURN_MS`）と「〇〇が1手戻った」の表示 | `shared/16i-clock.js`（見た目は `game.css` の `.tclk`・`#tbig`・`#undocut`） | 全部 |
 | プレイ履歴 | `shared/16g-playhist.js` | 全部 |
-| 対戦の画面のタブ（ソロ・マルチ・履歴）と「勝ち抜きバトル」 | `shared/16j-gaunt.js`（試合の中身は「自分 vs CPU」と同じで、状態は `G.gt`。始めるのは各ゲームの `startFrom` の最後の引数） | 全部 |
+| 対戦の画面のタブ（ソロ・マルチ・履歴）と「勝ち抜きバトル」（エンドレス・休憩・過去の成績） | `shared/16j-gaunt.js`（試合の中身は「自分 vs CPU」と同じで、状態は `G.gt`。始めるのは各ゲームの `startFrom` の最後の引数） | 全部 |
 | マスタの受け取り・画像のキャッシュ・アカウントへの保存 | `card/c-base.js` | ほろ・にじ・おと |
 | オンライン対戦の本体（ゲームごとの部分は各 `online.js` の `ONG`） | `card/c-online.js` | ほろ・にじ・おと |
 | 対戦モード・一手戻す・ログ・メニュー・画面切り替え・長押しで詳細・ボタンの動き（`GACT`）／起動 | `card/c-play.js`／`card/c-main.js` | ほろ・にじ・おと |

@@ -136,23 +136,27 @@ function rrect(x, px, py, w, h, r) {
   x.arcTo(px, py, px + w, py, r);
   x.closePath();
 }
-/* デッキ画像を作って data URL にする。カード画像のせいで書き出せない時は、画像なしで作り直す */
+/* デッキ画像を作って { blob, url } にする（写真が多く細かい絵なので、軽い JPEG で）。カード画像のせいで書き出せない時は、画像なしで作り直す */
+let deckImgURL = '';
 async function deckImageURL(d, all) {
   try {
     await document.fonts.ready;
   } catch (e) {}
-  let cv = await deckImage(d, false, all);
-  try {
-    return { cv, url: cv.toDataURL('image/png') };
-  } catch (e) {
-    cv = await deckImage(d, true, all);
-    return { cv, url: cv.toDataURL('image/png') };
-  }
+  const out = async noImg => {
+    const cv = await deckImage(d, noImg, all),
+      blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.93));
+    cv.width = cv.height = 0; /* 大きな絵なので、すぐに片づける */
+    if (!blob) throw new Error('blob');
+    return blob;
+  };
+  const blob = await out(false).catch(() => out(true));
+  if (deckImgURL) URL.revokeObjectURL(deckImgURL);
+  return { blob, url: (deckImgURL = URL.createObjectURL(blob)) };
 }
 /* 画像を写真アプリに保存する（共有シートの「画像を保存」）。使えない環境なら false */
 async function saveImageToPhotos(blob, fname) {
   try {
-    const file = new File([blob], fname, { type: blob.type || 'image/png' });
+    const file = new File([blob], fname, { type: blob.type || 'image/jpeg' });
     if (!navigator.canShare || !navigator.canShare({ files: [file] })) return false;
     await navigator.share({ files: [file] });
     return true;
@@ -258,14 +262,19 @@ async function showDeckImage() {
   const d = edDeck();
   if (!d) return;
   toast('画像を作っています…');
-  const { cv, url } = await deckImageURL(d, deckImgAll);
-  const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+  let im;
+  try {
+    im = await deckImageURL(d, deckImgAll);
+  } catch (e) {
+    return toast('画像を作れませんでした');
+  }
+  const { blob, url } = im;
   const fname =
     (String(d.name)
       .replace(/[\\/:*?"<>|#&'%]/g, '')
       .trim() || 'deck') +
     (deckImgAll ? '' : '_まとめ') +
-    '.png';
+    '.jpg';
   openDlg(
     `<h3>デッキ画像</h3><div class="seg dimgmode"><label><input type="radio" name="dimgm" value="0"${deckImgAll ? '' : ' checked'}>まとめて表示</label><label><input type="radio" name="dimgm" value="1"${deckImgAll ? ' checked' : ''}>通常表示（${DECK_N}枚）</label></div><img src="${url}" alt="${esc(d.name)}" style="width:100%;border-radius:8px"><p class="mute m0">うまく保存できない時は、画像を長押しして「写真に追加」（「画像を保存」）を選んでください</p><div class="row"><button type="button" id="dimgsave" class="hot">写真に保存</button><button value="x">閉じる</button></div>`,
   );
@@ -276,7 +285,6 @@ async function showDeckImage() {
       showDeckImage();
     };
   $('#dimgsave').onclick = async () => {
-    if (!blob) return toast('画像を作れませんでした');
     /* スマホでは共有シートを開き、「画像を保存」で写真アプリに直接保存する（ファイルにはしない） */
     if (await saveImageToPhotos(blob, fname)) return;
     try {

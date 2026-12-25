@@ -4,6 +4,10 @@
  *     stats(k) → [[数, 英語]…], segs(d, k, list) → [[枚数, 色, 名前, 文字色?]…], cols(c, d) → カードの下の帯の色（1〜2色）, sub(c) → 絵がないカードの説明 } */
 /* all=false（まとめて表示）：同じカードは1枚にまとめて「×枚数」を付ける。all=true（通常表示）：全部並べる
  * 見た目：黒っぽい地にスピード線と斜めの帯。上にデッキ名・枚数・内訳バー・キーカード */
+/* 画像の細かさ：下の寸法（横1200）の何倍で描くか。カードの絵の元の大きさ（横480）を生かせるところまで大きくする
+ * スマホで作れなくならないように、全体の大きさには上限をつける */
+const DIMG_SCALE = 3.4,
+  DIMG_MAX = 14e6;
 async function deckImage(d, noImg, all = false) {
   const V = DIMG;
   const list = deckCards(d);
@@ -25,9 +29,18 @@ async function deckImage(d, noImg, all = false) {
     GOLD = V.gold,
     F = V.font;
   const cv = document.createElement('canvas');
-  cv.width = W;
-  cv.height = H;
+  const S = Math.min(DIMG_SCALE, Math.sqrt(DIMG_MAX / (W * H)));
+  cv.width = Math.round(W * S);
+  cv.height = Math.round(H * S);
   const x = cv.getContext('2d');
+  x.scale(cv.width / W, cv.height / H);
+  x.imageSmoothingQuality = 'high';
+  /* 影のぼかしとずれは、拡大に合わせてくれないので自分で掛ける */
+  const shadow = (col, blur, dy = 0) => {
+    x.shadowColor = col;
+    x.shadowBlur = blur * S;
+    x.shadowOffsetY = dy * S;
+  };
   const imgs = new Map();
   if (!noImg)
     await Promise.all(
@@ -127,8 +140,7 @@ async function deckImage(d, noImg, all = false) {
   x.save();
   x.translate(pad, 84 + fs * 0.88);
   x.transform(1, 0, -0.14, 1, 0, 0);
-  x.shadowColor = `rgba(${V.rgb},.55)`;
-  x.shadowBlur = 24;
+  shadow(`rgba(${V.rgb},.55)`, 24);
   x.fillStyle = '#fff';
   x.textBaseline = 'alphabetic';
   wrapText(x, d.name, 0, 0, nameW, fs, 1);
@@ -197,8 +209,7 @@ async function deckImage(d, noImg, all = false) {
     x.save();
     x.translate(kx, ky);
     x.rotate(0.07);
-    x.shadowColor = 'rgba(255,196,0,.6)';
-    x.shadowBlur = 30;
+    shadow('rgba(255,196,0,.6)', 30);
     rrect(x, -kw / 2, -kh / 2, kw, kh, 10);
     x.fillStyle = '#2a2a30';
     x.fill();
@@ -247,9 +258,7 @@ async function deckImage(d, noImg, all = false) {
     if (isKey && all) seenKey.v = true;
     /* 影 */
     x.save();
-    x.shadowColor = 'rgba(0,0,0,.7)';
-    x.shadowBlur = 18;
-    x.shadowOffsetY = 8;
+    shadow('rgba(0,0,0,.7)', 18, 8);
     rrect(x, cx, cy, cw, chh, r);
     x.fillStyle = '#1c1c21';
     x.fill();
@@ -322,9 +331,7 @@ async function deckImage(d, noImg, all = false) {
       tx = cx + cw - tw2 + 8,
       ty = cy + chh - th - 14;
     x.save();
-    x.shadowColor = 'rgba(0,0,0,.6)';
-    x.shadowBlur = 10;
-    x.shadowOffsetY = 3;
+    shadow('rgba(0,0,0,.6)', 10, 3);
     x.fillStyle = RED;
     poly([
       [tx + th * 0.35, ty],

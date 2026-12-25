@@ -1734,3 +1734,141 @@ dialog.byhand::backdrop {
   opacity: 0;
   cursor: pointer;
 }
+/* 「〇〇が1手戻った」（オンライン対戦。16i-clock.js の undoCut） */
+#undocut {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  animation: undoout 1.7s linear forwards;
+}
+#undocut > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  width: 100vw;
+  min-height: clamp(112px, 30vw, 170px);
+  padding: 14px;
+  background: #16181dee;
+  border-block: 6px solid #ffd23f;
+  color: #fff;
+  animation: undoin 0.28s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+#undocut i {
+  font: 900 clamp(48px, 15vw, 84px) / 1 system-ui, sans-serif;
+  color: #ffd23f;
+  animation: undospin 0.6s 0.12s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+#undocut p {
+  display: grid;
+  margin: 0;
+  line-height: 1.25;
+}
+#undocut span {
+  font-size: clamp(16px, 4.6vw, 24px);
+  font-weight: 700;
+}
+#undocut b {
+  font-size: clamp(30px, 9vw, 52px);
+  font-weight: 900;
+}
+@keyframes undoin {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes undospin {
+  from {
+    transform: rotate(200deg) scale(0.4);
+  }
+}
+@keyframes undoout {
+  0%,
+  86% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #undocut * {
+    animation: none;
+  }
+}
+/* 勝ち抜きバトル：「続きから遊ぶ」と過去の成績（16j-gaunt.js） */
+#gtres {
+  width: 100%;
+}
+#gtres small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+}
+#gtbox .seg {
+  flex-wrap: wrap;
+}
+#gtbox .seg label {
+  flex: 1 1 auto;
+  min-width: 50px;
+  padding-inline: 8px;
+  white-space: nowrap;
+}
+.gtlog {
+  margin-top: 14px;
+}
+.gtlog h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 17px;
+}
+.gtlog h3 small {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--mute);
+}
+.gtlog ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gtlog li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 2px;
+  border-top: 1px solid var(--line);
+}
+.gtlog li > b {
+  flex: none;
+  min-width: 2.4em;
+  font-size: 24px;
+  line-height: 1.1;
+  text-align: right;
+}
+.gtlog li > b small {
+  font-size: 13px;
+}
+.gtlog li.all > b {
+  color: var(--court);
+}
+.gtlog li div {
+  display: grid;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.gtlog li .mute {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

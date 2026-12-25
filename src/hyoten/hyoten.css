@@ -1159,6 +1159,7 @@ dialog {
   z-index: 40;
   pointer-events: none;
   left: 50%;
+  top: auto; /* 共用の base.css は上に出すので、打ち消す（両方あると縦に伸びる） */
   bottom: calc(var(--bot) + 268px);
   transform: translateX(-50%);
   padding: 10px 16px;
@@ -1169,6 +1170,42 @@ dialog {
   max-width: 88%;
 }
 .toast[hidden] {
+  display: none;
+}
+/* 用語：点線の下線。タップで説明（.wtip） */
+.wd {
+  text-decoration: underline dotted 1.5px;
+  text-underline-offset: 3px;
+}
+.wtip {
+  position: fixed;
+  z-index: 60;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 20px));
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: #07182c;
+  box-shadow: 0 8px 24px #020a16cc;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: left;
+}
+.wtip b {
+  font: 900 17px/1.3 var(--mi);
+}
+.wtip p {
+  margin: 2px 0 0;
+}
+.piles .undo {
+  padding: 0 18px;
+  border-radius: 99px;
+  background: #0b2139e6;
+  box-shadow: inset 0 0 0 1.5px var(--ice);
+  font-size: 13px;
+  font-weight: 700;
+}
+.piles .undo[hidden] {
   display: none;
 }
 /* 背の低い画面 */

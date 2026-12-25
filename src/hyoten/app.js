@@ -14,11 +14,22 @@ function applyOpt() { Fx.mute = META.mute; Fx.nobgm = META.nobgm; Fx.vib = !META
 
 /* ---------- 部品 ---------- */
 const dtx = d => (d ? `<span class="d num ${d < 0 ? 'c' : 'h'}">${d > 0 ? '+' : '−'}${Math.abs(d)}°</span>` : '');
-const kw = t => esc(t).replace(/(積雪|霜|弱気|ひるみ)(?=[\d+]|が)/g, '<b>$1</b>');
+/* 用語（HD.WD）は、タップで説明を出せるように印をつける。「こおっている」は「こおる」の説明 */
+const kw = t => esc(t).replace(/こおっている|1つの戦いで1回だけ|ずっと働く|積雪|霜|弱気|ひるみ|守り|気力/g, w => `<b class="wd" data-wd="${w === 'こおっている' ? 'こおる' : w}">${w}</b>`);
 function cardIn(c, s) {
-  const d = Hy.card(c), t = Hy.text(s, c).map(([x, up]) => (up ? `<em>${kw(x)}</em>` : /^(ずっと働く|1つの戦い)/.test(x) ? `<i>${esc(x)}</i>` : kw(x))).join('<br>'), z = d.r === 9;
-  return `<span class="pic">${Art.pic(c.id, d.t)}</span>${z ? '' : `<span class="cost num">${d.c}</span>`}${dtx(d.d)}<span class="nm">${esc(d.n)}</span><span class="tx${t.length > 95 ? ' s' : ''}">${t}</span>${s && s.b && Hy.combo(s, d.t) ? `<span class="cb">${esc(HD.CB[Hy.combo(s, d.t)].n)}</span>` : ''}${z ? '' : `<span class="ty">${HD.TYPE[d.t]}</span><span class="rr r${d.r}"></span>`}`;
+  const d = Hy.card(c), t = Hy.text(s, c).map(([x, up]) => (up ? `<em>${kw(x)}</em>` : /^(ずっと働く|1つの戦い)/.test(x) ? `<i>${kw(x)}</i>` : kw(x))).join('<br>'), z = d.r === 9;
+  return `<span class="pic">${Art.pic(c.id, d.t)}</span>${z ? '' : `<span class="cost num">${d.c}</span>`}${dtx(d.d)}<span class="nm">${esc(d.n)}</span><span class="tx${t.length > 95 ? ' s' : ''}">${t}</span>${s && s.b && Hy.combo(s, d.t) ? `<span class="cb" data-wd="${Hy.combo(s, d.t)}">${esc(HD.CB[Hy.combo(s, d.t)].n)}</span>` : ''}${z ? '' : `<span class="ty">${HD.TYPE[d.t]}</span><span class="rr r${d.r}"></span>`}`;
 }
+/* 用語の説明を、タップした所のそばに出す（どこかをタップすると消える） */
+function wordTip(k, at) {
+  const cb = HD.CB[k], tx = cb ? `${cb.tx}。${[...k].map(t => HD.TYPE[t]).join('と')}のカードを続けて使うと働く（1つの番に1回）。` : HD.WD[k]; if (!tx) return; $('.wtip')?.remove();
+  const e = document.createElement('div'); e.className = 'wtip'; e.setAttribute('role', 'status'); e.innerHTML = `<b>${esc(cb ? cb.n : k)}</b><p>${esc(tx)}</p>`; (dlg.open ? dlg : document.body).append(e);
+  const r = at.getBoundingClientRect(), w = e.offsetWidth, h = e.offsetHeight; e.style.left = Math.max(10, Math.min(innerWidth - w - 10, r.left + r.width / 2 - w / 2)) + 'px'; e.style.top = (r.top - h - 10 > 10 ? r.top - h - 10 : r.bottom + 10) + 'px';
+  Fx.sound('tap'); 
+  /* 閉じるためのタップでは、カードを使うなどの動きをさせない */
+  setTimeout(() => addEventListener('pointerdown', x => { x.stopPropagation(); e.remove(); const eat = c => { c.stopImmediatePropagation(); c.preventDefault(); }; addEventListener('click', eat, { once: true, capture: true }); setTimeout(() => removeEventListener('click', eat, { capture: true }), 700); }, { once: true, capture: true }));
+}
+document.addEventListener('click', e => { const w = e.target.closest('[data-wd]'); if (!w || w.closest('.hand')) return; e.preventDefault(); e.stopImmediatePropagation(); wordTip(w.dataset.wd, w); }, true); // 手札は、えらんだあとのタップだけ（下の drop）
 const cardH = (c, attr = '', cls = '') => { const d = Hy.card(c); return `<button type="button" class="card t${d.t}${c.up ? ' up' : ''} ${cls}" ${attr}>${cardIn(c, null)}</button>`; };
 const bar = () => `<div class="bar"><span class="alt num">${ALT(nowL()).toLocaleString()}<small>m</small></span><div class="rels">${S.rel.map(r => `<button type="button" data-rel="${r}" aria-label="${esc(HD.R[r].n)}">${ic(r)}</button>`).join('')}</div><button type="button" class="ib" data-a="deck" aria-label="デッキを見る">${ic('deck')}<span class="num">${S.deck.length}</span></button><button type="button" class="ib" data-a="menu" aria-label="メニュー">${ic('menu')}</button></div>`;
 const sub = () => `<div class="sub2"><span class="num hpt">体力 ${S.hp}/${S.mx}</span><span class="num">${ic('coin')}${S.coin}</span><span class="its">${itemsH()}</span></div>`;
@@ -115,7 +126,7 @@ function drawBattle() {
   app.innerHTML = `${bar()}<button type="button" class="temp" data-a="tempi" aria-label="温度の説明"><span class="deg num"></span><span class="tube"><span class="tb"><i></i></span><s></s>${MARK.map(([t, x, c]) => `<u style="bottom:${pct(t)}%"></u><em class="${c}" data-m="${t}" style="top:${100 - pct(t)}%">${x}</em>`).join('')}</span></button><div class="its col">${itemsH()}</div>
 <div class="foes n${B.es.length}">${B.es.map((e, i) => `<button type="button" class="foe${HD.K[e.k].boss ? ' boss' : ''}" data-foe="${i}" aria-label="${esc(HD.K[e.k].n)}"><span class="int"></span><span class="body">${Art.foe(e.k)}</span><span class="hp num"><i class="lag"></i><i></i><b></b></span><span class="sts"></span></button>`).join('')}</div>
 <div class="zone"></div><div class="me"><span class="en num"></span><div><div class="ln"></div><span class="hp num"><i class="lag"></i><i></i><b></b></span></div><button type="button" class="btn endb" data-a="end">番を<br>終える</button></div>
-<div class="hand"></div><div class="piles"><button type="button" data-a="pdraw">山札 <span class="num" id="nd"></span></button><button type="button" data-a="pdisc">捨て札 <span class="num" id="ns"></span></button></div>`;
+<div class="hand"></div><div class="piles"><button type="button" data-a="pdraw">山札 <span class="num" id="nd"></span></button><button type="button" class="undo" data-a="undo" hidden>↶ 1手戻る</button><button type="button" data-a="pdisc">捨て札 <span class="num" id="ns"></span></button></div>`;
   V.es.forEach((e, i) => { if (e.hp <= 0) foeEl(i).classList.add('gone'); }); syncAll(); hand(true); hint();
 }
 const foeEl = i => $(`.foe[data-foe="${i}"]`);
@@ -143,7 +154,7 @@ function syncTemp(ghost) {
   const s = t.querySelector('s'); s.style.opacity = ghost === undefined || ghost === T ? 0 : 1; s.style.bottom = pct(ghost ?? T) + '%'; $('.zone').innerHTML = zoneTx(T); heatBg(T);
 }
 function syncAll() { V.es.forEach((_, i) => syncFoe(i)); syncMe(); syncTemp(); piles(); const c = $('.its.col'); if (c) c.innerHTML = itemsH(); }
-function piles() { if (!S.b || !$('#nd')) return; $('#nd').textContent = S.b.draw.length; $('#ns').textContent = S.b.disc.length; }
+function piles() { if (!S.b || !$('#nd')) return; $('#nd').textContent = S.b.draw.length; $('#ns').textContent = S.b.disc.length; $('.piles .undo').hidden = !UN.length; }
 /* 手札：1枚ずつの部品を使い回して、動きをつなげる */
 function hand(first) {
   const box = $('.hand'); if (!box || !S.b) return; const Hd = S.b.hand, n = Hd.length, W = app.clientWidth, low = innerHeight <= 720, s = low ? 0.78 : 0.93, cw = 150 * s, gap = n > 1 ? Math.min(cw * 0.94, (W - cw - 14) / (n - 1)) : 0;
@@ -207,9 +218,14 @@ async function show(E) {
 async function bossIn(k) {
   const d = HD.K[k], b = document.createElement('div'); b.className = 'bossin'; b.innerHTML = `${Art.foe(k)}<b>${esc(d.n)}</b><span>${esc(d.q)}</span>`; document.body.append(b); Fx.sound('boss'); Fx.buzz(150); await wait(500); quake(14); Fx.flash(0.4); await wait(1500); b.classList.add('bye'); setTimeout(() => b.remove(), 400);
 }
+/* 1手戻る：この番に入ってからの、カードや持ちものを使う前のようす。番を終えたら空にするので、番をまたいでは戻れない */
+let UN = [];
+function undo() {
+  if (busy || !UN.length || S?.ph !== 'battle') return; S = UN.pop(); saveRun(); sel = null; V = snapV(); V.es.forEach((e, i) => { foeEl(i)?.classList.remove('dead'); foeEl(i)?.classList.toggle('gone', e.hp <= 0); }); syncAll(); hand(); hint(); toast('1手戻しました');
+}
 /* 手を進める：ルール → 保存 → 演出 → 画面 */
 async function step(a) {
-  if (busy) return; const was = S.ph, E = Hy.act(S, a); if (!E) return; busy = true; sel = null; if (S.ph === 'end') S.sum = Save.finish(S); saveRun(); $('.hint')?.remove();
+  if (busy) return; const was = S.ph, old = was === 'battle' && a.k !== 'end' ? structuredClone(S) : null, E = Hy.act(S, a); if (!E) return; busy = true; if (old && S.ph === 'battle') UN.push(old); else UN = []; sel = null; if (S.ph === 'end') S.sum = Save.finish(S); saveRun(); $('.hint')?.remove();
   try { if (was === 'battle') { if (a.k !== 'end') aim(); await show(E); } else if (E.some(e => e.t === 'fight' && e.boss)) { app.innerHTML = ''; Fx.bgm('boss', S.mt); await bossIn(E.find(e => e.t === 'fight').k); } } catch (e) { console.error(e); } finally { busy = false; }
   if (was !== 'battle' || S.ph !== 'battle') {
     if (was === 'battle' && S.ph === 'reward' && !META.seen && META.run + S.at[0] > 0) { META.seen = true; Save.put(); } draw(); if (S.ph === 'end') { Fx.sound(S.res === 'win' ? 'top' : 'hurt'); count(); } else if (/^(card|rel|item|opt)$/.test(a.k)) Fx.sound(was === 'shop' ? 'coin' : 'got');
@@ -224,7 +240,7 @@ const only = () => { const L = V.es.map((e, i) => (e.hp > 0 ? i : -1)).filter(i 
 let drag = null;
 app.addEventListener('pointerdown', e => {
   if (busy || S?.ph !== 'battle' || scr !== 'game') return; const c = e.target.closest('.hand .card:not(.out)');
-  if (!c) { if (sel !== null && !e.target.closest('button')) { sel = null; hand(); hint(); } return; } const u = +c.dataset.u; drag = { u, el: c, x: e.clientX, y: e.clientY, was: sel === u, mv: false }; if (sel !== u) { sel = u; hand(); hint(); }
+  if (!c) { if (sel !== null && !e.target.closest('button')) { sel = null; hand(); hint(); } return; } const u = +c.dataset.u; drag = { u, el: c, x: e.clientX, y: e.clientY, was: sel === u, mv: false, wd: e.target.closest('[data-wd]') }; if (sel !== u) { sel = u; hand(); hint(); }
   try { c.setPointerCapture(e.pointerId); } catch (x) {}
 });
 const near = e => { const y0 = $('.me').getBoundingClientRect().top; if (e.clientY > y0) return -2; const c = S.b.hand.find(c => c.u === drag.u); if (!c || !Hy.card(c).g) return -1; let b = -1, m = 1e9; V.es.forEach((q, i) => { if (q.hp > 0) { const d = Math.abs(mid(foeEl(i))[0] - e.clientX); if (d < m) { m = d; b = i; } } }); return b; };
@@ -235,6 +251,7 @@ app.addEventListener('pointermove', e => {
 const drop = e => {
   if (!drag) return; const d = drag; drag = null; d.el.classList.remove('drag', 'rdy'); $$('.foe').forEach(f => f.classList.remove('over')); if (busy || S?.ph !== 'battle') return;
   if (d.mv) { const at = e.type === 'pointercancel' ? -2 : d.at; if (at > -2) { const c = S.b.hand.find(c => c.u === d.u); if (c && Hy.canPlay(S, c)) return playSel(at); playSel(at); } sel = null; hand(); hint(); return; }
+  if (d.was && d.wd?.isConnected) return wordTip(d.wd.dataset.wd, d.wd);
   if (d.was) { const c = S.b.hand.find(c => c.u === d.u); if (c && Hy.card(c).g && only() < 0) { sel = null; hand(); hint(); } else playSel(only()); }
 };
 app.addEventListener('pointerup', drop); app.addEventListener('pointercancel', drop);
@@ -243,15 +260,15 @@ const OK = '<button value="ok" class="btn">とじる</button>';
 const listDlg = (t, L) => openDlg(`<h2>${esc(t)}（${L.length}枚）</h2><div class="grid">${byType(L).map(c => cardH(c, 'tabindex="-1"')).join('') || '<p>ありません</p>'}</div>${OK}`);
 const TEMPH = `<b>温度</b>カードの「°」の数字だけ動き、番のはじめに気候で少し動きます。<br><span class="c">寒い（-4°から）</span>：氷のカード+2、積雪がへらない<br><span class="f">暑い（4°から）</span>：火のカード+2、積雪がとけやすい<br><span class="g">おだやか（-1〜1°）</span>：風のカード+2<br>±7°で+4、±10°で+6。ただし番の終わりに、2・5ダメージを受けます。`;
 const CBH = `<b>かけ合わせ</b>ちがう種類のカードを続けて使うと、おまけの効果が出ます。どちらが先でもよく、同じ組み合わせは1つの番に1回です。<br>${Object.entries(HD.CB).map(([k, c]) => `<span class="cbl">${[...k].map(t => `<i class="t${t}">${HD.TYPE[t]}</i>`).join('')}${esc(c.n)}：${esc(c.tx)}</span>`).join('')}`;
-const HOW = `<h2>遊び方</h2><ul class="hw"><li><b>山を登る</b>道をえらんで上へ進み、頂上の主をたおせば登頂です。戦いに勝つと、カードとコインがもらえます。</li><li><b>カードを使う</b>左上の数字が気力。毎番3つ使えます。タップでえらんで敵をタップ（または敵へドラッグ）。残った手札は番の終わりに捨てます。</li><li><b>敵の次の動き</b>敵の上に出ています。攻撃は「守り」で防げます。守りは次の番のはじめに消えます。敵をタップすると、特ちょうが見られます。</li><li>${TEMPH}</li><li>${CBH}</li><li><b>霜</b>敵の下の目もりがいっぱいになると、こおって1回動けません。</li><li><b>積雪</b>敵が動く前に、その数のダメージ。敵の守りでは防げません。ふつうは2ずつへります。</li><li><b>弱気・ひるみ</b>弱気の敵は攻撃が25%下がり、ひるみの敵は受ける攻撃のダメージが1.5倍になります。</li><li><b>持ちもの</b>右上の絵をタップすると、1回だけ使えます。気力はいりません。</li><li><b>登るほど広がる</b>高く登ると新しいカードが見つかり、登頂すると次の山と、もっときびしい山に行けます。3つの山を登頂すると「縦走」が開きます。</li></ul>${OK}`;
-function newGame(o) { S = Hy.newRun(o.seed ?? (Math.random() * 2 ** 31) | 0, { unl: o.day ? Hy.LOCKED.length : META.unl, ...o }); META.lastH = S.hero; Save.put(); saveRun(); scr = 'game'; draw(); }
+const HOW = `<h2>遊び方</h2><ul class="hw"><li><b>山を登る</b>道をえらんで上へ進み、頂上の主をたおせば登頂です。戦いに勝つと、カードとコインがもらえます。</li><li><b>カードを使う</b>左上の数字が気力。毎番3つ使えます。タップでえらんで敵をタップ（または敵へドラッグ）。残った手札は番の終わりに捨てます。</li><li><b>1手戻る</b>画面のいちばん下のボタンで、カードや持ちものを使う前に戻れます。番を終えたあとは戻れません。</li><li><b>言葉の説明</b>カードに書いてある、点線のついた言葉をタップすると説明が出ます。手札は、カードをえらんでからタップします。</li><li><b>敵の次の動き</b>敵の上に出ています。攻撃は「守り」で防げます。守りは次の番のはじめに消えます。敵をタップすると、特ちょうが見られます。</li><li>${TEMPH}</li><li>${CBH}</li><li><b>霜</b>敵の下の目もりがいっぱいになると、こおって1回動けません。</li><li><b>積雪</b>敵が動く前に、その数のダメージ。敵の守りでは防げません。ふつうは2ずつへります。</li><li><b>弱気・ひるみ</b>弱気の敵は攻撃が25%下がり、ひるみの敵は受ける攻撃のダメージが1.5倍になります。</li><li><b>持ちもの</b>右上の絵をタップすると、1回だけ使えます。気力はいりません。</li><li><b>登るほど広がる</b>高く登ると新しいカードが見つかり、登頂すると次の山と、もっときびしい山に行けます。3つの山を登頂すると「縦走」が開きます。</li></ul>${OK}`;
+function newGame(o) { UN = []; S = Hy.newRun(o.seed ?? (Math.random() * 2 ** 31) | 0, { unl: o.day ? Hy.LOCKED.length : META.unl, ...o }); META.lastH = S.hero; Save.put(); saveRun(); scr = 'game'; draw(); }
 const ask = (o, f) => (S && S.ph !== 'end' ? confirmDlg('途中の冒険をやめて、ふもとから登りますか？', () => f(o)) : f(o));
 const optDlg = () => openDlg(`<h2>設定</h2>${[['mute', '効果音', 1], ['nobgm', 'BGM', 1], ['novib', '振動（対応している端末だけ）', 1], ['fast', '演出を速くする', 0]].map(([k, n, inv]) => `<button type="button" class="btn sw" data-sw="${k}"><span>${n}</span><b>${!!META[k] !== !!inv ? 'あり' : 'なし'}</b></button>`).join('')}${OK}`);
 const ACT = {
   cont() { scr = 'game'; draw(); }, setup() { pre = { mt: META.lastM ?? 0, hero: META.lastH || 0, lv: 99, trek: 0 }; pre.lv = Math.max(0, META.top[pre.mt] < 0 ? 0 : Math.min(META.top[pre.mt] + 1, META.lastL || 0)); scr = 'setup'; draw(); }, daily() { scr = 'daily'; draw(); }, book() { scr = 'book'; draw(); }, rec() { scr = 'rec'; draw(); },
   start() { ask(null, () => { META.lastM = pre.mt; META.lastL = pre.lv; newGame({ hero: pre.hero, mt: pre.trek ? 0 : pre.mt, lv: pre.lv, trek: pre.trek }); }); }, dstart() { ask(null, () => newGame(dayRun())); }, again() { const o = S; S = null; o.day ? ACT.daily() : ACT.setup(); },
   title() { scr = 'title'; if (S?.ph === 'end') S = null; draw(); }, how() { openDlg(HOW); }, opt: optDlg, hdeck() { listDlg(`${HD.H[pre.hero].n}のデッキ`, HD.H[pre.hero].deck.map(id => ({ id }))); }, deck() { listDlg('デッキ', S.deck); }, pdraw() { listDlg('山札（順番はひみつ）', S.b.draw); }, pdisc() { listDlg('捨て札', S.b.disc); },
-  menu() { openDlg(`<h2>${esc(S.trek ? '縦走' : HD.M[S.mt].n)}</h2><p>${esc(HD.H[S.hero].n)}　きびしさ${S.lv}${S.mod ? `　今日の山「${esc(HD.MOD.find(m => m.id === S.mod).n)}」` : ''}</p>${S.mod ? `<p class="mute">${esc(HD.MOD.find(m => m.id === S.mod).tx)}</p>` : ''}<button value="how" class="btn">遊び方</button><button value="opt" class="btn">設定</button><button value="title" class="btn">表紙へ（続きから遊べます）</button>${OK}`, v => { if (v === 'how') setTimeout(() => openDlg(HOW)); else if (v === 'opt') setTimeout(optDlg); else if (v === 'title') ACT.title(); }); },
+  undo, menu() { openDlg(`<h2>${esc(S.trek ? '縦走' : HD.M[S.mt].n)}</h2><p>${esc(HD.H[S.hero].n)}　きびしさ${S.lv}${S.mod ? `　今日の山「${esc(HD.MOD.find(m => m.id === S.mod).n)}」` : ''}</p>${S.mod ? `<p class="mute">${esc(HD.MOD.find(m => m.id === S.mod).tx)}</p>` : ''}<button value="how" class="btn">遊び方</button><button value="opt" class="btn">設定</button><button value="title" class="btn">表紙へ（続きから遊べます）</button>${OK}`, v => { if (v === 'how') setTimeout(() => openDlg(HOW)); else if (v === 'opt') setTimeout(optDlg); else if (v === 'title') ACT.title(); }); },
   tempi() { openDlg(`<ul class="hw"><li>${TEMPH}</li><li><b>${esc(HD.M[S.mt].n)}の気候</b>${esc(HD.M[S.mt].tx)}</li></ul>${OK}`); }, end() { step({ k: 'end' }); }, take() { step({ k: 'card', i: sel }); }, skip() { step({ k: 'skip' }); }, heal() { step({ k: 'heal' }); }, upg() { step({ k: 'up' }); }, cancel() { step({ k: 'cancel' }); }, leave() { step({ k: 'leave' }); }, cutb() { if (S.sh.done) return; S.coin < S.sh.cut ? toast('コインがたりません') : step({ k: 'cutb' }); },
 };
 const foeInfo = (k, q) => { const d = HD.K[k]; openDlg(`<div class="fi">${Art.foe(k)}<h2>${esc(d.n)}</h2></div>${q ? `<p>次の動き：${q.ice ? 'こおっていて動けない' : `${esc(q.it.n)}<br>${[q.it.a && `${Hy.atkOf(q, S.b.T)}ダメージ${q.it.x > 1 ? `を${q.it.x}回` : ''}`, q.it.b && `守り${q.it.b}`, q.it.s && `攻撃力+${q.it.s}`, q.it.c && `温度${q.it.c > 0 ? '+' : ''}${q.it.c}°`, q.it.j && `山札に「かじかみ」${q.it.j}枚`, q.it.w && `次の番に引く枚数−${q.it.w}`, q.it.f && '霜を消す', q.it.m && '積雪を半分にする'].filter(Boolean).join('、')}`}</p>` : ''}<p>${esc(d.q)}</p><p class="mute">${q ? `霜 ${q.frost}/${q.th}（いっぱいで、こおる）　積雪 ${q.snow}` : `体力 ${d.hp[0]}${d.hp[1] > d.hp[0] ? '〜' + d.hp[1] : ''}　霜${d.th}でこおる`}</p>${OK}`); };
