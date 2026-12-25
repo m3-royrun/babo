@@ -2,7 +2,7 @@
  * 本編の章 → 自由時間（FREE 回だけ、だれかに会いに行ける）→ 次の章。5章の終わりでルートが決まり、好感度で結末が変わる */
 const B = (() => {
   const ids = Object.keys(BCAST), ID = { r: 'ritsu', a: 'allen', k: 'rei' }, SC = {};
-  const FREE = 2, NEED = [0, 14, 28, 44, 62], BEST = 235, GOOD = 150, ALL = 45, LAST = { c: 7, r: 5, a: 5, k: 5, x: 3 }; // NEED … ふたりの時間の1〜5話を見られる好感度
+  const FREE = 2, NEED = [0, 14, 28, 44, 62], BEST = 235, GOOD = 150, ALL = 45, LAST = { c: 7, r: 5, a: 5, k: 5, x: 4 }; // NEED … ふたりの時間の1〜5話を見られる好感度
   /* 1行を読む。id … ふたりの時間の相手（せりふの人の名前を書かない） */
   function one(s, id) {
     let m;
