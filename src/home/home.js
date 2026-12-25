@@ -11,6 +11,7 @@ const TASTE = {
   autorica: ['#6f9fe8', '#2a5cb0', '<g fill="#4a78c8"><circle cx="66" cy="24" r="13"/><circle cx="92" cy="25" r="13"/></g><g fill="#8d97a5"><circle cx="79" cy="11" r="12"/></g><g fill="none" stroke="#dfe8f7" stroke-width="2.500"><circle cx="66" cy="20" r="4"/><circle cx="92" cy="21" r="4"/><circle cx="79" cy="7" r="4"/></g>'],
   nyanko: ['#5cc79a', '#1f7a55', '<path d="M60-2l5 14h12zM100-2l-5 14H83z" fill="#16262b"/><circle cx="80" cy="20" r="19" fill="#2f9c70"/><circle cx="80" cy="22" r="12.500" fill="#10191d"/><circle cx="75" cy="22" r="2.500" fill="#fff"/><circle cx="85" cy="22" r="2.500" fill="#fff"/>'],
   hyoten: ['#9fd3ec', '#1f5f8a', '<path d="M80-6 104 34H56z" fill="#5ea3cc"/><path d="M80-6 56 34h18l6-14z" fill="#a9d8ee"/><path d="m80-6-9 15 5 4 4-4 5 4 4-4z" fill="#fff"/>'],
+  biel: ['#e58aa8', '#a83a62', '<path d="M80 34C62 14 46 6 54-4c7-9 22-6 26 6 4-12 19-15 26-6 8 10-8 18-26 38z" fill="#d6446e"/><path d="M60 0c3-4 8-5 12-3" stroke="#ffd3df" stroke-width="3" fill="none" stroke-linecap="round"/>'],
   rokkoku: ['#9b5fc0', '#5b2d8e', '<circle cx="80" cy="14" r="21" fill="#2a1838"/><g fill="none" stroke="#d9b45a" stroke-width="2.500"><circle cx="80" cy="14" r="17"/><path d="M80-1 93 22H67zM80 29 67 6h26z"/></g><path d="m80 7 6 5-2 8h-8l-2-8z" fill="#e0405f"/>'],
 };
 /* ヨーグルトのカップ1つ */
