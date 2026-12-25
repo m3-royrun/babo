@@ -248,3 +248,39 @@ function makeSB(C) {
   };
 }
 const SB = makeSB(CFG);
+
+/* ---------- アプリ本体の自動更新（全部のアプリで共通） ----------
+ * 開いた時・戻ってきた時・電波が戻った時・30分ごとに新しい版を確かめ、届いたら、じゃまにならない時に自動で開き直す
+ * free … いま開き直してよいか（対戦中・入力中などは false。よくなるまで待つ） */
+function keepFresh(free) {
+  if (!('serviceWorker' in navigator) || !isSecureContext) return;
+  const SW = navigator.serviceWorker;
+  const mine = [...document.scripts].filter(s => s.src).map(s => new URL(s.src).pathname.split('/').slice(-3).join('/')); // 開いた時の本体（中身が変わると、フォルダの名前が変わる）
+  let reg = null, last = Date.now(), timer = 0;
+  const typing = () => document.activeElement?.matches('input:not([type=range],[type=checkbox],[type=radio]),textarea,select') || !!document.querySelector('dialog[open]');
+  const check = () => {
+    if (document.visibilityState !== 'visible' || !navigator.onLine || Date.now() - last < 5000) return;
+    last = Date.now();
+    reg?.update().catch(() => {});
+  };
+  const arrived = async () => {
+    /* 合図は、前の版の控えが消えるより先に届くことがあるので、何回か見くらべる */
+    for (const ms of [300, 1500, 5000, 15000]) {
+      await new Promise(r => setTimeout(r, ms));
+      if (timer) return;
+      const t = await caches.match('./index.html').then(r => (r ? r.text() : '')).catch(() => ''); // 届いた新しい画面（CSP で自分のサイトへの fetch は止めてあるので、控えから読む）
+      if (t && !mine.every(p => t.includes(p))) break;
+      if (ms === 15000) return; // もう新しい本体で開いている
+    }
+    if (timer) return;
+    const go = () => { if (typing() || !free()) return; clearInterval(timer); location.reload(); };
+    timer = setInterval(go, 1500);
+    go();
+  };
+  SW.addEventListener('controllerchange', arrived);
+  SW.register('./sw.js', { scope: './', updateViaCache: 'none' }).then(r => (reg = r)).catch(() => {});
+  document.addEventListener('visibilitychange', check);
+  addEventListener('pageshow', e => e.persisted && check());
+  addEventListener('online', check);
+  setInterval(check, 30 * 60 * 1000);
+}

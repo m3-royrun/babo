@@ -35,5 +35,5 @@ const cupTap = e => {
 $('#cups').addEventListener('click', cupTap);
 $('#cups').addEventListener('keydown', cupTap);
 $('#logout').addEventListener('click', logoutDlg);
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+keepFresh(() => true);
 authCheck();

@@ -120,7 +120,7 @@ main（本番）の中身は、develop をそのまま写したものです。�
 
 | 機能 | 担当ファイル |
 | --- | --- |
-| Supabase との通信 | `boot/00-sb.js` |
+| Supabase との通信・アプリ本体の自動更新（`keepFresh`。全部のアプリ） | `boot/00-sb.js` |
 | ログイン | `boot/00-auth.js` |
 | 共通の小道具（`esc`、長い一覧の続きを自動で出す `endless` など） | `shared/01-core.js` |
 | ログのカード名（水色・タップでカード） | 控える：`shared/01-core.js` の `cn`・`cnLinks`（カードゲームは `card/d-engine.js`・`auto/js/engine.js` の `nm`）／出す：`shared/03-ui-common.js` の `logTx` |
