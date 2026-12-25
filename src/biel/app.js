@@ -18,9 +18,12 @@ function startApp() {
   const air = t => (t === 'rain' ? `<div class="rain">${many(38, i => `<i style="left:${(i * 29) % 100}%;animation-delay:${-(i % 9) * .13}s"></i>`)}</div>` : t === 'snow' ? `<div class="snow">${petals(24)}</div>` : `<div class="du">${many(14, i => `<i style="left:${(i * 41) % 100}%;top:${20 + (i * 23) % 70}%;animation-delay:${-(i * 1.3)}s;--s:${.6 + (i % 4) * .4}"></i>`)}</div>`);
   const tone = t => ({ night: ' nt', rain: ' rn', eve: ' ev' })[t] || '';
   const ribbon = '<svg class="rb" viewBox="0 0 330 26" aria-hidden="true"><path d="M0 18C70 2 120 26 180 12S290 4 330 10" stroke="#a884d6"/><path d="M0 10C80 24 130 2 190 14S300 20 330 6" stroke="#e2bd62"/><path d="M0 14C60 14 140 14 200 6S280 22 330 16" stroke="#5f93d6"/></svg>';
+  /* 体と顔の絵が全部そろってから、立ち絵を見せる（体だけ・顔だけが先に出ないように） */
+  const ready = e => { const s = e.target.closest?.('.sp.ld'); if (s && [...s.querySelectorAll('img')].every(x => x.complete)) s.classList.remove('ld'); };
+  document.addEventListener('load', ready, true); document.addEventListener('error', ready, true);
   /* 立ち絵：x は左からの位置（%） */
   const head = (i, e) => `<div class="hd"><img src="${img(i, e)}" alt="" draggable="false">${still(i, e) ? '' : `<img class="ey" src="${BScene.url(`${i}-${B.face(i, e)}-e`)}" alt="" style="animation-delay:${-(Math.random() * 5).toFixed(2)}s"><img class="mo" src="${BScene.url(`${i}-${B.face(i, e)}-m`)}" alt="">`}</div>`;
-  const spr = (i, e, x = 50, c = '', f = 1) => `<div class="sp ${c}" data-w="${i}" data-f="${f}" style="left:${x}%" role="img" aria-label="${esc(BCAST[i].n)}"><div class="br"><img class="bd" src="${BScene.url(`${i}-b${f}`)}" alt="" draggable="false">${head(i, e)}</div></div>`;
+  const spr = (i, e, x = 50, c = '', f = 1) => `<div class="sp ld ${c}" data-w="${i}" data-f="${f}" style="left:${x}%" role="img" aria-label="${esc(BCAST[i].n)}"><div class="br"><img class="bd" src="${BScene.url(`${i}-b${f}`)}" alt="" draggable="false">${head(i, e)}</div></div>`;
   /* 衣装：舞台・晩餐会と、本編の夜は「衣装」。それ以外は「ふだん着」。物語の w 行があれば、それに従う */
   /* 1 衣装・2 ふだん着・3 最終夜の衣装・4 私服 */
   const FITS = ['', '衣装', 'ふだん着', '最終夜の衣装', '私服'], wear = (pl, tm, side) => (['cafe', 'sea'].includes(pl) || (pl === 'street' && tm === 'day') ? 4 : ['stage', 'dressing', 'hall', 'set'].includes(pl) || (!side && ['roof', 'office', 'studio'].includes(pl) && tm !== 'day') ? 1 : 2);
@@ -146,7 +149,7 @@ function startApp() {
   /* 表情を変える：新しい絵を重ねてから、前の絵を消す */
   function setFace(el, i, e, hop) {
     if (!el) return; const b = el.querySelector('.br'), old = [...b.querySelectorAll('.hd')], top = old.at(-1), key = B.face(i, e);
-    if (top && el.dataset.e !== key) { el.dataset.e = key; b.insertAdjacentHTML('beforeend', head(i, e)); const n = b.lastElementChild, im = n.firstChild; n.style.opacity = 0; const go = () => { n.style.opacity = 1; setTimeout(() => old.forEach(x => x.remove()), 230); }; im.decode ? im.decode().then(go, go) : go(); }
+    if (top && el.dataset.e !== key) { el.dataset.e = key; b.insertAdjacentHTML('beforeend', head(i, e)); const n = b.lastElementChild, im = [...n.children]; n.style.opacity = 0; const go = () => { n.style.opacity = 1; setTimeout(() => old.forEach(x => x.remove()), 230); }; Promise.all(im.map(x => x.decode?.().catch(() => {}))).then(go); }
     if (hop && !OPT.still) { el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); }
   }
   const mouthOn = v => app.querySelectorAll('.cast .sp').forEach(e => e.classList.toggle('tk', v && (CAST.length < 2 || !e.classList.contains('dm'))));

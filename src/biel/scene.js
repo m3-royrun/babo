@@ -2,7 +2,7 @@
  * 曲の書き方：k … 主音（MIDI） ／ s … 音階（M 長調・m 短調） ／ b … 1分の拍数 ／ c … 1小節ごとの和音（度数。大文字は長・小文字は短・7 は七の和音）
  *   m … 旋律（1小節8つ。1〜7 は度数、' は1オクターブ上、, は下、- はのばす、. は休み） ／ i … 使う楽器 */
 const BScene = (() => {
-  const url = n => `img/${n}.webp`;
+  const url = n => `img/${n}.${IMGV[n]}.webp`; // IMGV … 絵の中身の印（build.mjs が入れる）。絵を差しかえると、アドレスも変わる
   const bg = (pl, t = 'day') => `<i style="background-image:url(${url(`bg-${pl}-${t}`)})"></i>`;
   const mg = v => (v <= .5 ? v * 2.2 : 1.1 + (v - .5) * .8); // 曲の大きさ（環境音に負けず、最大でも割れないように）
   let ac = null, out = null, mus = null, wet = null, amb = null, timer = 0, next = 0, step = 0, mood = '', vol = .5, seV = .8, on = false, nz = null, live = null;

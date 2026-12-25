@@ -352,7 +352,7 @@ function buildNyankoAdmin(env) {
 const PLAIN_GAMES = [
   { id: 'hyoten', ver: '0.3.0', lead: '一人用カードゲーム', short: '氷点', bg: '#07182c', css: ['base', 'dialog', 'utils', 'auth'], js: ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'shared/03b-dialog.js', 'data.js', 'engine.js', 'art.js', 'fx.js', 'save.js', 'boot/00-auth.js', 'app.js'] },
   { id: 'rokkoku', ver: '1.5.0', lead: '2人用カードゲーム', short: '六刻', bg: '#0c0911', img: true, css: ['auth'], js: ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'fx.js', 'game.js', 'boot/00-auth.js', 'app.js'] },
-  { id: 'biel', ver: '3.2.0', lead: '恋愛シミュレーション', short: 'びえる', bg: '#0a090f', img: true, css: ['auth'], js: ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'data.js', 'main1.js', 'main2.js', 'side.js', 'ura.js', 'engine.js', 'scene.js', 'live.js', 'boot/00-auth.js', 'app.js'] },
+  { id: 'biel', ver: '3.2.1', lead: '恋愛シミュレーション', short: 'びえる', bg: '#0a090f', img: true, imgv: true, css: ['auth'], js: ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'data.js', 'main1.js', 'main2.js', 'side.js', 'ura.js', 'engine.js', 'scene.js', 'live.js', 'boot/00-auth.js', 'app.js'] },
 ];
 function buildPlain(g, env) {
   const conf = ENVS[env];
@@ -365,16 +365,23 @@ function buildPlain(g, env) {
   const { name } = SOLO_GAMES.find(a => a.id === g.id);
   const cfg = configJs({ env, app: 'app', url: conf.url, key: conf.key, ns, title: g.lead, sub: name, maker: '', ver: g.ver, ...site(env, at, g.id, false) });
   const js = f => 'js/' + f.split('/').pop();
+  /* 絵の名前に中身の印を付ける（imgv）：同じ名前のまま中身だけ変わると、端末に残っている前の絵と、新しい画面がまざってしまうため */
+  const imgs = g.img ? readdirSync(join(N, 'img')).sort().map(f => {
+    if (!g.imgv) return [f, f];
+    const h = createHash('sha256').update(readFileSync(join(N, 'img', f))).digest('hex').slice(0, 8);
+    return [f, f.replace(/(\.\w+)$/, `.${h}$1`), h];
+  }) : [];
+  const imgv = g.imgv ? `\nconst IMGV = ${JSON.stringify(Object.fromEntries(imgs.map(([f, , h]) => [f.replace(/\.\w+$/, ''), h])))};\n` : '';
   const R = putAssets(dir, [
-    ...g.js.map(f => [js(f), f === 'boot/00-config.js' ? cfg : readFileSync(f.includes('/') ? join(SRC, 'js', f) : join(N, f), 'utf8')]),
+    ...g.js.map(f => [js(f), f === 'boot/00-config.js' ? cfg + imgv : readFileSync(f.includes('/') ? join(SRC, 'js', f) : join(N, f), 'utf8')]),
     ...g.css.map(c => [`css/${c}.css`, readFileSync(join(SRC, 'css', c + '.css'), 'utf8')]),
     [`css/${g.id}.css`, readFileSync(join(N, g.id + '.css'), 'utf8')],
   ], files);
   if (g.img) {
     mkdirSync(join(dir, 'img'), { recursive: true });
-    for (const f of readdirSync(join(N, 'img')).sort()) {
-      cpSync(join(N, 'img', f), join(dir, 'img', f));
-      files.push(`img/${f}`);
+    for (const [f, to] of imgs) {
+      cpSync(join(N, 'img', f), join(dir, 'img', to));
+      files.push(`img/${to}`);
     }
   }
   putIcons(dir, env, join(N, 'icons'), files);

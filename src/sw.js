@@ -6,7 +6,14 @@ const FILES = %FILES%;
 const FONT_CACHE = 'babo-fonts';
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
+  /* 名前に中身の印（8けた）が付いた絵は、前の控えにあれば、それを写す（取り直さない） */
+  const kept = f => (/\.[0-9a-f]{8}\.\w+$/.test(f) ? caches.match(f) : Promise.resolve());
+  e.waitUntil(
+    caches
+      .open(VERSION)
+      .then(c => Promise.all(FILES.map(f => kept(f).then(hit => (hit ? c.put(f, hit) : c.add(new Request(f, { cache: 'reload' })))))))
+      .then(() => self.skipWaiting()),
+  );
 });
 self.addEventListener('activate', e => {
   const mine = VERSION.split(':').slice(0, 3).join(':') + ':';
