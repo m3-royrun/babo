@@ -296,7 +296,12 @@
           <h2 class="vtitle mb12">対戦</h2>
           <div class="setup">
             <!--ADMIN--><p class="mute m0">公開する前の下書きのカードで、1台で両方を動かして試せます。ログ・プレイ学習・プレイ履歴には残りません。</p><!--/ADMIN-->
-            <div class="mode">
+            <!--USER--><div class="rtabs cols3 m0" role="tablist" id="ptabs">
+              <button type="button" data-pt="solo" class="on" role="tab">ソロ</button>
+              <button type="button" data-pt="multi" role="tab">マルチ</button>
+              <button type="button" data-pt="hist" role="tab">履歴</button>
+            </div><!--/USER-->
+            <div class="mode" id="msolo">
               <!--USER--><label
                 ><input type="radio" name="mode" value="cpu" checked /><b>自分 vs CPU</b><br /><span
                   class="mute"
@@ -308,17 +313,25 @@
                   >1台で両プレイヤーを操作</span
                 ></label
               >
-              <!--USER--><label
-                ><input type="radio" name="mode" value="duo" /><b>2人で対戦</b><br /><span class="mute"
-                  >1台で2人対戦</span
+              <!--USER--><label class="wide"
+                ><input type="radio" name="mode" value="gaunt" /><b>勝ち抜きバトル</b><br /><span class="mute"
+                  >最強のCPUと続けて対戦</span
+                ></label
+              ><!--/USER-->
+            </div>
+            <!--USER--><div class="mode" id="mmulti" hidden>
+              <label
+                ><input type="radio" name="mode" value="duo" /><b>1台で対戦</b><br /><span class="mute"
+                  >1台を2人で使って対戦</span
                 ></label
               >
               <label
                 ><input type="radio" name="mode" value="online" /><b>オンライン対戦</b><br /><span class="mute"
                   >別の端末の人と対戦</span
                 ></label
-              ><!--/USER-->
-            </div>
+              >
+            </div><!--/USER-->
+            <div class="setup" id="psetup">
             <div class="pside">
               <label
                 ><span id="sd0l">P1（下側）のデッキ</span
@@ -339,11 +352,13 @@
               /></label>
             </div>
             <!--USER--><div id="sdlock" class="sdlock" role="status" hidden></div><!--/USER-->
+            <!--USER--><div id="gtbox" class="onl" hidden></div><!--/USER-->
             <!--USER--><div id="onl" class="onl" hidden></div><!--/USER-->
             <p id="serr" class="bad"></p>
             <button class="hot" id="sgo">試合開始</button>
             <div id="resume"></div>
-            <!--USER--><div id="plhist" class="plh"></div><!--/USER-->
+            </div>
+            <!--USER--><div id="plhist" class="plh" hidden></div><!--/USER-->
             <ul class="fanmade">
               <li>ファンメイドの非公式ツールです。株式会社タカラトミーおよび公式とは関係ありません。</li>
               <li>CPUはプレイを学習して強くなります。</li>

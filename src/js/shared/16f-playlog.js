@@ -6,7 +6,7 @@
 let PLAY = null; /* { id, mode, done } いま記録している対戦 */
 async function playStart(mode) {
   if (CFG.app === 'admin') return; /* 管理者用のテスト対戦は、どこにも残さない */
-  plhStart(mode); /* 端末に残すプレイ履歴（16g-playhist.js） */
+  plhStart(G?.gt ? 'gaunt' : mode); /* 端末に残すプレイ履歴（16g-playhist.js） */
   PLAY = null;
   if (!['cpu', 'hot', 'duo', 'online'].includes(mode) || !SB.session || !navigator.onLine) return;
   const me = (PLAY = { id: null, mode, done: false });
@@ -28,6 +28,7 @@ function playResult() {
 /* 画面を描くたびに呼ばれる（軽い）：決着がついたら1回だけ送る */
 function playTick() {
   plhTick();
+  gtTick(); /* 勝ち抜きバトルの続き（16j-gaunt.js） */
   if (!PLAY || PLAY.done || !PLAY.id || !G) return;
   const r = playResult();
   if (!r) return;

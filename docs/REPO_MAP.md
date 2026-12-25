@@ -88,6 +88,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | オンライン対戦の通信・ルームを作る／入る画面 | `shared/16h-room.js`（`RT`・`onlineSetup`） | 全部 |
 | オンライン対戦の残り時間（1手の時間は `ON_TURN_MS`） | `shared/16i-clock.js`（見た目は `game.css` の `.tclk`・`#tbig`） | 全部 |
 | プレイ履歴 | `shared/16g-playhist.js` | 全部 |
+| 対戦の画面のタブ（ソロ・マルチ・履歴）と「勝ち抜きバトル」 | `shared/16j-gaunt.js`（試合の中身は「自分 vs CPU」と同じで、状態は `G.gt`。始めるのは各ゲームの `startFrom` の最後の引数） | 全部 |
 | マスタの受け取り・画像のキャッシュ・アカウントへの保存 | `card/c-base.js` | ほろ・にじ・おと |
 | オンライン対戦の本体（ゲームごとの部分は各 `online.js` の `ONG`） | `card/c-online.js` | ほろ・にじ・おと |
 | 対戦モード・一手戻す・ログ・メニュー・画面切り替え・長押しで詳細・ボタンの動き（`GACT`）／起動 | `card/c-play.js`／`card/c-main.js` | ほろ・にじ・おと |
@@ -137,7 +138,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | オンライン対戦の「デッキ確定」（デッキ・名前・モードの固定。ほろるーむと共用） | `shared/16b-deck-lock.js`（`deckLock`。見た目は `records.css` の `.sdlock`） |
 | 配布デッキ | `shared/16d-dist.js`（受け取り）・`admin/22-dist.js`（配布） |
 | 更新履歴 | `shared/16e-changelog.js`（表示）・`admin/23-changelog.js`（管理） |
-| プレイ履歴（「試合開始」の下。自動でこの端末に残る。4つのゲームで共用） | `shared/16g-playhist.js`（並べ替え `PLH_SORT`・絞り込み `PLH_FLT`・削除 `plhDelete`）。スコアなどゲームごとの値は `playInfo`・`PLH_UNIT`（ばぼるーむは `07-setup.js`、ほかは各ゲームの `play.js`） |
+| プレイ履歴（対戦の「履歴」のタブ。自動でこの端末に残る。4つのゲームで共用） | `shared/16g-playhist.js`（並べ替え `PLH_SORT`・絞り込み `PLH_FLT`・削除 `plhDelete`）。スコアなどゲームごとの値は `playInfo`・`PLH_UNIT`（ばぼるーむは `07-setup.js`、ほかは各ゲームの `play.js`） |
 | 対戦のログ | `shared/16f-playlog.js`（送信）・`admin/24-playlog.js`（閲覧。管理者用ホームの「ログ」では全部のゲームをまとめて出す。使ったデッキ・スコア・1試合の内容は、プレイ学習の記録とつないで出す＝`plogJoin`。オンライン対戦とおとるーむは記録がないので出ない） |
 | プレイ学習 | `shared/18-learn-rec.js`（記録）・`admin/18-learn.js`（閲覧・書き出し） |
 | 起動 | `shared/17-main.js` |

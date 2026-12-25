@@ -2,6 +2,7 @@
 const MODES = {
   cpu: { label: ['あなた', 'CPU'], names: ['あなた', 'CPU'] },
   hot: { label: ['P1', 'P2'], names: ['P1', 'P2'] },
+  gaunt: { label: ['あなた', 'CPU'], names: ['あなた', 'CPU'] }, // 勝ち抜きバトル（16j-gaunt.js）。準備の画面だけで使い、試合は cpu
   duo: { label: ['P1', 'P2'], names: ['P1', 'P2'] },
   online: { label: ['あなた', '相手'], names: ['あなた', '相手'] },
 };
@@ -23,7 +24,7 @@ const viewer = () => (G.online ? G.online.me : G.mode === 'cpu' ? 0 : M.curtain 
 const logH = n => M.G.log.slice(-n).map(x => `<div class="p${x.p}${/^― /.test(x.t) ? ' rd' : ''}">${esc(trN(x.t))}</div>`).join('');
 addEventListener('resize', () => view === 'game' && fitHand());
 /* CPUの強さ。「つよい」は先読み（c-look.js）があるゲームだけ */
-const LVN = { 0: 'よわい', 1: 'ふつう', 2: 'つよい' }, hasLook = typeof lookPick === 'function';
+const LVN = { 0: 'よわい', 1: 'ふつう', 2: 'つよい' }, hasLook = typeof lookPick === 'function', LV_TOP = hasLook ? '2' : '1';
 /* 強さの選択肢をそろえる。先読みができたら、「ふつう」にしていた人も1回だけ「つよい」にする（あとで選び直せる） */
 function lvInit() {
   if (!hasLook) { if (OPT.lv === '2') OPT.lv = '1'; return; }

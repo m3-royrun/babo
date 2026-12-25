@@ -5,7 +5,7 @@
  *   オンライン対戦・おとるーむ・（ばぼるーむ以外の）途中でやめた対戦は、デッキの記録がないので出ない
  * 読めるのは管理者だけ（Supabase の関数 play_stats / play_recent で守っている）。表示名などは人が書いたデータなので esc() を通す */
 
-const PLAY_MODES = { cpu: '自分 vs CPU', hot: '自分 vs 自分', duo: '2人で対戦', online: 'オンライン' };
+const PLAY_MODES = { cpu: '自分 vs CPU', hot: '自分 vs 自分', duo: '1台で対戦', online: 'オンライン' };
 const PLAY_RES = { win: '勝ち', lose: '負け', draw: '引き分け', p1: 'P1の勝ち', p2: 'P2の勝ち' };
 let plogDays = 7,
   plogApp = ''; /* ホーム：しぼりこむアプリの id（'' は全部） */
