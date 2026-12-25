@@ -259,7 +259,7 @@ class Game extends GameBase {
     if (f.once && !k0.may) this.used(f, key); let cnt = !!(f.once && !k0.may);
     this.depth++; let ok = true, did = false;
     for (const [i, k] of f.steps.entries()) {
-      if (k.sep === '/' && !ok) continue; const n = this.log.length; x.okp = ok; ok = await this.step(k, x); if (CONDN[k.a] && !['evt', 'ifno'].includes(k.a)) x.br = ok; if (ok && !did && !CONDN[k.a] && !QUIET.includes(k.a)) { did = true; if (f.once && !cnt) { cnt = true; this.used(f, key); } this.log.splice(n, 0, { t: `${this.nm(x.c)}の効果`, p: x.p, r: this.round }); await this.ev('note', { m: `${this.nm(x.c)}の効果` }); }
+      if (k.sep === '/' && !ok) continue; const n = this.log.length; x.okp = ok; ok = await this.step(k, x); if (CONDN[k.a] && !['evt', 'ifno'].includes(k.a)) x.br = ok; if (ok && !did && !CONDN[k.a] && !QUIET.includes(k.a)) { did = true; if (f.once && !cnt) { cnt = true; this.used(f, key); } { const t = `${this.nm(x.c)}の効果`; this.log.splice(n, 0, { t, p: x.p, r: this.round, c: cnLinks(t) }); } await this.ev('note', { m: `${this.nm(x.c)}の効果` }); }
       if (f.x && XLIVE.includes(readTok(f.x).a)) this.setX(f, x); if (i < f.steps.length - 1 || ok) await this.sweep();
     }
     this.depth--; await this.ev('fx'); return did;

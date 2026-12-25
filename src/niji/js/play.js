@@ -63,8 +63,8 @@ function zoneDlg(z) {
     return openDlg(`<p class="mute m0">セットしているカード（相手には裏向き）</p>${cardInfo(g)}<div class="row">${can ? '<button value="use" class="hot">このカードを使う</button>' : ''}<button value="x" class="pri">閉じる</button></div>`, v => { if (v === 'use') { M.sel = 'h' + c.u; renderGame(); } });
   }
   if (k !== 'grave') { const s = P[k]; if (!s) return; const c = gameCard(s.c.id); return skillDlg(`${c ? cardInfo(c) : ''}${s.un.length ? `<b>下のカード（${s.un.length}）</b><div class="zgrid">${s.un.map(c => `<div>${cardH(X.d(c), { attr: `data-gi="${esc(c.id)}"` })}</div>`).join('')}</div>` : ''}`, s.c); }
-  const L = P.grave.slice().sort((a, b) => cardOrd(X.d(a), X.d(b))).map(c => [c, '']);
-  zoneBox(`${esc(X.names[p])}のログ`, L);
+  const L = P.grave.map(c => [c, '']);
+  zoneBox(`${esc(X.names[p])}のログ`, L, '落とした順');
 }
 function tapLine(p, l) {
   const r = M.req?.r, X = M.G;

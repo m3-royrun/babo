@@ -50,7 +50,7 @@ function startGame(cfg, log = []) {
       if (cpu) { renderGame(); const ms = r.act === 'main' ? 650 : 250; if (cfg.tut) { await wait(ms); if (!live()) return never; a = await Tutor.cpu(r); } else a = await cpuAnswer(cfg, r, ms, live); }
       else if (G.online && r.p === 1) a = await Online.askRemote(r);
       else { const wt = () => new Promise(res => { M.req = { r, res }; clearSel(); M.board = false; M.curtain = cfg.mode === 'duo' && M.holder !== r.p; keepGame(); Online.asked(); renderGame(); }); a = cfg.tut ? await Tutor.ask(r, wt) : await wt(); }
-      if (!live()) return never; M.req = null; M.log.push([a, cpu ? 0 : 1, ...(G.online ? [r.p] : [])]); keepGame(); return a;
+      if (!live()) return never; M.req = null; M.log.push([a, cpu ? 0 : 1, ...(G.online ? [r.p, M.G.turn] : [])]); keepGame(); return a;
     },
     async ev(k, d) { if (!live()) return never; if (rep.length) return; if (k === 'over') return finish(); if (quiet) return; renderGame(); banner(k, d); Online.sendCut(k, d); await wait(EVMS[k] || 100); if (!live()) return never; },
   });
@@ -150,7 +150,11 @@ function recThis() {
   if (M.recd || !G.over || G.over.winner === 2) return; const X = M.G, me = G.online ? G.online.me : 0, k = p => X.P[p].k, r = { id: 'r' + Date.now() + Math.random().toString(36).slice(2, 6), t: Date.now(), date: today(), deckId: k(me), deckName: X.db[k(me)].n, opp: X.db[k(1 - me)].n, first: X.first === me, win: G.over.winner === me, name: X.names[1 - me], memo: `おとるーむ・${X.round}ターン`, env: '' };
   RECS.push(r); saveRecs(); recPut(r); M.recd = true; renderGame(); toast('対戦記録に残しました');
 }
-function zoneDlg(z) { const [k, p] = z.split(','), X = M.G, L = (k === 'ene' ? X.P[p].ene : X.trash).slice().sort(handOrd(X)); openDlg(`<h3>${k === 'ene' ? esc(X.names[p]) + 'のエネルギー' : '捨て札'}（${L.length}枚）</h3><div class="zgrid">${L.map(c => cardH(X.db, c, { attr: `data-gi="${esc(c.id)}"` })).join('') || 'まだありません。'}</div><button value="x" class="pri">閉じる</button>`); }
+function zoneDlg(z) { const [k, p] = z.split(','), X = M.G, L0 = k === 'ene' ? X.P[p].ene : X.trash, ORD = [['kind', '種類順'], ['name', '名前順'], ['new', k === 'ene' ? '置いた順' : '落とした順']], o = zoneOrd(ORD), many = L0.length > 1, by = handOrd(X);
+  const L = o === 'new' ? L0.slice().reverse() : L0.slice().sort((a, b) => (o === 'name' ? X.d(a).n.localeCompare(X.d(b).n, 'ja') : 0) || by(a, b));
+  openDlg(`<h3>${k === 'ene' ? esc(X.names[p]) + 'のエネルギー' : '捨て札'}（${L.length}枚）</h3>${many ? zoneOrdH(ORD) : ''}${many && o === 'new' ? '<p class="mute m0 fs13">左上が新しい順</p>' : ''}<div class="zgrid">${L.map(c => cardH(X.db, c, { attr: `data-gi="${esc(c.id)}"` })).join('') || 'まだありません。'}</div><button value="x" class="pri">閉じる</button>`);
+  if (many) zoneOrdOn(() => zoneDlg(z));
+}
 const infoDlg = id => { const e = M.G?.db[id]; if (card(id) || e) cardDlg(card(id) || { id, e, name: e.n, no: noStr(e) }); };
 Object.assign(GACT, {
   clr() { clearSel(); renderGame(); },

@@ -328,7 +328,7 @@ function moveTo(list, zone, bottom = false) {
   for (const [p, i] of hits) {
     const n = wait[i.u];
     delete wait[i.u];
-    log(`${p.name}：「${i.c.name}」がイベントエリアからドロップされたので、カード${draw(p, n)}枚を引く`);
+    log(`${p.name}：「${cn(i.c)}」がイベントエリアからドロップされたので、カード${draw(p, n)}枚を引く`);
   }
   return list;
 }

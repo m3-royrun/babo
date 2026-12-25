@@ -22,11 +22,12 @@ class Game {
     this.shuffle(this.deck);
   }
   d(c) { return this.db[c.id]; }
-  say(p, t) { this.log.push({ p, t }); if (this.log.length > 600) this.log.shift(); }
+  say(p, t) { const c = cnLinks(t); this.log.push({ p, t, ...(c && { c }) }); if (this.log.length > 600) this.log.shift(); }
   shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = (this.rnd() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } }
   /* ---- カードの値。mod = このターンに属性か数字を変えたカード ---- */
   val(c) { const d = this.d(c); return { x: d.t === 'X', at: c.ma || d.at, no: c.mn || d.no, mod: !!(c.ma || c.mn) }; }
-  nm(c) { const d = this.d(c); return d.t === 'A' ? `${d.n}（${ATN[d.at]}${d.no}）` : d.n; }
+  nm(c) { const d = this.d(c); return cnPut(c.id, d.t === 'A' ? `${d.n}（${ATN[d.at]}${d.no}）` : d.n); }
+  kn(k) { return cnPut(k, this.db[k].n); } // 機士の名前
   side() { return this.mk > 0 ? 'K' : this.mk < 0 ? 'C' : ''; }
   find(p, z, u) { return this.P[p][z].find(c => c.u === u); }
   clean(c) { delete c.ma; delete c.mn; delete c.rest; return c; }
@@ -94,21 +95,21 @@ class Game {
   /* ---- 動き ---- */
   async awaken(p) { // 覚醒条件を満たした瞬間に、必ず覚醒する。ゲームが終わるまで戻らない
     const P = this.P[p], d = this.db[P.k], o = op1(d.aw); if (P.aw || !o) return;
-    if (o.a === 'life' ? P.life <= o.n : o.a === 'stage' ? P.stage.length >= o.n : o.a === 'tdmg' ? P.tdmg >= o.n : o.a === 'used' && P.used) { P.aw = true; this.say(p, `${d.n}が覚醒した！`); await this.ev('awaken', { p, n: d.n2 || d.n }); }
+    if (o.a === 'life' ? P.life <= o.n : o.a === 'stage' ? P.stage.length >= o.n : o.a === 'tdmg' ? P.tdmg >= o.n : o.a === 'used' && P.used) { P.aw = true; this.say(p, `${this.kn(P.k)}が覚醒した！`); await this.ev('awaken', { p, n: d.n2 || d.n }); }
   }
   async hit(p, to, n) { // p が to に n ダメージ
     if (n < 1) return; const T = this.P[to]; T.life = Math.max(0, T.life - n); if (to !== p) this.P[p].tdmg += n;
     this.say(p, `${to === p ? '自分' : this.names[to]}に${n}ダメージ（残りライフ${T.life}）`); await this.ev('hit', { p: to, n }); await this.awaken(to); await this.awaken(p);
   }
   async heal(p, n) {
-    const P = this.P[p], d = this.db[P.k]; if ((P.aw ? d.p2 : d.p1) === 'noheal') return this.say(p, `${d.n}の永続効果で、ライフは回復しない`);
+    const P = this.P[p], d = this.db[P.k]; if ((P.aw ? d.p2 : d.p1) === 'noheal') return this.say(p, `${this.kn(P.k)}の永続効果で、ライフは回復しない`);
     const k = Math.min(n, LIFE_MAX - P.life); if (k < 1) return; P.life += k; this.say(p, `ライフを${k}回復（${P.life}）`); await this.ev('heal', { p, n: k });
   }
   move(at, n) { const b = this.mk; this.mk = Math.max(-TRACK_MAX, Math.min(TRACK_MAX, b + (at === 'K' ? n : -n))); if (this.mk !== b) this.say(-1, `ゆらぎが${ATN[at]}へ${Math.abs(this.mk - b)}動いた（${this.side() ? ATN[this.side()] + '舞台' : '均衡'}）`); }
   /* 共鳴召喚：舞台に置いて、ゆらぎを動かす。舞台が6体なら1体を捨て札にする（レストのカードでもよい） */
   async place(p, c) {
     const P = this.P[p], d = this.d(c); this.clean(c);
-    if (d.t === 'X') { this.trash.push(c); return this.say(p, `${d.n}は舞台に置けず、捨て札になった`); }
+    if (d.t === 'X') { this.trash.push(c); return this.say(p, `${this.nm(c)}は舞台に置けず、捨て札になった`); }
     if (P.stage.length >= STAGE_MAX) { const [o] = await this.pick(p, 'stage', P.stage, 1, '舞台がいっぱいです。捨て札にする1体を選んでください'); P.stage.splice(P.stage.indexOf(o), 1); this.say(p, `${this.nm(o)}を捨て札にした`); this.toTrash(o); }
     P.stage.push(Object.assign(c, { rest: false })); this.fresh = c.u; this.say(p, `${this.nm(c)}を共鳴召喚`); this.move(d.at, d.no); await this.ev('summon', { p, id: c.id }); await this.awaken(p);
   }
@@ -144,7 +145,7 @@ class Game {
   async act(p, a) {
     const P = this.P[p];
     if (a.a === 'use') { const c = this.find(p, 'stage', a.s), e = this.effOf(c); c.rest = true; this.say(p, `${this.nm(c)}の${e.up ? '強化効果' : '効果'}`); await this.ev('use', { p, id: c.id }); await this.pay(p, e.cost); return this.run(p, e.fx, c); }
-    if (a.a === 'kishi') { const e = this.kEff(p); P.rest = true; this.say(p, `機士 ${this.db[P.k].n}の効果`); await this.ev('use', { p, id: P.k }); await this.run(p, e.fx, null); P.used = true; return this.awaken(p); }
+    if (a.a === 'kishi') { const e = this.kEff(p); P.rest = true; this.say(p, `機士 ${this.kn(P.k)}の効果`); await this.ev('use', { p, id: P.k }); await this.run(p, e.fx, null); P.used = true; return this.awaken(p); }
     const R = this.roles(p, a.u)[a.a], cs = this.takeHand(p, a.u), t = cs.map(c => { const v = this.val(c); return v.x ? 'X' : `${ATN[v.at]}${v.no}`; }).join('・');
     if (a.a === 'ene') { this.say(p, `エネルギー変換（${t}）`); await this.ev('ene', { p }); cs.forEach(c => this.toEne(p, c)); if (R.draw) this.drawN(p, 1); return; }
     if (a.a === 'atk') { this.say(p, `直接攻撃（${t}）`); await this.ev('atk', { p, n: R.dmg }); cs.forEach(c => this.toTrash(c)); await this.hit(p, 1 - p, R.dmg); if (R.heal) await this.heal(p, R.heal); return; }
@@ -152,7 +153,7 @@ class Game {
   }
   judge() { const [a, b] = this.P.map(P => P.life <= 0); if (!a && !b) return false; this.winner = a && b ? 2 : a ? 1 : 0; this.reason = a && b ? '2人のライフが同時に0になった' : `${this.names[a ? 0 : 1]}のライフが0になった`; this.phase = '決着'; this.say(-1, this.reason); return true; }
   async play() {
-    const f = this.first; this.drawN(f, 4); this.drawN(1 - f, 7); this.say(-1, `先攻は${this.names[f]}（${this.db[this.P[f].k].n}・速度${this.db[this.P[f].k].sp}）`); await this.ev('start');
+    const f = this.first; this.drawN(f, 4); this.drawN(1 - f, 7); this.say(-1, `先攻は${this.names[f]}（${this.kn(this.P[f].k)}・速度${this.db[this.P[f].k].sp}）`); await this.ev('start');
     for (let p = f; ; p = 1 - p) {
       const P = this.P[p]; this.turn = p; if (p === f) this.round++;
       this.say(p, `― ${this.names[p]}のターン（${this.round}）―`); this.phase = 'スタート'; P.tdmg = 0; P.rest = false; P.stage.forEach(c => (c.rest = false)); await this.ev('turn', { p });

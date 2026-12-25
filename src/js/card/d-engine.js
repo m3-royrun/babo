@@ -35,8 +35,8 @@ class GameBase {
   order() { return [this.turn, 1 - this.turn]; }
   shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   d(c) { return c[CDEF] ?? (c[CDEF] = this.db[c.id]); } // カード1枚ごとに控える（Symbol なので、記録や通信には出ない）
-  nm(c) { return `《${this.d(c).n}》`; }
-  say(t, p = -1) { this.log.push({ t, p, r: this.round }); }
+  nm(c) { return cnPut(c.id, `《${this.d(c).n}》`); } // どのカードかも控える（ログのカード名をタップすると、そのカードが出る）
+  say(t, p = -1) { const c = cnLinks(t); this.log.push({ t, p, r: this.round, ...(c && { c }) }); }
   ev(k, d) { return this.io.ev ? this.io.ev(k, d) : undefined; }
   async ask(p, act, text, opts, extra = {}) {
     if (!opts.length) return null;

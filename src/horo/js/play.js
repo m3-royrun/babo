@@ -92,8 +92,8 @@ ${sd ? `<div class="sdt"><b>${esc(sd.n)}</b>　${esc((gameCard(sd.id)?.text || '
 <div class="btns">${few ? lineBtns(r, pl) : so.map(did).join('')}${few && at == null ? '<button data-g="desel">やめる</button>' : ''}${sd ? `<button data-gi="${esc(sd.id)}">ⓘ 詳細</button>` : ''}${(so.length && r.act === 'main' ? [] : btn).map((o, i) => did(o, so.length ? 1 : i)).join('')}</div>`;
 }
 function zoneDlg(z) {
-  const [p, k] = z.split(','), X = M.G, P = X.P[p], w = +k[1], by = (a, b) => cardOrd(X.d(a), X.d(b)), L = k[0] === 'w' ? P.zone[w].slice().sort((a, b) => by(a.c, b.c)).map(q => [q.c, `${q.as === 'W' ? 'ワザ' : 'ブースト'} +${X.zpow(+p, w, q)}`]) : k === 'ena' ? P.ena.slice().sort((a, b) => by(a.c, b.c)).map(e => [e.c, e.used ? '使用済み' : '未使用']) : P.grave.slice().sort(by).map(c => [c, '']);
-  zoneBox(`${esc(X.names[p])}の${k[0] === 'w' ? `第${w + 1}ラインのワザゾーン` : k === 'ena' ? 'エナ' : '墓地'}`, L);
+  const [p, k] = z.split(','), X = M.G, P = X.P[p], w = +k[1], L = k[0] === 'w' ? P.zone[w].map(q => [q.c, `${q.as === 'W' ? 'ワザ' : 'ブースト'} +${X.zpow(+p, w, q)}`]) : k === 'ena' ? P.ena.map(e => [e.c, e.used ? '使用済み' : '未使用']) : P.grave.map(c => [c, '']);
+  zoneBox(`${esc(X.names[p])}の${k[0] === 'w' ? `第${w + 1}ラインのワザゾーン` : k === 'ena' ? 'エナ' : '墓地'}`, L, k === 'grave' ? '落とした順' : undefined);
 }
 function tapLine(p, l) {
   const r = M.req?.r, X = M.G;

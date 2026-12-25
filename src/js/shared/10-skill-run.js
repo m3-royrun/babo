@@ -161,7 +161,7 @@ async function runSentence(ctx, s) {
       ok = ok && r;
       /* 種類が足りず効果がない時は、ログに理由を出す（だまって何も起きないと、処理もれに見えるため） */
       const lack = !r && ctx.live && dropKindsLack(ctx, g.cond);
-      if (lack) log(`${ctx.self ? ctx.self.c.name : ctx.p.name}：${lack}のため、効果なし`);
+      if (lack) log(`${ctx.self ? cn(ctx.self.c) : ctx.p.name}：${lack}のため、効果なし`);
     }
     if (ok && g.eff) await runEffects(ctx, g.eff.replace(/\u0001/g, '、'));
     if (ctx.stop) return;
@@ -513,7 +513,7 @@ async function gate(ctx, s) {
     return;
   }
   if (costs.some(c => !c.can)) {
-    log(`${ctx.p.name}：コストが足りないため「${ctx.self ? ctx.self.c.name : ''}」のスキルは使えません`);
+    log(`${ctx.p.name}：コストが足りないため「${ctx.self ? cn(ctx.self.c) : ''}」のスキルは使えません`);
     if (!ctx.p.cpu) toast(`「${ctx.self ? ctx.self.c.name : ''}」のスキルはコストが足りず使えません`);
     ctx.stop = true;
     return;
@@ -631,7 +631,7 @@ const COST_RULES = [
               'worst',
             );
           moveTo(got, p.drop);
-          paid(ctx, got, `${p.name}：${got.length}ガッツ払う（${got.map(i => i.c.name).join('、')}）`);
+          paid(ctx, got, `${p.name}：${got.length}ガッツ払う（${got.map(i => cn(i.c)).join('、')}）`);
         },
       };
     },
@@ -655,7 +655,7 @@ const COST_RULES = [
         pay: async () => {
           const got = await pickCards(ctx, ctx.pi, `手札からドロップするカード`, list(), n, mx, 'worst');
           moveTo(got, p.drop);
-          paid(ctx, got, `${p.name}：手札から${got.map(i => i.c.name).join('、')}をドロップ`);
+          paid(ctx, got, `${p.name}：手札から${got.map(i => cn(i.c)).join('、')}をドロップ`);
         },
       };
     },
@@ -675,7 +675,7 @@ const COST_RULES = [
         pay: async () => {
           const got = await pickCards(ctx, ctx.pi, 'イベントエリアに置くカード', list(), n, n, 'worst');
           moveTo(got, p.ev);
-          paid(ctx, got, `${p.name}：${got.map(i => i.c.name).join('、')}をイベントエリアに置く`);
+          paid(ctx, got, `${p.name}：${got.map(i => cn(i.c)).join('、')}をイベントエリアに置く`);
         },
       };
     },
@@ -728,7 +728,7 @@ const COST_RULES = [
           const got = millTop(p, k);
           ctx.last = got;
           ctx.count = got.length;
-          paid(ctx, got, `${p.name}：デッキの上から${got.map(i => i.c.name).join('、') || '0枚'}をドロップ`);
+          paid(ctx, got, `${p.name}：デッキの上から${got.map(i => cn(i.c)).join('、') || '0枚'}をドロップ`);
         },
       };
     },
@@ -778,7 +778,7 @@ const COST_RULES = [
         pay: async () => {
           const got = await pickCards(ctx, ctx.pi, '相手のデッキの下に置くカード', list(), n, n, 'best');
           moveTo(got, O.deck, true);
-          paid(ctx, got, `${O.name}のイベントエリアから${got.map(i => i.c.name).join('、')}をデッキの下へ`);
+          paid(ctx, got, `${O.name}のイベントエリアから${got.map(i => cn(i.c)).join('、')}をデッキの下へ`);
         },
       };
     },
@@ -840,7 +840,7 @@ const COST_RULES = [
             arr.splice(arr.indexOf(i), 1);
             resetMods(i);
             p.court[t.area === 'sides' ? 'center' : t.area].push(i);
-            log(`${p.name}：ガッツの${i.c.name}を${ctx.self.c.name}の上に置く（登場ではない）`);
+            log(`${p.name}：ガッツの${cn(i.c)}を${cn(ctx.self.c)}の上に置く（登場ではない）`);
           }
           paid(ctx, got);
         },

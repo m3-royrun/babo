@@ -118,7 +118,7 @@ async function useHand(i) {
   G.cur.t1[i.c.name] = sk.turn1 ? 1 : 0;
   G.busy = true;
   renderGame();
-  log(`${p.name}：手札の「${i.c.name}」のスキル`);
+  log(`${p.name}：手札の「${cn(i.c)}」のスキル`);
   const ctx0 = { pi: G.turn, p, op: G.p[G.turn ^ 1], self: i, sk, paid: [], last: [], revealed: [] };
   const ct = normT(sk.cost || '');
   if (/手札からこのカードをドロップ/.test(ct)) moveTo([i], p.drop);
@@ -144,7 +144,7 @@ async function useTrig(i) {
   G.cur.used['tr' + i.u] = 1;
   G.busy = true;
   renderGame();
-  log(`${p.name}：「${i.c.name}」のスキル（${sk.trigger}）`);
+  log(`${p.name}：「${cn(i.c)}」のスキル（${sk.trigger}）`);
   const ctx = await runSkill(G.turn, sk, i);
   if (await afterSk(ctx)) return;
   if (await resolvePend()) return;
@@ -296,17 +296,17 @@ async function resolveAppear(evs) {
     q.splice(q.indexOf(e), 1);
     if (!alive(e)) continue;
     if (!e.guts && skillNull(e.i)) {
-      log(`「${e.i.c.name}」のスキルは相手の効果で無効`);
+      log(`「${cn(e.i.c)}」のスキルは相手の効果で無効`);
       continue;
     }
     let ctx;
     if (e.kind === 'appear') {
-      log(`${p.name}：「${e.i.c.name}」の登場時スキル`);
+      log(`${p.name}：「${cn(e.i.c)}」の登場時スキル`);
       ctx = await runSkill(G.turn, e.sk, e.i, { fromHand: e.fromHand });
     } else {
       if (G.cur.used['tr' + e.i.u]) continue;
       G.cur.used['tr' + e.i.u] = 1;
-      log(`${p.name}：「${e.i.c.name}」のスキル（${e.sk.trigger}）`);
+      log(`${p.name}：「${cn(e.i.c)}」のスキル（${e.sk.trigger}）`);
       ctx = await runSkill(G.turn, e.sk, e.i, e.tgt ? { tgt: e.tgt } : {});
     }
     const pa = G.pendAppear || [];

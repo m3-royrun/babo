@@ -129,3 +129,25 @@ function shuffle(a) {
 const MODE_NAME = { cpu: '自分 vs CPU', hot: '自分 vs 自分', gaunt: '勝ち抜きバトル', duo: '1台で対戦', online: 'オンライン対戦' };
 /* 更新履歴の種類（ユーザー用の表示と、管理者用ホームの管理） */
 const LOG_KIND = { fix: '修正', card: 'カード', deck: '配布デッキ', info: 'お知らせ' };
+
+/* ---------- ログに出たカード名が、どのカードかの控え（同じ名前のカードを見分けるため） ---------- */
+/* ログの文にカード名を入れる時は cn(カード)（カードゲームは Game の nm）を通す → 書いた順に CN_LAST に残る */
+const CN_LAST = [];
+const cnPut = (id, n) => {
+  CN_LAST.push([id, n]);
+  if (CN_LAST.length > 60) CN_LAST.shift();
+  return n;
+};
+const cn = (c, n = c.name) => cnPut(c.id, n);
+/* 文の中のカード名の場所：[[はじまり, 長さ, カードのID], …]。新しい控えから、文のうしろの名前にあてはめる */
+function cnLinks(t) {
+  const L = [];
+  for (let k = CN_LAST.length - 1; k >= 0; k--) {
+    const [id, n] = CN_LAST[k];
+    if (!n) continue;
+    let at = t.lastIndexOf(n);
+    while (at >= 0 && L.some(x => at < x[0] + x[1] && x[0] < at + n.length)) at = at ? t.lastIndexOf(n, at - 1) : -1;
+    if (at >= 0) L.push([at, n.length, id]);
+  }
+  return L.length ? L.sort((a, b) => a[0] - b[0]) : null;
+}

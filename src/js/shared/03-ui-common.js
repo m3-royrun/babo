@@ -50,6 +50,60 @@ const textHit = (c, w) =>
 
 /* カード1枚の情報を「閉じる」だけのダイアログで見せる */
 const cardDlg = c => openDlg(`${cardInfo(c)}<button value="x">閉じる</button>`);
+/* ログ1行の HTML。カード名（01-core.js の cnLinks が控えた所）は水色のボタンにして、タップでそのカードを見せる
+   控えはオンライン対戦で相手からも届くので、形を確かめてから使う。tr：文字の訳（まべるーむ） */
+function logTx(l, tr = x => x) {
+  const t = String(l.t);
+  let h = '',
+    at = 0;
+  for (const x of Array.isArray(l.c) ? l.c : []) {
+    if (!Array.isArray(x)) continue;
+    const [a, n, id] = x;
+    if (!Number.isInteger(a) || !Number.isInteger(n) || n < 1 || a < at || a + n > t.length || typeof id !== 'string') continue;
+    h += `${esc(tr(t.slice(at, a)))}<button type="button" class="lgc" data-lgc="${esc(id)}">${esc(tr(t.slice(a, a + n)))}</button>`;
+    at = a + n;
+  }
+  return h + esc(tr(t.slice(at)));
+}
+/* ログのカード名をタップ：ログやメニューは開いたまま、その上にカードを重ねて出す */
+document.addEventListener(
+  'click',
+  e => {
+    const b = e.target.closest?.('[data-lgc]');
+    if (!b) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const id = b.dataset.lgc,
+      was = window.peeking;
+    window.peeking = true; // 2枚目のダイアログ（03b-dialog.js の dlg2）に出す
+    FLIPNEXT = !!b.closest('dialog.flip');
+    try {
+      if (typeof infoDlg === 'function') infoDlg(id);
+      else if (card(id)) cardDlg(card(id));
+    } finally {
+      window.peeking = was;
+      FLIPNEXT = false;
+    }
+  },
+  true,
+);
+/* エリアの一覧の並べ方（ドロップエリア・墓地など）。選んだものは端末に残す。opts：[[値, 名前], …]（はじめの1つが、いつもの並び） */
+const zoneOrd = opts => (opts.find(o => o[0] === store.get('zoneOrd', '')) || opts[0])[0];
+const zoneOrdH = opts => `<div class="zord" role="group" aria-label="並べ方">${opts.map(([v, n]) => `<button type="button" data-zord="${v}" aria-pressed="${v === zoneOrd(opts)}">${n}</button>`).join('')}</div>`;
+/* 一覧を開いたあとに呼ぶ。again：並べなおして、もう一度開く */
+function zoneOrdOn(again) {
+  document.querySelectorAll('dialog[open] [data-zord]').forEach(b => {
+    b.onclick = () => {
+      const D = b.closest('dialog'),
+        was = window.peeking;
+      store.set('zoneOrd', b.dataset.zord);
+      window.peeking = D.id === 'dlg2';
+      FLIPNEXT = D.classList.contains('flip');
+      again();
+      window.peeking = was;
+    };
+  });
+}
 /* スキルをいつ・どこで使えるかを、読み取った結果から文章にする（ng：読み取れていない） */
 function skillWhere(c) {
   let sk;
