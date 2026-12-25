@@ -8,7 +8,8 @@ async function playStart(mode) {
   if (CFG.app === 'admin') return; /* 管理者用のテスト対戦は、どこにも残さない */
   plhStart(G?.gt ? 'gaunt' : mode); /* 端末に残すプレイ履歴（16g-playhist.js） */
   PLAY = null;
-  if (!['cpu', 'hot', 'duo', 'online'].includes(mode) || !SB.session || !navigator.onLine) return;
+  if (G?.gt && !G.gt.n) mode = 'endless'; /* 勝ち抜きバトルのエンドレス。1戦ごとに1件（回数を決めた勝ち抜きは cpu のまま） */
+  if (!['cpu', 'hot', 'endless', 'duo', 'online'].includes(mode) || !SB.session || !navigator.onLine) return;
   const me = (PLAY = { id: null, mode, done: false });
   try {
     const id = await SB.rpc('play_start', { p_mode: mode });

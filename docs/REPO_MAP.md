@@ -282,7 +282,7 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | 配布デッキ | `dist_decks` | `dist_add`・`dist_all`・`dist_set`・`dist_del` | `…0008_dist_decks_and_learn`・`…0009_dist_learn_rpc` |
 | プレイ学習 | `learn_moves`・`learn_games` | `learn_put`・`learn_del`・`learn_games_all`・`learn_moves_page`・`learn_purge` | `…0008`・`…0009`・`…0011_learn_put_limits`・`…0023_learn_trim`（古いものから自動で消す） |
 | 更新履歴 | `changelog` | `log_add`・`log_all`・`log_set`・`log_del` | `…0012_changelog` |
-| 対戦のログ | `play_log` | `play_start`・`play_end`・`play_stats`・`play_recent` | `…0013_play_log` |
+| 対戦のログ | `play_log` | `play_start`・`play_end`・`play_stats`・`play_recent` | `…0013_play_log`・`…0030_play_log_endless`（モードに「エンドレス」を足す。全部のゲーム） |
 | にゃんこのセーブ | `nyanko_saves` | `nyanko_save`・`nyanko_load` | `…0015_nyanko_saves` |
 | にゃんこの管理 | `nyanko_config`・`nyanko_log`・`nyanko_grants` | `nyanko_config_*`・`nyanko_log_*`・`nyanko_grant*`・`nyanko_claim`・`nyanko_stats`・`nyanko_admin_users` | `…0016_nyanko_admin` |
 | 氷点の記録 | `hyoten_saves` | `hyoten_save`・`hyoten_load` | `…0026_hyoten` |
