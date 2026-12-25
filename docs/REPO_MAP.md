@@ -20,7 +20,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 ├── build.mjs               ビルド（dist/ に全アプリを作る）。各アプリの版の番号もここ。JavaScript の文法がまちがっていたら止まる
 ├── config/envs.json        本番・開発の Supabase の URL と公開キー
 ├── docs/REPO_MAP.md        このファイル
-├── tools/                  release.mjs：develop から main（本番）の中身を作る ／ cpu-train/：バボカのCPUの学習（説明は中の README.md）
+├── tools/                  cpu-train/：バボカのCPUの学習（説明は中の README.md）
 ├── .github/workflows/      deploy.yml：main と develop を GitHub Pages に置く
 ├── src/
 │   ├── index.html          ばぼるーむの画面の土台（ユーザー用・管理者用で共通）
@@ -36,6 +36,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 │   ├── nyanko/             ドロボーにゃんこ
 │   ├── nyanko-admin/       ドロボーにゃんこの管理者用
 │   ├── hyoten/             氷点（1人用の冒険カードゲーム）
+│   ├── rokkoku/            六刻の魔宴（オリジナルの2人用カードゲーム）
 │   ├── home/               全体のホーム「ちゃむげーむ」（ユーザー用。`ui.js` は管理者用ホームと共用）
 │   ├── admin-home/         管理者用ホーム
 │   ├── horo/               ほろるーむ（ホロビートカードゲーム。ユーザー用・管理者用）
@@ -47,7 +48,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
     └── functions/          Edge Function
 ```
 
-ドロボーにゃんこ（`src/nyanko/`・`src/nyanko-admin/`・`…0015`・`…0016` の SQL）は develop ブランチだけにあり、main にはありません。氷点（`src/hyoten/`）も同じです。
+main（本番）の中身は、develop をそのまま写したものです。見せたくないゲームは、管理者用ホームの公開スイッチで隠します。
 
 `dist/` はビルドで作られるので、手で直しません（Git にも入りません）。
 
@@ -59,9 +60,10 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | **管理者用ホーム** | `/admin/`・`/dev/admin/` | `src/admin-home/`（公開スイッチ・アカウント・全部のゲームの更新履歴とログもここ） | Supabase |
 | ばぼるーむ（ユーザー用） | `/app/`・`/dev/app/` | `src/index.html`、`src/js/`、`src/css/` | Supabase |
 | ばぼるーむ（管理者用） | `/admin/app/`・`/dev/admin/app/` | 同上＋`src/js/admin/` | Supabase |
-| ドロボーにゃんこ | 開発だけ：`/dev/nyanko/` | `src/nyanko/` | Supabase |
-| にゃんこ管理者用 | 開発だけ：`/dev/nyanko-admin/` | `src/nyanko-admin/` | Supabase |
-| 氷点 | 開発だけ：`/dev/hyoten/` | `src/hyoten/`（`data.js` カード・敵・山・できごと・実績の一覧 ／ `engine.js` ルール ／ `art.js` 絵 ／ `fx.js` エフェクト・効果音・BGM ／ `save.js` 記録と同期 ／ `app.js` 画面と操作） | Supabase（記録） |
+| ドロボーにゃんこ | `/nyanko/`・`/dev/nyanko/` | `src/nyanko/` | Supabase |
+| にゃんこ管理者用 | `/nyanko-admin/`・`/dev/nyanko-admin/` | `src/nyanko-admin/` | Supabase |
+| 氷点 | `/hyoten/`・`/dev/hyoten/` | `src/hyoten/`（`data.js` カード・敵・山・できごと・実績の一覧 ／ `engine.js` ルール ／ `art.js` 絵 ／ `fx.js` エフェクト・効果音・BGM ／ `save.js` 記録と同期 ／ `app.js` 画面と操作） | Supabase（記録） |
+| 六刻の魔宴（ろくるーむ） | `/rokkoku/`・`/dev/rokkoku/` | `src/rokkoku/`（`game.js` ゲーム全部 ／ `index.html` 画面の土台と見た目 ／ `app.js` ログインとのつなぎ ／ `rokkoku.css` ログイン画面の色 ／ `img/` カードの絵） | ログインだけ（記録は端末の中） |
 | ほろるーむ（ユーザー用） | `/horo/`・`/dev/horo/` | `src/horo/` | Supabase |
 | ほろるーむ（管理者用） | `/admin/horo/`・`/dev/admin/horo/` | 同上 | Supabase |
 | にじるーむ（ユーザー用） | `/niji/`・`/dev/niji/` | `src/niji/` | Supabase |
@@ -150,7 +152,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | アカウント管理（全部のゲームで共通） | `src/admin-home/users.js`（管理者用ホームの中） |
 | 管理者機能の空の呼び出し口 | `user/90-stubs.js` |
 
-見た目は `src/css/` にあります：`base`（色・土台）・`game`（対戦）・`deck`（デッキ）・`records`（対戦記録）・`dialog`（ダイアログ）・`admin`（管理者用）・`auth`（ログイン）・`utils`（小物）。
+見た目は `src/css/` にあります：`base`（色・土台）・`game`（対戦）・`deck`（デッキ）・`records`（対戦記録）・`dialog`（ダイアログ）・`admin`（管理者用）・`auth`（ログイン）・`utils`（小物）・`dev`（開発用だけに入る、しましまの枠と札）。
 
 ## ドロボーにゃんこ
 
@@ -287,5 +289,5 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | おとるーむ | `autorica_master`・`autorica_master_history`・`autorica_saves`・`autorica_changelog`・`autorica_play_log`・`autorica_rooms` | `autorica_master_*`・`autorica_save`・`autorica_load`・`autorica_save_times`・`autorica_log_*`・`autorica_play_*`・`autorica_create_room`・`autorica_join_room`・`autorica_close_room` | `…0020_autorica` |
 | にじるーむ | `niji_master`・`niji_master_history`・`niji_saves`・`niji_dist_decks`・`niji_changelog`・`niji_play_log`・`niji_rooms`・`niji_learn` | ほろるーむの `horo_*` と同じ役割の `niji_*` | `…0021_niji` |
 | まべるーむ | `marvel_master` など（にじるーむと同じ8つ） | ほろるーむの `horo_*` と同じ役割の `marvel_*` | `…0024_marvel` |
-| ゲームごとの公開のしかた（非公開・公開中・限定公開・限定公開（ゲームを隠す）） | `app_access`・`app_access_users`（限定公開で入れる人） | `app_access_get`・`app_access_all`・`app_access_put`・`app_access_set`（前の版用） | `20261223000022_app_access`・`20261223000025_app_access_limited` |
+| ゲームごとの公開のしかた（公開中・非公開・限定公開。非公開と限定公開には「ゲームを隠す」もある） | `app_access`・`app_access_users`（限定公開で入れる人） | `app_access_get`・`app_access_all`・`app_access_put`・`app_access_set`（前の版用） | `20261223000022_app_access`・`20261223000025_app_access_limited`・`20261225000028_app_access_hidden`・`20261225000029_app_access_closed_hidden` |
 | 関数の権限の整理 | ― | ― | `…0005_explicit_grants`・`…0010_revoke_rls_auto_enable_execute`・`…0014_align_function_grants` |

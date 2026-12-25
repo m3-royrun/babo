@@ -1,5 +1,5 @@
--- 氷点（開発だけのゲーム）：記録の保存（1人1つ・上書き。本人の分だけ）
--- 表は直接さわらせず、下の関数だけを通す。main（本番）には入れない
+-- 氷点：記録の保存（1人1つ・上書き。本人の分だけ）
+-- 表は直接さわらせず、下の関数だけを通す
 create table public.hyoten_saves (
   user_id    uuid primary key references auth.users(id) on delete cascade,
   data       jsonb not null,

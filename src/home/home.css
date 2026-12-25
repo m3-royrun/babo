@@ -184,3 +184,17 @@ body.locked {
     transition: none;
   }
 }
+/* 開発用のホームは、レモン味（黄色） */
+:root:root:root[data-env='dev'] {
+  --berry: #a87400;
+  --drip: #f3cf3a;
+  --box: #f0cb3c;
+  --sky: linear-gradient(#ffe45c, #fff0a0 70%, #fff8d6);
+  --bg: #fff0a8;
+  --ink: #4a3a10;
+  --mute: #7a6425;
+  --line: #ecd98a;
+  --accent-rgb: 168, 116, 0;
+  --logo: #7a6425;
+  --head-mute: #7a6425;
+}

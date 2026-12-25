@@ -102,7 +102,7 @@ const NYA = {
     }
   }
   let gate = false; /* 「調整中」の画面を出しているか */
-  /* hid … 限定公開（ゲームを隠す）。名前を出さない */
+  /* hid … 「ゲームを隠す」。名前を出さない */
   function showClosed(hid) {
     gate = true;
     const old = document.getElementById('auth');

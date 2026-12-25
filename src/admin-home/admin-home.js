@@ -1,9 +1,9 @@
 /* ちゃむげーむ 管理者用ホーム — admin-home.js（/admin/）
  * どのゲームの管理を開くかを選ぶ画面と、ゲームごとの公開スイッチ（全部のゲームをここで切り替える。本番と開発は別々）
  * 「アカウント」は users.js、「更新履歴」は changelog.js、「ログ」は js/admin/24-playlog.js（全部のゲームの対戦のログを1つにまとめる）。ユーザー用の画面へのボタン・リンクは置かない */
-/* 公開のしかた：非公開・公開中・限定公開（選んだ人だけ）・限定公開（ゲームを隠す）。
- * 選ばれていない人には、限定公開は非公開と同じ「調整中」が出て、ゲームを隠すほうは一覧にも出ない（サーバーの app_access_get が決める） */
-const ACC_MODE = { closed: '非公開', open: '公開中', limited: '限定公開', hidden: '限定公開<small>ゲームを隠す</small>' };
+/* 公開のしかた：公開中・非公開・限定公開（選んだ人だけ）。非公開と限定公開には「ゲームを隠す」もある。
+ * 入れない人には「調整中」が出て、ゲームを隠すほうは一覧にも出ない（サーバーの app_access_get が決める） */
+const ACC_MODE = { open: '公開中', closed: '非公開', closed_hidden: '非公開<small>ゲームを隠す</small>', limited: '限定公開', hidden: '限定公開<small>ゲームを隠す</small>' };
 const isLim = m => m === 'limited' || m === 'hidden';
 let accOk = false,
   accBusy = false,
@@ -27,7 +27,7 @@ function drawHome() {
       }</div>`;
     })
     .join('');
-  $('#accmsg').textContent = accOk ? '非公開のゲームは、ユーザー側に「○○は現在調整中です」と出て開けません。限定公開は、選んだ人だけが遊べます（ほかの人には「調整中」と出ます）。「ゲームを隠す」にすると、ほかの人にはゲームそのものが表示されません。' : accOk === null ? '公開の状態を確認できませんでした。電波のよいところで開き直してください。' : '公開の状態を確認しています…';
+  $('#accmsg').textContent = accOk ? '非公開のゲームは、ユーザー側に「○○は現在調整中です」と出て開けません。限定公開は、選んだ人だけが遊べます（ほかの人には「調整中」と出ます）。「ゲームを隠す」にすると、入れない人にはゲームそのものが表示されません。' : accOk === null ? '公開の状態を確認できませんでした。電波のよいところで開き直してください。' : '公開の状態を確認しています…';
 }
 async function drawAccess() {
   try {
@@ -48,7 +48,7 @@ async function putAccess(a, mode, users) {
   accBusy = true;
   try {
     await SB.rpc('app_access_put', { p_app: a.id, p_mode: mode, p_users: users || null });
-    toast(mode === 'open' ? `${a.name}を公開しました` : mode === 'closed' ? `${a.name}を非公開にしました` : `${a.name}を、選んだ${users.length}人だけに公開しました${mode === 'hidden' ? '（ほかの人には隠します）' : ''}`);
+    toast(mode === 'open' ? `${a.name}を公開しました` : !isLim(mode) ? `${a.name}を非公開にしました${mode === 'closed_hidden' ? '（ゲームも隠します）' : ''}` : `${a.name}を、選んだ${users.length}人だけに公開しました${mode === 'hidden' ? '（ほかの人には隠します）' : ''}`);
   } catch (x) {
     toast('切り替えられませんでした');
   }
@@ -90,7 +90,7 @@ document.addEventListener('click', e => {
   const m = b.dataset.m;
   if (isLim(m)) return limitDlg(a, m);
   if (accOf(a.id).mode === m) return;
-  confirmDlg(m === 'open' ? `「${a.name}」を全員に公開しますか？` : `「${a.name}」を非公開にしますか？ ユーザー側には「${closedText(a)}」と表示されます。`, () => putAccess(a, m));
+  confirmDlg(m === 'open' ? `「${a.name}」を全員に公開しますか？` : `「${a.name}」を非公開にしますか？ ${m === 'closed_hidden' ? 'ユーザー側には、このゲームは表示されません。' : `ユーザー側には「${closedText(a)}」と表示されます。`}`, () => putAccess(a, m));
 });
 /* 「ゲーム」「アカウント」「更新履歴」「ログ」の切り替え。ゲームのほかは、開くたびに読み直す */
 $('#htabs').addEventListener('click', e => {
