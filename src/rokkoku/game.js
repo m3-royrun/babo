@@ -348,7 +348,7 @@ function logGet(i,cards,how='獲得'){
 
 function newGame(){
   const cfg=structuredClone(S.cfg);
-  UID=0;GEN++;S.hist=[];fxClear();
+  UID=0;GEN++;S.hist=[];fxClear();RFX.clear();if(!BGM.on&&store.get(BGM_KEY,0)===1)toggleBgm();
   G={id:Date.now(),cfg,P:[mkPlayer(cleanName(cfg.names[0])||'P1',false),mkPlayer(cleanName(cfg.names[1])||'P2',cfg.mode==='cpu')],
     first:Math.random()<.5?0:1,turn:1,phase:'main',
     sup:[],area:[],xx:[],zz:[],trash:[],
@@ -400,7 +400,7 @@ async function run(resume){
       Object.assign(G,{slots:[],mp:[null,null],nn:false,last:null,n:1,cur:G.first,passed:[false,false]});
       S.sel=null;
       log(`― ターン${G.turn}（先攻：${G.P[G.first].name}）${G.turn===G.lastTurn?'　最終ターン':''} ―`,1);
-      G.phase='main';G.banner=true;render();
+      G.phase='main';G.banner=true;render();RFX.turn(boxOf('#game .mat'),G.turn===G.lastTurn);
       await sleep(1300);G.banner=false;
     }
     resume=false;
@@ -421,7 +421,7 @@ async function run(resume){
     G.first=1-G.first;G.turn++;
   }
   saveHist();
-  render();
+  render();RFX.win(boxOf('#game .mat'),typeof G.win!=='number');
   await sleep(300);
   const r=await modal({peek:1,title:'決着',msg:`<div class="win">${winText()}</div>${G.why}`,buttons:[{label:'再び魔宴へ',v:'re',pri:1},...(undoable()?[{label:'↶ 1手戻る',v:'undo'}]:[]),{label:'閉じる'}]});
   if(r.v==='re')newGame();
@@ -431,6 +431,20 @@ async function run(resume){
 // 決着：win は 1・2（勝った人）／draw 引き分け／lose 両者敗北
 function finish(win,why){G.win=win;G.why=why;log(why,1)}
 const winText=()=>({draw:'引き分け',lose:'両者敗北'}[G.win]||`${G.P[G.win-1].name} の勝利`);
+
+/* ---------- カードごとの演出（絵と音は fx.js。ここは場所を渡すだけで、終わりを待たない） ---------- */
+const boxOf=q=>{const e=typeof q==='string'?$(q):q;if(!e||S.view!=='play')return null;const b=e.getBoundingClientRect();return b.width?{x:b.left,y:b.top,w:b.width,h:b.height}:null};
+const midOf=e=>{const b=e&&boxOf(e);return b&&{x:b.x+b.w/2,y:b.y+b.h/2}};
+const slotPos=c=>midOf(document.querySelectorAll('#game .mat .row')[c.owner===S.viewer?1:0]?.querySelector(`[data-s="${c.slot}"]`));
+// 効果が通るかどうか（通らない時は、演出も小さくする）
+const FXHIT={BB:i=>pSum(i)>pSum(1-i),GG:i=>altarMp(1-i)>altarMp(i),QQ:i=>G.P[1-i].hand.length>=V('QQ','h'),
+  EE(){const t=slotAt(V('EE','slot')),pp=t?D(t.k).p:null;return!!t&&!t.fd&&pp!==null&&pp>=V('EE','lo')&&pp<=V('EE','hi')}};
+function fxCard(c){
+  const d=D(c.k),i=c.owner,o=slotPos(c),mat=boxOf('#game .mat'),bar=[midOf($('#game .opbar')),midOf($('#game .hand'))],me=i===S.viewer?1:0;
+  const t=c.k==='EE'&&slotAt(V('EE','slot'));
+  RFX.cast(c.k,{o:mat&&bar[0]&&bar[1]?o:null,mat,me:bar[me],foe:bar[1-me],up:!me,slots:G.slots.filter(x=>x.slot<=V('BB','upto')).map(slotPos).filter(Boolean),tgt:t?slotPos(t):null,
+    hit:FXHIT[c.k]?FXHIT[c.k](i):true,col:colOf(d),name:d.n,art:ART(c.k)||''});
+}
 
 /* ---------- 魔王の半霊の演出 ---------- */
 const FXC=`<svg viewBox="0 0 200 200" class="fxc"><circle cx="100" cy="100" r="96"/><circle cx="100" cy="100" r="88" stroke-dasharray="3 5"/><circle cx="100" cy="100" r="60"/><polygon points="100,14 150,169 18,73 182,73 50,169"/>${Array.from({length:12},(_,k)=>`<path d="M100 2V12" transform="rotate(${k*30} 100 100)"/>`).join('')}</svg>`;
@@ -480,7 +494,9 @@ async function mainPhase(){
     const prev=G.last;
     log(`${p.name}：${n}刻に ${card.fd?'裏向きのカード':nm(card)}`);
     if(G.nn){G.nn=false;if(!card.fd){card.fd=true;log(`【闇の帳】により ${nm(card)} は裏向きに`)}}
-    if(!card.fd&&card.k==='XX'){render();await fxSummon(cur)}
+    render();RFX.put(slotPos(card),colOf(D(card.k)),card.fd,Math.min(5,Math.max(1,D(card.k).c)));
+    if(!card.fd&&(card.k==='XX'||!isNum(card)))fxCard(card);   // 「即」のカードは、置いた時に効果が出る
+    if(!card.fd&&card.k==='XX')await fxSummon(cur);
     let again=false;
     if(!card.fd){
       if(D(card.k).t1)p.used[card.k]=1;
@@ -511,7 +527,7 @@ function undo(){
   if(G.await)S.hist.pop();
   if(G.win)dropHist(G.id);   // 決着を取り消すので、対戦履歴からも外す
   const from=G.turn;
-  GEN++;G=S.hist.pop();S.sel=null;fxClear();
+  GEN++;G=S.hist.pop();S.sel=null;fxClear();RFX.clear();
   $('#modal').classList.remove('on');$('#cover').classList.remove('on');$('#peek')?.remove();
   log(`↶ 1手戻した${G.turn<from?`（ターン${G.turn}へ）`:''}`,1);
   if(G.turn<from)toast(`ターン${G.turn}の${G.n}刻まで戻った`);
@@ -564,9 +580,10 @@ async function actionPhase(){
   const order=G.slots.filter(c=>!c.fd&&isNum(c)).sort((a,b)=>D(b.k).p-D(a.k).p||a.slot-b.slot);
   for(const c of order){
     if(c.fd||!G.slots.includes(c))continue;   // 途中で裏向きになったカード・廃棄されたカードは飛ばす
-    c.acted=true;G.acting=c.uid;render();
+    c.acted=true;G.acting=c.uid;render();fxCard(c);
     await sleep(550);
     for(let t=0;t<(c.dbl||1);t++){
+      if(t)fxCard(c);
       await runCard(c.owner,c);
       if(G.win){G.acting=null;return}
     }
@@ -574,7 +591,7 @@ async function actionPhase(){
   }
   G.mp=[0,1].map(altarMp);
   log(`MP合計：${G.P[0].name} ${G.mp[0]} / ${G.P[1].name} ${G.mp[1]}`);
-  render();await sleep(500);
+  render();RFX.total([...document.querySelectorAll('#game .mpb')].map(midOf));await sleep(500);
   mpWinCheck();
 }
 // MP勝利（準備画面で「なし」にもできる）：MP合計が目標以上なら勝ち。2人とも届いたらMPの大きい方、同じなら引き分け
@@ -742,6 +759,7 @@ async function acquirePhase(){
     }
     const take=pick.map(x=>x.src==='xx'?G.xx.pop():x.c);
     G.area=G.area.filter(c=>!take.includes(c));
+    if(S.view==='play')RFX.gain(midOf($('#game .sup')),midOf($(i===S.viewer?'#game .mebar':'#game .opbar')),take.map(c=>colOf(D(c.k))).slice(0,6));
     p.disc.push(...take);
     logGet(i,take);
     render();
@@ -776,62 +794,81 @@ function judgeLast(){
 }
 
 /* =====================================================
-   8. BGM・効果音：Web Audioでその場で鳴らすダークファンタジーの曲
-   ニ短調（Dm→B♭→Gm→A）の重いパッド、低い持続音、鐘のような分散和音、遠い太鼓
+   8. BGM・効果音：Web Audioでその場で鳴らすダークファンタジーの曲（オリジナル）
+   ニ短調・8小節。場面で4段階に盛り上がる
+   0 静か（準備・決着のあと）／1 メイン（弦のきざみと太鼓）／2 アクション・最終ターン（金管の旋律と合唱）／3 半霊が目覚めた（全部のせ）
    ===================================================== */
+const BGM_KEY='rokkoku:bgm:v1';   // BGMをつけたかどうか（次の対戦のはじめに、自動でつける）
 const BGM={on:false,ctx:null,timer:0,t:0,i:0};
+RFX.audio(BGM);
 const hz=m=>440*2**((m-69)/12);
-const PROG=[
-  {pad:[50,53,57,62],bass:38},{pad:[46,50,53,58],bass:34},
-  {pad:[43,50,55,58],bass:31},{pad:[45,49,52,57],bass:33}];
-const BAR=4.8;
+const PROG=[{pad:[50,53,57,62],bass:38},{pad:[46,50,53,58],bass:34},{pad:[45,48,53,57],bass:41},{pad:[45,49,52,57],bass:33},
+  {pad:[50,53,57,62],bass:38},{pad:[43,50,55,58],bass:31},{pad:[46,50,53,58],bass:34},{pad:[45,49,52,57],bass:33}];
+// 金管の旋律：[長さ（8分音符いくつ分）, 音] を1小節ずつ
+const MELO=[[[3,74],[1,77],[4,81]],[[2,82],[2,81],[4,77]],[[3,79],[1,77],[4,72]],[[2,76],[2,73],[4,69]],
+  [[3,81],[1,82],[4,86]],[[2,86],[2,84],[4,82]],[[2,82],[2,81],[2,79],[2,77]],[[3,76],[1,77],[4,73]]];
+const BAR=2.4;   // 1小節の秒数（♩＝100）
+function bgmLevel(){
+  if(!G||G.win||S.view!=='play')return 0;
+  if(G.P.some(p=>p.xx>0))return 3;
+  return G.phase==='action'||G.turn===G.lastTurn?2:1;
+}
 function bgmInit(){
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
-  const c=new AC(),master=c.createGain(),comp=c.createDynamicsCompressor(),rev=c.createConvolver(),wet=c.createGain(),out=c.createGain();
+  const c=new AC(),master=c.createGain(),comp=c.createDynamicsCompressor(),rev=c.createConvolver(),wet=c.createGain(),out=c.createGain(),dry=c.createGain();
   master.gain.value=0;master.connect(comp);comp.connect(c.destination);
-  const len=c.sampleRate*4.5|0,ir=c.createBuffer(2,len,c.sampleRate);
-  for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len)**2.6}
-  rev.buffer=ir;wet.gain.value=.7;out.connect(master);out.connect(rev);rev.connect(wet);wet.connect(master);
-  Object.assign(BGM,{ctx:c,master,out});return true;
+  const len=c.sampleRate*3|0,ir=c.createBuffer(2,len,c.sampleRate);
+  for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len)**3}
+  rev.buffer=ir;wet.gain.value=.5;out.connect(master);out.connect(rev);rev.connect(wet);wet.connect(master);dry.connect(master);
+  const nb=c.createBuffer(1,c.sampleRate,c.sampleRate),a=nb.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
+  Object.assign(BGM,{ctx:c,master,out,dry,nb});return true;
 }
 function env(g,t,a,peak,hold,rel){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.setValueAtTime(peak,t+hold);g.gain.linearRampToValueAtTime(0,t+hold+rel)}
-function bar(t,ch,n){
-  const c=BGM.ctx,o=BGM.out;
-  // パッド：わずかにずらしたノコギリ波2本を暗いフィルターに通す
-  const lp=c.createBiquadFilter();lp.type='lowpass';lp.Q.value=2;
-  lp.frequency.setValueAtTime(380,t);lp.frequency.linearRampToValueAtTime(900,t+BAR*.55);lp.frequency.linearRampToValueAtTime(420,t+BAR+1.2);
-  const pg=c.createGain();env(pg,t,1.6,.05,BAR-.4,1.8);lp.connect(pg);pg.connect(o);
-  for(const m of ch.pad)for(const dt of[-8,8]){const s=c.createOscillator();s.type='sawtooth';s.frequency.value=hz(m);s.detune.value=dt;s.connect(lp);s.start(t);s.stop(t+BAR+2)}
-  // 低音：サイン波の持続音
-  const b=c.createOscillator(),bg=c.createGain();b.type='sine';b.frequency.value=hz(ch.bass);env(bg,t,.8,.2,BAR-.3,1.4);b.connect(bg);bg.connect(o);b.start(t);b.stop(t+BAR+1.5);
-  // 鐘：和音の音を高い所でまばらに
-  for(let k=0;k<8;k++){
-    if(Math.random()<.35)continue;
-    const tt=t+k*BAR/8,m=ch.pad[Math.random()*ch.pad.length|0]+(Math.random()<.5?12:24);
-    for(const [mul,v] of [[1,.05],[2.76,.012]]){
-      const s=c.createOscillator(),g=c.createGain();s.type='sine';s.frequency.value=hz(m)*mul;
-      g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(v,tt+.01);g.gain.exponentialRampToValueAtTime(.0001,tt+2.2/mul);
-      s.connect(g);g.connect(o);s.start(tt);s.stop(tt+2.4);
-    }
-  }
-  // 太鼓：2小節ごとに遠く響く
-  if(n%2===0){
-    const s=c.createOscillator(),g=c.createGain();s.type='sine';
-    s.frequency.setValueAtTime(90,t);s.frequency.exponentialRampToValueAtTime(38,t+.7);
-    g.gain.setValueAtTime(.45,t);g.gain.exponentialRampToValueAtTime(.001,t+1.4);
-    s.connect(g);g.connect(o);s.start(t);s.stop(t+1.5);
-  }
+// 1つの音。lp=音のこもり具合（Hz）
+function note(t,m,d,type,v,{lp=0,a=.01,rel=.12,det=0,to=BGM.out}={}){
+  const c=BGM.ctx,s=c.createOscillator(),g=c.createGain();s.type=type;s.frequency.value=hz(m);s.detune.value=det;env(g,t,a,v,Math.max(a,d),rel);
+  if(lp){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;s.connect(f);f.connect(g)}else s.connect(g);
+  g.connect(to);s.start(t);s.stop(t+Math.max(a,d)+rel+.05);
 }
-function tick(){const c=BGM.ctx;while(BGM.t<c.currentTime+1.5){bar(BGM.t,PROG[BGM.i%PROG.length],BGM.i);BGM.t+=BAR;BGM.i++}}
+function drum(t,v,f0=105,f1=36,d=.5){const c=BGM.ctx,s=c.createOscillator(),g=c.createGain();s.type='sine';s.frequency.setValueAtTime(f0,t);s.frequency.exponentialRampToValueAtTime(f1,t+d*.6);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(g);g.connect(BGM.dry);s.start(t);s.stop(t+d+.05)}
+function hat(t,v,d=.06,fq=6500,type='highpass',to=BGM.dry){const c=BGM.ctx,s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=BGM.nb;s.loop=true;f.type=type;f.frequency.value=fq;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0005,t+d);s.connect(f);f.connect(g);g.connect(to);s.start(t,Math.random()*.5);s.stop(t+d+.02)}
+function bar(t,n,lv){
+  const c=BGM.ctx,o=BGM.out,ch=PROG[n%8],e=BAR/8;
+  // パッド：わずかにずらしたノコギリ波を暗いフィルターに通す
+  const lp=c.createBiquadFilter(),pg=c.createGain();lp.type='lowpass';lp.Q.value=2;lp.frequency.setValueAtTime(420,t);lp.frequency.linearRampToValueAtTime(800+lv*350,t+BAR*.6);lp.frequency.linearRampToValueAtTime(420,t+BAR+.8);
+  env(pg,t,.5,.042,BAR-.1,.9);lp.connect(pg);pg.connect(o);
+  for(const m of ch.pad)for(const dt of[-8,8]){const s=c.createOscillator();s.type='sawtooth';s.frequency.value=hz(m);s.detune.value=dt;s.connect(lp);s.start(t);s.stop(t+BAR+1)}
+  note(t,ch.bass,BAR-.1,'sine',.17,{a:.2,rel:.5});
+  // 鐘
+  for(let k=0;k<8;k+=lv?2:1){if(Math.random()<(lv?.5:.45))continue;const m=ch.pad[Math.random()*4|0]+(Math.random()<.5?12:24),tt=t+k*e;note(tt,m,.02,'sine',.045,{rel:1.6});note(tt,m+17.6,.02,'sine',.01,{rel:.6})}
+  if(!lv){if(n%4===0)drum(t,.4,90,38,1.3);return}
+  // 弦のきざみ・低音・太鼓
+  const arp=[0,2,1,2,3,2,1,2];
+  for(let k=0;k<8;k++){note(t+k*e,ch.pad[arp[k]]+(lv>2?12:0),e*.5,'sawtooth',k%2?.028:.042,{lp:1500+lv*500,rel:.07,det:k%2?5:-5});note(t+k*e,ch.bass+(k%4===3?12:0),e*.6,'triangle',.11,{rel:.05,to:BGM.dry})}
+  for(const k of lv>1?[0,3,4,6]:[0,3,4])drum(t+k*e,k?.5:.8);
+  if(n%8===7)for(let k=0;k<6;k++)drum(t+BAR-(6-k)*e/2,.22+k*.08,150-k*9,55,.3);
+  if(n%8===0)hat(t,.16,1.8,4200,'highpass',o);
+  if(lv<2)return;
+  // 金管の旋律・合唱・小太鼓
+  let q=0;for(const[l,m]of MELO[n%8]){for(const dt of[-6,6])note(t+q*e,m-12,l*e*.86,'sawtooth',.038,{lp:2300,a:.03,det:dt});note(t+q*e,m-24,l*e*.86,'square',.02,{lp:900,a:.03});q+=l}
+  for(const m of ch.pad.slice(1)){note(t,m+12,BAR-.2,'triangle',.028,{a:.3,rel:.5,det:9});note(t,m+12,BAR-.2,'triangle',.028,{a:.3,rel:.5,det:-9})}
+  for(const k of[2,6])hat(t+k*e,.2,.17,1800,'bandpass');
+  for(let k=0;k<8;k++)hat(t+k*e,k%2?.035:.06);
+  if(lv<3)return;
+  // 決戦：高い分散和音と、連打の太鼓
+  for(let k=0;k<16;k++){note(t+k*e/2,ch.pad[(k*3)%4]+24,.05,'square',.012,{lp:4500,rel:.1});if(k%2)drum(t+k*e/2,.2,170,75,.16)}
+  q=0;for(const[l,m]of MELO[n%8]){note(t+q*e,m,l*e*.86,'sawtooth',.02,{lp:3400,a:.03});q+=l}
+}
+function tick(){const c=BGM.ctx;while(BGM.t<c.currentTime+.6){bar(BGM.t,BGM.i,bgmLevel());BGM.t+=BAR;BGM.i++}}
 function toggleBgm(){
   if(!BGM.ctx&&!bgmInit())return toast('この端末では音を出せない');
   const c=BGM.ctx,now=c.currentTime;
-  BGM.on=!BGM.on;
+  BGM.on=!BGM.on;store.set(BGM_KEY,BGM.on?1:0);
   c.resume?.();
   BGM.master.gain.cancelScheduledValues(now);BGM.master.gain.setValueAtTime(BGM.master.gain.value,now);
   if(BGM.on){
-    BGM.t=Math.max(BGM.t,now+.1);tick();clearInterval(BGM.timer);BGM.timer=setInterval(tick,400);
-    BGM.master.gain.linearRampToValueAtTime(.5,now+2.5);
+    BGM.t=Math.max(BGM.t,now+.1);tick();clearInterval(BGM.timer);BGM.timer=setInterval(tick,200);
+    BGM.master.gain.linearRampToValueAtTime(.5,now+.6);
   }else{
     BGM.master.gain.linearRampToValueAtTime(0,now+.8);
     clearInterval(BGM.timer);setTimeout(()=>{if(!BGM.on)c.suspend?.()},1000);

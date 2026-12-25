@@ -349,7 +349,7 @@ function buildNyankoAdmin(env) {
 //   js … 読み込む順（/ があるものは src/js/ の共用、ないものは src/<id>/ の中）／ css … 共用の見た目（そのあとに <id>.css）／ img … カードの絵（src/<id>/img/）
 const PLAIN_GAMES = [
   { id: 'hyoten', ver: '0.3.0', lead: '一人用カードゲーム', short: '氷点', bg: '#07182c', css: ['base', 'dialog', 'utils', 'auth'], js: ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'shared/03b-dialog.js', 'data.js', 'engine.js', 'art.js', 'fx.js', 'save.js', 'boot/00-auth.js', 'app.js'] },
-  { id: 'rokkoku', ver: '1.4.0', lead: '2人用カードゲーム', short: '六刻', bg: '#0c0911', img: true, css: ['auth'], js: ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'game.js', 'boot/00-auth.js', 'app.js'] },
+  { id: 'rokkoku', ver: '1.5.0', lead: '2人用カードゲーム', short: '六刻', bg: '#0c0911', img: true, css: ['auth'], js: ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'fx.js', 'game.js', 'boot/00-auth.js', 'app.js'] },
 ];
 function buildPlain(g, env) {
   const conf = ENVS[env];
