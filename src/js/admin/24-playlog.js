@@ -5,8 +5,8 @@
  *   オンライン対戦・おとるーむ・（ばぼるーむ以外の）途中でやめた対戦は、デッキの記録がないので出ない
  * 読めるのは管理者だけ（Supabase の関数 play_stats / play_recent で守っている）。表示名などは人が書いたデータなので esc() を通す */
 
-const PLAY_MODES = { ...MODE_NAME, online: 'オンライン' };
-delete PLAY_MODES.gaunt; /* 勝ち抜きバトルは「自分 vs CPU」として記録される */
+/* 勝ち抜きバトルは、エンドレスだけ分けて記録される（回数を決めたものは「自分 vs CPU」に入る） */
+const PLAY_MODES = { cpu: MODE_NAME.cpu, hot: MODE_NAME.hot, endless: 'エンドレス', duo: MODE_NAME.duo, online: 'オンライン' };
 const PLAY_RES = { win: '勝ち', lose: '負け', draw: '引き分け', p1: 'P1の勝ち', p2: 'P2の勝ち' };
 let plogDays = 7,
   plogApp = ''; /* ホーム：しぼりこむアプリの id（'' は全部） */
@@ -31,7 +31,7 @@ function renderPlayLog() {
   ]
     .map(([v, t]) => `<option value="${v}"${v === plogDays ? ' selected' : ''}>${t}</option>`)
     .join('')}</select></div></div>
-<p class="mute fs13">対戦を始めた回数です（かっこの中は最後まで終わった回数）。CPU同士・自己テストは数えません。</p>
+<p class="mute fs13">対戦を始めた回数です（かっこの中は最後まで終わった回数）。エンドレスは1戦ごとに数えます。CPU同士・自己テストは数えません。</p>
 <div id="plogs"><p class="mute">読み込み中…</p></div>
 </div>
 <div class="box mt10"><h3 class="mb6">最近の対戦</h3><div id="plogr"><p class="mute">読み込み中…</p></div></div>`;
@@ -139,10 +139,11 @@ async function plogLearn(app) {
 }
 /* ログ1行に、同じ人・同じモードで、時刻がいちばん近い記録をつなぐ（端末の時計のずれを見て2分まで。1つの記録は1回だけ） */
 function plogJoin(rows, L) {
-  const near = [];
+  const near = [],
+    lm = m => (m === 'endless' ? 'cpu' : m); /* プレイ学習の記録では、エンドレスも cpu */
   rows.forEach((r, i) =>
     L.forEach((d, k) => {
-      if (d.by !== r.login_id || d.mode !== r.mode) return;
+      if (d.by !== r.login_id || d.mode !== lm(r.mode)) return;
       if (r.ended_at && d.res && d.res !== r.result) return;
       const a = new Date(d.end ? r.ended_at || 0 : r.started_at).getTime(),
         gap = Math.abs(a - (d.end || d.at));
@@ -167,7 +168,7 @@ function plogDlg({ r, d, app }) {
     return `<details><summary class="fs13">カード ${X.reduce((t, x) => t + x[2], 0)}枚</summary><ul class="lgdeck">${X.sort((a, b) => (a[1] < b[1] ? -1 : 1)).map(([n, id, c]) => `<li><span>${esc(n || id)}${n ? ` <span class="mute">${esc(id)}</span>` : ''}</span><b>×${c}</b></li>`).join('')}</ul></details>`;
   };
   const side = k =>
-    `<div class="lgside"><p class="m0 fs13 mute">${one ? `P${k + 1}` : k ? (r.mode === 'cpu' ? 'CPU' : '相手') : '自分'}${d.names[k] && d.names[k] !== 'CPU' ? `：${esc(d.names[k])}` : ''}${won === k ? ' <b class="okc">勝ち</b>' : ''}</p><p class="m0"><b>${esc(d.decks[k] || '（デッキ名なし）')}</b></p>${cards(d.cards[k])}</div>`;
+    `<div class="lgside"><p class="m0 fs13 mute">${one ? `P${k + 1}` : k ? (r.mode === 'cpu' || r.mode === 'endless' ? 'CPU' : '相手') : '自分'}${d.names[k] && d.names[k] !== 'CPU' ? `：${esc(d.names[k])}` : ''}${won === k ? ' <b class="okc">勝ち</b>' : ''}</p><p class="m0"><b>${esc(d.decks[k] || '（デッキ名なし）')}</b></p>${cards(d.cards[k])}</div>`;
   openDlg(
     `<h3>試合のくわしい内容</h3><p class="m0">${plogWho(r)}</p><p class="mute fs13 m0">${esc(fmtDate(r.started_at))}・${app.name ? esc(app.name) + '・' : ''}${esc(PLAY_MODES[r.mode] || '')}</p>
 <p class="m0"><b>${res}</b>${d.score ? ` ${esc(d.score)}` : ''}${d.note ? `<br><span class="mute fs13">${esc(d.note)}</span>` : ''}</p><div class="lgsides">${side(0)}${side(1)}</div><div class="row"><button value="close">閉じる</button></div>`,
