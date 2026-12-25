@@ -111,7 +111,7 @@ const text2fx = (() => {
     return null;
   }
   return (text, col) => { // col は 赤・緑・青
-    const src = String(text || '').normalize('NFC').replace(/[０-９＋]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/[～〜]/g, '-').replace(/\s+/g, ''), fx = [], miss = [];
+    const src = String(text || '').normalize('NFC').replace(/[０-９＋]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/[～〜]/g, '-').replace(/\s+/g, '').replace(/[(]/g, '（').replace(/[)]/g, '）').replace(/:/g, '：').replace(/･/g, '・').replace(/[■◆]/g, '●').replace(/[，､]/g, '、').replace(/｡/g, '。'), fx = [], miss = [];
     let s = src; for (let i = 0; i < 3; i++) s = s.replace(/（[^（）]*）/g, '');
     for (const b of s.split('●').map(x => x.trim()).filter(Boolean)) {
       const bl = hit(BL, b.replace(/。$/, ''), col); if (bl) { fx.push(bl); continue; }
