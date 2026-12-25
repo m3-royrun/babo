@@ -612,7 +612,7 @@ function pick(who, title, items, min, max, mode) {
               n = E.idx[0];
             if (min === 1 && max === 1) return done([items[n].val]);
             /* まとめた同じカード：タップごとに1枚ずつ選び、全部選んだ（または上限）ら次のタップで外す */
-            const free = E.idx.find(j => !sel.has(j));
+            const free = uniq && E.idx.some(j => sel.has(j)) ? null : E.idx.find(j => !sel.has(j)); /* 「カード名の異なるもの」は、同じカードを2枚選べない */
             if (max === 1) {
               const had = sel.has(n);
               sel.clear();

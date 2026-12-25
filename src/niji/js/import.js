@@ -2,8 +2,9 @@
 
 /* ---- ブックマークレット本体（公式の「カード検索」の上で動く） ----
  * この関数を文字にして javascript: の URL にする。改行が消えても動くよう、行コメントは使わず、文は ; で終える。
- * 公式ページのしくみ：全カードのデータがページの中の Vue アプリにあり（filteredCards ＝ いまの検索結果）、1枚は name・cardNo・rarity・cardType・level・power・illustrator・flavorText などを持つ。
- * 色・タグ・限定・効果の項目名はページの見た目からはわからないので、項目名のつづりと中身の形で見つける（見つからなければ画面に出す） */
+ * 公式ページのしくみ（2026-12 に作りかえられた形）：カードはサーバーから何枚かずつ届く。token.json で合言葉（csrf）をもらい、result に条件とページを送ると { cards, count, totalPages } が返る。
+ * 1枚 ＝ card_no・management_no・card_name・rarity・card_type・level・power・card_text・limited と、illustrators・set_names・tags・classifications（名前の一覧）・colors（code）。レアリティごとに別の1枚になっている。
+ * 絵は images/card/（management_no）.png（番号のうしろに、★は S、★★は SS が付く） */
 function njBookmarklet() {
   var OLD = document.getElementById('nj-pick'); if (OLD) { OLD.remove(); return; }
   var PATH = '/products/nijisanji-7colors/card-search', IW = 480, stop = false, out = '', count = 0;
@@ -21,50 +22,28 @@ function njBookmarklet() {
     box.append(el('div', '公式の「カード検索」のページで、もう一度押してください。'), a, el('br'), btn('閉じる', false, function () { box.remove(); }));
     return;
   }
-  var isCards = function (v) { return Array.isArray(v) && v.length > 0 && v[0] && typeof v[0] === 'object' && 'cardNo' in v[0]; };
-  var look = function (o, name, hits) { if (!o || typeof o !== 'object') { return; } var ks = []; try { ks = Object.keys(o); } catch (e) { return; } ks.forEach(function (k) { var v; try { v = o[k]; } catch (e) { return; } if (v && v.__v_isRef) { try { v = v.value; } catch (e) { return; } } if (isCards(v)) { hits.push({ k: k, v: v }); } }); };
-  var scan = function () {
-    var hits = [], seen = new Set(), tree = function (vn) { if (!vn || typeof vn !== 'object' || seen.has(vn) || seen.size > 20000) { return; } seen.add(vn); if (vn.component) { comp(vn.component); } if (Array.isArray(vn.children)) { vn.children.forEach(tree); } };
-    var comp = function (c) { if (seen.has(c)) { return; } seen.add(c); look(c.setupState, 's', hits); look(c.data, 'd', hits); look(c.props, 'p', hits); ['filteredCards', 'allCards', 'cards', 'cardList'].forEach(function (k) { var v; try { v = c.proxy && c.proxy[k]; } catch (e) { return; } if (isCards(v)) { hits.push({ k: k, v: v }); } }); tree(c.subTree); };
-    document.querySelectorAll('*').forEach(function (e) {
-      if (e._vnode) { tree(e._vnode); }
-      if (e.__vue__) { look(e.__vue__.$data, 'd', hits); ['filteredCards', 'allCards', 'cards'].forEach(function (k) { if (isCards(e.__vue__[k])) { hits.push({ k: k, v: e.__vue__[k] }); } }); }
-    });
-    return hits;
-  };
-  var hits = scan(), full = hits.reduce(function (m, h) { return h.v.length > m.length ? h.v : m; }, []), fh = hits.filter(function (h) { return h.k === 'filteredCards'; })[0], now = fh ? fh.v : full;
-  if (!full.length) { box.append(el('div', 'カードのデータが見つかりませんでした。検索結果が表示されてから、もう一度押してください。それでもだめなら、公式ページの作りが変わったのかもしれません。'), btn('閉じる', false, function () { box.remove(); })); return; }
   var row = function (type, name, label, on) { var l = el('label', '', 'display:flex;gap:8px;align-items:center;min-height:36px;color:#fff'), i = document.createElement('input'); i.type = type; i.name = name; i.checked = on; i.style.cssText = 'width:20px;height:20px;flex:none;appearance:auto;opacity:1;position:static;margin:0'; l.append(i, el('span', label)); box.append(l); return i; };
-  var part = now.length < full.length;
-  var all = row('radio', 'nj-r', '全部のカード（' + full.length + '件）', !part);
-  row('radio', 'nj-r', part ? 'いまの検索結果だけ（' + now.length + '件）' : 'いまの検索結果だけ（先に公式の検索で絞る）', part).disabled = !part;
-  var pic = row('checkbox', 'nj-i', 'カード画像も入れる（自分用・時間がかかります）', true);
+  box.append(el('div', '全部のカードを、レアリティごとに1枚ずつ集めます。'));
+  var pic = row('checkbox', 'nj-i', 'カード画像も入れる（自分用・数分かかります）', true);
   var act = el('div'); box.append(act, msg);
-  var str = function (v) { if (v === null || v === undefined) { return ''; } if (Array.isArray(v)) { return v.map(str).filter(Boolean).join('|'); } if (typeof v === 'object') { return str(v.name || v.label || v.title || v.text || v.value || v.url || v.src || ''); } var s = String(v); if (/<[a-z!\/]/i.test(s)) { var d = new DOMParser().parseFromString(s.replace(/<br\s*\/?>|<\/p>|<\/li>/gi, '\n'), 'text/html'); d.querySelectorAll('rt,rp').forEach(function (r) { r.remove(); }); d.querySelectorAll('img').forEach(function (i) { i.replaceWith(i.alt || ''); }); s = d.body.textContent; } return s.trim(); };
-  var keysOf = function (L) { var m = {}; L.slice(0, 400).forEach(function (c) { Object.keys(c).forEach(function (k) { m[k] = 1; }); }); return Object.keys(m); };
-  var find = function (L) {
-    var ks = keysOf(L), used = {}, rate = function (k, re) { var n = 0, h = 0; L.forEach(function (c) { var s = str(c[k]); if (s) { n++; if (re.test(s)) { h++; } } }); return n ? h / n : 0; };
-    var by = function (id, name, re, no) { var c = ks.filter(function (k) { return !used[k] && name.test(k) && !(no && no.test(k)) && (!re || rate(k, re) > 0.6); }); if (!c.length && re) { c = ks.filter(function (k) { return !used[k] && !(no && no.test(k)) && rate(k, re) > 0.9; }); } if (c.length) { used[c[0]] = 1; return c[0]; } return ''; };
-    ['name', 'cardNo', 'rarity', 'cardType', 'level', 'power', 'illustrator', 'flavorText'].forEach(function (k) { used[k] = 1; });
-    var F = {};
-    F.kana = by('kana', /kana|ruby|yomi|furigana|reading/i);
-    F.cls = by('cls', /class|attribute|zokusei|element/i, /太陽|彗星|月|星|ソル|ルナ|コメット|ステラ|sun|sol|moon|luna|comet|star|stella/i);
-    F.color = by('color', /colou?r|iro/i, /^[\s|,、\/・ROYGBIV赤橙黄緑青藍紫]+$/i);
-    F.tag = by('tag', /tag|feature|keyword/i);
-    F.limit = by('limit', /limit|restrict|gentei|only|condition/i);
-    F.text = by('text', /effect|ability|skill|kouka|text|description/i, null, /flavor/i);
-    if (!F.text) { F.text = ks.filter(function (k) { return !used[k] && rate(k, /【|SPコール|ライバー|ログ|デッキ/) > 0.6; })[0] || ''; if (F.text) { used[F.text] = 1; } }
-    F.set = by('set', /product|series|pack|recorded|release|^set/i);
-    return F;
+  var API = '/products/nijisanji-7colors/api1.0/card-search', DIR = PATH + '/images/card/', HD = { 'X-Requested-With': 'XMLHttpRequest' };
+  var str = function (v) { return v === null || v === undefined ? '' : String(v).trim(); };
+  var names = function (L, k) { return (Array.isArray(L) ? L : []).map(function (x) { return str(x && x[k || 'name']); }).filter(Boolean); };
+  var NEED = ['card_no', 'management_no', 'card_name', 'rarity', 'card_type', 'level', 'power', 'card_text', 'limited', 'colors', 'tags', 'classifications'];
+  var read = async function () {
+    var t = await fetch(API + '/token.json', { headers: HD }); if (!t.ok) { throw new Error('公式ページを読めませんでした（' + t.status + '）'); }
+    var key = (await t.json()).csrf, L = [];
+    for (var n = 1; n <= 200 && !stop; n++) {
+      say(n + 'ページ目を読んでいます…（' + L.length + '枚）');
+      var r = await fetch(API + '/result', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json', 'X-CSRF-Token': key }, HD), body: JSON.stringify({ search_type: 'card-search', per_page: 40, page: n }) });
+      if (!r.ok) { throw new Error('公式ページを読めませんでした（' + r.status + '）'); }
+      var j = await r.json(), C = Array.isArray(j.cards) ? j.cards : []; L = L.concat(C);
+      if (!C.length || n >= j.totalPages) { if (!stop && j.count && L.length < j.count) { throw new Error(j.count + '枚のうち' + L.length + '枚しか読めませんでした。もう一度ためしてください'); } break; }
+    }
+    if (!stop) { if (!L.length) { throw new Error('カードが見つかりませんでした。公式ページの作りが変わったのかもしれません'); } var no = NEED.filter(function (k) { return !(k in L[0]); }); if (no.length) { throw new Error('公式ページの作りが変わったようです。この文字をスクショで送ってください：' + no.join('・')); } }
+    return L;
   };
-  /* 画像の場所：データに画像の項目はなく、公式は managementNo（パラレルは末尾に S）から thumb/番号.png を組み立てている。画面に出ている絵から前後の文字を読み取り、読めなければ今わかっている場所を使う */
-  var DIR = PATH + '/images/card/', seen = Array.from(document.images).map(function (i) { return i.getAttribute('data-src') || i.getAttribute('src') || ''; }), form = null;
-  full.slice(0, 200).some(function (c) { var n = str(c.managementNo); if (n) { seen.some(function (s) { var a = s.lastIndexOf('/' + n + '.'); if (a >= 0) { form = [s.slice(0, a + 1), s.slice(a + 1 + n.length)]; } return form; }); } return form; });
-  var urlsOf = function (c) {
-    var n = encodeURIComponent(str(c.managementNo) || str(c.cardNo)), o = (form ? [form[0] + n + form[1]] : []).concat([DIR + 'thumb/' + n + '.png', DIR + n + '.png']);
-    return o.map(function (u) { return new URL(u, location.href).href; }).filter(function (u, k, L) { return L.indexOf(u) === k; });
-  };
-  var F0 = find(full), JP = { cls: 'クラス', color: '色', tag: 'タグ', limit: '限定', text: '効果' };
+  var urlsOf = function (c) { var n = encodeURIComponent(str(c.management_no) || str(c.card_no)); return [DIR + n + '.png', DIR + 'thumb/' + n + '.png'].map(function (u) { return new URL(u, location.href).href; }); };
   var shrink = async function (u) {
     var r = await fetch(u); if (!r.ok) { throw new Error(r.status); }
     var b = await createImageBitmap(await r.blob()), s = Math.min(1, IW / b.width), v = document.createElement('canvas');
@@ -72,16 +51,15 @@ function njBookmarklet() {
     return v.toDataURL('image/jpeg', 0.85);
   };
   var run = async function () {
-    var map = {}, skip = 0, bad = 0, wantPic = pic.checked, L = all.checked ? full : now;
+    var map = {}, bad = 0, wantPic = pic.checked;
     stop = false; act.replaceChildren(btn('やめる', false, function () { stop = true; }));
     try {
-      L.forEach(function (c) {
-        var raw = str(c.cardNo), m = raw.normalize('NFKC').toUpperCase().match(/NJ-[A-Z0-9]+-\d{2,3}/), type = str(c.cardType).toUpperCase(); if (!m || /COLOR|カラー/.test(type)) { skip++; return; }
-        var rar = str(c.rarity), g = function (k) { return F0[k] ? str(c[F0[k]]) : ''; }, id = m[0] + '|' + rar, o = map[id], one = { no: m[0], name: str(c.name), kana: g('kana'), type: type, cls: g('cls'), level: str(c.level), power: str(c.power), color: g('color'), tag: g('tag'), limit: g('limit'), text: g('text'), src: c };
-        var add = function (k, v) { String(v || '').split('|').forEach(function (x) { x = x.trim(); if (x && o[k].indexOf(x) < 0) { o[k].push(x); } }); };
-        if (!o) { o = map[id] = Object.assign(one, { rar: [], illust: [], set: [] }); }
-        add('rar', rar); add('illust', str(c.illustrator)); add('set', g('set') || m[0].split('-')[1]);
+      (await read()).forEach(function (c) {
+        var m = str(c.card_no).normalize('NFKC').toUpperCase().match(/^NJ-[A-Z0-9]+-\d{2,3}$/), type = str(c.card_type); if (!m || c.is_delete || /COLOR|カラー/i.test(type)) { return; }
+        var rar = str(c.rarity), k = 1, id = m[0] + '|' + rar; while (map[id]) { k++; id = m[0] + '|' + rar + k; }
+        map[id] = { no: m[0], name: str(c.card_name), kana: '', type: type, cls: names(c.classifications).join('|'), level: str(c.level), power: str(c.power), color: names(c.colors, 'code').join('|'), tag: names(c.tags).join('|'), limit: str(c.limited), text: str(c.card_text), src: c, rar: [rar + (k > 1 ? k : '')], illust: names(c.illustrators), set: names(c.set_names) };
       });
+      if (stop) { say('やめました。'); menu(); return; }
       var A = Object.values(map); if (!A.length) { throw new Error('カードが見つかりませんでした'); }
       var why = '';
       if (wantPic) {
@@ -93,9 +71,8 @@ function njBookmarklet() {
       }
       if (stop) { say('やめました。'); menu(); return; }
       A.forEach(function (o) { delete o.src; }); A.sort(function (a, b) { return a.no < b.no ? -1 : a.no > b.no ? 1 : 0; });
-      var lost = Object.keys(JP).filter(function (k) { return !F0[k]; }).map(function (k) { return JP[k]; });
-      count = A.length; out = JSON.stringify({ app: 'nijiroom', v: 2, at: new Date().toISOString(), keys: keysOf(full).slice(0, 60), map: F0, cards: A });
-      say(count + '枚を集めました（' + (out.length / 1048576).toFixed(1) + 'MB' + (wantPic ? '・画像' + A.filter(function (o) { return o.img; }).length + '枚' : '') + '）。' + (wantPic ? 'ファイルに保存して、' : 'コピーかファイル保存をして、') + 'にじるーむで取り込んでください。' + (lost.length ? '【注意】公式ページから見つけられなかった項目：' + lost.join('・') : ''));
+      count = A.length; out = JSON.stringify({ app: 'nijiroom', v: 2, bm: 3, at: new Date().toISOString(), cards: A });
+      say(count + '枚を集めました（' + (out.length / 1048576).toFixed(1) + 'MB' + (wantPic ? '・画像' + A.filter(function (o) { return o.img; }).length + '枚' : '') + '）。' + (wantPic ? 'ファイルに保存して、' : 'コピーかファイル保存をして、') + 'にじるーむで取り込んでください。');
       if (bad) { msg.append(el('div', '画像が入らなかったカードが' + bad + '枚あります。この下の文字をスクショで送ってください：' + why, 'margin-top:8px;font-size:12px;word-break:break-all;background:#0006;padding:8px;border-radius:8px')); }
       done(wantPic);
     } catch (e) { say('うまくいきませんでした：' + e.message); menu(); }
@@ -214,8 +191,7 @@ function fromOfficial(o) { // ブックマークレットの1枚 → にじる�
 /* 共通の取り込み（card/d-import.js）に渡す、このゲームだけの値 */
 const IMP = {
   app: 'nijiroom', title: '公式のカード検索', link: '公式のカード検索', url: 'https://www.takaratomy.co.jp/products/nijisanji-7colors/card-search/',
-  open: 'を開き、カードが並んだら、そのブックマークを押します。', save: '出てきた画面でカードを集め、コピーかファイル保存をして、下の欄に入れます。',
+  bm: 3, open: 'を開いて、そのブックマークを押します。', save: '出てきた画面でカードを集め、コピーかファイル保存をして、下の欄に入れます。',
   field: { n: '名前', k: '種類', c: 'クラス', cost: 'レベル', pow: 'パワー', cl: '色', tg: 'タグ', lim: '限定', io: 'IRIS ONE' }, val: (k, c) => (k === 'k' ? KINDN[c.k] : k === 'c' ? clsN(c.c) : k === 'io' ? (c.io ? 'はい' : 'いいえ') : c[k] || (c[k] === 0 ? 0 : 'なし')),
   bad: c => (Number.isFinite(c.cost) && Number.isFinite(c.pow) ? '' : 'レベルかパワーが数字ではありません'),
-  head({ j }) { const L = j.map && typeof j.map === 'object' ? Object.entries({ cls: 'クラス', color: '色', tag: 'タグ', limit: '限定', text: '効果' }).filter(([k]) => !j.map[k]).map(x => x[1]) : []; return L.length ? `</p><p class="bad">公式ページから見つけられなかった項目：${L.join('・')}</p><p class="mute fs13">ページにあった項目名：${esc(arr(j.keys).join('、'))}` : ''; },
 };

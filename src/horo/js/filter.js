@@ -3,7 +3,7 @@
  *   ・並べ替えは項目を選び、昇順・降順を切りかえる */
 const KW = { DD: 'ダブルダメージ', TD: 'トリプルダメージ', BAR: 'バリア', IND: '破壊されない', ena: 'エナ詠み', race: '共鳴', DBL: 'ダブルオーバービート', draw: 'カードを引く', P: 'パワーアップ' };
 const kwOf = c => (c._kw ??= Object.keys(KW).filter(k => parseFx(c.fx).some(f => f.a === k || (k === 'ena' && f.conds.some(x => x[0] === 'ena')) || (k === 'race' && f.conds.some(x => x[0] === 'race')))));
-const RARS = ['C', 'UC', 'R', 'SR', 'DR', 'SEC'];
+const RARS = ['C', 'UC', 'R', 'SR', 'DR', 'SEC', 'SEC2'];
 /* レアリティと収録は、card/d-filter.js が足す */
 const FROWS = [
   ['c', '色', c => [c.c], () => Object.entries(COLN)],

@@ -23,7 +23,7 @@ const Tutor = (() => {
     start() {
       if (Online.active()) return toast('オンライン対戦が終わってから始めてください'); const ids = [...new Set(TUTOR.decks.flatMap(d => Object.keys(d)))]; if (!ids.every(card)) return toast('カードのデータがまだ届いていません。少し待ってから、もう一度押してください');
       i = 0; free = false; Coach.open({ pc: () => i / TUTOR.steps.length, aim: target, quit });
-      startGame({ v: 3, tut: 1, gid: newGid(), mode: 'cpu', lv: '0', seed: 1, first: 0, decks: TUTOR.decks, did: ['', ''], dn: ['れんしゅう', 'れんしゅう'], names: [myName0(), 'れんしゅう相手'], cards: ids.map(i => cardLine(card(i))) }); show('game');
+      startGame({ v: 4, tut: 1, gid: newGid(), mode: 'cpu', lv: '0', seed: 1, first: 0, decks: TUTOR.decks, did: ['', ''], dn: ['れんしゅう', 'れんしゅう'], names: [myName0(), 'れんしゅう相手'], cards: ids.map(i => cardLine(card(i))) }); show('game');
     },
     /* 引くカードの順番をそろえる（デッキの最後が一番上） */
     prep(X) { TUTOR.draw.forEach((L, p) => { const D = X.P[p].deck, top = L.map(id => { const k = D.findIndex(c => c.id === id); return D.splice(k, 1)[0]; }); D.push(...top.reverse()); }); TUTOR.prep?.(X); },
