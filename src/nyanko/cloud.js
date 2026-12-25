@@ -89,26 +89,28 @@ const NYA = {
     if (online)
       try {
         const r = await SB.rpc('app_access_get', {});
-        const c = Array.isArray(r) && r.includes(APP.id);
+        const c = Array.isArray(r) && r.includes(APP.id) ? (r.includes('hide:' + APP.id) ? '2' : '1') : '';
         try {
-          localStorage.setItem(CK, c ? '1' : '');
+          localStorage.setItem(CK, c);
         } catch (e) {}
         return c;
       } catch (e) {}
     try {
-      return localStorage.getItem(CK) === '1';
+      return localStorage.getItem(CK) || '';
     } catch (e) {
-      return false;
+      return '';
     }
   }
   let gate = false; /* 「調整中」の画面を出しているか */
-  function showClosed() {
+  /* hid … 限定公開（ゲームを隠す）。名前を出さない */
+  function showClosed(hid) {
     gate = true;
     const old = document.getElementById('auth');
     if (old) old.remove();
     const box = el('div', { id: 'auth' }),
       f = el('div', { class: 'authbox glass' });
-    f.append(el('h1', {}, APP.name), el('p', { class: 'bad' }, `${APP.name}は現在調整中です`), el('p', { class: 'note' }, '終わるまで、しばらくお待ちください。'), el('a', { class: 'go golink', href: CFG.home }, 'ホームに戻る'));
+    if (hid) document.title = 'ちゃむげーむ';
+    f.append(...(hid ? [el('h1', {}, 'ちゃむげーむ'), el('p', { class: 'bad' }, 'このページは開けません')] : [el('h1', {}, APP.name), el('p', { class: 'bad' }, `${APP.name}は現在調整中です`), el('p', { class: 'note' }, '終わるまで、しばらくお待ちください。')]), el('a', { class: 'go golink', href: CFG.home }, 'ホームに戻る'));
     box.append(f);
     document.body.append(box);
   }
@@ -144,7 +146,8 @@ const NYA = {
     }
     const uid = SB.session.uid;
     setP({ login_id: String(p.login_id), display_name: String(p.display_name || ''), disabled: false });
-    if (!started && (await isClosed(online))) return showClosed();
+    const c = !started && (await isClosed(online));
+    if (c) return showClosed(c === '2');
     const a = document.getElementById('auth');
     if (a) a.remove();
     if (started) return;

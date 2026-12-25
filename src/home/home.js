@@ -26,7 +26,7 @@ function cupHTML(a) {
 <img src="${esc(a.icon)}" alt=""><b>${esc(a.name)}</b><small>${off ? '調整中' : esc(a.sub)}</small></a>`.replace(/\.500/g, '.5');
 }
 function startApp() {
-  $('#cups').innerHTML = CFG.apps.map(cupHTML).join('');
+  $('#cups').innerHTML = shownApps().map(cupHTML).join('');
 }
 /* 調整中のゲームは開かず、お知らせだけ出す */
 const cupTap = e => {

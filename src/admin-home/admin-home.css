@@ -85,7 +85,7 @@
 /* 公開のしかた：非公開・公開中・限定公開 */
 .gacc {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 4px;
   margin: 0 14px 14px;
   padding: 4px;
@@ -111,7 +111,13 @@
 .gacc .m-open[aria-pressed='true'] {
   background: #1b7a48;
 }
-.gacc .m-limited[aria-pressed='true'] {
+.gacc button small {
+  color: inherit;
+  display: block;
+  font-size: 12px;
+}
+.gacc .m-limited[aria-pressed='true'],
+.gacc .m-hidden[aria-pressed='true'] {
   background: var(--court);
   color: var(--on-accent);
 }
