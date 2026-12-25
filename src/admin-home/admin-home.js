@@ -171,5 +171,5 @@ function startApp() {
   drawAccess();
 }
 $('#logout').addEventListener('click', logoutDlg);
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+keepFresh(() => true);
 authCheck();

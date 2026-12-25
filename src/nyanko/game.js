@@ -308,6 +308,7 @@ function merge(raw){const r=sanitize(raw);
  S.cl=[...new Set([...S.cl,...r.cl])];for(const id in r.dp)S.dp[id]=Math.max(S.dp[id]||1,r.dp[id]);
  S.xp=Math.max(S.xp,r.xp);S.best=Math.max(S.best,r.best);S.owned=[...new Set([...S.owned,...r.owned])];S.icons=[...new Set([...S.icons,...r.icons])];S.cown=[...new Set([...S.cown,...r.cown])];if(!S.owned.includes(S.skin))S.skin='kuro';S.ts=Math.max(S.ts,r.ts);
  try{localStorage.setItem(NYA.key,JSON.stringify(S))}catch(e){}}
+NYA.free=()=>scr==='home'&&!(DBR&&(dbBusy||dbDirty));   // 新しい版が届いた時、ホーム画面にいる時だけ開き直す（cloud.js の keepFresh）
 async function dbInit(){
  try{
   const api=NYA.api;

@@ -286,5 +286,5 @@ document.addEventListener('click', e => {
 });
 addEventListener('resize', () => { if (S?.ph === 'battle' && scr === 'game' && !busy) hand(); });
 document.addEventListener('contextmenu', e => { if (e.target.closest('#app')) e.preventDefault(); });
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+keepFresh(() => scr === 'title' && !busy);
 authCheck();

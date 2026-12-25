@@ -9,6 +9,7 @@
 //   dist/nyanko/・dist/nyanko-admin/  ドロボーにゃんこ（1人用のミニゲーム）と、その管理者用
 //   dist/hyoten/       氷点（1人用の冒険カードゲーム）
 //   dist/rokkoku/      六刻の魔宴（オリジナルの2人用カードゲーム）
+//   dist/biel/         びえるーむ（オリジナルのBL恋愛シミュレーション）
 //   dist/dev/ の下にも、同じもの（開発用）
 //   dist/autorica/・dist/niji/ など  おとるーむ（オートリカ）・にじるーむ（にじなな）。開発は dist/dev/ の下
 //   dist/dev/marvel/ など  まべるーむ（マーベル ヒーローラッシュ）
@@ -108,6 +109,7 @@ const SOLO_GAMES = [
   { id: 'nyanko', name: 'ドロボーにゃんこ', sub: 'ねこるーむ', solo: true, admin: 'nyanko-admin/' },
   { id: 'hyoten', name: '氷点', sub: 'ひょてるーむ', solo: true },
   { id: 'rokkoku', name: '六刻の魔宴', sub: 'ろくるーむ', solo: true },
+  { id: 'biel', name: 'びえるーむ', sub: '恋愛シミュレーション', solo: true },
 ];
 const gameOn = (g, env) => (g.prod || env === 'dev') && existsSync(join(SRC, g.dir));
 const adminPath = id => `admin/${id}/`;
@@ -350,6 +352,7 @@ function buildNyankoAdmin(env) {
 const PLAIN_GAMES = [
   { id: 'hyoten', ver: '0.3.0', lead: '一人用カードゲーム', short: '氷点', bg: '#07182c', css: ['base', 'dialog', 'utils', 'auth'], js: ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'shared/03b-dialog.js', 'data.js', 'engine.js', 'art.js', 'fx.js', 'save.js', 'boot/00-auth.js', 'app.js'] },
   { id: 'rokkoku', ver: '1.5.0', lead: '2人用カードゲーム', short: '六刻', bg: '#0c0911', img: true, css: ['auth'], js: ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'fx.js', 'game.js', 'boot/00-auth.js', 'app.js'] },
+  { id: 'biel', ver: '1.0.0', lead: '恋愛シミュレーション', short: 'びえる', bg: '#2d1826', css: ['auth'], js: ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'data.js', 'story1.js', 'story2.js', 'engine.js', 'art.js', 'scene.js', 'boot/00-auth.js', 'app.js'] },
 ];
 function buildPlain(g, env) {
   const conf = ENVS[env];

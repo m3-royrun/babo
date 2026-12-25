@@ -200,6 +200,6 @@ const NYA = {
     if (gate && document.visibilityState === 'visible' && navigator.onLine && !(await isClosed(true))) location.reload();
   });
 
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  keepFresh(() => !started || !!NYA.free?.());
   check(false);
 })();

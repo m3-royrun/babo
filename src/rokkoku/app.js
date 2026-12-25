@@ -3,5 +3,5 @@
 Object.defineProperty(window, 'view', { get: () => (document.body.classList.contains('ingame') ? 'game' : 'play') });
 function backupOffer() {}
 $('#home').href = CFG.home;
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+keepFresh(() => !document.body.classList.contains('ingame') && !document.querySelector('#modal.on,#zoom.on'));
 authCheck();

@@ -20,7 +20,5 @@ function startApp() {
   Online.resume();
 }
 /* PWA：オフラインでも開けるように、アプリ本体をキャッシュする */
-if (CFG.app !== 'admin' && 'serviceWorker' in navigator && location.protocol === 'https:') {
-  navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
-}
+if (CFG.app !== 'admin') keepFresh(() => !['game', 'decks'].includes(view) && !(typeof Online !== 'undefined' && Online.active()));
 authCheck();

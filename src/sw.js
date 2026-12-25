@@ -6,7 +6,7 @@ const FILES = %FILES%;
 const FONT_CACHE = 'babo-fonts';
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   const mine = VERSION.split(':').slice(0, 3).join(':') + ':';
@@ -40,11 +40,11 @@ self.addEventListener('fetch', e => {
   if (u.origin !== location.origin) return;
   const scope = new URL(self.registration.scope);
   if (!u.pathname.startsWith(scope.pathname)) return;
-  /* 画面（HTML）はまずネットから、だめならキャッシュ。そのほかはキャッシュから */
+  /* 画面（HTML）は、端末やサーバーの控え（最大10分）を使わず、いつもネットから、だめならキャッシュ。そのほかはキャッシュから */
   if (r.mode === 'navigate') {
     /* 自分のページだけ（ホームや管理者用の下には、ほかのアプリのページもある） */
     if (u.pathname !== scope.pathname && u.pathname !== scope.pathname + 'index.html') return;
-    e.respondWith(fetch(r).catch(() => caches.match('index.html', { ignoreSearch: true }).then(x => x || caches.match('./'))));
+    e.respondWith(fetch(r.url, { cache: 'no-cache', credentials: 'same-origin' }).catch(() => caches.match('index.html', { ignoreSearch: true }).then(x => x || caches.match('./'))));
     return;
   }
   e.respondWith(caches.match(r, { ignoreSearch: true }).then(hit => hit || fetch(r)));
