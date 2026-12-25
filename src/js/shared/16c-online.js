@@ -860,7 +860,8 @@ const Online = (() => {
     waits.delete(m.id);
     if (m.r === 'back' && w.back) return w.res(BACK);
     const ix = Array.isArray(m.r) ? [...new Set(m.r.filter(n => Number.isInteger(n) && n >= 0 && n < w.items.length))] : [];
-    if (ix.length < w.min || ix.length > w.max || (m.r === 'back' && !w.back)) return w.res(null);
+    const nk = w.msg.mode.uniq ? ix.map(n => w.items[n].name).filter(Boolean).map(nameKey) : [];
+    if (new Set(nk).size < nk.length || ix.length < w.min || ix.length > w.max || (m.r === 'back' && !w.back)) return w.res(null);
     w.res(ix.map(n => w.items[n].val));
   }
   /* 公開されたカードを子にも見せる（子が閉じるまで待つ） */
