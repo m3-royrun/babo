@@ -11,24 +11,84 @@ let accOk = false,
   ACCU = []; // 選べるユーザー { id, login, name, role, disabled }
 const accOf = id => ACC.get(id) || { mode: 'open', users: [] };
 const accName = u => u.name || u.login;
+/* いまの状態を短く：タイルの札 */
+const accShort = x => ({ open: '公開中', closed: '非公開', closed_hidden: '非公開・隠す', limited: `限定${x.users.length}人`, hidden: `限定${x.users.length}人・隠す` })[x.mode];
+/* いまの状態の説明：広げた画面に出す */
+const accLong = (a, m) =>
+  ({
+    open: '全員が遊べます。',
+    closed: `だれも遊べません。ユーザー側には「${closedText(a)}」と出ます。`,
+    closed_hidden: 'だれも遊べません。ユーザー側には、ゲームそのものが表示されません。',
+    limited: `選んだ人だけが遊べます。ほかの人には「${closedText(a)}」と出ます。`,
+    hidden: '選んだ人だけが遊べます。ほかの人には、ゲームそのものが表示されません。',
+  })[m];
+let gOpen = null; /* いま広げているゲームの id */
+/* ゲームの一覧（3列のタイル）。タップで広がる */
 function drawHome() {
   $('#games').innerHTML = CFG.apps
     .map(a => {
-      const x = accOf(a.id),
-        us = ACCU.filter(u => x.users.includes(u.id));
-      return `<div class="gm">${a.url ? `<a class="gh" href="${esc(a.url)}">` : '<div class="gh">'}<img src="${esc(a.icon)}" alt=""><span><b>${esc(a.name)}</b><small>${esc(a.sub)}</small></span>${a.url ? '<i>管理する</i></a>' : '</div>'}${
-        accOk
-          ? `<div class="gacc" role="group" aria-label="${esc(a.name)}の公開のしかた">${Object.entries(ACC_MODE)
-              .map(([k, n]) => `<button type="button" class="m-${k}" data-acc="${esc(a.id)}" data-m="${k}" aria-pressed="${x.mode === k}">${n}</button>`)
-              .join('')}</div>${
-              isLim(x.mode) ? `<button type="button" class="gwho" data-acc="${esc(a.id)}" data-m="${x.mode}"><span><b>入れる人（${us.length}人）</b>${us.length ? us.map(u => esc(accName(u))).join('、') : 'だれもいません'}</span><i>選び直す</i></button>` : ''
-            }`
-          : ''
-      }</div>`;
+      const x = accOf(a.id);
+      return `<button type="button" class="gt${accOk && x.mode !== 'open' && !isLim(x.mode) ? ' off' : ''}" data-gt="${esc(a.id)}" aria-haspopup="dialog"><img src="${esc(a.icon)}" alt=""><b>${esc(a.name)}</b><span class="gst${accOk ? ` m-${x.mode}` : ''}">${accOk ? accShort(x) : accOk === null ? '？' : '…'}</span></button>`;
     })
     .join('');
-  $('#accmsg').textContent = accOk ? '非公開のゲームは、ユーザー側に「○○は現在調整中です」と出て開けません。限定公開は、選んだ人だけが遊べます（ほかの人には「調整中」と出ます）。「ゲームを隠す」にすると、入れない人にはゲームそのものが表示されません。' : accOk === null ? '公開の状態を確認できませんでした。電波のよいところで開き直してください。' : '公開の状態を確認しています…';
+  $('#accmsg').textContent = accOk ? 'タップすると、管理と公開の切り替えができます。' : accOk === null ? '公開の状態を確認できませんでした。電波のよいところで開き直してください。' : '公開の状態を確認しています…';
+  if (gOpen) drawPanel();
 }
+/* 広げた画面の中身 */
+function drawPanel() {
+  const a = CFG.apps.find(x => x.id === gOpen),
+    x = accOf(a.id),
+    us = ACCU.filter(u => x.users.includes(u.id));
+  $('#gpin').innerHTML = `<div class="gh"><img src="${esc(a.icon)}" alt=""><span><b id="gpt">${esc(a.name)}</b><small>${esc(a.sub)}</small></span><button type="button" class="gx" data-gx aria-label="閉じる">×</button></div>
+${a.url ? `<a class="btnlike" href="${esc(a.url)}">管理する</a>` : ''}
+${
+  accOk
+    ? `<div class="gacc" role="group" aria-label="${esc(a.name)}の公開のしかた">${Object.entries(ACC_MODE)
+        .map(([k, n]) => `<button type="button" class="m-${k}" data-acc="${esc(a.id)}" data-m="${k}" aria-pressed="${x.mode === k}">${n}</button>`)
+        .join('')}</div>${
+        isLim(x.mode) ? `<button type="button" class="gwho" data-acc="${esc(a.id)}" data-m="${x.mode}"><span><b>入れる人（${us.length}人）</b>${us.length ? us.map(u => esc(accName(u))).join('、') : 'だれもいません'}</span><i>選び直す</i></button>` : ''
+      }<p class="mute m0">${esc(accLong(a, x.mode))}</p>`
+    : `<p class="mute m0">${esc($('#accmsg').textContent)}</p>`
+}`;
+}
+/* タイルの場所から、ぐわんと広げる（back … 閉じる時は、もとの場所へ縮める） */
+function growPanel(back) {
+  const g = $('#gpin'),
+    tile = document.querySelector(`[data-gt="${gOpen}"]`);
+  if (!tile || matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+  const f = tile.getBoundingClientRect(),
+    r = g.getBoundingClientRect(),
+    small = { transform: `translate(${f.left - r.left}px,${f.top - r.top}px) scale(${f.width / r.width},${f.height / r.height})`, opacity: 0.2 },
+    full = { transform: 'none', opacity: 1 };
+  $('#gpanel').animate({ backgroundColor: back ? ['rgba(20,10,40,.5)', 'rgba(20,10,40,0)'] : ['rgba(20,10,40,0)', 'rgba(20,10,40,.5)'] }, { duration: 220, fill: back ? 'forwards' : 'none' });
+  return g.animate(back ? [full, small] : [small, { ...full, offset: 0.55 }, full], { duration: back ? 200 : 420, easing: back ? 'ease-in' : 'cubic-bezier(.2,1.35,.4,1)', fill: back ? 'forwards' : 'none' });
+}
+function openPanel(id) {
+  gOpen = id;
+  drawPanel();
+  $('#gpanel').hidden = false;
+  $('main').inert = true;
+  growPanel(false);
+  $('#gpin').focus({ preventScroll: true });
+}
+async function closePanel() {
+  const id = gOpen,
+    an = id && growPanel(true);
+  if (!id) return;
+  gOpen = null;
+  $('main').inert = false;
+  if (an) await an.finished.catch(() => {});
+  if (gOpen) return; /* 縮んでいる間に、別のゲームを開いた */
+  $('#gpanel').hidden = true;
+  for (const e of [$('#gpin'), $('#gpanel')]) e.getAnimations().forEach(x => x.cancel());
+  document.querySelector(`[data-gt="${id}"]`)?.focus({ preventScroll: true });
+}
+$('#games').addEventListener('click', e => {
+  const b = e.target.closest('[data-gt]');
+  if (b && !gOpen && $('#gpanel').hidden) openPanel(b.dataset.gt);
+});
+$('#gpanel').addEventListener('click', e => (e.target.id === 'gpanel' || e.target.closest('[data-gx]')) && closePanel());
+document.addEventListener('keydown', e => e.key === 'Escape' && gOpen && !dlg.open && closePanel());
 async function drawAccess() {
   try {
     const r = await SB.rpc('app_access_all', {}),
