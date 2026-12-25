@@ -52,13 +52,12 @@ function drawSetup() {
 <div class="lvs"><button type="button" class="ib" data-lv="-1" ${pre.lv ? '' : 'disabled'} aria-label="下げる">−</button><div><b>きびしさ ${pre.lv}</b><span>${pre.lv ? HD.LV.slice(1, pre.lv + 1).slice(-2).map(esc).join('<br>') + (pre.lv > 2 ? `<br>ほか${pre.lv - 2}つ` : '') : maxLv() ? 'ふつうの難しさ' : '登頂すると、もっときびしい山に登れる'}</span></div><button type="button" class="ib" data-lv="1" ${pre.lv < maxLv() ? '' : 'disabled'} aria-label="上げる">＋</button></div>
 <div class="two"><button type="button" class="btn" data-a="title">もどる</button><button type="button" class="btn main" data-a="start">出発する</button></div></div>`;
 }
-/* 今日の山：日づけで決まる。全員が同じ山・同じ登山者・同じルールになる */
+/* 今日の山：日づけで決まる。その日は何度登っても、同じ山・同じ登山者・同じルールになる */
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
 function dayRun() { let s = 7; for (const c of today()) s = (Math.imul(s, 31) + c.charCodeAt(0)) | 0; const n = Math.abs(s); return { seed: s, hero: n % 3, mt: (n >> 4) % 3, mod: HD.MOD[(n >> 7) % HD.MOD.length].id, day: today() }; }
 function drawDaily() {
   const d = dayRun(), m = HD.MOD.find(x => x.id === d.mod), h = HD.H[d.hero], done = META.daily.day === today();
-  app.innerHTML = `<div class="pane"><h2>今日の山</h2><p>${esc(today().replace(/-/g, '/'))}　全員が同じ山道を登ります</p><div class="dcard"><div class="dh">${Art.foe(h.id)}</div><div><b>${esc(HD.M[d.mt].n)}</b><span>${esc(h.n)}（${esc(h.jb)}）</span><strong>${esc(m.n)}</strong><span>${esc(m.tx)}</span></div></div>${done ? `<div class="endn num">${META.daily.score.toLocaleString()}<small>点</small></div><p>今日の最高点。何度でも挑戦できます</p>` : ''}<div class="dtop"></div><button type="button" class="btn main" data-a="dstart">いどむ</button>${back()}</div>`;
-  Save.dayTop(d.day).then(L => { const e = $('.dtop'); if (!e || !L?.length) return; let k = 0, last = -1; e.innerHTML = `<b>みんなの点数</b>${L.map((x, i) => { if (x.s !== last) { k = i + 1; last = x.s; } return `<div class="${x.me ? 'me1' : ''}"><span class="num">${k}</span><span>${esc(x.n)}</span><span>${x.w ? '登頂' : ''}</span><span class="num">${x.s.toLocaleString()}</span></div>`; }).join('')}`; });
+  app.innerHTML = `<div class="pane"><h2>今日の山</h2><p>${esc(today().replace(/-/g, '/'))}　今日だけの山道です</p><div class="dcard"><div class="dh">${Art.foe(h.id)}</div><div><b>${esc(HD.M[d.mt].n)}</b><span>${esc(h.n)}（${esc(h.jb)}）</span><strong>${esc(m.n)}</strong><span>${esc(m.tx)}</span></div></div>${done ? `<div class="endn num">${META.daily.score.toLocaleString()}<small>点</small></div><p>今日の最高点。何度でも挑戦できます</p>` : ''}<button type="button" class="btn main" data-a="dstart">いどむ</button>${back()}</div>`;
 }
 const TABS = [['card', 'カード'], ['foe', '敵'], ['rel', '道具']];
 function drawBook() {

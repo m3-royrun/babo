@@ -2006,32 +2006,6 @@ dialog {
 .pane.shop {
   background: #05122299;
 }
-.dtop {
-  max-height: 26dvh;
-  overflow: auto;
-  text-align: left;
-  font-size: 15px;
-}
-.dtop > b {
-  font: 900 18px/1.6 var(--mi);
-}
-.dtop > div {
-  display: grid;
-  grid-template-columns: 2em 1fr auto 4.5em;
-  gap: 8px;
-  align-items: baseline;
-  padding: 5px 6px;
-  border-bottom: 1px solid #ffffff26;
-}
-.dtop .num {
-  font-size: 19px;
-}
-.dtop > div > :last-child {
-  text-align: right;
-}
-.dtop .me1 {
-  background: #ff9a3d2e;
-}
 .evp svg {
   display: block;
   width: min(100%, 270px);

@@ -1,6 +1,6 @@
 /* ちゃむげーむ 管理者用ホーム — admin-home.js（/admin/）
  * どのゲームの管理を開くかを選ぶ画面と、ゲームごとの公開スイッチ（全部のゲームをここで切り替える。本番と開発は別々）
- * 「アカウント」は users.js、「ログ」は js/admin/24-playlog.js（全部のゲームの対戦のログを1つにまとめる）。ユーザー用の画面へのボタン・リンクは置かない */
+ * 「アカウント」は users.js、「更新履歴」は changelog.js、「ログ」は js/admin/24-playlog.js（全部のゲームの対戦のログを1つにまとめる）。ユーザー用の画面へのボタン・リンクは置かない */
 /* 公開のしかた：非公開・公開中・限定公開（選んだ人だけ）・限定公開（ゲームを隠す）。
  * 選ばれていない人には、限定公開は非公開と同じ「調整中」が出て、ゲームを隠すほうは一覧にも出ない（サーバーの app_access_get が決める） */
 const ACC_MODE = { closed: '非公開', open: '公開中', limited: '限定公開', hidden: '限定公開<small>ゲームを隠す</small>' };
@@ -92,7 +92,7 @@ document.addEventListener('click', e => {
   if (accOf(a.id).mode === m) return;
   confirmDlg(m === 'open' ? `「${a.name}」を全員に公開しますか？` : `「${a.name}」を非公開にしますか？ ユーザー側には「${closedText(a)}」と表示されます。`, () => putAccess(a, m));
 });
-/* 「ゲーム」「アカウント」「ログ」の切り替え。アカウントとログは、開くたびに読み直す */
+/* 「ゲーム」「アカウント」「更新履歴」「ログ」の切り替え。ゲームのほかは、開くたびに読み直す */
 $('#htabs').addEventListener('click', e => {
   const b = e.target.closest('[data-h]');
   if (!b) return;
@@ -100,8 +100,10 @@ $('#htabs').addEventListener('click', e => {
   document.querySelectorAll('#htabs [data-h]').forEach(x => x.setAttribute('aria-pressed', x === b));
   $('#hgames').hidden = h !== 'games';
   $('#ausers').hidden = h !== 'users';
+  $('#ahist').hidden = h !== 'hist';
   $('#aplog').hidden = h !== 'log';
   if (h === 'users') renderUsers();
+  if (h === 'hist') renderLogs();
   if (h === 'log') renderPlayLog();
 });
 function startApp() {

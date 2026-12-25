@@ -56,12 +56,12 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | アプリ | 本番／開発の場所 | 元 | 通信 |
 | --- | --- | --- | --- |
 | **ホーム「ちゃむげーむ」** | `/`・`/dev/` | `src/home/`（`home.js`・`home.css`） | ログインだけ |
-| **管理者用ホーム** | `/admin/`・`/dev/admin/` | `src/admin-home/`（公開スイッチ・アカウント・全部のゲームのログもここ） | Supabase |
+| **管理者用ホーム** | `/admin/`・`/dev/admin/` | `src/admin-home/`（公開スイッチ・アカウント・全部のゲームの更新履歴とログもここ） | Supabase |
 | ばぼるーむ（ユーザー用） | `/app/`・`/dev/app/` | `src/index.html`、`src/js/`、`src/css/` | Supabase |
 | ばぼるーむ（管理者用） | `/admin/app/`・`/dev/admin/app/` | 同上＋`src/js/admin/` | Supabase |
 | ドロボーにゃんこ | 開発だけ：`/dev/nyanko/` | `src/nyanko/` | Supabase |
 | にゃんこ管理者用 | 開発だけ：`/dev/nyanko-admin/` | `src/nyanko-admin/` | Supabase |
-| 氷点 | 開発だけ：`/dev/hyoten/` | `src/hyoten/`（`data.js` カード・敵・山・できごと・実績の一覧 ／ `engine.js` ルール ／ `art.js` 絵 ／ `fx.js` エフェクト・効果音・BGM ／ `save.js` 記録と同期 ／ `app.js` 画面と操作） | Supabase（記録と、今日の山の点数） |
+| 氷点 | 開発だけ：`/dev/hyoten/` | `src/hyoten/`（`data.js` カード・敵・山・できごと・実績の一覧 ／ `engine.js` ルール ／ `art.js` 絵 ／ `fx.js` エフェクト・効果音・BGM ／ `save.js` 記録と同期 ／ `app.js` 画面と操作） | Supabase（記録） |
 | ほろるーむ（ユーザー用） | `/horo/`・`/dev/horo/` | `src/horo/` | Supabase |
 | ほろるーむ（管理者用） | `/admin/horo/`・`/dev/admin/horo/` | 同上 | Supabase |
 | にじるーむ（ユーザー用） | `/niji/`・`/dev/niji/` | `src/niji/` | Supabase |
@@ -139,7 +139,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | オンライン対戦 | `shared/16c-online.js` |
 | オンライン対戦の「デッキ確定」（デッキ・名前・モードの固定。ほろるーむと共用） | `shared/16b-deck-lock.js`（`deckLock`。見た目は `records.css` の `.sdlock`） |
 | 配布デッキ | `shared/16d-dist.js`（受け取り）・`admin/22-dist.js`（配布） |
-| 更新履歴 | `shared/16e-changelog.js`（表示）・`admin/23-changelog.js`（管理） |
+| 更新履歴 | `shared/16e-changelog.js`（表示）・`src/admin-home/changelog.js`（管理。管理者用ホームで全部のゲームをまとめて）・`admin/23-changelog.js`（自動の下書き） |
 | プレイ履歴（対戦の「履歴」のタブ。自動でこの端末に残る。4つのゲームで共用） | `shared/16g-playhist.js`（並べ替え `PLH_SORT`・絞り込み `PLH_FLT`・削除 `plhDelete`）。スコアなどゲームごとの値は `playInfo`・`PLH_UNIT`（ばぼるーむは `07-setup.js`、ほかは各ゲームの `play.js`） |
 | 対戦のログ | `shared/16f-playlog.js`（送信）・`admin/24-playlog.js`（閲覧。管理者用ホームの「ログ」では全部のゲームをまとめて出す。使ったデッキ・スコア・1試合の内容は、プレイ学習の記録とつないで出す＝`plogJoin`。オンライン対戦とおとるーむは記録がないので出ない） |
 | プレイ学習 | `shared/18-learn-rec.js`（記録）・`admin/18-learn.js`（閲覧・書き出し） |
@@ -281,7 +281,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 | 対戦のログ | `play_log` | `play_start`・`play_end`・`play_stats`・`play_recent` | `…0013_play_log` |
 | にゃんこのセーブ | `nyanko_saves` | `nyanko_save`・`nyanko_load` | `…0015_nyanko_saves` |
 | にゃんこの管理 | `nyanko_config`・`nyanko_log`・`nyanko_grants` | `nyanko_config_*`・`nyanko_log_*`・`nyanko_grant*`・`nyanko_claim`・`nyanko_stats`・`nyanko_admin_users` | `…0016_nyanko_admin` |
-| 氷点の記録 | `hyoten_saves`・`hyoten_daily` | `hyoten_save`・`hyoten_load`・`hyoten_daily_put`・`hyoten_daily_top` | `…0026_hyoten`・`…0027_hyoten_daily` |
+| 氷点の記録 | `hyoten_saves` | `hyoten_save`・`hyoten_load` | `…0026_hyoten` |
 | ほろるーむ（カードの一覧・公開の控え・デッキと記録） | `horo_master`・`horo_master_history`・`horo_saves` | `horo_master_get`・`horo_master_put`・`horo_save`・`horo_load` | `…0018_horo` |
 | ほろるーむ（配布デッキ・更新履歴・対戦のログ・ルーム・プレイ学習） | `horo_dist_decks`・`horo_changelog`・`horo_play_log`・`horo_rooms`・`horo_learn` | `horo_dist_*`・`horo_log_*`・`horo_play_*`・`horo_create_room`・`horo_join_room`・`horo_close_room`・`horo_learn_*`・`horo_save_times` | `…0019_horo_all` |
 | おとるーむ | `autorica_master`・`autorica_master_history`・`autorica_saves`・`autorica_changelog`・`autorica_play_log`・`autorica_rooms` | `autorica_master_*`・`autorica_save`・`autorica_load`・`autorica_save_times`・`autorica_log_*`・`autorica_play_*`・`autorica_create_room`・`autorica_join_room`・`autorica_close_room` | `…0020_autorica` |

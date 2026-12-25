@@ -343,7 +343,7 @@ function buildNyankoAdmin(env) {
 }
 
 // 氷点（src/hyoten/）。1人用の冒険カードゲーム。ログインの画面とダイアログは共用、ルールは engine.js だけで動く
-const HYOTEN_VERSION = '0.2.1';
+const HYOTEN_VERSION = '0.2.2';
 function buildHyoten(env) {
   const conf = ENVS[env];
   noSecrets(env, conf);
@@ -408,7 +408,7 @@ const AUTO_JS = {
 // page … デッキを組むゲームの画面の土台（src/html/deck-game.html）と見た目（src/css/deck-game.css）を使う。中身は土台の %○○% に入れる言葉
 // swap … 共用ファイルの言葉や表の名前の置きかえ（置きかえる文字が見つからなければビルドを止める）
 // どのゲームでも同じ、表・関数の名前の置きかえ（'changelog' → 'horo_changelog' など）
-const DB_NAMES = { '16d-dist': ['dist_decks'], '16e-changelog': ['changelog'], '16f-playlog': ['play_start', 'play_end'], '22-dist': ['dist_all', 'dist_set', 'dist_del', 'dist_add'], '23-changelog': ['log_all', 'log_add', 'log_set', 'log_del'], '24-playlog': ['play_stats', 'play_recent'] };
+const DB_NAMES = { '16d-dist': ['dist_decks'], '16e-changelog': ['changelog'], '16f-playlog': ['play_start', 'play_end'], '22-dist': ['dist_all', 'dist_set', 'dist_del', 'dist_add'], '23-changelog': ['log_add'], '24-playlog': ['play_stats', 'play_recent'] };
 const dbSwap = id => Object.fromEntries(Object.entries(DB_NAMES).map(([f, L]) => [f, L.map(n => [`'${n}'`, `'${id}_${n}'`])]));
 const GAMES = [
   {
@@ -443,7 +443,7 @@ const GAMES = [
       '16e-changelog': [["'changelog'", "'autorica_changelog'"]],
       // このゲームには引き分け（winner = 2）がある
       '16f-playlog': [["'play_start'", "'autorica_play_start'"], ["'play_end'", "'autorica_play_end'"], ['if (!G.over) return null;', "if (!G.over) return null;\n  if (G.over.winner === 2) return 'draw';"]],
-      '23-changelog': [["'log_all'", "'autorica_log_all'"], ["'log_add'", "'autorica_log_add'"], ["'log_set'", "'autorica_log_set'"], ["'log_del'", "'autorica_log_del'"]],
+      '23-changelog': [["'log_add'", "'autorica_log_add'"]],
       '24-playlog': [["'play_stats'", "'autorica_play_stats'"], ["'play_recent'", "'autorica_play_recent'"]],
     },
   },
@@ -523,7 +523,7 @@ function buildGame(g, env, isAdmin) {
 }
 
 // ホーム：ユーザー用（src/home/）は環境のいちばん上（/ と /dev/）、管理者用（src/admin-home/）は admin/ に置く。2つはつながない
-const HOME_VERSION = '1.9.1';
+const HOME_VERSION = '1.10.0';
 function buildHome(env, isAdmin) {
   const conf = ENVS[env];
   noSecrets(env, conf);
@@ -534,11 +534,11 @@ function buildHome(env, isAdmin) {
   const ns = `babo:${env}:${main}:`;
   const maker = [...new Set([MAKER, ...GAMES.filter(g => gameOn(g, env)).flatMap(g => g.maker.split('・'))])].join('・');
   const files = [];
-  const list = ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'shared/03b-dialog.js', 'shared/16a-backup.js', 'boot/00-auth.js', 'ui.js', ...(isAdmin ? ['users.js', 'admin/24-playlog.js'] : []), main + '.js'];
+  const list = ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'shared/03b-dialog.js', 'shared/16a-backup.js', 'boot/00-auth.js', 'ui.js', ...(isAdmin ? ['users.js', 'admin/24-playlog.js', 'changelog.js'] : []), main + '.js'];
   const links = site(env, at, main, isAdmin);
   const cfg = configJs({ env, app: isAdmin ? 'admin' : 'home', url: conf.url, key: conf.key, ns, title: isAdmin ? '管理者用' : 'カードゲームのあつまり', sub: 'ちゃむげーむ', maker, ...(isAdmin ? { logAll: true } : {}), ...links });
   const js = f => 'js/' + f.split('/').pop();
-  const read = f => (f === 'boot/00-config.js' ? cfg : readFileSync(f === 'ui.js' ? join(SRC, 'home', f) : f === 'users.js' || f === main + '.js' ? join(N, f) : join(SRC, 'js', f), 'utf8'));
+  const read = f => (f === 'boot/00-config.js' ? cfg : readFileSync(f === 'ui.js' ? join(SRC, 'home', f) : f === 'users.js' || f === 'changelog.js' || f === main + '.js' ? join(N, f) : join(SRC, 'js', f), 'utf8'));
   const R = putAssets(dir, [
     ...list.map(f => [js(f), read(f)]),
     ...['base', 'dialog', 'utils', 'auth'].map(c => [`css/${c}.css`, readFileSync(join(SRC, 'css', c + '.css'), 'utf8')]),

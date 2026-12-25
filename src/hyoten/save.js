@@ -24,14 +24,11 @@ const Save = (() => {
   function finish(S) {
     const l = S.at[0], w = S.res === 'win', m = META, u0 = m.unl, r = { score: Hy.score(S), open: [] }, slot = S.trek ? 3 : S.mt; m.run++; m.kill += S.st.kill; m.cs = [...new Set([...m.cs, ...S.got])].filter(k => k !== 'kajikami'); m.ks = [...new Set([...m.ks, ...S.met])];
     if (m.run === 1) r.open.push('雪国の猟師「ユキ」と登れるようになった'); if ((m.run === 3 && !m.win) || (w && !m.win && m.run <= 3)) r.open.push('炭焼きの「カジ」と登れるようになった');
-    if (S.day) { dayPut({ day: S.day, score: r.score, w }); if (m.dayL !== S.day) { m.dayL = S.day; m.days++; } if (m.daily.day !== S.day || r.score > m.daily.score) { r.best = 1; m.daily = { day: S.day, score: r.score }; } }
+    if (S.day) { if (m.dayL !== S.day) { m.dayL = S.day; m.days++; } if (m.daily.day !== S.day || r.score > m.daily.score) { r.best = 1; m.daily = { day: S.day, score: r.score }; } }
     else if (r.score > m.bs[slot]) { r.best = m.bs[slot] > 0; m.bs[slot] = r.score; }
     if (w) { m.win++; m.hw[S.hero]++; if (S.trek) m.trek = Math.max(m.trek, S.lv); else if (!S.day) { const o = m.top[S.mt]; m.top[S.mt] = Math.max(o, S.lv); if (o < 0) r.open.push(S.mt < 2 ? `「${HD.M[S.mt + 1].n}」に登れるようになった` : '3つの山を続けて登る「縦走」が開いた'); if (m.top[S.mt] > o && S.lv < LV) r.open.push(`きびしさ${S.lv + 1}に登れるようになった`); } }
     m.unl = Math.min(Hy.LOCKED.length, u0 + (w ? 4 : S.trek && S.mt ? 4 : l >= Hy.LAYERS ? 3 : l >= 6 ? 2 : l >= 3 ? 1 : 0)); r.cards = Hy.LOCKED.slice(u0, m.unl); r.ac = HD.AC.filter(a => !m.ac.includes(a.id) && a.ok(m, { ...S, boss: S.st.boss || S.node === 'boss' })).map(a => a.id); m.ac.push(...r.ac);
     m.hist = [{ m: S.mt, h: S.hero, l: S.lv, a: ALT(l), s: r.score, w: w ? 1 : 0, t: S.trek, at: Date.now() }, ...m.hist].slice(0, 20); put(); return r;
   }
-  /* 今日の山の点数くらべ（送るのは日づけ・点数・登頂したかだけ）。届いた名前は、出す時に esc() を通す */
-  const dayPut = r => (navigator.onLine && SB.session ? SB.rpc('hyoten_daily_put', { p_day: r.day, p_score: r.score, p_won: r.w }).catch(() => {}) : Promise.resolve());
-  async function dayTop(day) { try { const r = await SB.rpc('hyoten_daily_top', { p_day: day }); return arr(r).filter(x => x && typeof x === 'object').slice(0, 20).map(x => ({ n: String(x.n || '').slice(0, 40), s: num(x.s, 0, BIG), w: !!x.w, me: !!x.me })); } catch (e) { return null; } }
-  return { dayPut, dayTop, key, load, put, sync, finish, clean, merge };
+  return { key, load, put, sync, finish, clean, merge };
 })();
