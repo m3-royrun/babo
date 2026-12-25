@@ -49,7 +49,7 @@ const BArt = (() => {
   const MOUTH = {
     flat: '<path d="M191 274Q200 276 209 274" class="ml"/>', smile: '<path d="M187 271Q200 281 213 271" class="ml"/>', soft: '<path d="M190 272Q200 279 210 272" class="ml"/>', smirk: '<path d="M189 275Q202 278 213 269" class="ml"/>',
     open: '<path d="M184 268Q200 273 216 268Q213 288 200 288Q187 288 184 268Z" fill="#8c2f3a"/><path d="M190 281Q200 275 210 281Q206 288 200 288Q194 288 190 281Z" fill="#f08a92"/><path d="M187 269Q200 273 213 269L212 272Q200 276 188 272Z" fill="#fff"/>',
-    wavy: '<path d="M188 275Q193 271 198 275T209 274Q211 273 212 275" class="ml"/>', sad: '<path d="M190 277Q200 271 210 277" class="ml"/>', cry: '<path d="M188 278Q200 266 212 278Q200 283 188 278Z" fill="#9a3a44"/><path d="M191 275Q200 270 209 275L207 277Q200 274 193 277Z" fill="#fff"/>',
+    wavy: '<path d="M188 275Q193 271 198 275T209 274Q211 273 212 275" class="ml"/>', sad: '<path d="M190 277Q200 271 210 277" class="ml"/>', cry: '<path d="M190 277Q200 268 210 277Q200 281 190 277Z" fill="#c4707a" stroke-width="1.600"/><path d="M193 275Q200 271 207 275Q200 274 193 275Z" fill="#fff" stroke="none"/>',
     angry: '<path d="M187 278Q200 268 213 278L210 281Q200 276 190 281Z" fill="#8c2f3a"/>', o: '<ellipse cx="200" cy="276" rx="6" ry="8" fill="#8c2f3a"/>',
   };
   /* 左の目（右は裏返し）。座標は目の中心が 0,0 */
