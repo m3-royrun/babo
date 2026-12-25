@@ -220,39 +220,19 @@ const Online = (() => {
   window.addEventListener('pageshow', e => e.persisted && recheck());
 
   /* ---- 通信が切れている間のお知らせ（画面の上に出す） ---- */
-  let barAsk = 0;
   function netBar() {
-    let el = document.getElementById('netbar');
-    if (!paused()) {
-      if (el) el.remove();
-      barAsk = 0;
-      return;
-    }
-    if (!el) {
-      el = document.createElement('div');
-      el.id = 'netbar';
-      el.setAttribute('role', 'status');
-      const t = document.createElement('div'),
-        b = document.createElement('button');
-      b.type = 'button';
-      /* 押しまちがいを防ぐため、2回押したら退出する */
-      b.onclick = () => {
-        if (Date.now() - barAsk > 4000) {
-          barAsk = Date.now();
-          return netBar();
-        }
-        leave();
-        if (played()) G.online.ended = 'あなたが退出しました';
-        view === 'game' ? renderGame() : view === 'play' && renderSetup();
-      };
-      el.append(t, b);
-      document.body.appendChild(el);
-    }
-    const left = Math.max(0, Math.ceil((ON_BACK_MS - (S.out || 0)) / 1000)),
-      tx = S.net === 're' ? '通信が切れました。つなぎ直しています…' : `${S.peer || '相手'} さんの通信が切れました。戻るのを待っています…`;
-    const put = (n, v) => n.textContent !== v && (n.textContent = v);
-    put(el.firstChild, `${tx}（あと ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}・持ち時間は止まっています）`);
-    put(el.lastChild, Date.now() - barAsk < 4000 ? '本当に退出する' : '退出する');
+    netBarPaint(
+      paused() && {
+        re: S.net === 're',
+        peer: S.peer,
+        left: ON_BACK_MS - (S.out || 0),
+        leave() {
+          leave();
+          if (played()) G.online.ended = 'あなたが退出しました';
+          view === 'game' ? renderGame() : view === 'play' && renderSetup();
+        },
+      },
+    );
   }
 
   /* ---- 開き直した時に戻れるように、この端末に控えておく ----

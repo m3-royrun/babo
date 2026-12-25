@@ -6,6 +6,7 @@ function startApp() {
   updBadges();
   const fresh = async () => { await initMaster(); await sync(); if (typeof receiveDist === 'function') receiveDist(); loadLogs(); if (typeof learnFlush === 'function') learnFlush(); };
   fresh();
+  if (!ADMIN && DB.length) Online.resume(); // とちゅうのオンライン対戦があれば戻る（c-online.js）
   let last = Date.now();
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - last > 5000) { last = Date.now(); fresh(); } });
   addEventListener('online', fresh);

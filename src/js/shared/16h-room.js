@@ -212,3 +212,35 @@ function onlineSetup() {
       Online.leave();
     };
 }
+
+/* ========== 通信が切れている間のお知らせ（画面の上。全部のゲームで共用） ==========
+ * o：null なら消す／{ re 自分の側か, peer 相手の名前, left 残りミリ秒, leave 退出する } */
+let nbAsk = 0;
+function netBarPaint(o) {
+  let el = document.getElementById('netbar');
+  if (!o) {
+    el?.remove();
+    nbAsk = 0;
+    return;
+  }
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'netbar';
+    el.setAttribute('role', 'status');
+    const b = document.createElement('button');
+    b.type = 'button';
+    el.append(document.createElement('div'), b);
+    document.body.appendChild(el);
+  }
+  /* 押しまちがいを防ぐため、2回押したら退出する */
+  el.lastChild.onclick = () => {
+    if (Date.now() - nbAsk <= 4000) return o.leave();
+    nbAsk = Date.now();
+    netBarPaint(o);
+  };
+  const left = Math.max(0, Math.ceil(o.left / 1000)),
+    tx = o.re ? '通信が切れました。つなぎ直しています…' : `${o.peer || '相手'} さんの通信が切れました。戻るのを待っています…`;
+  const put = (n, v) => n.textContent !== v && (n.textContent = v);
+  put(el.firstChild, `${tx}（あと ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}・持ち時間は止まっています）`);
+  put(el.lastChild, Date.now() - nbAsk < 4000 ? '本当に退出する' : '退出する');
+}
