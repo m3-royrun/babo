@@ -270,7 +270,7 @@ function build(env, app) {
 
 // ドロボーにゃんこ（src/nyanko/）。ゲーム本体は1つ、ログインとセーブは cloud.js
 // 管理者の機能は別のアプリ（nyanko-admin）に分ける。ゲームのほうには入れない（アカウントは管理者用ホームで発行する）
-const NYANKO_VERSION = '1.4.3';
+const NYANKO_VERSION = '1.5.0';
 function buildNyanko(env) {
   const conf = ENVS[env];
   noSecrets(env, conf);
