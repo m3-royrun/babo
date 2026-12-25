@@ -36,58 +36,127 @@
   margin: 18px 0 0;
   color: var(--ink);
 }
+/* ゲームの一覧：3列のタイル。下の札が、いまの状態 */
 #games {
   display: grid;
-  gap: 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 10px;
   margin: 14px 0 0;
 }
-.gm {
+.gt {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  min-height: 0;
+  padding: 14px 4px 10px;
+  border: 0;
+  border-radius: 20px;
   background: var(--panel);
-  border-radius: 22px;
   box-shadow: 0 5px 0 var(--drip);
-  overflow: hidden;
+  color: var(--ink);
 }
-.gm > .gh {
+.gt:active {
+  transform: scale(0.95);
+}
+.gt img,
+.gh img {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+}
+.gt.off img {
+  opacity: 0.5;
+}
+.gt b {
+  width: 100%;
+  overflow: hidden;
+  font-family: 'M PLUS Rounded 1c', sans-serif;
+  font-size: clamp(10px, 3.2vw, 15px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gst {
+  max-width: 100%;
+  padding: 2px 7px 3px;
+  border-radius: 999px;
+  background: #5d5a6b;
+  color: #fff;
+  font-size: clamp(10px, 2.9vw, 12px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.gst.m-open {
+  background: #1b7a48;
+}
+.gst.m-limited,
+.gst.m-hidden {
+  background: var(--court);
+  color: var(--on-accent);
+}
+/* 広げた画面 */
+#gpanel {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 24px 16px;
+  background: rgba(20, 10, 40, 0.5);
+}
+#gpanel[hidden] {
+  display: none;
+}
+#gpin {
+  display: grid;
+  gap: 14px;
+  width: min(440px, 100%);
+  padding: 18px 16px;
+  border-radius: 26px;
+  outline: 0;
+  background: var(--panel);
+  color: var(--ink);
+  transform-origin: 0 0;
+}
+.gh {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 14px 16px;
-  color: var(--ink);
-  text-decoration: none;
 }
-.gm img {
-  width: 48px;
-  height: 48px;
-  border-radius: 11px;
-}
-.gm > .gh span {
+.gh span {
   display: grid;
   flex: 1;
   min-width: 0;
 }
-.gm > .gh b {
+.gh b {
   font-family: 'M PLUS Rounded 1c', sans-serif;
   font-size: 20px;
   font-weight: 800;
 }
-.gm small {
+.gh small {
   color: var(--mute);
 }
-.gm > .gh > i {
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: var(--court);
-  color: var(--on-accent);
-  font-size: 14px;
-  font-style: normal;
-  font-weight: 700;
+.gx {
+  flex: none;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bg);
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 22px;
 }
 /* 公開のしかた：公開中（1段目）、非公開・限定公開（右は「ゲームを隠す」） */
 .gacc {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 4px;
-  margin: 0 14px 14px;
   padding: 4px;
   border-radius: 14px;
   background: var(--bg);
@@ -124,12 +193,11 @@
   background: var(--court);
   color: var(--on-accent);
 }
-.gm > .gwho {
+.gwho {
   display: flex;
   align-items: center;
   gap: 12px;
-  width: calc(100% - 28px);
-  margin: -4px 14px 14px;
+  width: 100%;
   min-height: 48px;
   padding: 8px 12px;
   border: 1px solid var(--line);
