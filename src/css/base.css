@@ -369,36 +369,39 @@ ul.fanmade li + li {
 }
 .setapps {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
+  max-width: 560px;
 }
 .setapps a {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr);
-  column-gap: 10px;
-  align-items: center;
-  padding: 10px;
+  justify-items: center;
+  padding: 12px 4px 10px;
   background: var(--panel);
   border: 2px solid var(--line);
   border-radius: 14px;
   color: var(--ink);
+  text-align: center;
   text-decoration: none;
 }
 .setapps a.on {
   border-color: var(--court);
 }
 .setapps img {
-  grid-row: 1/3;
   width: 48px;
   height: 48px;
+  margin-bottom: 6px;
   border-radius: 12px;
 }
 .setapps b {
-  align-self: end;
+  font-size: clamp(10px, 3.2vw, 15px);
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  white-space: nowrap;
 }
 .setapps small {
-  align-self: start;
   color: var(--mute);
+  font-size: 12px;
 }
 
 /* 短いお知らせ（ホームでも使う） */
