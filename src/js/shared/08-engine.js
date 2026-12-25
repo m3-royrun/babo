@@ -667,22 +667,26 @@ async function manualMove(src, dst) {
 }
 
 /* 公開アクション */
+const ON_NOUNDO = new Set(['servechoice', 'mull']);
 let HIST = [],
   actDepth = 0;
 function snap() {
-  /* オンライン対戦では一手戻しを使わない */
-  if (!G || G.over || G.busy || G.picking || G.online || G.tut) return;
+  if (!G || G.over || G.busy || G.picking || G.tut) return;
+  /* オンライン対戦：はじめの手札の引き直しが終わるまでは戻せない（戻すと、ちがう手札を引けてしまうため） */
+  if (G.online && (!G.wait || ON_NOUNDO.has(G.wait.kind))) return void (HIST = []);
   try {
     HIST.push(structuredClone({ ...G, wait: G.wait && { ...G.wait } }));
     if (HIST.length > 40) HIST.shift();
   } catch (e) {}
 }
 function canUndo() {
-  if (G && (G.online || G.tut)) return false;
+  if (G && G.tut) return false;
+  if (G && G.online) return Online.canUndo();
   return HIST.length > 0 && G && !G.busy && !G.picking;
 }
 function undo() {
   if (!canUndo()) return;
+  if (G.online) return Online.undo();
   const prev = HIST.pop();
   G = prev;
   G.sel = [];

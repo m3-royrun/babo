@@ -38,7 +38,7 @@ function plhNorm(o) {
     t: +o.t || 0,
     mode: o.mode,
     lv: s(o.lv, 10),
-    gt: s(o.gt, 10), /* 勝ち抜きバトルの何戦目か（例 2/3） */
+    gt: s(o.gt, 10), /* 勝ち抜きバトルの何戦目か（例 2/3・エンドレス4） */
     names: two(o.names, 20),
     decks: two(o.decks, 60),
     score: Array.isArray(o.score) && o.score.length === 2 && o.score.every(Number.isFinite) ? o.score : null,
@@ -64,7 +64,7 @@ function plhNow() {
   const res = G.over
     ? w === 2 ? 'draw' : one ? (w === 0 ? 'p1' : 'p2') : w === me ? 'win' : 'lose'
     : end ? (end.includes('引き分け') ? 'draw' : 'stop') : 'play';
-  return { lv: x.lv, gt: G.gt ? `${G.gt.i + 1}/${G.gt.n}` : '', names: sw(x.names), decks: sw(x.decks), score: sw(x.score), round: x.round, first: x.first === 0 || x.first === 1 ? x.first === me : null, res, why: G.over ? x.why : end };
+  return { lv: x.lv, gt: G.gt ? (G.gt.n ? `${G.gt.i + 1}/${G.gt.n}` : `エンドレス${G.gt.i + 1}`) : '', names: sw(x.names), decks: sw(x.decks), score: sw(x.score), round: x.round, first: x.first === 0 || x.first === 1 ? x.first === me : null, res, why: G.over ? x.why : end };
 }
 /* 対戦を始めた時：まず「途中」として残す。いまの試合の id は、途中から再開しても続きに書けるように、端末に控える */
 const plhKey = on => (on ? 'playhist.on' : 'playhist.off');

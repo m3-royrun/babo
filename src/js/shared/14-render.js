@@ -443,7 +443,7 @@ function recentHTML() {
 }
 /* 操作バーの中身。「戻る」は、ほかのボタンと離して、いつもログの右下に出す（押しまちがいを防ぐ） */
 function actBarInner() {
-  const un = canUndo() && (humanWait() || G.over) ? '<button data-g="undo" class="undo">↶ 戻る</button>' : '',
+  const un = canUndo() && (humanWait() || G.over || G.online) ? '<button data-g="undo" class="undo">↶ 戻る</button>' : '',
     log = recentHTML();
   return (log || un ? `<div class="rcw">${log}${un}</div>` : '') + actHTML();
 }
@@ -615,7 +615,7 @@ function winHTML() {
     L = G.p[w ^ 1],
     who = winLabel(w),
     msg = `<span class="wt">試合終了</span><b>${esc(who)}の勝利！</b><span class="ws">${W.taken} − ${L.taken}</span>${gtMsg()}`;
-  return `<div class="winov" role="dialog" aria-label="${esc(who)}の勝利"><div class="wincard">${isDuo() ? `<div class="wflip">${msg}</div>` : ''}${msg}<div class="btns">${againH()}<button data-g="exit"${G.online ? ' class="hot"' : ''}>ホームへ戻る</button><button data-g="seeboard">盤面を見る</button>${canUndo() ? '<button data-g="undo" class="undo">↶ 一手戻る</button>' : ''}</div></div></div>`;
+  return `<div class="winov" role="dialog" aria-label="${esc(who)}の勝利"><div class="wincard">${isDuo() ? `<div class="wflip">${msg}</div>` : ''}${msg}<div class="btns">${againH()}<button data-g="exit"${G.online ? ' class="hot"' : ''}>${exitN()}</button><button data-g="seeboard">盤面を見る</button>${canUndo() ? '<button data-g="undo" class="undo">↶ 一手戻る</button>' : ''}</div></div></div>`;
 }
 /* ロストした時に「LOST！」を大きく出す（試合画面を見ている時だけ。先読み中は出さない） */
 function lostFlash(ix) {

@@ -1,5 +1,6 @@
 /* ばぼるーむ — 16i-clock.js（全部のゲームで共用）
  * オンライン対戦の残り時間の表示：「あなたの番」と残り秒数を大きく、残り10秒で点滅、残り5秒からは画面の真ん中にも数字を出す。
+ * オンライン対戦で「1手戻る」を使った時のお知らせ（undoCut）もここ。
  * 時間を数えるのは各ゲームのオンライン対戦のファイル。ここは描くだけ（見た目は game.css の .tclk・#tbig） */
 
 /* 1手の時間（全部のゲームで同じ。ここを変えれば全部変わる） */
@@ -54,4 +55,16 @@ function clockBig(n) {
   el.classList.remove('pop');
   void el.offsetWidth;
   el.classList.add('pop');
+}
+
+/* 「〇〇が1手戻った」：オンライン対戦の2人の画面に、帯で大きく出す（盤面が急に変わった理由なので、「演出なし」でも出す） */
+function undoCut(who) {
+  if (view !== 'game') return toast(`${who}が1手戻った`);
+  document.getElementById('undocut')?.remove();
+  const el = document.createElement('div');
+  el.id = 'undocut';
+  el.setAttribute('role', 'status');
+  el.innerHTML = `<div><i aria-hidden="true">↶</i><p><span>${esc(who)}が</span><b>1手戻った</b></p></div>`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1700);
 }

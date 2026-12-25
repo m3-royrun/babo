@@ -14,8 +14,9 @@ $('#resume').addEventListener('click', e => { if (e.target.id !== 'regame') retu
 /* ========== 試合を動かす ========== */
 const M = { id: 0, G: null };
 const keepGame = () => { if (!G?.online && !G?.tut) store.set('game', M.G.winner === null ? { cfg: M.cfg, log: M.log } : null); };
-const canUndo = () => !!M.G && !G.online && !G.tut && M.log.some(x => x[1]); // 記録の2つ目：0＝CPU、1＝人の手、2＝その手の続き（支払いなど。戻す時は、もとの手ごと戻す）
+const canUndo = () => !!M.G && !G.tut && (G.online ? Online.canUndo() : M.log.some(x => x[1])); // 記録の2つ目：0＝CPU、1＝人の手、2＝その手の続き（支払いなど。戻す時は、もとの手ごと戻す）／3つ目：オンライン対戦で、だれの手か
 function undo() {
+  if (G.online) return Online.undo();
   let i = M.log.length - 1; while (i >= 0 && M.log[i][1] !== 1) i--; if (i < 0) return toast('これより前には戻れません');
   const { peek, hide } = M; startGame(M.cfg, M.log.slice(0, i)); Object.assign(M, { peek, hide });
 }
@@ -37,7 +38,7 @@ async function cpuAnswer(cfg, r, ms, live) {
   const w = wait(ms), a = await lookPick(cfg, M.G, M.log.map(x => x[0]), r, LOOK_MS, live).catch(e => { console.error(e); ERRLOG.push(String(e?.message || e)); return Cpu.pick(M.G, r, 1); }); await w; return a;
 }
 /* 直近のできごと。「戻る」は、ほかのボタンと離して、いつもこの右下に出す（押しまちがいを防ぐ） */
-const recentH = () => { const L = M.G.log.slice(-40), un = M.req && !M.curtain && canUndo() ? '<button type="button" data-g="undo" class="undo">↶ 戻る</button>' : ''; return L.length || un ? `<div class="rcw">${recentBox(L.map(x => `<div>${esc(trN(x.t))}</div>`).join(''), 1)}${un}</div>` : ''; };
+const recentH = () => { const L = M.G.log.slice(-40), un = (M.req || G.online) && !M.curtain && canUndo() ? '<button type="button" data-g="undo" class="undo">↶ 戻る</button>' : ''; return L.length || un ? `<div class="rcw">${recentBox(L.map(x => `<div>${esc(trN(x.t))}</div>`).join(''), 1)}${un}</div>` : ''; };
 /* 対戦中のログ（右上の「ログ」）。開いたまま試合が進んだら、中身も新しくする */
 function logFill(end) {
   const l = $('#hlogv'); if (!l || !M.G) return;

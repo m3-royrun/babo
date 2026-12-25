@@ -39,20 +39,20 @@ const wait = ms => new Promise(r => setTimeout(r, ms * +OPT.sp)), isDuo = () => 
 const EVMS = { start: 300, turn: 600, use: 450, ene: 450, atk: 950, hit: 450, heal: 250, summon: 650, awaken: 1500, end: 200 };
 const clearSel = () => { M.sel = new Set(); M.at = null; };
 function startGame(cfg, log = []) {
-  const id = ++M.id, db = structuredClone(cfg.cards), rep = log.slice(); clearSel();
+  const id = ++M.id, db = structuredClone(cfg.cards), rep = log.slice(); let quiet = rep.length > 0; clearSel(); // quiet … 入れ直した手のあと、次に選ぶ場面までは、演出をくり返さない
   Object.assign(M, { cfg, log: [], req: null, holder: firstOf(db, cfg.kishi), curtain: false, board: false, peek: false, hide: false, hideWin: false, recd: false });
   G = { mode: cfg.mode, gt: cfg.gt || null, over: null, online: cfg.mode === 'online' ? { role: 'host', me: 0, ended: '' } : null, ...(cfg.tut ? { tut: 1 } : {}) };
   const live = () => id === M.id, never = new Promise(() => {});
   M.G = new Game(cfg, db, {
     async ask(r) {
       if (!live()) return never; if (rep.length) { const x = rep.shift(); M.log.push(x); M.holder = r.p; return x[0]; }
-      let a; const cpu = cfg.mode === 'cpu' && r.p === 1;
+      quiet = false; let a; const cpu = cfg.mode === 'cpu' && r.p === 1;
       if (cpu) { renderGame(); const ms = r.act === 'main' ? 650 : 250; if (cfg.tut) { await wait(ms); if (!live()) return never; a = await Tutor.cpu(r); } else a = await cpuAnswer(cfg, r, ms, live); }
       else if (G.online && r.p === 1) a = await Online.askRemote(r);
       else { const wt = () => new Promise(res => { M.req = { r, res }; clearSel(); M.board = false; M.curtain = cfg.mode === 'duo' && M.holder !== r.p; keepGame(); Online.asked(); renderGame(); }); a = cfg.tut ? await Tutor.ask(r, wt) : await wt(); }
-      if (!live()) return never; M.req = null; M.log.push([a, cpu ? 0 : 1]); keepGame(); return a;
+      if (!live()) return never; M.req = null; M.log.push([a, cpu ? 0 : 1, ...(G.online ? [r.p] : [])]); keepGame(); return a;
     },
-    async ev(k, d) { if (!live()) return never; if (rep.length) return; if (k === 'over') return finish(); renderGame(); banner(k, d); Online.sendCut(k, d); await wait(EVMS[k] || 100); if (!live()) return never; },
+    async ev(k, d) { if (!live()) return never; if (rep.length) return; if (k === 'over') return finish(); if (quiet) return; renderGame(); banner(k, d); Online.sendCut(k, d); await wait(EVMS[k] || 100); if (!live()) return never; },
   });
   if (cfg.tut) Tutor.prep(M.G);
   M.G.play().catch(e => { console.error(e); ERRLOG.push(String(e?.message || e)); if (!live()) return; store.set('game', null); M.id++; M.G = G = null; show('play'); toast('試合を続けられませんでした。もう一度始めてください'); });
@@ -126,7 +126,7 @@ function actH() {
 function winH() {
   if (M.hideWin) return ''; if (G.online?.ended) return endedH();
   if (!G.over) return ''; const X = M.G, w = G.over.winner, dr = w === 2, msg = `<span class="wt">試合終了</span><b>${dr ? '引き分け' : esc(X.names[w]) + 'の勝利！'}</b><span class="ws">${esc(X.reason)}</span>${gtMsg()}`;
-  return `<div class="winov" role="dialog" aria-label="試合終了"><div class="wincard">${isDuo() && OPT.face ? `<div class="wflip">${msg}</div>` : ''}${msg}<div class="btns">${againH()}<button data-g="exit"${G.online ? ' class="hot"' : ''}>ホームへ戻る</button><button data-g="seeboard">盤面を見る</button>${G.mode === 'hot' || dr || G.tut ? '' : `<button data-g="rec"${M.recd ? ' disabled' : ''}>${M.recd ? '記録しました' : '対戦記録に残す'}</button>`}${canUndo() ? '<button data-g="undo" class="undo">↶ 一手戻る</button>' : ''}</div></div></div>`;
+  return `<div class="winov" role="dialog" aria-label="試合終了"><div class="wincard">${isDuo() && OPT.face ? `<div class="wflip">${msg}</div>` : ''}${msg}<div class="btns">${againH()}<button data-g="exit"${G.online ? ' class="hot"' : ''}>${exitN()}</button><button data-g="seeboard">盤面を見る</button>${G.mode === 'hot' || dr || G.tut ? '' : `<button data-g="rec"${M.recd ? ' disabled' : ''}>${M.recd ? '記録しました' : '対戦記録に残す'}</button>`}${canUndo() ? '<button data-g="undo" class="undo">↶ 一手戻る</button>' : ''}</div></div></div>`;
 }
 /* 手札を必ず画面に収める：入りきらないときは、同じ幅ずつ重ねる */
 function fitHand() { document.querySelectorAll('#game .hh').forEach(h => { const cs = [...h.children]; if (!cs.length) return; const W = h.clientWidth - 6, w = cs[0].offsetWidth, n = cs.length, st = n > 1 ? Math.min(w + 4, (W - w) / (n - 1)) : 0; h.classList.toggle('ov', st < w - 1 && n > 1); h.style.setProperty('--vis', Math.min(w, st || w) + 'px'); cs.forEach((c, i) => (c.style.marginLeft = i ? st - w + 'px' : '0')); }); }

@@ -79,7 +79,7 @@ let dragged = false;
 
 /* ========== 対戦画面（ほろるーむ・にじるーむで同じ部分。ゲームごとの値は play.js の PL） ========== */
 function startGame(cfg, log = []) {
-  const id = ++M.id, db = Object.fromEntries(cfg.cards.map(parseCardLine).map(c => [c.id, c])), rep = log.slice();
+  const id = ++M.id, db = Object.fromEntries(cfg.cards.map(parseCardLine).map(c => [c.id, c])), rep = log.slice(); let quiet = rep.length > 0; // quiet … 入れ直した手のあと、次に選ぶ場面までは、演出をくり返さない
   Object.assign(M, { cfg, log: [], req: null, sel: null, holder: cfg.first, curtain: false, peek: false, hide: false, hideWin: false, recd: false, first0: cfg.first });
   G = { mode: cfg.mode, tut: !!cfg.tut, gt: cfg.gt || null, over: null, online: cfg.mode === 'online' ? { role: 'host', me: 0, ended: '' } : null };
   const live = () => id === M.id, never = new Promise(() => {});
@@ -87,17 +87,18 @@ function startGame(cfg, log = []) {
     async ask(r) {
       if (!live()) return never;
       if (rep.length) { const x = rep.shift(); M.log.push(x); M.holder = r.p; return x[0]; }
-      let i; const cpu = cfg.mode === 'cpu' && r.p === 1;
+      quiet = false; let i; const cpu = cfg.mode === 'cpu' && r.p === 1;
       if (cpu) { renderGame(); const ms = PL.slow.includes(r.act) ? 450 : PL.fast; if (cfg.tut) { await wait(ms); if (!live()) return never; i = await Tutor.cpu(r); } else i = await cpuAnswer(cfg, r, ms, live); }
       else if (cfg.tut) i = await Tutor.ask(r);
       else if (G.online && r.p === 1) i = await Online.askRemote(r);
       else i = await new Promise(res => { M.req = { r, res }; M.sel = null; M.board = false; M.curtain = cfg.mode === 'duo' && M.holder !== r.p; keepGame(); Online.asked(); renderGame(); });
       if (!live()) return never;
-      M.req = null; M.sel = null; M.log.push([i, cpu ? 0 : PL.more?.(r) ? 2 : 1]); keepGame(); return i;
+      M.req = null; M.sel = null; M.log.push([i, cpu ? 0 : PL.more?.(r) ? 2 : 1, ...(G.online ? [r.p] : [])]); keepGame(); return i;
     },
     async ev(k, d) {
       if (!live()) return never; if (rep.length) return;
       if (k === 'over') return finish();
+      if (quiet) return;
       renderGame(); if (CUT_MS[k]) { cutin(k, d); Online.sendCut(k, d); }
       if (k === 'note') { toast(trN(d.m)); Online.sendCut(k, d); }
       await wait(CUT_MS[k] || PL.ev[k] || 60);
@@ -113,7 +114,7 @@ function winH() {
   if (G.online?.ended) return endedH();
   if (!G.over) return '';
   const X = M.G, w = G.over.winner, msg = `<span class="wt">試合終了</span><b>${esc(X.names[w])}の勝利！</b><span class="ws">${esc(X.reason)}・${X.round}${PL.turn}</span>${gtMsg()}`;
-  return `<div class="winov" role="dialog" aria-label="${esc(X.names[w])}の勝利"><div class="wincard">${isDuo() && OPT.face ? `<div class="wflip">${msg}</div>` : ''}${msg}<div class="btns">${againH()}<button data-g="exit"${G.online ? ' class="hot"' : ''}>ホームへ戻る</button><button data-g="seeboard">盤面を見る</button>${G.mode === 'hot' || G.tut ? '' : `<button data-g="rec"${M.recd ? ' disabled' : ''}>${M.recd ? '記録しました' : '対戦記録に残す'}</button>`}${canUndo() ? '<button data-g="undo" class="undo">↶ 一手戻る</button>' : ''}</div></div></div>`;
+  return `<div class="winov" role="dialog" aria-label="${esc(X.names[w])}の勝利"><div class="wincard">${isDuo() && OPT.face ? `<div class="wflip">${msg}</div>` : ''}${msg}<div class="btns">${againH()}<button data-g="exit"${G.online ? ' class="hot"' : ''}>${exitN()}</button><button data-g="seeboard">盤面を見る</button>${G.mode === 'hot' || G.tut ? '' : `<button data-g="rec"${M.recd ? ' disabled' : ''}>${M.recd ? '記録しました' : '対戦記録に残す'}</button>`}${canUndo() ? '<button data-g="undo" class="undo">↶ 一手戻る</button>' : ''}</div></div></div>`;
 }
 /* 手札に新しく入ったカードを光らせる（増えた・減ったことがすぐわかるように）。描きなおしても続きから動く */
 const HM = { g: null, seen: new Set(), n: [], at: new Map() };

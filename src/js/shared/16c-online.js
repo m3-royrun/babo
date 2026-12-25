@@ -6,7 +6,8 @@
  *   ・通信が切れたら自動でつなぎ直し、つながったら親がいまの盤面を送り直す（その間、持ち時間は止まる）。
  *     3分たっても戻らない／相手が退出した時は、その対戦は終わり
  *   ・アプリを開き直した時も同じ対戦に戻る：どちらの端末もルームの情報を、親の端末は盤面も、その端末の中にだけ控えておく
- *   ・オンライン対戦の対戦記録は残さない。一手戻しもない
+ *   ・「1手戻る」：どちらも、自分の最後の手の前まで戻せる（子は親にたのむ）。戻すと2人の画面に「〇〇が1手戻った」と出す（16i-clock.js の undoCut）
+ *   ・オンライン対戦の対戦記録は残さない
  * やりとりは Supabase Realtime の Broadcast（非公開チャンネル。そのルームの2人だけが入れる）で行い、サーバーには残さない。
  * 相手から届いたものは「データ」：形を確かめ、画面に出す文字は esc() を通す（HTML は受け取らない）
  * ほかのファイルとは、トップレベルの変数・関数で共有しています（index.html に書いた順で読み込みます） */
@@ -123,7 +124,7 @@ function onDecode(s) {
 }
 
 /* ========== オンライン対戦 ========== */
-const ON_VER = 4; /* やりとりの形の版（親と子でちがえばつながない） */
+const ON_VER = 5; /* やりとりの形の版（親と子でちがえばつながない） */
 /* 持ち時間：試合全体25分（1手の時間は 16i-clock.js の ON_TURN_MS。親の端末の時計で数え、時間切れの手はCPUと同じ考え方で自動で選ぶ） */
 const ON_GAME_MS = 25 * 60 * 1000;
 /* 切断：ON_QUIET_MS なにも届かなければ「相手の通信が切れた」とみなし、ON_BACK_MS まで戻るのを待つ */
@@ -695,6 +696,10 @@ const Online = (() => {
       }
       return;
     }
+    if (m.t === 'undo') {
+      if (Number.isInteger(m.n) && m.n > undoN) undoOf(1);
+      return sendState();
+    }
     remoteNow++;
     try {
       if (m.t === 'act') hostAct(m.list);
@@ -751,6 +756,36 @@ const Online = (() => {
       act(a, cleanArg(a, v));
     }
   }
+  /* ---- 1手戻る：who が最後に動かす前の盤面（08-engine.js の snap が控えたもの）に、2人とも戻す ---- */
+  let undoN = 0; /* 最後に戻した時の番号（それより前の盤面を見て押したものは受けない） */
+  const undoAt = who => (played() && G.wait && !G.busy && !G.picking && !waits.size ? HIST.findLastIndex(g => g.wait && g.wait.who === who) : -1);
+  const canUndo = () => !!S && S.phase === 'play' && played() && !paused() && (S.role === 'host' ? undoAt(0) >= 0 : !!G.online.un && !G.busy);
+  function undoOf(who) {
+    const i = undoAt(who);
+    if (i < 0) return;
+    const nm = G.p[who].name,
+      o = G.online,
+      { hide, peek, showLog } = G;
+    G = HIST[i];
+    HIST = HIST.slice(0, i);
+    Object.assign(G, { online: o, sel: [], busy: false, picking: false, hide, peek, showLog });
+    G.log.push({ t: `— ${nm} が1手戻しました —`, s: false });
+    undoN = ++seq;
+    turnSig = '';
+    turnEnd = Date.now() + ON_TURN_MS;
+    send({ t: 'undid', p: who });
+    if (view === 'game') renderGame();
+    undoCut(nm);
+    sendState();
+  }
+  /* 押した時。子は、返事が来るまで続けて押せない */
+  function askUndo() {
+    if (!canUndo()) return;
+    if (S.role === 'host') return undoOf(0);
+    if (!send({ t: 'undo', n: lastN })) return toast('通信が戻るまで待ってください');
+    G.online.un = 0;
+    renderGame();
+  }
   /* つながり直した時：いまの盤面と、返事を待っている選択を送り直す */
   function resend() {
     if (!S || S.role !== 'host' || S.phase !== 'play' || !G || !G.online) return;
@@ -769,7 +804,7 @@ const Online = (() => {
     if (!S || S.role !== 'host' || S.phase !== 'play' || !G || !G.online) return;
     try {
       const now = Date.now();
-      send({ t: 'state', n: ++seq, s: onEncode(), ck: { g: Math.max(0, gameEnd - now), t: Math.max(0, turnEnd - now) } });
+      send({ t: 'state', n: ++seq, s: onEncode(), un: +(undoAt(1) >= 0), ck: { g: Math.max(0, gameEnd - now), t: Math.max(0, turnEnd - now) } });
       if (played()) saveG();
       else forget();
     } catch (e) {
@@ -861,6 +896,10 @@ const Online = (() => {
       return;
     }
     if (S.phase !== 'play') return;
+    if (m.t === 'undid') {
+      if (G && G.online && (m.p === 0 || m.p === 1)) undoCut(G.p[m.p].name);
+      return;
+    }
     if (m.t === 'toast' && typeof m.m === 'string') return toast(m.m.slice(0, 200));
     if (m.t === 'draw' && G && G.online) {
       G.online.ended = '時間切れ（25分）：引き分け';
@@ -891,7 +930,7 @@ const Online = (() => {
     if (!g) return;
     lastN = m.n;
     const old = G;
-    g.online = { role: 'child', me: 1 };
+    g.online = { role: 'child', me: 1, un: m.un === 1 };
     if (old && old.online && old.online.ended) g.online.ended = old.online.ended;
     /* 選ぶ画面を開いている間に盤面が届いても、選んでいる途中のままにする */
     if (picking) g.picking = true;
@@ -970,6 +1009,8 @@ const Online = (() => {
     active,
     send,
     sendAct,
+    canUndo,
+    undo: askUndo,
     create,
     join,
     leave,
