@@ -40,7 +40,7 @@ const B = (() => {
   delete SC.now;
   const ENDS = ['rbest', 'rgood', 'rbad', 'abest', 'agood', 'abad', 'kbest', 'kgood', 'kbad', 'bad1', 'bad2', 'xend'], RT = { r: 'ritsu', a: 'allen', k: 'rei', x: '' };
   const zero = () => Object.fromEntries(ids.map(i => [i, 0]));
-  const AFTER = { rbest: 'rafter', abest: 'aafter', kbest: 'kafter' };
+  const AFTER = { rbest: 'rafter', abest: 'aafter', kbest: 'kafter', xend: 'xafter' };
   /* 裏の章：[だれの目線, 読んだらひらく結末（どれか1つ）] */
   const URAS = { ritsu_a: ['ritsu', 'rbest', 'rgood', 'rbad'], ritsu_b: ['ritsu', 'rbest'], allen_a: ['allen', 'abest', 'agood', 'abad'], allen_b: ['allen', 'abest'], rei_a: ['rei', 'kbest', 'kgood', 'kbad'], rei_b: ['rei', 'kbest'], toru: ['', 'xend'] };
   const fresh = name => ({ v: 3, name, cl: [], miss: 0, jd: 0, lv: {}, aff: zero(), t: 0, ep: zero(), chat: zero(), msg: zero(), box: [], rt: '', free: 0, cur: 'c1', next: '' });

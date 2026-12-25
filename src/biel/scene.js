@@ -4,6 +4,7 @@
 const BScene = (() => {
   const url = n => `img/${n}.webp`;
   const bg = (pl, t = 'day') => `<i style="background-image:url(${url(`bg-${pl}-${t}`)})"></i>`;
+  const mg = v => (v <= .5 ? v * 2.2 : 1.1 + (v - .5) * .8); // 曲の大きさ（環境音に負けず、最大でも割れないように）
   let ac = null, out = null, mus = null, wet = null, amb = null, timer = 0, next = 0, step = 0, mood = '', vol = .5, seV = .8, on = false, nz = null, live = null;
   const hz = m => 440 * 2 ** ((m - 69) / 12), SC = { M: [0, 2, 4, 5, 7, 9, 11], m: [0, 2, 3, 5, 7, 8, 10] };
   const SONG = {
@@ -38,7 +39,7 @@ const BScene = (() => {
   function init() {
     if (ac) return true; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
     ac = new AC(); out = ac.createDynamicsCompressor(); out.threshold.value = -14; out.ratio.value = 4; out.connect(ac.destination);
-    mus = ac.createGain(); mus.gain.value = vol; mus.connect(out); amb = ac.createGain(); amb.gain.value = 0; amb.connect(out);
+    mus = ac.createGain(); mus.gain.value = mg(vol); mus.connect(out); amb = ac.createGain(); amb.gain.value = 0; amb.connect(out);
     const n = ac.sampleRate * 2.6 | 0, ir = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3.2; }
     const rv = ac.createConvolver(); rv.buffer = ir; wet = ac.createGain(); wet.gain.value = .3; wet.connect(rv); rv.connect(mus);
     nz = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate); const d = nz.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return true;
@@ -70,16 +71,16 @@ const BScene = (() => {
     while (next < ac.currentTime + .5) { const loop = step / (o.per * o.bars) | 0; playStep(o, step, next, loop % 3 === 2 ? 0 : 1); next += o.st; step++; }
   }
   const music = {
-    play(m) { if (m === mood) return; mood = m; step = 0; if (ac && on) { mus.gain.cancelScheduledValues(ac.currentTime); mus.gain.setTargetAtTime(0, ac.currentTime, .12); mus.gain.setTargetAtTime(vol, ac.currentTime + .55, .2); next = ac.currentTime + .6; } },
-    set(v) { vol = v; if (v > 0 && !on && init()) { on = true; ac.resume(); clearInterval(timer); timer = setInterval(tick, 180); air.play(air.now, 1); } else if (!v && seV <= 0) on = false; if (mus) mus.gain.setTargetAtTime(v, ac.currentTime, .1); if (!v) music.off = true; },
-    se(v) { seV = v; if (amb) amb.gain.setTargetAtTime(air.now ? v * .8 : 0, ac.currentTime, .2); },
-    wake() { if (vol > 0 || seV > 0) { if (!on) { if (init()) { on = true; ac.resume(); clearInterval(timer); timer = setInterval(tick, 180); mus.gain.value = vol; air.play(air.now, 1); } } else ac?.resume(); } }, get on() { return on; },
+    play(m) { if (m === mood) return; mood = m; step = 0; if (ac && on) { mus.gain.cancelScheduledValues(ac.currentTime); mus.gain.setTargetAtTime(0, ac.currentTime, .12); mus.gain.setTargetAtTime(mg(vol), ac.currentTime + .55, .2); next = ac.currentTime + .6; } },
+    set(v) { vol = v; if (v > 0 && !on && init()) { on = true; ac.resume(); clearInterval(timer); timer = setInterval(tick, 180); air.play(air.now, 1); } else if (!v && seV <= 0) on = false; if (mus) mus.gain.setTargetAtTime(mg(v), ac.currentTime, .1); if (!v) music.off = true; },
+    se(v) { seV = v; if (amb) amb.gain.setTargetAtTime(air.now ? v * .5 : 0, ac.currentTime, .2); },
+    wake() { if (vol > 0 || seV > 0) { if (!on) { if (init()) { on = true; ac.resume(); clearInterval(timer); timer = setInterval(tick, 180); mus.gain.value = mg(vol); air.play(air.now, 1); } } else ac?.resume(); } }, get on() { return on; },
   };
   /* 環境音：雨・歓声・火・海・街 */
   const AIR = { rain: [[1400, .5, .16, .0], [5200, .4, .05, .0]], crowd: [[700, .6, .16, .35], [1500, .7, .08, .5]], fire: [[260, .5, .3, .4], [3800, .6, .05, .9]], sea: [[420, .4, .3, .12], [1800, .5, .07, .12]], town: [[180, .5, .16, .1]] };
   const air = {
     now: '', L: [], play(n, force) {
-      if (n === this.now && !force) return; this.now = n; if (!ac || !on) return; const t = ac.currentTime; for (const [s, g, l] of this.L) { g.gain.setTargetAtTime(0, t, .4); try { s.stop(t + 2.5); l?.stop(t + 2.5); } catch (e) {} } this.L = []; amb.gain.setTargetAtTime(n ? seV * .8 : 0, t, .5);
+      if (n === this.now && !force) return; this.now = n; if (!ac || !on) return; const t = ac.currentTime; for (const [s, g, l] of this.L) { g.gain.setTargetAtTime(0, t, .4); try { s.stop(t + 2.5); l?.stop(t + 2.5); } catch (e) {} } this.L = []; amb.gain.setTargetAtTime(n ? seV * .5 : 0, t, .5);
       for (const [f, q, v, lf] of AIR[n] || []) { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nz; s.loop = true; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 1.2); s.connect(b); b.connect(g); g.connect(amb); s.start(t, Math.random() * 2); let l = null; if (lf) { l = ac.createOscillator(); const lg = ac.createGain(); l.frequency.value = lf; lg.gain.value = v * .6; l.connect(lg); lg.connect(g.gain); l.start(t); } this.L.push([s, g, l]); }
     },
   };
