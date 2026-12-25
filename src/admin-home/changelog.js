@@ -36,6 +36,7 @@ async function renderLogs() {
 <p class="mute fs14">「公開」にした履歴だけが、選んだアプリの「更新履歴」に出ます。マスタの公開・デッキの配布をすると、自動で下書きが入ります。</p>
 <label class="lgf">アプリ<select id="lgapp"><option value="">全部のアプリ</option>${PLOG_SRC.map(a => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')}</select></label>
 <p id="lgbad" class="bad m0"></p>
+<p id="lgcnt" class="mute fs13"></p>
 <div id="lglist"><p class="mute">読み込み中…</p></div>
 </div>`;
   const all = await Promise.all(
@@ -58,6 +59,7 @@ async function renderLogs() {
 }
 function drawLogs() {
   const L = LOGG.map((g, i) => [g, i]).filter(([g]) => !logApp || g.rows.has(logApp));
+  $('#lgcnt').textContent = `全${L.length}件`; // 絞り込んでいる時は、そのアプリの件数
   endless($('#lglist'), L, logMax, LOG_STEP, logRow, n => (logMax = n), '<p class="mute">まだ更新履歴はありません。</p>');
 }
 function logRow([g, i]) {

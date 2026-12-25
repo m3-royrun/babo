@@ -345,6 +345,9 @@
 .lgf select {
   flex: 1;
 }
+#lgcnt {
+  margin: 0 0 6px;
+}
 #lglist {
   display: grid;
   gap: 8px;
