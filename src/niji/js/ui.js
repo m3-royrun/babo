@@ -5,9 +5,9 @@ const subLine = c => [KINDN[c.k], clsN(c.c), c.k === 'C' ? '' : `Lv${c.cost}`, c
 const dots = cl => `<span class="cdots" aria-label="色：${[...cl].map(x => COLN[x]).join('・') || 'なし'}">${[...cl].map(x => `<i class="k${x}"></i>`).join('')}</span>`;
 function cardInfo(c) {
   const m = [['限定', c.lim], ['収録', c.set.join('、')], ['イラスト', c.grade]].filter(x => x[1]);
-  return `<div class="ci${IMG[c.id] ? ' hasimg' : ''}">${IMG[c.id] ? `<div class="cimg" style="${imgCss(c.id)}"></div>` : ''}<div class="t"><b>${esc(c.name)}</b><span class="mute">${esc(c.no)}${c.rar ? ` <span class="tag">${esc(c.rar)}</span>` : ''}</span></div>
+  return `${ciTop(c)}
 <div>${[...c.c].map(x => `<span class="tag hc-${x}">${CLSN[x]}</span>`).join('')}<span class="tag">${KINDN[c.k]}</span>${c.k === 'C' ? '' : `<span class="tag">Lv ${c.cost}</span>`}${c.k === 'L' ? `<span class="tag">パワー ${c.pow}</span>` : ''}${c.cl ? dots(c.cl) : ''}${c.io ? '<span class="tag kw">IRIS ONE</span>' : ''}${c.tags.map(t => `<span class="tag">#${esc(t)}</span>`).join('')}</div>
-${c.text ? `<div class="ctext">${esc(c.text).replace(/\n/g, '<br>')}${c.sum ? '<div class="mute fs13">（要約。公式の文はまだ取り込まれていません）</div>' : ''}</div>` : '<div class="ctext mute">効果なし</div>'}${ENT[c.id]?.miss?.length ? '<div class="bad fs13">自動で処理できない効果があります。対戦では「手動で動かす」で補ってください</div>' : ''}${m.length ? `<div class="mute fs13">${m.map(([k, v]) => `${k}：${esc(v)}`).join('<br>')}</div>` : ''}</div>`;
+${ciText(c)}${ENT[c.id]?.miss?.length ? '<div class="bad fs13">自動で処理できない効果があります。対戦では「手動で動かす」で補ってください</div>' : ''}${ciMeta(m)}</div>`;
 }
 /* 対戦の盤面で使うカード1枚。画像があれば絵だけ、なければ名前と色の絵柄 */
 function cardH(d, o = {}) {

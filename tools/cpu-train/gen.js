@@ -1,0 +1,12 @@
+// 自己対戦の記録を作る： node gen.js 出力 秒数 わざと試す割合 [ネット] [NK]
+const {fork}=require('child_process'),fs=require('fs');const [,,out,SEC,EPS,NETF]=process.argv;const NK=+process.env.NK||0;
+if(process.env.WK!==undefined){const A=require('./load.js')(__dirname+'/src'),N=require('./net.js');A.init(JSON.parse(fs.readFileSync(__dirname+'/../babo-cards.json')));const D=JSON.parse(fs.readFileSync(__dirname+'/decks.json'));{const nn=NETF&&NETF!=='-'?N.load(NETF):N.empty();nn.bias=+process.env.BIAS||0;A.net=nn}A.eps=+EPS;const W={...A.CPU_W,look:0,net:1};const k=+process.env.WK;
+ const fd=fs.openSync(out+'.'+k,'w');let R=[],cur=null,buf=[],bl=0;const t0=Date.now();let n=0,games=0;
+ const LAM=+(process.env.LAM||.8);
+ A.rec=(S,Xs,mv,greedy)=>{const g=A.G;if(g.setNo!==cur.set){cur.w[cur.set]=g.p[0].taken>cur.t0?0:1;cur.set=g.setNo;cur.t0=g.p[0].taken}const st={who:S.who,set:cur.set,q:mv===null?null:1/(1+Math.exp(-mv)),greedy,rs:[]};for(const X of Xs){const zc=[];const cs=[];for(let z=0;z<19;z++){const L=S.Z[z];zc.push(L.length);cs.push(...L)}for(let z=0;z<6;z++){zc.push(X.A[z].length);cs.push(...X.A[z])}const d=Float32Array.from(S.d);for(const [j,x] of X.f)d[j]+=x;st.rs.push([zc,cs,d])}R.push(st)};
+ (async()=>{const r=n=>(Math.random()*n)|0;let seed=(Date.now()%1e8)*2+k;while(Date.now()-t0<SEC*1000){let a=r(37),b=r(37);if(Math.random()<NK)a=r(2)?1:3;if(r(2))[a,b]=[b,a];R=[];cur={set:1,w:{},t0:0};const m=await A.match(D[a],D[b],W,W,seed+=2);if(m.w<0)continue;games++;cur.w[cur.set]=m.w;
+   const nx=[null,null];for(let i=R.length-1;i>=0;i--){const s=R[i],w=s.who,N=nx[w];let y;if(!N||N.set!==s.set)y=cur.w[s.set]===w?1:0;else y=N.q===null?N.y:N.greedy?LAM*N.y+(1-LAM)*N.q:N.q;s.y=y;nx[w]=s;
+    for(const [zc,cs,d] of s.rs){const h=Buffer.alloc(4+4+25+3+d.length*4+cs.length*2);let o=0;h.writeUInt32LE(h.length,o);o+=4;h[o++]=m.w===w?1:0;h[o++]=Math.round(y*255);h[o++]=w?b:a;h[o++]=w?a:b;for(const z of zc)h[o++]=z;o+=3;Buffer.from(d.buffer).copy(h,o);o+=d.length*4;for(const c of cs){h.writeUInt16LE(c,o);o+=2}buf.push(h);bl+=h.length;n++}}
+   if(bl>8e6){fs.writeSync(fd,Buffer.concat(buf));buf=[];bl=0}}
+  if(buf.length)fs.writeSync(fd,Buffer.concat(buf));console.log(k,games+'試合',n+'手',(Date.now()-t0)/games,'ms',[...new Set(A.errs)].slice(0,3));process.exit()})().catch(e=>{console.log(e);process.exit()})}
+else{for(let k=0;k<2;k++)fork(__filename,process.argv.slice(2),{env:{...process.env,WK:k}})}

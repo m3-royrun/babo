@@ -2,6 +2,7 @@
 const MODES = {
   cpu: { label: ['あなた', 'CPU'], names: ['あなた', 'CPU'] },
   hot: { label: ['P1', 'P2'], names: ['P1', 'P2'] },
+  gaunt: { label: ['あなた', 'CPU'], names: ['あなた', 'CPU'] }, // 勝ち抜きバトル（16j-gaunt.js）。準備の画面だけで使い、試合は cpu
   duo: { label: ['P1', 'P2'], names: ['P1', 'P2'] },
   online: { label: ['あなた', '相手'], names: ['あなた', '相手'] },
 };
@@ -23,7 +24,7 @@ const viewer = () => (G.online ? G.online.me : G.mode === 'cpu' ? 0 : M.curtain 
 const logH = n => M.G.log.slice(-n).map(x => `<div class="p${x.p}${/^― /.test(x.t) ? ' rd' : ''}">${esc(trN(x.t))}</div>`).join('');
 addEventListener('resize', () => view === 'game' && fitHand());
 /* CPUの強さ。「つよい」は先読み（c-look.js）があるゲームだけ */
-const LVN = { 0: 'よわい', 1: 'ふつう', 2: 'つよい' }, hasLook = typeof lookPick === 'function';
+const LVN = { 0: 'よわい', 1: 'ふつう', 2: 'つよい' }, hasLook = typeof lookPick === 'function', LV_TOP = hasLook ? '2' : '1';
 /* 強さの選択肢をそろえる。先読みができたら、「ふつう」にしていた人も1回だけ「つよい」にする（あとで選び直せる） */
 function lvInit() {
   if (!hasLook) { if (OPT.lv === '2') OPT.lv = '1'; return; }
@@ -67,7 +68,7 @@ function switchH() {
 }
 function logDlg() { FLIPNEXT = isDuo() && !!OPT.face && viewer() === 1; openDlg('<h3>対戦ログ</h3><div class="hlog hlb hlv" id="hlogv"></div><button value="x" class="pri">閉じる</button>'); logFill(true); }
 function menuDlg() {
-  openDlg(`<h3>メニュー</h3>${G.mode === 'hot' ? `<label class="ckl"><input type="checkbox" id="ghide"${M.hide ? ' checked' : ''}>操作していない側の手札を隠す</label>` : G.mode === 'cpu' ? `<label class="ckl"><input type="checkbox" id="gpeek"${M.peek ? ' checked' : ''}>CPUの手札を見る</label>` : isDuo() ? `<label class="ckl"><input type="checkbox" id="gface"${OPT.face ? ' checked' : ''}>向かい合って座る（P2の番は画面を上下逆にする）</label>` : ''}${(typeof PL !== 'undefined' && PL.menu?.()) || ''}${menuMid()}
+  openDlg(`<h3>メニュー</h3>${G.mode === 'hot' ? `<label class="ckl"><input type="checkbox" id="ghide"${M.hide ? ' checked' : ''}>操作していない側の手札を隠す</label>` : G.mode === 'cpu' ? `<label class="ckl"><input type="checkbox" id="gpeek"${M.peek ? ' checked' : ''}>CPUの手札を見る</label>` : isDuo() ? `<label class="ckl"><input type="checkbox" id="gface"${OPT.face ? ' checked' : ''}>向かい合って座る（P2の番は画面を上下逆にする）</label>` : ''}${PL.menu?.() || ''}${menuMid()}
 <div class="row"><button value="x" class="pri">閉じる</button>${canUndo() ? '<button type="button" id="gundo">↶ 一手戻る</button>' : ''}<button type="button" id="gexit">ホームへ戻る</button>${G.over || G.online?.ended || G.tut ? '' : '<button type="button" class="ng" id="gresign">投了</button>'}</div>`);
   const l = $('#glog'), on = (id, f) => { if ($(id)) $(id).onclick = f; }; if (l) l.scrollTop = l.scrollHeight;
   on('#ghide', e => { M.hide = e.target.checked; renderGame(); }); on('#gface', e => { OPT.face = e.target.checked ? 1 : 0; store.set('opt', OPT); renderGame(); }); on('#gpeek', e => { M.peek = e.target.checked; renderGame(); });
@@ -82,3 +83,10 @@ const GACT = {
   swok() { if (!M.req) return; M.curtain = false; M.holder = M.req.r.p; renderGame(); },
   exit() { const fin = G.over || G.online?.ended || G.tut; if (G.online && fin) Online.leave(); if (fin) { M.id++; M.G = G = null; } show('play'); },
 };
+/* 対戦画面の上の帯。手番の呼び名 PL.turn と、真ん中の文 PL.sub は各ゲームの play.js */
+const sbH = (up, bot) => {
+  const X = M.G, now = p => (X.turn === p && X.round && !G.over ? 'now' : ''), pn = p => `${X.round ? `<i class="fst">${X.first === p ? '先' : '後'}</i>` : ''}${esc(X.names[p])}`;
+  return `<div class="sb"><button class="menu" data-g="menu" aria-label="メニュー">≡</button><div class="pn ${now(up)}">${pn(up)}</div><div class="mid"><b>${X.round ? `${PL.turn}${X.round}` : '準備'}</b>${G.over ? '試合終了' : esc(PL.sub(X))}</div><div class="pn r ${now(bot)}">${pn(bot)}</div><button class="lgb" data-g="log">ログ</button></div>`;
+};
+/* 相手が抜けた・時間切れなどで終わった時の表示 */
+const endedH = () => `<div class="winov" role="dialog" aria-label="対戦終了"><div class="wincard"><span class="wt">対戦終了</span><b>${esc(G.online.ended)}</b><div class="btns"><button class="hot" data-g="exit">ホームへ戻る</button><button data-g="seeboard">盤面を見る</button></div></div></div>`;

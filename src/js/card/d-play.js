@@ -6,7 +6,7 @@ function renderSetup() {
   [0, 1].forEach(k => {
     const e = $('#sd' + k), v = e.value || last[k]; e.innerHTML = opts; e.value = L.some(d => d.id === v) || (v === RANDOM && any) ? v : any ? RANDOM : L[0]?.id || '';
     $(`#sd${k}l`).textContent = X.label[k] + 'のデッキ';
-    const n = $('#sn' + k); n.placeholder = k === 0 && (m === 'cpu' || m === 'online') ? myName0() : X.names[k]; if (document.activeElement !== n) n.value = nm[k] || '';
+    const n = $('#sn' + k); n.placeholder = k === 0 && ['cpu', 'gaunt', 'online'].includes(m) ? myName0() : X.names[k]; if (document.activeElement !== n) n.value = nm[k] || '';
   });
   $('#lvw').hidden = m !== 'cpu'; $('#fsw').hidden = m === 'online'; lvInit(); $('#slv').value = OPT.lv; $('#ssp').value = OPT.sp;
   $('#sfst').innerHTML = `<option value="">ランダム</option><option value="0">${X.names[0]}</option><option value="1">${X.names[1]}</option>`; $('#sfst').value = OPT.fst;
@@ -23,16 +23,16 @@ function makeCfg(mode, d0, d1, names, first) {
   const ids = [...new Set([...Object.keys(d0.cards), ...Object.keys(d1.cards)])];
   return { v: 3, gid: newGid(), mode, lv: OPT.lv, seed: newSeed(), first: pickFirst(first), decks: [{ ...d0.cards }, { ...d1.cards }], did: [d0.id, d1.id], dn: [d0.name, d1.name], names, cards: ids.map(i => cardLine(card(i))) };
 }
-function startFrom(sel, mode, nm) { // うまくいかない理由（文）を返す
+function startFrom(sel, mode, nm, gt) { // gt … 勝ち抜きバトルの状態（16j-gaunt.js）。 うまくいかない理由（文）を返す
   const d = sel.map(pickDeck);
   if (!d[0] || !d[1]) return sel.includes(RANDOM) ? 'ランダムで選べる、50枚そろったデッキがありません' : 'デッキを選んでください';
   for (const x of d) { const k = deckCheck(x); if (k.errs.length) return `「${x.name}」は構築条件を満たしていません：${k.errs.join('、')}`; }
-  startGame({ ...makeCfg(mode, d[0], d[1], [0, 1].map(k => nm[k] || (k === 0 && mode === 'cpu' ? myName0() : MODES[mode].names[k])), OPT.fst), from: { sel, nm } }); playStart(mode);
+  startGame({ ...makeCfg(mode, d[0], d[1], [0, 1].map(k => nm[k] || (k === 0 && mode === 'cpu' ? myName0() : MODES[mode].names[k])), OPT.fst), ...(gt ? { gt, lv: LV_TOP } : {}), from: { sel, nm } }); playStart(mode);
   if (sel[0] === RANDOM && mode === 'cpu') toast(`あなたのデッキ：${d[0].name}`);
   return '';
 }
 $('#sgo').addEventListener('click', () => {
-  if (Online.active()) Online.leave();
+  if (Online.active()) Online.leave(); if (gtOn()) return gtGo();
   const nm = [0, 1].map(k => $('#sn' + k).value.replace(/[<>"`]/g, '').trim()), sel = [$('#sd0').value, $('#sd1').value]; store.set('vbsim.pnames', nm); store.set('lastDecks', sel);
   const e = startFrom(sel, modeNow(), nm); $('#serr').textContent = e; if (!e) show('game');
 });
@@ -56,19 +56,32 @@ function fitHand() {
 }
 /* メニューの真ん中に出すもの（c-play.js の menuDlg） */
 const menuMid = () => `\n<b>ログ</b><div class="hlog hlb" id="glog">${logH(400) || '<div>まだありません</div>'}</div>`;
+/* プレイ履歴（16g-playhist.js）に出す値 */
+const playInfo = () => M.G && { lv: M.cfg && G.mode === 'cpu' ? LVN[M.cfg.lv] || '' : '', names: M.G.names, decks: G.online ? [0, 1].map(k => (k === G.online.me ? Online.deckName() : '')) : M.cfg.dn, score: M.G.P.map(PL.score), round: M.G.round ? `${M.G.round}${PL.turn}` : '', first: M.first0, why: M.G.reason };
+/* カードの詳細に出す形。いまのマスタにないカード（試合を始めたあとに消えた・トークン）は、試合が持っている情報から作る */
+const gameCard = id => { const e = M.G?.db[id]; return card(id) || (e && e.id === id ? { ...e, no: noOf(id), name: e.n, rar: '', set: [], grade: '', aff: '', sum: true, text: descFx(e).map(x => '・' + x).join('\n'), ...PL.gc(e) } : null); };
+/* 場所の中のカードの一覧。L … [カード, 下に出す文（なければ出さない）] */
+const zoneBox = (title, L) => openDlg(`<h3>${title}（${L.length}枚）</h3><div class="zgrid">${L.map(([c, t]) => `<div>${cardH(M.G.d(c), { attr: `data-gi="${esc(c.id)}"` })}${t == null ? '' : `<span class="mute fs13">${t}</span>`}</div>`).join('') || 'まだありません。'}</div><button value="x" class="pri">閉じる</button>`);
 const infoDlg = id => { const c = gameCard(id); if (c) cardDlg(c); };
 Object.assign(GACT, {
   zinfo: b => zoneDlg(b.dataset.z),
   mok() { const r = M.req?.r, o = r && r.opts.find(o => okey(o) === M.ms[0]); if (!o || !msOk(r)) return; M.plan = Object.assign(M.ms.slice(1), { act: r.act }); answer(o); }, // まとめて選んだ時（ほろるーむ）
-  again() { if (G.tut) return Tutor.start(); const f = M.cfg.from, m = M.cfg.mode; if (!f || startFrom(f.sel, m, f.nm)) { startGame({ ...M.cfg, gid: newGid(), seed: newSeed(), first: pickFirst(OPT.fst) }); playStart(m); } renderGame(); },
+  again() { if (G.tut) return Tutor.start(); if (G.gt) return gtNext(); const f = M.cfg.from, m = M.cfg.mode; if (!f || startFrom(f.sel, m, f.nm)) { startGame({ ...M.cfg, gid: newGid(), seed: newSeed(), first: pickFirst(OPT.fst) }); playStart(m); } renderGame(); },
 });
+/* 大きな知らせ（カットイン）の外わく。演出の速さに合わせる（演出なしなら出さない）。draw … 中身の HTML を返す */
+function cutBand(k, draw, cls = '') {
+  document.querySelector('.cutin')?.remove();
+  const ms = CUT_MS[k] * +OPT.sp, X = M.G; if (!ms || !X || view !== 'game') return;
+  const e = document.createElement('div'); e.className = `cutin ${k}${cls}${isDuo() && OPT.face && viewer() === 1 ? ' flip' : ''}`; e.style.setProperty('--ms', ms + 'ms'); e.setAttribute('role', 'status');
+  e.innerHTML = draw(X); document.body.appendChild(e); setTimeout(() => e.remove(), ms + 60); return e;
+}
 let dragged = false;
 
 /* ========== 対戦画面（ほろるーむ・にじるーむで同じ部分。ゲームごとの値は play.js の PL） ========== */
 function startGame(cfg, log = []) {
   const id = ++M.id, db = Object.fromEntries(cfg.cards.map(parseCardLine).map(c => [c.id, c])), rep = log.slice();
   Object.assign(M, { cfg, log: [], req: null, sel: null, holder: cfg.first, curtain: false, peek: false, hide: false, hideWin: false, recd: false, first0: cfg.first });
-  G = { mode: cfg.mode, tut: !!cfg.tut, over: null, online: cfg.mode === 'online' ? { role: 'host', me: 0, ended: '' } : null };
+  G = { mode: cfg.mode, tut: !!cfg.tut, gt: cfg.gt || null, over: null, online: cfg.mode === 'online' ? { role: 'host', me: 0, ended: '' } : null };
   const live = () => id === M.id, never = new Promise(() => {});
   const io = {
     async ask(r) {
@@ -94,18 +107,13 @@ function startGame(cfg, log = []) {
   M.G = new Game(cfg, db, io); if (cfg.tut) Tutor.prep(M.G);
   M.G.play().catch(e => { console.error(e); ERRLOG.push(String(e?.message || e)); if (!live()) return; if (!cfg.tut) store.set('game', null); M.id++; M.G = G = null; show('play'); toast('試合を続けられませんでした。もう一度始めてください'); });
 }
-/* 上の帯 */
-const sbH = (up, bot) => {
-  const X = M.G, now = p => (X.turn === p && X.round && !G.over ? 'now' : ''), pn = p => `${X.round ? `<i class="fst">${X.first === p ? '先' : '後'}</i>` : ''}${esc(X.names[p])}`;
-  return `<div class="sb"><button class="menu" data-g="menu" aria-label="メニュー">≡</button><div class="pn ${now(up)}">${pn(up)}</div><div class="mid"><b>${X.round ? `${PL.turn}${X.round}` : '準備'}</b>${G.over ? '試合終了' : esc(PL.sub(X))}</div><div class="pn r ${now(bot)}">${pn(bot)}</div><button class="lgb" data-g="log">ログ</button></div>`;
-};
 /* 決着・対戦終了の大きな表示 */
 function winH() {
   if (M.hideWin) return '';
-  if (G.online?.ended) return `<div class="winov" role="dialog" aria-label="対戦終了"><div class="wincard"><span class="wt">対戦終了</span><b>${esc(G.online.ended)}</b><div class="btns"><button class="hot" data-g="exit">ホームへ戻る</button><button data-g="seeboard">盤面を見る</button></div></div></div>`;
+  if (G.online?.ended) return endedH();
   if (!G.over) return '';
-  const X = M.G, w = G.over.winner, msg = `<span class="wt">試合終了</span><b>${esc(X.names[w])}の勝利！</b><span class="ws">${esc(X.reason)}・${X.round}${PL.turn}</span>`;
-  return `<div class="winov" role="dialog" aria-label="${esc(X.names[w])}の勝利"><div class="wincard">${isDuo() && OPT.face ? `<div class="wflip">${msg}</div>` : ''}${msg}<div class="btns">${G.online ? '' : '<button class="hot" data-g="again">もう一度</button>'}<button data-g="exit"${G.online ? ' class="hot"' : ''}>ホームへ戻る</button><button data-g="seeboard">盤面を見る</button>${G.mode === 'hot' || G.tut ? '' : `<button data-g="rec"${M.recd ? ' disabled' : ''}>${M.recd ? '記録しました' : '対戦記録に残す'}</button>`}${canUndo() ? '<button data-g="undo" class="undo">↶ 一手戻る</button>' : ''}</div></div></div>`;
+  const X = M.G, w = G.over.winner, msg = `<span class="wt">試合終了</span><b>${esc(X.names[w])}の勝利！</b><span class="ws">${esc(X.reason)}・${X.round}${PL.turn}</span>${gtMsg()}`;
+  return `<div class="winov" role="dialog" aria-label="${esc(X.names[w])}の勝利"><div class="wincard">${isDuo() && OPT.face ? `<div class="wflip">${msg}</div>` : ''}${msg}<div class="btns">${againH()}<button data-g="exit"${G.online ? ' class="hot"' : ''}>ホームへ戻る</button><button data-g="seeboard">盤面を見る</button>${G.mode === 'hot' || G.tut ? '' : `<button data-g="rec"${M.recd ? ' disabled' : ''}>${M.recd ? '記録しました' : '対戦記録に残す'}</button>`}${canUndo() ? '<button data-g="undo" class="undo">↶ 一手戻る</button>' : ''}</div></div></div>`;
 }
 /* 手札に新しく入ったカードを光らせる（増えた・減ったことがすぐわかるように）。描きなおしても続きから動く */
 const HM = { g: null, seen: new Set(), n: [], at: new Map() };
@@ -174,6 +182,23 @@ function recThis() {
   const r = { id: 'r' + Date.now() + Math.random().toString(36).slice(2, 6), t: Date.now(), date: today(), deckId: on ? Online.deckId() : c.did[0], deckName: on ? Online.deckName() : c.dn[0], opp: on ? 'オンラインの相手' : c.dn[1], first: M.first0 === me, win: G.over.winner === me, name: X.names[1 - me], memo: `${CFG.name}・${X.round}${PL.turn}`, env: String(store.get('vbsim.lastEnv', '') || '') };
   RECS.push(r); saveRecs(); recPut(r); M.recd = true; renderGame(); toast('対戦記録に残しました');
 }
+/* 盤面のタップ。ゲームごとの動きは PL：now（手札を押したらすぐ決まる場面）・tap（ほかの物。済んだら true）・tapPk（選ぶ画面のカード）・tapZone（場所） */
+$('#game').addEventListener('click', e => {
+  if (dragged) { dragged = false; return; } if (!M.G) return;
+  const q = s => e.target.closest(s), g = q('[data-g]'), h = q('[data-h]'), pk = q('[data-pk]'), gi = q('[data-gi]'), o = q('[data-o]'), l = q('[data-l]'), zi = q('[data-zi]');
+  if (g) return GACT[g.dataset.g]?.(g);
+  if (o && M.req) return answer(M.req.r.opts[+o.dataset.o]);
+  if (PL.tap?.(q)) return;
+  if (h || pk) {
+    if (h && M.req && !M.curtain && PL.now?.includes(M.req.r.act)) { const x = M.req.r.opts.find(o => o.u === +h.dataset.h); return x ? answer(x) : undefined; }
+    if (!M.req || (h && isDuo() && M.curtain)) { const c = h && M.G.P.flatMap(P => P.hand).find(c => c.u === +h.dataset.h); return c && infoDlg(c.id); }
+    const k = h ? 'h' + h.dataset.h : pk.dataset.pk; if (!h && PL.tapPk?.(k)) return; M.sel = M.sel === k ? null : k; return renderGame();
+  }
+  if (gi) return infoDlg(gi.dataset.gi);
+  if (l) return tapLine(...l.dataset.l.split(',').map(Number));
+  if (PL.tapZone?.(zi, q)) return;
+  if (zi) zoneDlg(zi.dataset.zi);
+});
 /* キーボードでも、場・山などを押せるように */
 $('#game').addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; const t = e.target.closest('[role=button]:is([data-zi],[data-l],[data-call])'); if (t) { e.preventDefault(); t.click(); } });
 /* ドラッグで出す・攻撃する・動かす。つかむ物 PL.grab・動かせる手 PL.drag・ライン以外に置く時 PL.drop は、各ゲームの play.js */

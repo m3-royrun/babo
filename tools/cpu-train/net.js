@@ -1,0 +1,3 @@
+const fs=require('fs');const J=JSON.parse(fs.readFileSync(__dirname+'/idx.json'));const NC=24,NE=16,NI=25*24+80;
+exports.empty=()=>({idx:J.idx,W1:null,C:new Float32Array(J.attr.length*NC)});
+exports.load=(f)=>{const b=fs.readFileSync(f),a=new Float32Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.length));let o=0;const n=J.attr.length,H1=a[o++],H2=a[o++];const t=k=>{const r=a.slice(o,o+k);o+=k;return r};const E=t(n*NE),W1=t(NI*H1),b1=t(H1),W2=t(H2*H1),b2=t(H2),W3=t(H2),b3=t(1);const C=new Float32Array(n*NC);for(let i=0;i<n;i++){for(let j=0;j<NE;j++)C[i*NC+j]=E[i*NE+j];for(let j=0;j<8;j++)C[i*NC+NE+j]=J.attr[i][j]}return{idx:J.idx,H1,H2,C,W1,b1,W2,b2,W3,b3}};

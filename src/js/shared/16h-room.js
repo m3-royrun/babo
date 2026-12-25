@@ -154,6 +154,7 @@ function onlineSetup() {
   box.hidden = !on;
   $('#pside1').hidden = on;
   $('#sgo').hidden = on;
+  gtSetup(); /* タブと勝ち抜きバトルの欄（16j-gaunt.js） */
   /* ルームを作った・参加したあとは、押した時に選んでいたものと名前で決まり */
   onLock(on && Online.active() ? Online.state : null);
   if (!on) return;

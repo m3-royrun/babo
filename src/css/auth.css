@@ -23,6 +23,10 @@ body.locked > #mbar {
   display: grid;
   text-align: center;
   margin: 0 0 4px;
+  background: var(--head-bg);
+  border-radius: 12px;
+  padding: 12px 8px 14px;
+  transform: none;
 }
 .authbox label {
   display: grid;
@@ -50,10 +54,15 @@ body.locked > #mbar {
   gap: 6px;
   font-size: 13px;
   margin-left: auto;
+  color: var(--head-ink);
 }
 #who button {
   font-size: 12px;
   padding: 2px 8px;
+  background: var(--head-chip);
+  color: var(--head-ink);
+  box-shadow: none;
+  min-height: 0;
 }
 #mbar {
   text-align: center;
@@ -66,23 +75,8 @@ body.locked > #mbar {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
 }
-#who {
-  color: var(--head-ink);
-}
 #who .mute {
   color: var(--head-mute);
-}
-#who button {
-  background: var(--head-chip);
-  color: var(--head-ink);
-  box-shadow: none;
-  min-height: 0;
-}
-.authbox .logo {
-  background: var(--head-bg);
-  border-radius: 12px;
-  padding: 12px 8px 14px;
-  transform: none;
 }
 .authbox .logo .l2 {
   font-size: 22px;

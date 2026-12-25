@@ -43,8 +43,10 @@ function renderSetup() {
   $('#sd1').innerHTML = opts;
   /* はじめはどちらも「ランダム」（デッキが1つだけならそのデッキ） */
   const def = DECKS.length > 1 ? RANDOM : L[0]?.id || '';
-  $('#sd0').value = a || def;
-  $('#sd1').value = b || def;
+  /* 前に選んでいたデッキ（ランダム）がなくなっていたら、はじめの選び方に戻す */
+  const has = v => (v === RANDOM ? DECKS.length > 1 : L.some(d => d.id === v));
+  $('#sd0').value = has(a) ? a : def;
+  $('#sd1').value = has(b) ? b : def;
   const LB = modeOf(document.querySelector('[name=mode]:checked').value).label;
   $('#sd0l').textContent = LB[0] + 'のデッキ';
   $('#sd1l').textContent = LB[1] + 'のデッキ';
@@ -69,7 +71,8 @@ function pickDeck(v, free) {
   return pool.length ? pool[(Math.random() * pool.length) | 0] : null;
 }
 /* 試合開始（「もう一度」でも使う。ランダムを選んでいたら、もう一度選び直す） */
-function startFrom(sel, mode, free, names = []) {
+/* gt … 勝ち抜きバトルの状態（16j-gaunt.js） */
+function startFrom(sel, mode, free, names = [], gt = null) {
   const d0 = pickDeck(sel[0], free),
     d1 = pickDeck(sel[1], free);
   if (!d0 || !d1)
@@ -80,6 +83,7 @@ function startFrom(sel, mode, free, names = []) {
   if (bad && !free) return '構築条件を満たしていません：' + bad.errs.join('、');
   startGame(d0, d1, mode, names);
   G.from = { sel, free, names };
+  if (gt) G.gt = gt;
   playStart(mode);
   /* 自分 vs CPU では、ランダムで選ばれた自分のデッキだけ知らせる（CPUのデッキは秘密） */
   if (mode === 'cpu' && sel[0] === RANDOM) toast(`あなたのデッキ：${d0.name}`);
@@ -88,6 +92,7 @@ function startFrom(sel, mode, free, names = []) {
 $('#sgo').addEventListener('click', () => {
   /* オンライン対戦の途中なら、ルームを抜けてから始める */
   if (Online.active()) Online.leave();
+  if (gtOn()) return gtGo();
   const names = [0, 1].map(k => $('#sn' + k).value.trim());
   store.set('vbsim.pnames', names);
   const err = startFrom(

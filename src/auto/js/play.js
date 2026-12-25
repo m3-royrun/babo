@@ -7,14 +7,14 @@ function renderSetup() {
   const m = modeNow(), X = MODES[m], nm = store.get('vbsim.pnames', ['', '']), last = store.get('lastDecks', ['alberio', 'richelle']), opts = `<option value="${RANDOM}">ランダム</option>` + DECKS.map(d => `<option value="${esc(d.id)}">${esc(d.name)}（難易度${'✦'.repeat(Math.min(5, ENT[d.id].lv || 1))}）</option>`).join('');
   [0, 1].forEach(k => {
     const e = $('#sd' + k), v = (e.options.length > 1 && e.value) || last[k]; e.innerHTML = opts; e.value = DECKS.some(d => d.id === v) ? v : RANDOM; $(`#sd${k}l`).textContent = X.label[k] + 'の機士';
-    const n = $('#sn' + k); n.placeholder = k === 0 && (m === 'cpu' || m === 'online') ? myName0() : X.names[k]; if (document.activeElement !== n) n.value = nm[k] || '';
+    const n = $('#sn' + k); n.placeholder = k === 0 && ['cpu', 'gaunt', 'online'].includes(m) ? myName0() : X.names[k]; if (document.activeElement !== n) n.value = nm[k] || '';
   });
   $('#lvw').hidden = m !== 'cpu'; lvInit(); $('#slv').value = OPT.lv; $('#ssp').value = OPT.sp;
   $('#resume').innerHTML = G && !G.over && !G.online?.ended ? '<button data-view="game">対戦中の試合に戻る</button>' : store.get('game', null) ? '<button id="regame">途中の試合を再開</button>' : '';
   setupHint(); onlineSetup();
 }
 function setupHint() { // 選んだ機士の効果と、先攻
-  const ks = [0, 1].map(k => ENT[$('#sd' + k).value]), on = modeNow() === 'online';
+  const ks = [0, 1].map(k => ENT[$('#sd' + k).value]), on = ['online', 'gaunt'].includes(modeNow());
   $('#khint').innerHTML = ks.slice(0, on ? 1 : 2).map((e, k) => (e ? `<button type="button" class="kh" data-kh="${k}"><b>${esc(e.n)}</b><span>${esc(e.x1 || descFx(e.f1) || '効果を確認中')}</span></button>` : '')).join('') + (!on && ks[0] && ks[1] && ks[0] !== ks[1] ? `<p class="mute m0 fs13">先攻：${esc(ks[firstOf(ks, [0, 1])].n)}（速度の高い機士が先攻です）</p>` : '');
 }
 for (const [id, k] of [['#slv', 'lv'], ['#ssp', 'sp']]) $(id).addEventListener('change', e => { OPT[k] = e.target.value; store.set('opt', OPT); });
@@ -23,24 +23,25 @@ $('#khint').addEventListener('click', e => { const b = e.target.closest('[data-k
 const newSeed = () => (Math.random() * 2 ** 32) >>> 0;
 /* 機士カードは各1枚なので、2人が同じ機士を使うことはできない */
 function pickKishi(a, b) { const L = DECKS.map(d => d.id), rnd = no => { const R = L.filter(x => x !== no); return R[(Math.random() * R.length) | 0]; }; if (a === RANDOM && b === RANDOM) a = rnd(); if (a === RANDOM) a = rnd(b); if (b === RANDOM) b = rnd(a); return [a, b]; }
-function startFrom(sel, mode, nm) { // うまくいかない理由（文）を返す
+function startFrom(sel, mode, nm, gt) { // gt … 勝ち抜きバトルの状態（16j-gaunt.js）。 うまくいかない理由（文）を返す
   if (DECKS.length < 2) return 'カード情報がまだ届いていません'; const k = pickKishi(...sel); if (!k.every(x => ENT[x]?.t === 'M')) return '機士を選んでください'; if (k[0] === k[1]) return '機士カードは1枚ずつなので、2人が同じ機士は選べません';
-  startGame({ mode, lv: OPT.lv, seed: newSeed(), kishi: k, names: [0, 1].map(i => nm[i] || (i === 0 && mode === 'cpu' ? myName0() : MODES[mode].names[i])), cards: ENT, from: { sel, nm } }); playStart(mode); return '';
+  startGame({ mode, lv: gt ? LV_TOP : OPT.lv, ...(gt ? { gt } : {}), seed: newSeed(), kishi: k, names: [0, 1].map(i => nm[i] || (i === 0 && mode === 'cpu' ? myName0() : MODES[mode].names[i])), cards: ENT, from: { sel, nm } }); playStart(mode); return '';
 }
 $('#sgo').addEventListener('click', () => {
-  if (Online.active()) return; const nm = [0, 1].map(k => cleanName($('#sn' + k).value)), sel = [$('#sd0').value, $('#sd1').value]; store.set('vbsim.pnames', nm); store.set('lastDecks', sel);
+  if (Online.active()) return; if (gtOn()) return gtGo(); const nm = [0, 1].map(k => cleanName($('#sn' + k).value)), sel = [$('#sd0').value, $('#sd1').value]; store.set('vbsim.pnames', nm); store.set('lastDecks', sel);
   const e = startFrom(sel, modeNow(), nm); $('#serr').textContent = e; if (!e) show('game');
 });
 /* プレイ履歴（16g-playhist.js）に出す値 */
 const PLH_UNIT = { name: '残りライフ', label: '残りライフ' };
 const playInfo = () => M.G && { lv: M.cfg && G.mode === 'cpu' ? LVN[M.cfg.lv] || '' : '', names: M.G.names, decks: M.G.P.map(p => M.G.db[p.k]?.n || ''), score: M.G.P.map(p => p.life), round: M.G.round ? `${M.G.round}ターン` : '', first: M.G.first, why: M.G.reason };
+const PL = { turn: 'ターン', sub: X => X.phase }; // 上の帯（card/c-play.js の sbH）
 const wait = ms => new Promise(r => setTimeout(r, ms * +OPT.sp)), isDuo = () => !!G && G.mode === 'duo';
 const EVMS = { start: 300, turn: 600, use: 450, ene: 450, atk: 950, hit: 450, heal: 250, summon: 650, awaken: 1500, end: 200 };
 const clearSel = () => { M.sel = new Set(); M.at = null; };
 function startGame(cfg, log = []) {
   const id = ++M.id, db = structuredClone(cfg.cards), rep = log.slice(); clearSel();
   Object.assign(M, { cfg, log: [], req: null, holder: firstOf(db, cfg.kishi), curtain: false, board: false, peek: false, hide: false, hideWin: false, recd: false });
-  G = { mode: cfg.mode, over: null, online: cfg.mode === 'online' ? { role: 'host', me: 0, ended: '' } : null, ...(cfg.tut ? { tut: 1 } : {}) };
+  G = { mode: cfg.mode, gt: cfg.gt || null, over: null, online: cfg.mode === 'online' ? { role: 'host', me: 0, ended: '' } : null, ...(cfg.tut ? { tut: 1 } : {}) };
   const live = () => id === M.id, never = new Promise(() => {});
   M.G = new Game(cfg, db, {
     async ask(r) {
@@ -122,11 +123,10 @@ function actH() {
   }
   return `${recentH()}<div class="sdt mute">手札を選ぶと役ができます。光っているカードは効果が使えます</div><div class="btns">${bt('end', 'ターン終了', 'endm')}${X.canKishi(p) ? '' : bt('kishi', '機士の効果')}</div>`;
 }
-const sbH = (up, bot) => { const X = M.G, now = p => (X.turn === p && X.round && !G.over ? 'now' : ''), pn = p => `${X.round ? `<i class="fst">${X.first === p ? '先' : '後'}</i>` : ''}${esc(X.names[p])}`; return `<div class="sb"><button class="menu" data-g="menu" aria-label="メニュー">≡</button><div class="pn ${now(up)}">${pn(up)}</div><div class="mid"><b>${X.round ? `ターン${X.round}` : '準備'}</b>${G.over ? '試合終了' : esc(X.phase)}</div><div class="pn r ${now(bot)}">${pn(bot)}</div><button class="lgb" data-g="log">ログ</button></div>`; };
 function winH() {
-  if (M.hideWin) return ''; if (G.online?.ended) return `<div class="winov" role="dialog" aria-label="対戦終了"><div class="wincard"><span class="wt">対戦終了</span><b>${esc(G.online.ended)}</b><div class="btns"><button class="hot" data-g="exit">ホームへ戻る</button><button data-g="seeboard">盤面を見る</button></div></div></div>`;
-  if (!G.over) return ''; const X = M.G, w = G.over.winner, dr = w === 2, msg = `<span class="wt">試合終了</span><b>${dr ? '引き分け' : esc(X.names[w]) + 'の勝利！'}</b><span class="ws">${esc(X.reason)}</span>`;
-  return `<div class="winov" role="dialog" aria-label="試合終了"><div class="wincard">${isDuo() && OPT.face ? `<div class="wflip">${msg}</div>` : ''}${msg}<div class="btns">${G.online ? '' : '<button class="hot" data-g="again">もう一度</button>'}<button data-g="exit"${G.online ? ' class="hot"' : ''}>ホームへ戻る</button><button data-g="seeboard">盤面を見る</button>${G.mode === 'hot' || dr || G.tut ? '' : `<button data-g="rec"${M.recd ? ' disabled' : ''}>${M.recd ? '記録しました' : '対戦記録に残す'}</button>`}${canUndo() ? '<button data-g="undo" class="undo">↶ 一手戻る</button>' : ''}</div></div></div>`;
+  if (M.hideWin) return ''; if (G.online?.ended) return endedH();
+  if (!G.over) return ''; const X = M.G, w = G.over.winner, dr = w === 2, msg = `<span class="wt">試合終了</span><b>${dr ? '引き分け' : esc(X.names[w]) + 'の勝利！'}</b><span class="ws">${esc(X.reason)}</span>${gtMsg()}`;
+  return `<div class="winov" role="dialog" aria-label="試合終了"><div class="wincard">${isDuo() && OPT.face ? `<div class="wflip">${msg}</div>` : ''}${msg}<div class="btns">${againH()}<button data-g="exit"${G.online ? ' class="hot"' : ''}>ホームへ戻る</button><button data-g="seeboard">盤面を見る</button>${G.mode === 'hot' || dr || G.tut ? '' : `<button data-g="rec"${M.recd ? ' disabled' : ''}>${M.recd ? '記録しました' : '対戦記録に残す'}</button>`}${canUndo() ? '<button data-g="undo" class="undo">↶ 一手戻る</button>' : ''}</div></div></div>`;
 }
 /* 手札を必ず画面に収める：入りきらないときは、同じ幅ずつ重ねる */
 function fitHand() { document.querySelectorAll('#game .hh').forEach(h => { const cs = [...h.children]; if (!cs.length) return; const W = h.clientWidth - 6, w = cs[0].offsetWidth, n = cs.length, st = n > 1 ? Math.min(w + 4, (W - w) / (n - 1)) : 0; h.classList.toggle('ov', st < w - 1 && n > 1); h.style.setProperty('--vis', Math.min(w, st || w) + 'px'); cs.forEach((c, i) => (c.style.marginLeft = i ? st - w + 'px' : '0')); }); }
@@ -155,7 +155,7 @@ const infoDlg = id => { const e = M.G?.db[id]; if (card(id) || e) cardDlg(card(i
 Object.assign(GACT, {
   clr() { clearSel(); renderGame(); },
   pkok() { answer({ u: [...M.sel] }); }, auto() { const r = M.req?.r; if (r) answer(Cpu.pick(M.G, r, 1)); }, use() { answer(M.at === 'k' ? { a: 'kishi' } : { a: 'use', s: M.at }); }, kishi() { M.at = 'k'; renderGame(); }, end() { answer({ a: 'end' }); },
-  again() { if (G.tut) return Tutor.start(); const f = M.cfg.from; if (f && !startFrom(f.sel, M.cfg.mode, f.nm)) renderGame(); },
+  again() { if (G.tut) return Tutor.start(); if (G.gt) return gtNext(); const f = M.cfg.from; if (f && !startFrom(f.sel, M.cfg.mode, f.nm)) renderGame(); },
 });
 $('#game').addEventListener('click', e => {
   const q = s => e.target.closest(s), g = q('[data-g]'), h = q('[data-h]'), pk = q('[data-pk]'), ch = q('[data-ch]'), ro = q('[data-role]'), gi = q('[data-gi]'), s = q('[data-s]'), k = q('[data-k]'), z = q('[data-z]'); if (!M.G) return; const r = reqNow();

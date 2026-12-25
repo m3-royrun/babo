@@ -14,10 +14,7 @@ const brushPath = (() => {
   const line = Array.from({ length: 7 }, () => { const y = 18 + r() * 64, a = 20 + r() * 210; return `M${a.toFixed(0)} ${y.toFixed(1)}h${(50 + r() * 120).toFixed(0)}`; }).join('');
   return { body: 'M' + [...up, ...side(386, 1), ...dn, ...side(14, -1).reverse()].join('L') + 'Z', line };
 })();
-function cutin(k, d) {
-  document.querySelector('.cutin')?.remove();
-  const ms = CUT_MS[k] * +OPT.sp, X = M.G; if (!ms || !X || view !== 'game') return;
-  const e = document.createElement('div'); e.className = `cutin ${k}${isDuo() && OPT.face && viewer() === 1 ? ' flip' : ''}`; e.style.setProperty('--ms', ms + 'ms'); e.setAttribute('role', 'status');
+const cutin = (k, d) => cutBand(k, X => {
   const ct = (b, sub, top = '') => `${top && `<span class="ct0">${top}</span>`}<b>${b}</b>${sub && `<span class="ct2">${sub}</span>`}`;
   const [txt, seal] = {
     battle: () => [ct(`第${'一二三四五'[d.l]}ライン`, 'バトル'), '戦'],
@@ -27,6 +24,5 @@ function cutin(k, d) {
     lasttr: () => [ct(TRN.L, 'トリガー'), '極'],
   }[k]();
   const fx = k === 'lasttr' ? `<div class="crays"></div><div class="cspk">${'<i></i>'.repeat(12)}</div>` : '';
-  e.innerHTML = `${fx}<div class="cband"><svg viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true"><path class="cb" d="${brushPath.body}"/><path class="cl" d="${brushPath.line}"/></svg><div class="ctxt">${txt}</div><em aria-hidden="true">${seal}</em></div>`;
-  document.body.appendChild(e); setTimeout(() => e.remove(), ms + 60);
-}
+  return `${fx}<div class="cband"><svg viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true"><path class="cb" d="${brushPath.body}"/><path class="cl" d="${brushPath.line}"/></svg><div class="ctxt">${txt}</div><em aria-hidden="true">${seal}</em></div>`;
+});

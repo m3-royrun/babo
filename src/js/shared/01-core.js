@@ -117,3 +117,15 @@ function endless(box, list, max, step, item, grow, empty = '') {
   box.append(s);
   ENDL.observe(s);
 }
+/* 配列をまぜる（もとの配列を並べ替えて返す） */
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = (Math.random() * (i + 1)) | 0;
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+/* 対戦モードの名前（プレイ履歴・管理者用のログとプレイ学習） */
+const MODE_NAME = { cpu: '自分 vs CPU', hot: '自分 vs 自分', gaunt: '勝ち抜きバトル', duo: '1台で対戦', online: 'オンライン対戦' };
+/* 更新履歴の種類（ユーザー用の表示と、管理者用ホームの管理） */
+const LOG_KIND = { fix: '修正', card: 'カード', deck: '配布デッキ', info: 'お知らせ' };

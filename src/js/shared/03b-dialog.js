@@ -1,5 +1,5 @@
 /* バボカ!!BREAK 対戦シミュレーター — 03b-dialog.js
- * ダイアログ（openDlg・confirmDlg）とパラレル判定。ユーザー用・管理者用の両方で使う */
+ * ダイアログ（openDlg・confirmDlg）・短いお知らせ（toast）とパラレル判定。ユーザー用・管理者用の両方で使う */
 
 let FLIPNEXT = false;
 const dlg = $('#dlg'),
@@ -23,6 +23,22 @@ function showDlg(D) {
   if (!D.open) D.showModal();
   D.tabIndex = -1;
   D.focus({ preventScroll: true });
+}
+/* 短いお知らせ */
+let toastT;
+function toast(m) {
+  if (G?.online?.role === 'host') Online.fwdToast?.(m); /* ばぼるーむ：相手の端末にも出す */
+  let t = $('.toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.className = 'toast';
+    t.setAttribute('role', 'status');
+    document.body.appendChild(t);
+  }
+  t.textContent = m;
+  t.hidden = false;
+  clearTimeout(toastT);
+  toastT = setTimeout(() => (t.hidden = true), 2400);
 }
 function openDlg(html, onSubmit) {
   const D = window.peeking ? peekDialog() : dlg,

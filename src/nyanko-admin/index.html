@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ja"%HTMLATTR%>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="%CSP%">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="%SHORT%">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<meta name="theme-color" content="%THEME%">
+<title>%TITLE%</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* 本番の管理者用＝青と白、開発用＝黄色 */
+:root{color-scheme:light;--acc:#1f5fd6;--acc2:#e8f0fe;--on:#fff;--bg:#f4f7fd;--card:#fff;--ink:#16233b;--mute:#5d6b85;--line:#d7deeb;--good:#13895a;--bad:#d23b3b;--f:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;--n:"Outfit","M PLUS Rounded 1c",sans-serif}
+html[data-env=dev]{--acc:#f5c400;--acc2:#fff6cc;--on:#2a2200;--bg:#fffdf3}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.55 var(--f)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+header{position:sticky;top:0;z-index:5;background:var(--acc);color:var(--on);padding:calc(env(safe-area-inset-top) + 10px) 14px 0}
+.hd{display:flex;align-items:center;gap:8px;max-width:960px;margin:0 auto}
+.hd h1{margin:0;font:800 17px/1.2 var(--f);flex:1}
+.hd h1 small{display:block;font-size:11px;opacity:.8}
+.envtag{display:inline-block;padding:1px 9px;border-radius:999px;background:#2a2200;color:#f5c400;font:800 11px var(--f);vertical-align:2px;margin-left:6px}
+.who{font-size:12px;opacity:.9;max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hd .homelink{color:inherit;font-size:12px;white-space:nowrap}
+.hd button{border:1px solid currentColor;background:transparent;border-radius:999px;padding:3px 10px;font-size:12px}
+nav{display:flex;gap:4px;max-width:960px;margin:8px auto 0;overflow-x:auto}
+nav button{flex:1;border:0;background:transparent;padding:9px 6px;border-radius:12px 12px 0 0;font-weight:800;white-space:nowrap;opacity:.8}
+nav button.on{background:var(--bg);color:var(--ink);opacity:1}
+main{max-width:960px;margin:0 auto;padding:14px 12px calc(env(safe-area-inset-bottom) + 40px)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px}
+.card h2{margin:0 0 10px;font:800 16px var(--f)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sub{color:var(--mute);font-size:12px;margin:4px 0 0}
+.btn{border:0;border-radius:12px;padding:9px 14px;background:var(--acc);color:var(--on);font-weight:800}
+.btn.ghost{background:var(--acc2);color:var(--ink)}
+.btn.bad{background:var(--bad);color:#fff}
+.btn[disabled]{opacity:.45;cursor:default}
+input[type=text],input[type=number],input[type=password],select{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;min-height:40px}
+input[type=number]{font-family:var(--n);width:9em}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th,.tbl td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.tbl th{font-size:11px;color:var(--mute);font-weight:800;white-space:nowrap}
+.tbl td.n{font-family:var(--n);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tbl tr.pick{cursor:pointer}
+.tbl tr.pick:hover{background:var(--acc2)}
+.tbl tr.sel{background:var(--acc2)}
+.scroll{overflow-x:auto}
+.plus{color:var(--good);font-weight:800}.minus{color:var(--bad);font-weight:800}
+.tag{display:inline-block;padding:0 7px;border-radius:999px;font-size:11px;font-weight:800;background:#eef1f6;color:var(--mute);white-space:nowrap}
+.tag.stage{background:#e2f5ec;color:#13704a}.tag.gacha{background:#fde9f1;color:#a8285f}.tag.grant,.tag.claim{background:#fff2d6;color:#8a5a00}.tag.config{background:#e5ecfb;color:#1f4fae}
+.dis{opacity:.5}
+.lg{padding:8px 2px;border-bottom:1px solid var(--line)}
+.lg .l1{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+.lg .t{font:500 12px var(--n);color:var(--mute)}
+.lg .c{margin-left:auto;font-family:var(--n)}
+.lg .l2{font-size:13px;color:var(--mute);margin-top:2px;overflow-wrap:anywhere}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.quick button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font:700 13px var(--n)}
+.big{font:700 26px var(--n)}
+.msg{min-height:1.4em;font-size:13px;margin:6px 0 0}
+.msg.ok{color:var(--good)}.msg.ng{color:var(--bad)}
+.empty{color:var(--mute);text-align:center;padding:16px 0;font-size:13px}
+#auth{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+#auth form{width:min(360px,100%);background:#fff;border:1px solid var(--line);border-top:6px solid var(--acc);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:10px}
+#auth h1{margin:0;font:800 20px var(--f);text-align:center}
+#auth label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute)}
+#auth .msg{color:var(--bad)}
+dialog{border:0;border-radius:18px;padding:18px;max-width:min(420px,92vw);box-shadow:0 20px 60px #0004}
+dialog::backdrop{background:#0006}
+dialog p{margin:0 0 14px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+%SCRIPTS%
+</body>
+</html>

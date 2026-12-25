@@ -77,8 +77,7 @@ const Cpu = {
   look: {
     deep: 2, n: 400, min: 6, z: 1, max: 12, acts: ['main', 'act', 'block', 'set'],
     /* 見えていないカード（2人のデッキ、相手の手札とセットカード）と、裏のカラーカードの色を配り直す */
-    deal(g, p, rnd) {
-      const mix = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    deal(g, p, rnd, mix) {
       for (const s of [0, 1]) {
         const P = g.P[s], opp = s !== p, pool = mix([...P.deck, ...(opp ? P.hand : []), ...(opp && P.set ? [P.set] : [])]);
         if (opp) { P.hand = P.hand.map(() => pool.pop()); if (P.set) P.set = pool.pop(); } P.deck = pool;
@@ -86,7 +85,6 @@ const Cpu = {
       }
     },
     key: (X, r, o) => (o.k === 'no' ? 'no' : r.act === 'main' ? [o.k, noOf(o.c.id), o.i, o.pay, X.P[r.p].line[o.l] ? o.l : ''].join() : r.act === 'set' ? noOf(o.c.id) : [o.k, o.l, o.l2].join()),
-    value: (g, p) => (g.winner === p ? 1 : 0),
     /* 盤面の見きわめ（net.js）に入れる数。p の側だけを見たもの。項目や並びを変えたら、学習し直す */
     side: 1, // 手番も見る
     feat(G, p) {
@@ -99,13 +97,6 @@ const Cpu = {
       O.col.forEach(z => { if (!z) return; rem++; if (z.up) up++; if (cov.has(z.c)) cv++; });
       let low = 0, ev = 0, hv = 0, hb = 0, hp = 0; for (const c of P.hand) { const d = G.d(c), x = Cpu.keep(G, p, c); if (d.k !== 'L') ev++; else { if (d.cost <= 3) low++; hp = Math.max(hp, d.pow / 1e4); } hv += x; hb = Math.max(hb, x); }
       return [...stair(O.niji.length, 6), R.length / 5, sum(1), ...L, yk / 5, bl / 2, sum(3) / 3, cov.size / 7, bn / 5, sum(4) / 3, none, lv / 10, kill / 4, safe / 4, up / 3, cv / 7, Math.min(P.hand.length, 9) / 5, low / 4, ev / 3, hv / 8, hb / 4, hp, P.deck.length < 10 ? (10 - P.deck.length) / 10 : 0, P.grave.length / 20, P.stage ? 1 : 0, P.set ? 1 : 0];
-    },
-    /* 試す手：ふだんの手を先頭に、同じ手をまとめて、よさそうな順に。「終わる」はいつも試す */
-    cands(X, r) {
-      const K = Cpu.look; Cpu.pts = []; const h = Cpu.pick(X, r, 1), S = Cpu.pts; if (r.opts.length < 2 || !K.acts.includes(r.act)) return [h];
-      const seen = new Set([K.key(X, r, r.opts[h])]), L = [];
-      r.opts.forEach((o, i) => { if (o.k === 'man') return; const k = K.key(X, r, o); if (seen.has(k)) return; seen.add(k); L.push([i, o.k === 'no' ? 99 : S[i] ?? 0]); });
-      return [h, ...L.sort((a, b) => b[1] - a[1]).slice(0, K.max - 1).map(x => x[0])];
     },
   },
 };

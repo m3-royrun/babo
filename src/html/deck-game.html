@@ -49,7 +49,6 @@
             <button data-at="cards" class="on">カード一覧</button>
             <button data-at="pub">公開</button>
             <button data-at="dist">デッキ配布</button>
-            <button data-at="log">更新履歴</button>
             <button data-at="plog">ログ</button>
             <button data-at="check">点検</button>
             <button data-at="test">自己テスト</button>
@@ -57,7 +56,6 @@
           </div>
           <div id="apub" hidden></div>
           <div id="adist" hidden></div>
-          <div id="alog" hidden></div>
           <div id="aplog" hidden></div>
           <div id="alearn" hidden></div>
           <div id="achk" hidden></div>
@@ -226,7 +224,12 @@
           <h2 class="vtitle mb12">対戦</h2>
           <div class="setup">
             <!--ADMIN--><p class="mute m0">公開する前の下書きのカードで、1台で両方を動かして試せます。ログ・プレイ学習・プレイ履歴には残りません。</p><!--/ADMIN-->
-            <div class="mode">
+            <!--USER--><div class="rtabs cols3 m0" role="tablist" id="ptabs">
+              <button type="button" data-pt="solo" class="on" role="tab">ソロ</button>
+              <button type="button" data-pt="multi" role="tab">マルチ</button>
+              <button type="button" data-pt="hist" role="tab">履歴</button>
+            </div><!--/USER-->
+            <div class="mode" id="msolo">
               <!--USER--><label
                 ><input type="radio" name="mode" value="cpu" checked /><b>自分 vs CPU</b><br /><span
                   class="mute"
@@ -238,17 +241,25 @@
                   >1台で両プレイヤーを操作</span
                 ></label
               >
-              <!--USER--><label
-                ><input type="radio" name="mode" value="duo" /><b>2人で対戦</b><br /><span class="mute"
-                  >1台で2人対戦</span
+              <!--USER--><label class="wide"
+                ><input type="radio" name="mode" value="gaunt" /><b>勝ち抜きバトル</b><br /><span class="mute"
+                  >CPUと続けて対戦</span
+                ></label
+              ><!--/USER-->
+            </div>
+            <!--USER--><div class="mode" id="mmulti" hidden>
+              <label
+                ><input type="radio" name="mode" value="duo" /><b>1台で対戦</b><br /><span class="mute"
+                  >1台を2人で使って対戦</span
                 ></label
               >
               <label
                 ><input type="radio" name="mode" value="online" /><b>オンライン対戦</b><br /><span class="mute"
                   >別の端末の人と対戦</span
                 ></label
-              ><!--/USER-->
-            </div>
+              >
+            </div><!--/USER-->
+            <div class="setup" id="psetup">
             <div class="pside">
               <label
                 ><span id="sd0l">P1（下側）のデッキ</span
@@ -269,12 +280,14 @@
               /></label>
             </div>
             <!--USER--><div id="sdlock" class="sdlock" role="status" hidden></div><!--/USER-->
+            <!--USER--><div id="gtbox" class="onl" hidden></div><!--/USER-->
             <!--USER--><div id="onl" class="onl" hidden></div><!--/USER-->
             <div class="hopt"><label id="lvw">CPUの強さ<select id="slv"><option value="1">ふつう</option><option value="0">よわい</option></select></label><label id="fsw">%FIRST%<select id="sfst"></select></label><label>演出の速さ<select id="ssp"><option value="1">ふつう</option><option value=".4">はやい</option><option value="0">演出なし</option></select></label></div>
             <p id="serr" class="bad"></p>
             <button class="hot" id="sgo">試合開始</button>
             <div id="resume"></div>
-            <!--USER--><div id="plhist" class="plh"></div><!--/USER-->
+            </div>
+            <!--USER--><div id="plhist" class="plh" hidden></div><!--/USER-->
             <ul class="fanmade">
               <li>ファンメイドの非公式ツールです。%MAKER%および公式とは関係ありません。</li>
             </ul>

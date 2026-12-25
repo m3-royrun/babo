@@ -64,16 +64,20 @@ async function loadProfile() {
   return rows && rows[0] ? rows[0] : null;
 }
 let appStarted = false;
-/* ---------- 各ゲームの公開スイッチ（管理者用ホームで切り替える。app_access_get / app_access_set） ----------
- * 止まっているゲームは、ユーザー用のどこからも開けず「○○は現在調整中です」と出す。確かめられない時は、前に確かめた結果を使う */
+/* ---------- 各ゲームの公開スイッチ（管理者用ホームで切り替える。app_access_get） ----------
+ * 止まっているゲームは、ユーザー用のどこからも開けず「○○は現在調整中です」と出す。
+ * 「ゲームを隠す」のゲーム（'hide:id' も届く）は、一覧から消し、直接開いた時も名前を出さない。確かめられない時は、前に確かめた結果を使う */
 let CLOSED = store.get('closed', []);
 const isClosed = id => CLOSED.includes(id);
+const isHidden = id => CLOSED.includes('hide:' + id);
+/* ユーザー側の一覧に出すゲーム */
+const shownApps = () => CFG.apps.filter(a => !isHidden(a.id));
 const closedText = a => `${a.name}は現在調整中です`;
 const myApp = () => CFG.apps.find(a => a.now);
 async function loadClosed() {
   try {
     const r = await SB.rpc('app_access_get', {});
-    CLOSED = (Array.isArray(r) ? r : []).filter(x => typeof x === 'string').slice(0, 20);
+    CLOSED = (Array.isArray(r) ? r : []).filter(x => typeof x === 'string').slice(0, 60);
     store.set('closed', CLOSED);
     return true;
   } catch (e) {
@@ -86,6 +90,11 @@ function showClosed() {
   document.body.classList.add('locked');
   const el = authEl();
   el.hidden = false;
+  if (isHidden(myApp().id)) {
+    document.title = 'ちゃむげーむ';
+    el.innerHTML = `<div class="authbox closedbox"><h1 class="logo"><span class="l2">ちゃむげーむ</span></h1><p><b>このページは開けません</b></p><a class="btnlike" href="${esc(CFG.home)}">ホームに戻る</a></div>`;
+    return;
+  }
   el.innerHTML = `<div class="authbox closedbox"><h1 class="logo"><span class="l1">${CFG.title}</span><span class="l2">調整中</span></h1><p><b>${esc(closedText(myApp()))}</b></p><p class="mute">終わるまで、しばらくお待ちください。</p><a class="btnlike" href="${esc(CFG.home)}">ホームに戻る</a></div>`;
 }
 /* 開いている間も確かめる：止まったら「調整中」に、再開したら開き直す（対戦の途中は止めず、終わって対戦画面から出たあとに） */

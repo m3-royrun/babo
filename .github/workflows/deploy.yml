@@ -1,7 +1,8 @@
 # GitHub Pages に全部のアプリを置く
-#   main ブランチ    → 本番（/app/・/admin/・/horo/・/horo-admin/）
-#   develop ブランチ → 開発（/dev/ の下に同じもの＋開発だけのアプリ）（develop が無ければ main を使う）
+#   main ブランチ    → 本番（/ の下）
+#   develop ブランチ → 開発（/dev/ の下に同じもの）（develop が無ければ main を使う）
 name: deploy
+run-name: 更新 # 実行の一覧はだれでも見られるので、コミットの文を出さない
 on:
   push:
     branches: [main, develop]

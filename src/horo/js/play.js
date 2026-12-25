@@ -2,17 +2,18 @@
  * 試合の状態は「種（seed）＋選んだ答えの並び」で持つ（engine.js）。一手戻す・途中から再開・プレイ学習は、これを入れ直して再現する
  *   M … この端末で動いている試合。G … 共用ファイル（ログなど）が見る形（base.js）
  * オンライン対戦の子は、親から届いた盤面を表示するだけ（online.js） */
-/* プレイ履歴（16g-playhist.js）に出す値 */
+/* プレイ履歴（16g-playhist.js）のスコアの言葉。値は card/d-play.js の playInfo */
 const PLH_UNIT = { name: '残りハート', label: '残りハートの枚数' };
-const playInfo = () => M.G && { lv: M.cfg && G.mode === 'cpu' ? LVN[M.cfg.lv] || '' : '', names: M.G.names, decks: G.online ? [0, 1].map(k => (k === G.online.me ? Online.deckName() : '')) : M.cfg.dn, score: M.G.P.map(p => p.hearts.length), round: M.G.round ? `${M.G.round}ラウンド` : '', first: M.first0, why: M.G.reason };
 /* 共通の対戦画面（card/d-play.js）に渡す、このゲームだけの値：手番の呼び名・CPUの考える間・演出の間・まとめて選ぶ場面・上の帯と真ん中の表示 */
 const PL = {
+  score: p => p.hearts.length, gc: e => ({ aff: raceN(e.r) }),
   turn: 'ラウンド', slow: ['main', 'battle'], fast: 200, ev: { result: 900, note: 450, place: 350, waza: 550, hit: 550, down: 250, destroy: 350, turn: 250 },
   more: r => multiR(r), skip: () => planNext(),
   sub: X => (X.bl >= 0 ? `第${X.bl + 1}ラインのバトル` : X.phase),
   mid: X => LN.map(l => `<div class="${X.bl === l ? 'on' : ''}">${X.bl === l ? 'バトル' : `第${l + 1}ライン`}</div>`).join(''),
   grab: e => { const h = e.target.closest('[data-h]'); return h && [h, 'h' + h.dataset.h]; }, drag: (o, r) => o.k === 'play' || (o.k === 'hand' && r.act === 'charge'),
   drop: at => { const z = at.closest('.ez.go'); return z && (toEna(z), true); },
+  tapPk: k => multiR(M.req.r) && (msTap(M.req.r, k), true), tapZone: z => z && toEna(z),
 };
 /* まとめて選ぶ場面（使うエナ・山札の下に置く順番）。エンジンは1枚ずつ聞くので、まとめて選んだ残り（M.plan）は続けて自動で答える */
 const multiR = r => (['pay', 'order'].includes(r?.act) ? r : null);
@@ -92,9 +93,8 @@ ${sd ? `<div class="sdt"><b>${esc(sd.n)}</b>　${esc((gameCard(sd.id)?.text || '
 }
 function zoneDlg(z) {
   const [p, k] = z.split(','), X = M.G, P = X.P[p], w = +k[1], by = (a, b) => cardOrd(X.d(a), X.d(b)), L = k[0] === 'w' ? P.zone[w].slice().sort((a, b) => by(a.c, b.c)).map(q => [q.c, `${q.as === 'W' ? 'ワザ' : 'ブースト'} +${X.zpow(+p, w, q)}`]) : k === 'ena' ? P.ena.slice().sort((a, b) => by(a.c, b.c)).map(e => [e.c, e.used ? '使用済み' : '未使用']) : P.grave.slice().sort(by).map(c => [c, '']);
-  openDlg(`<h3>${esc(X.names[p])}の${k[0] === 'w' ? `第${w + 1}ラインのワザゾーン` : k === 'ena' ? 'エナ' : '墓地'}（${L.length}枚）</h3><div class="zgrid">${L.map(([c, t]) => `<div>${cardH(X.d(c), { attr: `data-gi="${esc(c.id)}"` })}<span class="mute fs13">${t}</span></div>`).join('') || 'まだありません。'}</div><button value="x" class="pri">閉じる</button>`);
+  zoneBox(`${esc(X.names[p])}の${k[0] === 'w' ? `第${w + 1}ラインのワザゾーン` : k === 'ena' ? 'エナ' : '墓地'}`, L);
 }
-const gameCard = id => { const e = M.G?.db[id]; return card(id) || (e && e.id === id ? { ...e, no: noOf(id), name: e.n, rar: '', set: [], grade: '', aff: raceN(e.r), sum: true, text: descFx(e).map(x => '・' + x).join('\n') } : null); };
 function tapLine(p, l) {
   const r = M.req?.r, X = M.G;
   if (r && !M.curtain && !M.board) {
@@ -110,17 +110,3 @@ function toEna(z) {
   const r = M.req?.r; if (!r || M.curtain || r.act !== 'charge' || z.dataset.zi !== r.p + ',ena') return false;
   const o = selOpts().find(o => o.k === 'hand'); if (o) answer(o); return !!o;
 }
-$('#game').addEventListener('click', e => {
-  if (dragged) { dragged = false; return; }
-  const q = s => e.target.closest(s), g = q('[data-g]'), h = q('[data-h]'), pk = q('[data-pk]'), gi = q('[data-gi]'), o = q('[data-o]'), l = q('[data-l]'), zi = q('[data-zi]');
-  if (!M.G) return;
-  if (g) return GACT[g.dataset.g]?.(g);
-  if (o && M.req) return answer(M.req.r.opts[+o.dataset.o]);
-  if (h || pk) {
-    if (!M.req || (h && isDuo() && M.curtain)) { const c = h && M.G.P.flatMap(P => P.hand).find(c => c.u === +h.dataset.h); return c && infoDlg(c.id); }
-    const k = h ? 'h' + h.dataset.h : pk.dataset.pk; if (!h && multiR(M.req.r)) return msTap(M.req.r, k); M.sel = M.sel === k ? null : k; return renderGame();
-  }
-  if (gi) return infoDlg(gi.dataset.gi);
-  if (l) return tapLine(...l.dataset.l.split(',').map(Number));
-  if (zi) { if (!toEna(zi)) zoneDlg(zi.dataset.zi); }
-});

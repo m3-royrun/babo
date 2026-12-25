@@ -4,7 +4,6 @@
  * 「見た」はこの端末に記録して、そのタブを開くと消える。
  * 履歴の文字も外から来たデータなので、画面に出すときは必ず esc() を通す */
 
-const LOG_KIND = { fix: '修正', card: 'カード', deck: '配布デッキ', info: 'お知らせ' };
 let LOGS = store.get('vbsim.logs', []);
 /* 見た記録。はじめての端末は「1週間前までは見た」ことにする（古い履歴でバッジだらけにしない） */
 let logSeen = store.get('vbsim.logSeen', null);

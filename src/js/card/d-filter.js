@@ -1,6 +1,13 @@
 /* デッキを組むカードゲームの共通部分 — d-filter.js：絞り込みと並べ替えの画面。項目（FROWS・FSORT など）は各ゲームの filter.js */
 /* ひらがな・カタカナ、全角・半角のちがいを気にせず探す */
 const normK = s => String(s).normalize('NFKC').toLowerCase().replace(/[ぁ-ん]/g, c => String.fromCharCode(c.charCodeAt(0) + 96));
+/* いまのカードにある値（重なりなし）／いちばん高いレアリティの順番 */
+const uniqOf = f => [...new Set(DB.flatMap(f))], rarN = c => Math.max(-1, ...c.rars.map(r => RARS.indexOf(r)));
+/* どのゲームにもある項目 */
+FROWS.push(
+  ['rar', 'レアリティ', c => c.rars, () => RARS.filter(r => DB.some(c => c.rars.includes(r))).map(r => [r, r])],
+  ['set', '収録', c => c.set, () => uniqOf(c => c.set).sort().map(s => [s, s])],
+);
 /* 絞り込みの項目は、見出しを押すと開くアコーディオン。はじめは全部閉じていて、開いた項目は端末が覚える（どの絞り込みでも共通） */
 function makeFilter(key, onChange) {
   const zero = () => ({ q: '', s: {}, p0: '', p1: '', so: 'no', d: 1 });

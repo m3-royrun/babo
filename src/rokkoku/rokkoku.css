@@ -1,0 +1,54 @@
+/* 六刻の魔宴 — rokkoku.css：共用のログイン画面（auth.css）を、このゲームの色にする。ゲームの見た目は index.html の中 */
+:root {
+  --panel: #150f1d;
+  --mute: #a597b8;
+  --head-bg: none;
+  --envtag-bg: #f5c400;
+  --envtag-ink: #2a2200;
+  --court: #7a2036;
+  --on-accent: #fff;
+}
+body.locked > #app,
+#auth[hidden],
+#auth .fanmade {
+  display: none;
+}
+.authbox .logo {
+  color: var(--gold);
+}
+.authbox .l1 {
+  font-size: 13px;
+  color: var(--dim);
+}
+.authbox input {
+  background: #0009;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+}
+.authbox .hot {
+  background: linear-gradient(#7a2036, #4a1222);
+  border-color: #e06a85;
+}
+.authbox .bad {
+  color: #ff9db0;
+}
+.authbox .bad:empty {
+  display: none;
+}
+.authbox .mute {
+  color: var(--dim);
+  font-size: 13px;
+}
+#home {
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 0 12px;
+  font-size: 14px;
+  color: var(--ink);
+  text-decoration: none;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}

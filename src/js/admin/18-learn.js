@@ -52,7 +52,7 @@ const LDB = (() => {
 function renderLearn() {
   $('#alearn').innerHTML = `<div class="box">
 <h3 class="mb6">みんなのプレイを学習</h3>
-<p class="mute fs14">「自分 vs CPU」「自分 vs 自分」「2人で対戦」の対戦は、人が選んだ手をいつも記録します（オンライン対戦は除く）。記録がたまったら、Claudeに「学習して」と伝えてください。</p>
+<p class="mute fs14">「自分 vs CPU」「自分 vs 自分」「1台で対戦」の対戦は、人が選んだ手をいつも記録します（オンライン対戦は除く）。記録がたまったら、Claudeに「学習して」と伝えてください。</p>
 <p class="mute fs13">・ユーザー用アプリの対戦も、ここに集まります（試合ごとの一覧の太字がプレイした人のID）</p>
 <p class="mute fs13">・一手戻した手は記録から消えます</p>
 <p class="mute fs13">・いっぱいになると、古い記録から自動で消えます（1手ごとの記録は1人5,000手・全員で20,000手、試合ごとの累計は1人2,000試合まで）。残したい時は、先に下の「記録を書き出す」で保存してください</p>
@@ -193,7 +193,7 @@ async function learnStatus() {
 function learnGameDlg(g) {
   if (!g) return;
   const when = new Date(g.at);
-  const modeName = { cpu: '自分 vs CPU', hot: '自分 vs 自分（1台で両方）', duo: '2人で対戦（1台で対面）' }[g.mode] || esc(g.mode || '');
+  const modeName = MODE_NAME[g.mode] || esc(g.mode || '');
   const res = g.result === 'win' ? '<span class="ok">P1の勝ち</span>' : g.result === 'lose' ? '<span class="bad">P1の負け</span>' : '<span class="mute">途中で終わった</span>';
   const deckList = cards => {
     const rows = Object.entries(cards || {})

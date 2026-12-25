@@ -82,10 +82,10 @@
   font-style: normal;
   font-weight: 700;
 }
-/* 公開のしかた：非公開・公開中・限定公開 */
+/* 公開のしかた：公開中（1段目）、非公開・限定公開（右は「ゲームを隠す」） */
 .gacc {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 4px;
   margin: 0 14px 14px;
   padding: 4px;
@@ -108,10 +108,19 @@
   background: #5d5a6b;
   color: #fff;
 }
+.gacc .m-open {
+  grid-column: 1 / -1;
+}
 .gacc .m-open[aria-pressed='true'] {
   background: #1b7a48;
 }
-.gacc .m-limited[aria-pressed='true'] {
+.gacc button small {
+  color: inherit;
+  display: block;
+  font-size: 12px;
+}
+.gacc .m-limited[aria-pressed='true'],
+.gacc .m-hidden[aria-pressed='true'] {
   background: var(--court);
   color: var(--on-accent);
 }
@@ -182,7 +191,7 @@
 }
 #htabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 0.9fr 1.15fr 1fr 0.75fr;
   gap: 4px;
   padding: 4px;
   border-radius: 999px;
@@ -191,6 +200,9 @@
 }
 #htabs button {
   min-height: 46px;
+  padding: 4px 2px;
+  font-size: clamp(13px, 3.9vw, 16px);
+  white-space: nowrap;
   border-radius: 999px;
   background: none;
   box-shadow: none;
@@ -201,12 +213,14 @@
   background: var(--court);
   color: var(--on-accent);
 }
-/* アカウント（users.js）・ログ（24-playlog.js） */
+/* アカウント（users.js）・更新履歴（changelog.js）・ログ（24-playlog.js） */
 #ausers,
+#ahist,
 #aplog {
   margin-top: 18px;
 }
 #ausers .box,
+#ahist .box,
 #aplog .box {
   padding: 16px;
   border-radius: 22px;
@@ -214,10 +228,12 @@
   box-shadow: 0 5px 0 var(--drip);
 }
 #ausers .box + .box,
+#ahist .box + .box,
 #aplog .box + .box {
   margin-top: 18px;
 }
 #ausers h3,
+#ahist h3,
 #aplog h3 {
   margin-top: 0;
 }
@@ -315,4 +331,50 @@
   min-height: 44px;
   padding: 6px 8px;
   font-size: 16px;
+}
+/* 更新履歴：出しているアプリの札・アプリの絞り込み・アプリを選ぶ欄 */
+.lgapps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 6px 0;
+}
+.lgf {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+.lgf select {
+  flex: 1;
+}
+#lgcnt {
+  margin: 0 0 6px;
+}
+#lglist {
+  display: grid;
+  gap: 8px;
+}
+.lgpick {
+  grid-template-columns: 1fr 1fr;
+  margin: 6px 0 4px;
+}
+/* 開発用の管理者用ホームは、チョコ味（こげ茶と黄色） */
+:root:root:root[data-env='dev'] {
+  --berry: #6b4423;
+  --drip: #a97b50;
+  --box: #a97b50;
+  --sky: linear-gradient(#c79a6b, #e3c49c 70%, #f3e2c4);
+  --bg: #efdcbc;
+  --ink: #3b2614;
+  --mute: #72563a;
+  --line: #dcc39d;
+  --accent-rgb: 107, 68, 35;
+  --logo: #72563a;
+  --head-mute: #72563a;
+}
+[data-env='dev'] .adm,
+[data-env='dev'] #auth .logo .l1 {
+  background: #3b2614;
+  color: #ffd91a;
 }

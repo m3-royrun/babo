@@ -1,0 +1,31 @@
+/* 開発用だけに入る印（.dev-mark）：黄色と黒のしましまの枠と、「開発用」の札。操作のじゃまはしない。build.mjs の putHtml が全部のアプリに入れる */
+html[data-env='dev']::before {
+  content: '';
+  position: fixed;
+  z-index: 2147483646;
+  inset: 0;
+  pointer-events: none;
+  border: 5px solid;
+  border-image: repeating-linear-gradient(135deg, #f5c400 0 10px, #1b1b1f 10px 20px) 5;
+}
+html[data-env='dev']::after {
+  content: '開発用';
+  position: fixed;
+  z-index: 2147483647;
+  top: env(safe-area-inset-top);
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  padding: 1px 14px 2px;
+  border-radius: 0 0 10px 10px;
+  background: #1b1b1f;
+  color: #ffd91a;
+  font: 800 11px/15px system-ui, sans-serif;
+  letter-spacing: 0.15em;
+}
+@media print {
+  html[data-env='dev']::before,
+  html[data-env='dev']::after {
+    display: none;
+  }
+}

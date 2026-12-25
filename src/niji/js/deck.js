@@ -1,5 +1,5 @@
 /* にじるーむ — deck.js：デッキの決まり（チャンネル1枚＋50枚・同じ番号は4枚まで・クラスと限定）と、デッキ画面の言葉・色
- * 画面の本体は card/d-deck.js、デッキ画像は shared/05c-deck-image.js、一覧・保存は shared/05b-deck-common.js、絞り込みは filter.js */
+ * 画面の本体は shared/05b-deck-common.js と card/d-deck.js、デッキ画像は shared/05c-deck-image.js、絞り込みは filter.js */
 const chanOf = d => Object.keys(d.cards).map(card).find(c => c && c.k === 'C') || null;
 /* そのデッキのチャンネルで使えるカードか（同じクラス・限定） */
 const fits = (c, ch) => !ch || c.k === 'C' || (clsHit(c, ch) && limOk(c, ch));
@@ -26,13 +26,13 @@ function canAdd(d, id) {
   if (!fits(c, ch)) { toast(clsHit(c, ch) ? '限定の条件が、チャンネルと合いません' : `チャンネル（${clsN(ch.c)}）とクラスがちがいます`); return false; } return true;
 }
 /* デッキ画面（card/d-deck.js）に渡す、このゲームだけの値 */
-const DV = {
+const DG = {
   cost: 'レベル', from: 0, colName: '色が多い順', noCurve: c => c.k === 'C',
   byCol: (a, b) => b.cl.length - a.cl.length || a.cost - b.cost || byNo(a, b),
   keyPt: (c, n) => (c.k === 'C' ? 999 : n * 10 + (c.type === 'char' ? c.cost : 0)),
   chips: k => `${k.ch ? `<span class="rchip hc-${k.ch.c[0]}">${clsN(k.ch.c)}・${esc(k.ch.name)}</span>` : '<span class="rchip out bad">チャンネルなし</span>'}${Object.entries(k.kn).map(([t, n]) => `<span class="rchip out">${KINDN[t]} ${n}</span>`).join('')}`,
   stat: k => `<span>${k.ch ? esc(clsN(k.ch.c)) : 'チャンネル未選択'}</span><span>ライバー ${k.kn.L}</span><span>イベント ${k.kn.E}</span><span>ステージ ${k.kn.S}</span>`,
-  pool: k => DB.filter(c => fits(c, k.ch)), // チャンネルを選んだら、そのデッキで使えるカードだけを出す
+  list: k => DB.filter(c => fits(c, k.ch)), // チャンネルを選んだら、そのデッキで使えるカードだけを出す
   found: (k, n) => (k.ch ? `このチャンネルで使えるカード ${n}件` : `${n}件（先にチャンネルを選ぶと、使えるカードだけになります）`),
 };
 const rcVar = c => `--rc:var(--c${c.c[0]})`; // カードの枠の色（クラス）

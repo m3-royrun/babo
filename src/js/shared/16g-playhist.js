@@ -1,17 +1,16 @@
 /* ばぼるーむ — 16g-playhist.js（ほかのゲームと共用）
- * プレイ履歴：このアプリで遊んだ対戦を、自動でこの端末に残して「試合開始」の下に出す。
+ * プレイ履歴：このアプリで遊んだ対戦を、自動でこの端末に残して対戦の画面の「履歴」のタブに出す。
  * 対戦記録タブ（06-records.js。対面のイベントなどを自分で登録するもの）とは別のもの。サーバーには送らない。
  * 16f-playlog.js の playStart（始めた時）と playTick（画面を描くたび）から呼ばれる。
  * ゲームごとの値は playInfo() と PLH_UNIT（ばぼるーむは 07-setup.js、ほかは各ゲームの play.js）から受け取る */
 
 const PLH_MAX = 300, /* 残す数（古いものから消える） */
   PLH_PAGE = 10;
-const PLH_MODE = { cpu: '自分 vs CPU', hot: '自分 vs 自分', duo: '2人で対戦', online: 'オンライン対戦' };
 /* 結果：[印, 並べ替えの順]。1台で2人分を動かす対戦（hot・duo）は、どちらが勝ったか */
 const PLH_RES = { win: ['勝', 0], p1: ['P1', 1], p2: ['P2', 2], draw: ['分', 3], lose: ['負', 4], stop: ['中断', 5], play: ['途中', 6] };
 const PLH_SORT = {
   t: ['日時', r => r.t],
-  mode: ['対戦モード', r => Object.keys(PLH_MODE).indexOf(r.mode)],
+  mode: ['対戦モード', r => Object.keys(MODE_NAME).indexOf(r.mode)],
   opp: ['対戦相手', r => r.names[1]],
   res: ['結果', r => PLH_RES[r.res][1]],
   diff: [PLH_UNIT.name + 'の差', r => (r.score ? (r.score[0] - r.score[1]) * (PLH_UNIT.low ? -1 : 1) : -Infinity)],
@@ -24,14 +23,14 @@ const PLH_FLT = {
   opp: ['対戦相手', r => r.names[1]],
   res: ['勝敗', r => r.res, v => PLH_RESN[v]],
   first: ['先攻/後攻', r => (r.first == null ? '' : r.first ? '先攻' : '後攻')],
-  mode: ['対戦モード', r => r.mode, v => PLH_MODE[v]],
+  mode: ['対戦モード', r => r.mode, v => MODE_NAME[v]],
 };
 const plhF = {}; /* いま選んでいる絞り込み（アプリを閉じると元に戻る） */
 let plhMax = PLH_PAGE,
   plhOpen = false;
 
 function plhNorm(o) {
-  if (!o || typeof o !== 'object' || !o.id || !Object.hasOwn(PLH_MODE, o.mode)) return null;
+  if (!o || typeof o !== 'object' || !o.id || !Object.hasOwn(MODE_NAME, o.mode)) return null;
   const s = (v, n) => String(v ?? '').slice(0, n),
     two = (a, n) => [0, 1].map(k => s(Array.isArray(a) ? a[k] : '', n));
   return {
@@ -39,6 +38,7 @@ function plhNorm(o) {
     t: +o.t || 0,
     mode: o.mode,
     lv: s(o.lv, 10),
+    gt: s(o.gt, 10), /* 勝ち抜きバトルの何戦目か（例 2/3） */
     names: two(o.names, 20),
     decks: two(o.decks, 60),
     score: Array.isArray(o.score) && o.score.length === 2 && o.score.every(Number.isFinite) ? o.score : null,
@@ -64,12 +64,12 @@ function plhNow() {
   const res = G.over
     ? w === 2 ? 'draw' : one ? (w === 0 ? 'p1' : 'p2') : w === me ? 'win' : 'lose'
     : end ? (end.includes('引き分け') ? 'draw' : 'stop') : 'play';
-  return { lv: x.lv, names: sw(x.names), decks: sw(x.decks), score: sw(x.score), round: x.round, first: x.first === 0 || x.first === 1 ? x.first === me : null, res, why: G.over ? x.why : end };
+  return { lv: x.lv, gt: G.gt ? `${G.gt.i + 1}/${G.gt.n}` : '', names: sw(x.names), decks: sw(x.decks), score: sw(x.score), round: x.round, first: x.first === 0 || x.first === 1 ? x.first === me : null, res, why: G.over ? x.why : end };
 }
 /* 対戦を始めた時：まず「途中」として残す。いまの試合の id は、途中から再開しても続きに書けるように、端末に控える */
 const plhKey = on => (on ? 'playhist.on' : 'playhist.off');
 function plhStart(mode) {
-  if (CFG.app === 'admin' || !Object.hasOwn(PLH_MODE, mode)) return;
+  if (CFG.app === 'admin' || !Object.hasOwn(MODE_NAME, mode)) return;
   const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   store.set('playhist', [plhNorm({ id, t: Date.now(), mode }), ...plhLoad()].slice(0, PLH_MAX));
   store.set(plhKey(mode === 'online'), id);
@@ -100,7 +100,7 @@ function plhWrite() {
   if (sig === plhLast) return;
   const L = plhLoad(),
     r = L.find(x => x.id === id);
-  if (!r || r.mode !== G.mode) return;
+  if (!r || r.mode !== (G.gt ? 'gaunt' : G.mode)) return;
   Object.assign(r, plhNorm({ ...r, ...now, first: now.first ?? r.first }));
   store.set('playhist', L);
   plhLast = sig;
@@ -124,7 +124,7 @@ function plhRow(r) {
     won = r.res === 'win' || r.res === 'p1' ? 0 : r.res === 'lose' || r.res === 'p2' ? 1 : -1,
     who = k => `<span class="${won === k ? 'w' : ''}">${esc(nm(k))}</span>`,
     deck = r.decks.filter(Boolean).length === 2 ? r.decks.join(' vs ') : r.decks[0];
-  const sub = [new Date(r.t).getFullYear() === new Date().getFullYear() ? fmtDate(r.t) : fmtDate(r.t, 'ymd'), PLH_MODE[r.mode] + (r.lv ? `（${r.lv}）` : ''), r.first == null ? '' : (r.mode === 'hot' || r.mode === 'duo' ? 'P1が' : '') + (r.first ? '先攻' : '後攻'), r.round].filter(Boolean);
+  const sub = [new Date(r.t).getFullYear() === new Date().getFullYear() ? fmtDate(r.t) : fmtDate(r.t, 'ymd'), MODE_NAME[r.mode] + (r.gt ? ` ${r.gt}戦目` : '') + (r.lv ? `（${r.lv}）` : ''), r.first == null ? '' : (r.mode === 'hot' || r.mode === 'duo' ? 'P1が' : '') + (r.first ? '先攻' : '後攻'), r.round].filter(Boolean);
   return `<div class="ri"><span class="wl ${r.res}">${mk}</span><div><div class="vs">${who(0)}<b>${r.score ? `${r.score[0]} − ${r.score[1]}` : '－'}</b>${who(1)}</div><div class="m">${esc(sub.join(' ・ '))}</div>${deck ? `<div class="m">${esc(deck)}</div>` : ''}${r.why ? `<div class="m">${esc(r.why)}</div>` : ''}</div><button type="button" class="ng" data-plhdel="${esc(r.id)}">削除</button></div>`;
 }
 const plhPick = (L, skip) => L.filter(r => Object.entries(plhF).every(([k, v]) => !v || k === skip || PLH_FLT[k][1](r) === v));
@@ -141,7 +141,7 @@ function plhRateHTML(all) {
     T = [];
   if (me.n || !p1.n) T.push(tile(on ? 'この条件の勝率' : '勝率', me.p, `${me.x}勝${me.y}敗`));
   if (on && tot.n) T.push(tile('全体の勝率', tot.p, `${tot.x}勝${tot.y}敗`));
-  if (p1.n) T.push(tile(on ? 'この条件のP1の勝率' : 'P1の勝率', p1.p, `1台で対戦・P1が${p1.x}勝${p1.y}敗`));
+  if (p1.n) T.push(tile(on ? 'この条件のP1の勝率' : 'P1の勝率', p1.p, `1台で2人分・P1が${p1.x}勝${p1.y}敗`));
   return `<div class="tiles plhr">${T.join('')}</div>`;
 }
 function plhFltHTML(all) {

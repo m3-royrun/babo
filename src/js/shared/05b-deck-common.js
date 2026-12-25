@@ -1,8 +1,21 @@
 /* バボカ!!BREAK 対戦シミュレーター — 05b-deck-common.js
- * デッキ画面のうち、ばぼるーむ（05-deck.js）とほろるーむ（horo/js/deck.js）で同じ部分
- * ゲームごとにちがうもの（DECK_N・deckCheck・keyCard・madeAt・renderDecks・deckImage など）は、それぞれのファイルにある
+ * デッキ画面の本体（ばぼるーむ・ほろるーむ・にじるーむ・まべるーむで共用）
+ * ゲームごとの決まりと言葉は、ばぼるーむは 05-deck.js、ほかは card/d-deck.js と各ゲームの deck.js：
+ *   DECK_N・deckCheck・canAdd・madeAt・DIMG（デッキ画像の色）・deckCardSort（いまの並べ方）
+ *   DV … keyPt（キーカードの選ばれやすさ）・stat・chips（枚数の内訳）・curve（枚数のグラフ）・sorts（カードの並べ方 { 名前: [言葉, 並べる関数] }）・pool（探す画面のカード [一覧, 件数の文]）
+ *        row（リスト1行の中身）・st（画像がない時の文）・tile（画像表示の枠の色と足すもの）・init（描く前に）・dlg / act（カード1種類の画面に足すもの・そのボタン）
  * ほかのファイルとは、トップレベルの変数・関数で共有しています（index.html に書いた順で読み込みます） */
 
+/* ---------- 編集中のデッキ ---------- */
+let curDeck = DECKS[0]?.id || null;
+/* 編集中のデッキは「下書き」（コピー）。「デッキを保存」を押すまで DECKS には書き込まない */
+let draft = null,
+  draftDirty = false;
+let deckMode = 'list',
+  deckTab = 'pool',
+  poolMax = 60;
+let deckView = store.get('vbsim.deckView', 'grid'),
+  deckListSort = store.get('vbsim.deckSort2', 'manual');
 const edDeck = () => (deckMode === 'edit' ? draft : null);
 function openDeck(d, dirty = false) {
   draft = structuredClone(d);
@@ -274,3 +287,213 @@ async function showDeckImage() {
     }
   };
 }
+
+/* ---------- カードの1行・1枚 ---------- */
+/* −・枚数・＋ のボタン */
+const cntH = (id, n, cls = '') => `<div class="cnt${cls}"><button data-dm="${esc(id)}" aria-label="減らす"${n ? '' : ' disabled'}>−</button><b>${n}</b><button data-dp="${esc(id)}" aria-label="増やす">＋</button></div>`;
+function poolRow(c, d) {
+  const n = d.cards[c.id] || 0,
+    isK = keyCard(d)?.id === c.id;
+  return `<div class="pr${n ? ' in' : ''}">${deckTab === 'deck' ? `<button class="kbtn${isK ? ' on' : ''}" data-key="${esc(c.id)}" aria-label="キーカードにする" title="キーカードにする">${isK ? '★' : '☆'}</button>` : ''}<div class="prl pi" data-ci="${esc(c.id)}">${IMG[c.id] ? `<span class="pth big" style="${imgCss(c.id)}"></span>` : ''}<div>${DV.row(c, d)}</div></div>
+${cntH(c.id, n)}</div>`;
+}
+function poolTile(c, d) {
+  const n = d.cards[c.id] || 0;
+  return `<div class="ct${n ? ' in' : ''}"><button class="cti${IMG[c.id] ? ' pic' : ''}" data-ci="${esc(c.id)}" style="${imgCss(c.id)}" aria-label="${esc(c.name)}">${IMG[c.id] ? '' : `<b>${esc(c.name)}</b><span>${esc(DV.st(c))}</span>`}${n ? `<span class="ctn">${n}</span>` : ''}</button>${cntH(c.id, n, ' sm')}</div>`;
+}
+/* カード1種類の設定（枚数・キーカード） */
+function tileDlg(id) {
+  const d = edDeck(),
+    c = card(id);
+  if (!d || !c) return;
+  const n = d.cards[id] || 0;
+  openDlg(`${cardInfo(c)}
+${DV.dlg ? DV.dlg(d, c) + '\n' : ''}<div class="row"><span class="mute">枚数</span><div class="cnt"><button type="button" data-tn="-1" aria-label="減らす"${n ? '' : ' disabled'}>−</button><b>${n}</b><button type="button" data-tn="1" aria-label="増やす">＋</button></div><button type="button" data-tk="1">${keyCard(d)?.id === id ? '★ キーカード' : '☆ キーカードにする'}</button></div>
+<button value="x" class="pri">閉じる</button>`);
+  dlgf.onclick = e => {
+    const b = e.target.closest('[data-setr],[data-prim],[data-tn],[data-tk]');
+    if (!b) return;
+    if (b.dataset.tn) {
+      if (+b.dataset.tn > 0 && !canAdd(d, id)) return;
+      d.cards[id] = (d.cards[id] || 0) + +b.dataset.tn;
+      if (d.cards[id] <= 0) delete d.cards[id];
+    } else if (b.dataset.tk) {
+      if (d.key === id) delete d.key;
+      else d.key = id;
+    } else DV.act(b, d, c);
+    markDirty();
+    if (d.cards[id]) tileDlg(id);
+    else dlg.close();
+  };
+}
+/* ---------- 描画 ---------- */
+/* デッキの中身を、いまの並べ方で */
+function deckCards(d) {
+  const cs = Object.keys(d.cards)
+    .map(id => card(id))
+    .filter(Boolean);
+  return (DV.sorts[deckCardSort] || Object.values(DV.sorts)[0])[1](cs, d);
+}
+/* どのゲームにもある並べ方 */
+const DSORT = {
+  no: ['番号順', cs => cs.sort((a, b) => byKind(a, b) || byNo(a, b))],
+  name: ['名前順', cs => sortCards(cs, 'name')],
+  count: ['枚数が多い順', (cs, d) => cs.sort((a, b) => d.cards[b.id] - d.cards[a.id] || byNo(a, b))],
+};
+function deckTabHTML(d, k) {
+  if (!DV.sorts[deckCardSort]) deckCardSort = Object.keys(DV.sorts)[0];
+  $('#dctl').innerHTML =
+    `<div class="rchips">${DV.chips(k, d)}<span class="rchip out${k.n !== DECK_N ? ' bad' : ''}">デッキ ${k.n}/${DECK_N}</span></div>${DV.curve?.(d) || ''}
+<div class="dtool"><span class="seg2"><button data-dv="grid" class="${deckView === 'grid' ? 'on' : ''}">画像</button><button data-dv="list" class="${deckView === 'list' ? 'on' : ''}">リスト</button></span><select id="dcs" aria-label="カードの並び順">${Object.entries(DV.sorts).map(([v, [t]]) => `<option value="${v}">${t}</option>`).join('')}</select></div>`;
+  $('#dcs').value = deckCardSort;
+  const cs = deckCards(d),
+    kk = keyCard(d),
+    miss = Object.keys(d.cards).filter(id => !card(id));
+  const missHTML = miss.length ? `<p class="bad">未登録のカード：${esc(miss.join('、'))}</p>` : '';
+  if (!cs.length)
+    return (
+      '<p class="mute">まだカードがありません。「カードを探す」から＋で追加してください。</p>' + missHTML
+    );
+  if (deckView === 'list') return cs.map(c => poolRow(c, d)).join('') + missHTML;
+  const first = new Set();
+  return (
+    `<div class="tgrid">${cs
+      .flatMap(c => Array(d.cards[c.id]).fill(c))
+      .map(c => {
+        const star = kk && kk.id === c.id && !first.has(c.id);
+        first.add(c.id);
+        const [rc, more] = DV.tile(c, d);
+        return `<button class="tile${c.type === 'event' ? ' ev' : ''}" data-tile="${esc(c.id)}" style="${IMG[c.id] ? imgCss(c.id) + ';' : ''}${rc}" aria-label="${esc(c.name)}">${IMG[c.id] ? '' : esc(c.name)}${star ? '<span class="tk">★</span>' : ''}${more}</button>`;
+      })
+      .join('')}</div>` + missHTML
+  );
+}
+function keyCard(d) {
+  if (d.key && d.cards[d.key] && card(d.key)) return card(d.key);
+  let best = null,
+    bn = -1;
+  for (const [id, n] of Object.entries(d.cards)) {
+    const c = card(id);
+    if (!c) continue;
+    const sc = DV.keyPt(c, n);
+    if (sc > bn) {
+      bn = sc;
+      best = c;
+    }
+  }
+  return best;
+}
+function renderDecks() {
+  DV.init?.();
+  $('#dlv').hidden = deckMode !== 'list';
+  $('#dev').hidden = deckMode !== 'edit';
+  $('#dnew').hidden = deckMode !== 'list';
+  if (deckMode === 'list') return renderDeckList();
+  const d = draft;
+  if (!d) {
+    deckMode = 'list';
+    return renderDecks();
+  }
+  if (document.activeElement !== $('#dname')) $('#dname').value = d.name;
+  saveBtn();
+  const k = deckCheck(d);
+  $('#dstat').innerHTML =
+    `<div class="dbar${k.n === DECK_N ? ' full' : ''}"><i style="width:${Math.min(100, (k.n / DECK_N) * 100)}%"></i></div><div class="dst"><span class="${k.n === DECK_N ? 'ok' : k.n > DECK_N ? 'bad' : ''}">${k.n} / ${DECK_N}枚</span>${DV.stat(k)}</div>${k.errs.length ? `<div class="bad fs13">${esc(k.errs.join('、'))}</div>` : ''}`;
+  $('#dtp').classList.toggle('on', deckTab === 'pool');
+  $('#dtd').classList.toggle('on', deckTab === 'deck');
+  $('#dtd').textContent = `デッキの中身 ${k.n}`;
+  $('#dfw').hidden = deckTab !== 'pool';
+  $('#dpv').hidden = deckTab !== 'pool';
+  $('#dpv').querySelectorAll('[data-pv]').forEach(b => b.classList.toggle('on', b.dataset.pv === poolView));
+  $('#dcols').hidden = deckTab !== 'pool' || poolView !== 'grid';
+  $('#dcols').innerHTML = colSelHTML(poolCols);
+  if (deckTab === 'deck') {
+    $('#dres').textContent = '';
+    $('#pool').classList.remove('cgrid');
+    $('#pool').innerHTML = deckTabHTML(d, k);
+    return;
+  }
+  $('#dctl').innerHTML = '';
+  const [list, found] = DV.pool(k);
+  $('#dres').textContent = found;
+  const grid = poolView === 'grid';
+  $('#pool').classList.toggle('cgrid', grid);
+  setCols($('#pool'), poolCols);
+  endless($('#pool'), list, poolMax, 60, c => (grid ? poolTile(c, d) : poolRow(c, d)), n => (poolMax = n), '<p class="mute">条件に合うカードがありません。</p>');
+}
+/* ---------- 操作 ---------- */
+$('#pool').addEventListener('click', e => {
+  const tl = e.target.closest('[data-tile],[data-rl]');
+  if (tl) return tileDlg(tl.dataset.tile || tl.dataset.rl);
+  const ci = e.target.closest('[data-ci]');
+  if (ci) {
+    if (deckTab === 'deck') return tileDlg(ci.dataset.ci);
+    const c = card(ci.dataset.ci);
+    if (c) cardDlg(c);
+  }
+});
+$('#dsave').addEventListener('click', saveDraft);
+$('#pool').addEventListener('click', e => {
+  const d = edDeck();
+  if (!d) return;
+  const p = e.target.closest('[data-dp]'),
+    m = e.target.closest('[data-dm]');
+  const ky = e.target.closest('[data-key]');
+  if (ky) {
+    d.key = d.key === ky.dataset.key ? undefined : ky.dataset.key;
+    if (!d.key) delete d.key;
+    markDirty();
+    return;
+  }
+  if (p && !canAdd(d, p.dataset.dp)) return;
+  if (p) d.cards[p.dataset.dp] = (d.cards[p.dataset.dp] || 0) + 1;
+  if (m) {
+    const id = m.dataset.dm;
+    d.cards[id] = (d.cards[id] || 0) - 1;
+    if (d.cards[id] <= 0) delete d.cards[id];
+  }
+  if (p || m) markDirty();
+});
+$('#dname').addEventListener('input', () => {
+  const d = edDeck();
+  if (d) {
+    d.name = $('#dname').value.slice(0, 60);
+    draftDirty = true;
+    saveBtn();
+  }
+});
+/* 複製・取り込みは、新しいデッキの下書きとして開く（保存を押すまで一覧には入らない） */
+$('#dcopy').addEventListener('click', () =>
+  guardLeave(() => {
+    const s = DECKS.find(x => x.id === curDeck) || draft;
+    if (!s) return;
+    const d = {
+      id: 'd' + Date.now(),
+      name: (s.name + ' のコピー').slice(0, 60),
+      cards: { ...s.cards },
+      key: s.key,
+      roles: { ...(s.roles || {}) },
+      updated: Date.now(),
+    };
+    openDeck(d, true);
+    renderDecks();
+    toast('複製しました（まだ保存していません）');
+  }),
+);
+$('#ddel').addEventListener('click', () => {
+  if (!draft) return;
+  const s = DECKS.find(x => x.id === draft.id);
+  confirmDlg(`「${draft.name}」を削除しますか？`, () => {
+    if (s) {
+      DECKS = DECKS.filter(x => x !== s);
+      deckGone.add(s.id);
+      if (typeof markDead === 'function') markDead(s.id); /* アカウントに自動で保存するゲーム */
+      saveDecks();
+    }
+    curDeck = DECKS[0]?.id;
+    draft = null;
+    draftDirty = false;
+    deckMode = 'list';
+    renderDecks();
+  });
+});
