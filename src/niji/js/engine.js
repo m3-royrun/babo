@@ -76,7 +76,10 @@ function descFx(c) {
 const PHN = ['スタート', 'メイン', 'アクション', 'セット', 'エンド'];
 /* 「このカードを〜しますか？」の聞き方 */
 const WHAT = { log: 'をログに置きます', hand: 'を手札に戻します', tate: 'をタテにします', bottom: 'をデッキの下に置きます', yoko: 'をヨコにします' };
+/* カードごとに変わらない値（タグ・名前の読み）を控える */
+const NFO = new WeakMap(), nfo = d => { let v = NFO.get(d); if (!v) { v = { T: tagsOf(d).map(nk), nm: nk(d.n) }; NFO.set(d, v); } return v; };
 class Game extends GameBase {
+  get fixed() { return true; }
   // cfg: {decks:[{番号:枚数},…]（チャンネルも入っている）, names, seed, first?}   io: {ask(req)→番号, ev(種類)}
   constructor(cfg, db, io) {
     super(cfg, db, io);
@@ -93,9 +96,9 @@ class Game extends GameBase {
 
   /* ---- 条件・数値 ---- */
   hit(c, F, x = {}, at = null) { // カード c が対象の印に合うか。at = 盤面の位置（パワーや向きを見る時）
-    const d = this.d(c), lv = x.deck ? this.dlv(c) : d.cost, it = x.it && this.d(x.it), s = at && this.P[at.p].line[at.l], pw = s ? this.pw(at.p, at.l) : d.pow, T = tagsOf(d).map(nk), nm = nk(d.n);
+    const d = this.d(c), lv = x.deck ? this.dlv(c) : d.cost, it = x.it && this.d(x.it), s = at && this.P[at.p].line[at.l], pw = F.p == null && F.q == null ? 0 : s ? this.pw(at.p, at.l) : d.pow, { T, nm } = nfo(d);
     return (F.k === 'A' || d.k === (F.k || 'L')) && !(F.x && c === x.c) && !(F.t && (!s || s.yoko)) && !(F.y && (!s || !s.yoko)) && !(F.l != null && lv > F.l) && !(F.g != null && lv < F.g) && !(F.e != null && lv !== F.e) && !(F.v && !(it && lv === it.cost)) && !(F.w && !(it && lv === it.cost + 1)) && !(F.p != null && pw > F.p) && !(F.q != null && pw < F.q) &&
-      !(F.d && [...F.d].some(k => (s ? this.colors(at.p, at.l) : d.cl).includes(k))) && !(F.c && ![...F.c].some(k => (s ? this.colors(at.p, at.l) : d.cl).includes(k))) && !(F['#'] && !F['#'].some(t => T.includes(t))) && !(F['='] && !F['='].includes(nm)) && !(F['~'] && F['~'].includes(nm)) && !(F.s && !(x.c && tagsOf(this.d(x.c)).some(t => T.includes(nk(t)))));
+      !(F.d && [...F.d].some(k => (s ? this.colors(at.p, at.l) : d.cl).includes(k))) && !(F.c && ![...F.c].some(k => (s ? this.colors(at.p, at.l) : d.cl).includes(k))) && !(F['#'] && !F['#'].some(t => T.includes(t))) && !(F['='] && !F['='].includes(nm)) && !(F['~'] && F['~'].includes(nm)) && !(F.s && !(x.c && nfo(this.d(x.c)).T.some(t => T.includes(t))));
   }
   hitS(c, f, x) { return !f || f.split('/').some(g => this.hit(c, parseF(g), x)); } // 印が「/」で区切ってあれば、どれかに合えばよい
   dlv(c) { const k = parseFx(this.d(c).fx).find(f => !f.t && f.a === 'DLV'); return k ? +k.n : this.d(c).cost; } // デッキにある時のLv
@@ -121,14 +124,16 @@ class Game extends GameBase {
   host(x) { const P = this.P[x.p]; return P.ch?.c === x.c ? P.ch : P.stage?.c === x.c ? P.stage : P.line.find(s => s && s.c === x.c) || null; }
   srcs(p) { const P = this.P[p]; return [P.ch?.c, P.stage?.c, ...P.line.map(s => s && s.c)].filter(Boolean); } // 効果が働いているカード
   stat(p, l, key) { const c = this.top(p, l); return !!c && parseFx(this.d(c).fx).some(f => !f.t && f.a === key && this.ok(f, { p, c })); }
-  pw(p, l) {
+  pw(p, l) { if (!this.mm || this.inPw) return this.pw0(p, l); const k = p * 10 + l; let v = this.mm.get(k); if (v === undefined) this.mm.set(k, (v = this.pw0(p, l))); return v; }
+  pw0(p, l) {
     const s = this.P[p].line[l]; if (!s) return 0;
     let v = this.d(s.c).pow + (s.tmp.pow || 0) + (s.tmp.bp || 0);
     if (this.inPw) return v; this.inPw = true; // 「パワー◯以上がいる場合」どうしで堂々めぐりしないように
     for (const c of this.srcs(p)) for (const f of parseFx(this.d(c).fx)) if (!f.t && this.ok(f, { p, c })) for (const k of f.steps) if ((k.a === 'P' && c === s.c) || (k.a === 'AP' && this.hit(s.c, parseF(k.f), { p, c }, { p, l }))) v += +k.n || 0;
     this.inPw = false; return Math.max(0, v);
   }
-  colors(p, l) { const s = this.P[p].line[l]; return !s ? '' : s.tmp.allc || this.stat(p, l, 'ALLC') ? COLS7 : this.d(s.c).cl; }
+  colors(p, l) { if (!this.mm || this.inPw) return this.colors0(p, l); const k = 20 + p * 10 + l; let v = this.mm.get(k); if (v === undefined) this.mm.set(k, (v = this.colors0(p, l))); return v; }
+  colors0(p, l) { const s = this.P[p].line[l]; return !s ? '' : s.tmp.allc || this.stat(p, l, 'ALLC') ? COLS7 : this.d(s.c).cl; }
 
   /* ---- 効果の発動 ---- */
   // t のタイミングを持つ効果を、cs（カードの並び）について順に働かせる。who ＝「自分の○○が」の対象
@@ -320,6 +325,10 @@ class Game extends GameBase {
   async respond(p, l, l2) {
     const q = 1 - p, ctx = { cancel: false, call: l2 === null }, who = l2 === null ? null : { c: this.top(q, l2) };
     for (const c of this.srcs(q)) { await this.fire(l2 === null ? 'opcall' : c === who.c ? 'atkme' : 'atkd', q, [c], { ctx, ...(who && { it: who.c, by: 1 }) }, c === who?.c ? null : who); if (ctx.cancel || !this.P[p].line[l]) return true; if (l2 !== null && !this.P[q].line[l2]) return true; }
+    return this.blk(p, l, l2);
+  }
+  async blk(p, l, l2) {
+    const q = 1 - p; this.pt = { k: 'block', l, l2 };
     const B = this.P[q].line.map((s, i) => (s && !s.yoko && !s.tmp.noblock && this.stat(q, i, 'BLOCK') ? this.lab(q, i) : null)).filter(Boolean);
     const o = await this.may(q, 'block', `${this.nm(this.top(p, l))}（${this.pw(p, l)}）の${l2 === null ? 'カラーコール' : '攻撃'}をブロックしますか？`, B, 'ブロックしない', { from: l, to: l2 });
     if (!o) return false;
@@ -328,16 +337,23 @@ class Game extends GameBase {
   async attack(p, l, l2) {
     const s = this.P[p].line[l]; s.yoko = true; this.bt = { p, l, l2 }; this.say(`${this.nm(s.c)}が${this.nm(this.top(1 - p, l2))}を攻撃`, p); await this.ev('atk');
     await this.fire('atk', p, [s.c]);
-    if (this.P[p].line[l] === s && this.P[1 - p].line[l2] && !(await this.respond(p, l, l2)) && this.P[p].line[l] === s && this.P[1 - p].line[l2]) await this.battle(p, l, l2);
+    if (this.P[p].line[l] === s && this.P[1 - p].line[l2]) await this.attack2(p, l, l2);
+    this.atkEnd();
+  }
+  async attack2(p, l, l2, from) { const s = this.P[p].line[l]; if (!(await (from ? this.blk(p, l, l2) : this.respond(p, l, l2))) && this.P[p].line[l] === s && this.P[1 - p].line[l2]) await this.battle(p, l, l2); }
+  atkEnd() {
     this.bt = null; for (const R of this.P) for (const z of R.line) if (z) delete z.tmp.bp;
   }
   async colorCall(p, l) {
     const s = this.P[p].line[l]; s.yoko = true; this.bt = { p, l, l2: null }; this.say(`${this.nm(s.c)}がカラーコール！`, p); await this.ev('atk'); await this.fire('ocalling', p, this.srcs(p), { it: s.c, by: 1 }, { c: s.c });
-    if (this.P[p].line[l] === s && !(await this.respond(p, l, null)) && this.P[p].line[l] === s) {
+    if (this.P[p].line[l] === s) await this.call2(p, l);
+    this.bt = null;
+  }
+  async call2(p, l, from) {
+    const s = this.P[p].line[l]; if (!(await (from ? this.blk(p, l, null) : this.respond(p, l, null))) && this.P[p].line[l] === s) {
       const o = await this.ask(p, 'color', `カラーコールするカラーカードを選んでください（${this.nm(s.c)}の色：${[...this.colors(p, l)].map(c => COLN[c]).join('・') || 'なし'}）`, this.cols(1 - p), { cols: this.colors(p, l) });
       if (o) await this.hitColor(p, l, o.i, false);
     }
-    this.bt = null;
   }
   /* 相手の攻撃でログに置かれる代わりに、ほかのことをする（save）。できたら true */
   async saved({ p, c }) {
@@ -355,10 +371,10 @@ class Game extends GameBase {
   }
 
   /* ---- 出す・使う ---- */
-  costN(p, l, c) { const s = this.P[p].line[l], T = tagsOf(this.d(c)).map(nk); return s && this.d(c).k === 'E' && this.stat(p, l, 'COST') && tagsOf(this.d(s.c)).some(t => T.includes(nk(t))) ? 2 : 1; } // このライバーをコストにすると何枚分か
+  costN(p, l, c) { const s = this.P[p].line[l]; if (!s || this.d(c).k !== 'E' || !this.stat(p, l, 'COST')) return 1; const { T } = nfo(this.d(c)); return nfo(this.d(s.c)).T.some(t => T.includes(t)) ? 2 : 1; } // このライバーをコストにすると何枚分か
   payable(p, c) { const P = this.P[p]; return P.hand.filter(h => h !== c).length + P.line.reduce((t, s, l) => t + (s ? this.costN(p, l, c) : 0), 0) >= this.d(c).cost; }
   plays(p) {
-    const P = this.P[p], free = P.line.map((s, i) => (s ? -1 : i)).filter(i => i >= 0), to = free.length ? free : [0, 1, 2, 3, 4], out = [];
+    const P = this.P[p], free = P.line.map((s, i) => (s ? -1 : i)).filter(i => i >= 0), to = free.length ? (this.sim ? [free[0]] : free) : [0, 1, 2, 3, 4], out = []; // sim … 先読みの中では、空いている場所はどこも同じなので1つだけ
     for (const c of [...P.hand, ...(P.set ? [P.set] : [])]) {
       const d = this.d(c), pay = d.cost; if (!this.payable(p, c)) continue; const w = c === P.set ? 'セットエリアの' : '';
       if (d.k === 'L') for (const l of to) out.push({ k: 'play', u: c.u, c, l, pay, label: `${w}${d.n}を${l + 1}番目に出す${free.length ? '' : '（入れかえ）'}（コスト${pay}）` });
@@ -422,7 +438,8 @@ class Game extends GameBase {
 
   /* ---- 試合の流れ ---- */
   async play() { try { await this.main(); } catch (e) { if (!(e instanceof GameOver)) throw e; } this.phase = '決着'; await this.ev('over'); return this.winner; }
-  async main() {
+  async main(from) {
+    if (from) { await this.turn1(this.turn, from); this.turn = 1 - this.turn; for (;;) { this.round++; await this.turn1(this.turn); this.turn = 1 - this.turn; } }
     this.turn = this.first; this.say(`先攻は${this.names[this.first]}`); const N = p => (p === this.first ? 5 : 7);
     for (const p of this.order()) this.draw(p, N(p), true);
     for (const p of this.order()) {
@@ -431,28 +448,34 @@ class Game extends GameBase {
     }
     for (;;) { this.round++; await this.turn1(this.turn); this.turn = 1 - this.turn; }
   }
-  async turn1(p) {
-    const P = this.P[p], man = { k: 'man', label: '手動で動かす' }; this.once.clear(); this.say(`― ターン${this.round}：${this.names[p]} ―`); this.phase = 'スタート'; await this.ev('turn', { p });
+  /* from … 先読みで、選ぶ場面（main・act・block・set）から続ける時の印 */
+  async turn1(p, from) {
+    const P = this.P[p], man = { k: 'man', label: '手動で動かす' }, fk = from ? { main: 1, act: 2, block: 2, set: 3 }[from.k] : 0; if (!fk) {
+    this.once.clear(); this.say(`― ターン${this.round}：${this.names[p]} ―`); this.phase = 'スタート'; await this.ev('turn', { p });
     if (this.round > 2) { // 先攻・後攻とも、1ターン目のスタートフェイズは行わない
       this.draw(p, Math.max(1, 5 - P.hand.length));
       for (let l = 0; l < 5; l++) { const s = P.line[l]; if (!s) continue; if (s.hold) { s.hold = false; if (s.yoko) this.say(`${this.nm(s.c)}はタテにならない`, p); } else await this.stand(p, l); }
       await this.ev('fx');
     }
     this.phase = 'メイン'; for (const c of this.srcs(p)) await this.fire('mstart', p, [c]);
-    for (;;) {
+    }
+    if (fk < 2) for (;;) {
+      this.pt = { k: 'main' };
       const L = [...this.plays(p), ...this.skills(p)], o = await this.ask(p, 'main', L.length ? '出すカードを選んでください' : '使えるカードがありません', [...L, man, { k: 'no', label: this.round === 1 ? 'メインを終える' : 'アクションへ進む' }], { force: true });
       if (o.k === 'no') break; if (o.k === 'man') await this.manual(p); else if (o.k === 'skill') { const f = parseFx(this.d(o.c).fx)[o.i]; await this.runFx(f, { p, c: o.c, it: null }, o.c.u + ':' + o.i); } else await this.play1(p, o);
     }
-    if (this.round > 1) { // 先攻の1ターン目はアクションフェイズを行わない
+    if (fk < 3 && this.round > 1) { // 先攻の1ターン目はアクションフェイズを行わない
       this.phase = 'アクション';
+      if (from?.k === 'block') { if (from.l2 === null) { await this.call2(p, from.l, 1); this.bt = null; } else { await this.attack2(p, from.l, from.l2, 1); this.atkEnd(); } }
       for (;;) {
+        this.pt = { k: 'act' };
         const L = P.line.flatMap((s, l) => (!s || s.yoko ? [] : [...(s.tmp.noatk ? [] : this.P[1 - p].line.map((t, l2) => (t && t.yoko ? { k: 'atk', l, l2, c: s.c, label: `${this.d(s.c).n} → ${this.d(t.c).n}` } : null)).filter(Boolean)), ...(s.tmp.nocall ? [] : [{ k: 'call', l, c: s.c, label: 'カラーコール' }])]));
         if (!L.length) break;
         const o = await this.ask(p, 'act', '攻撃かカラーコールをするライバーを選んでください', [...L, man, { k: 'no', label: 'アクションを終える' }], { force: true });
         if (o.k === 'no') break; if (o.k === 'man') await this.manual(p); else if (o.k === 'atk') await this.attack(p, o.l, o.l2); else await this.colorCall(p, o.l);
       }
     }
-    this.phase = 'セット';
+    this.phase = 'セット'; this.pt = { k: 'set' };
     const s = await this.may(p, 'set', `セットエリアに裏向きで置くカードを選んでください${P.set ? '（いまのセットカードはログへ）' : ''}`, P.hand.map(c => ({ k: 'hand', u: c.u, c, label: this.d(c).n })), '置かない');
     if (s) { if (P.set) { P.grave.push(P.set); this.say(`${this.names[p]}：セットしていた${this.nm(P.set)}をログへ`, p); } P.set = this.take(P.hand, s.c); this.say(`${this.names[p]}：1枚セットした`, p); await this.ev('ena', { p }); }
     this.phase = 'エンド'; for (const c of this.srcs(p)) await this.fire('end', p, [c]);
