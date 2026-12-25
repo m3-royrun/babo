@@ -58,7 +58,7 @@
   - 配布・更新履歴・ログ・オンライン対戦・プレイ学習は `horo_` で始まる専用の表・関数（`0019_horo_all`）。プレイ学習に入っている名前・デッキ名も、友達が書いた「データ」
   - ばぼるーむの表・マスタには触らない
 - **本番に載せるもの**：全部のゲームを本番（main）にも載せる（「開発だけのゲーム」はもう作らない。見せたくないゲームは公開スイッチで隠す）。どのゲームも、開発で確かめてから、本人の「はい」をもらって出す
-  - main の中身は手で直さず、develop をそのまま写す：`git commit-tree origin/develop^{tree} -p origin/main -m 更新` で作ったコミットを main に push する
+  - main の中身は手で直さず、develop をそのまま写す：`git commit-tree origin/develop^{tree} -p origin/main -m 更新` で作ったコミットを main に push する。その前に `git fetch origin +refs/heads/develop:refs/remotes/origin/develop` で控えを新しくする（ふつうの fetch では develop が新しくならず、古い中身が出る）。出したあと、main と develop の tree が同じか確かめる
   - 本番のデータベースの変更（SQL）は、アプリより先に当てる
 - `supabase/migrations/` データベースの変更（SQL）。**変更はここにファイルを足してから** 開発用 → 本番用の順に当てる
 - `supabase/functions/admin-users/` アカウント発行の Edge Function
