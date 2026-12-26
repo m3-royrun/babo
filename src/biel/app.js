@@ -30,7 +30,26 @@ function startApp() {
   document.addEventListener('load', ready, true); document.addEventListener('error', ready, true);
 
   /* ---------- 称号 ---------- */
-  const ACH = { first: () => META.seen.c1, clue5: () => Object.keys(META.cl).length >= 5, clueall: () => Object.keys(BCLUE).every(c => META.cl[c]), judge: () => META.jd, noMiss: () => S?.done && S.jd >= 3 && !S.miss, live: () => Object.keys(META.lv).length, liveS: () => Object.values(META.lv).includes('S'), liveAll: () => ['r', 'a', 'k', 'x'].every(k => META.lv[k] === 'S'), full: () => META.full, waltz: () => META.seen.c6, r: () => META.end.rbest, a: () => META.end.abest, k: () => META.end.kbest, x: () => META.end.xend, bad: () => ['rbad', 'abad', 'kbad', 'bad1', 'bad2'].some(k => META.end[k]), diary: () => ids.some(i => (META.top[i] || 0) >= BDLV.at(-1)), side: () => ids.some(i => [1, 2, 3, 4, 5].every(n => META.seen[i + '.' + n])), all: () => B.ENDS.every(k => META.end[k]) };
+  const ACH = {
+    first: () => META.seen.c1,
+    clue5: () => Object.keys(META.cl).length >= 5,
+    clueall: () => Object.keys(BCLUE).every(c => META.cl[c]),
+    judge: () => META.jd,
+    noMiss: () => S?.done && S.jd >= 3 && !S.miss,
+    live: () => Object.keys(META.lv).length,
+    liveS: () => Object.values(META.lv).includes('S'),
+    liveAll: () => ['r', 'a', 'k', 'x'].every(k => META.lv[k] === 'S'),
+    full: () => META.full,
+    waltz: () => META.seen.c6,
+    r: () => META.end.rbest,
+    a: () => META.end.abest,
+    k: () => META.end.kbest,
+    x: () => META.end.xend,
+    bad: () => ['rbad', 'abad', 'kbad', 'bad1', 'bad2'].some(k => META.end[k]),
+    diary: () => ids.some(i => (META.top[i] || 0) >= BDLV.at(-1)),
+    side: () => ids.some(i => [1, 2, 3, 4, 5].every(n => META.seen[i + '.' + n])),
+    all: () => B.ENDS.every(k => META.end[k]),
+  };
   function award() {
     if (S?.aff) for (const i of ids) META.top[i] = Math.max(META.top[i] || 0, S.aff[i] || 0);
     const L = Object.keys(BACH).filter(k => !META.ach[k] && ACH[k]());
@@ -53,10 +72,12 @@ function startApp() {
     sheet.firstChild.scrollTop = 0;
   }
   function closeSheet() { sheet.classList.remove('on'); const f = shOff; shOff = null; f?.(); }
-  const again = f => { const y = sheet.firstChild.scrollTop; f(); sheet.firstChild.scrollTop = y; };
-  const ask = (t, yes, f) => openSheet(`<h2>${t}</h2><div class="row"><button class="pri" data-y>${yes}</button><button data-x>やめる</button></div>`, b => { if ('y' in b.dataset) { shOff = null;
-  closeSheet();
-  f(); } });
+  const again = f => {
+    const y = sheet.firstChild.scrollTop; f(); sheet.firstChild.scrollTop = y; };
+    const ask = (t, yes, f) => openSheet(`<h2>${t}</h2><div class="row"><button class="pri" data-y>${yes}</button><button data-x>やめる</button></div>`, b => { if ('y' in b.dataset) { shOff = null;
+    closeSheet();
+    f();
+  } });
   let toT;
   const say = t => {
     const e = $('#toast');
@@ -144,9 +165,11 @@ ${tabs([['h', 'phone', 'スマホ', un], ['h', 'note', '手がかり'], ['h', 'g
       const b = e.target.closest('[data-p],[data-h]');
       if (!b) return talk();
       BScene.music.wake();
-      if (b.dataset.p) { snd('tap');
-      sel = b.dataset.p;
-      return draw(); }
+      if (b.dataset.p) {
+        snd('tap');
+        sel = b.dataset.p;
+        return draw();
+      }
       const h = b.dataset.h;
       if (h !== 'talk') snd('tap');
       ({ talk, menu, phone: () => phone(draw), note: () => note(), chart: () => chart(), diary: () => diary(sel), gal: () => gallery(), visit: () => scene(B.visit(S, sel)), next: () => scene(B.go(S)), skip: () => ask('のこりの自由時間を使わずに、次の章へ進みますか？', '進む', () => scene(B.go(S))) })[h]();
@@ -222,7 +245,8 @@ ${tabs([['h', 'phone', 'スマホ', un], ['h', 'note', '手がかり'], ['h', 'g
   const HOME = `<a href="${esc(CFG.home)}">${svg(TI.home)}<span>ホームへ</span></a>`, TITLE = ['m', 'ttl', 'タイトルへ'];
   const menu = () => opt([['m', 'save', 'セーブ'], ['m', 'load', 'ロード'], ['m', 'ach', '称号'], TITLE]);
   const gear = {
-    full: () => { closeSheet(); bare(true); }, log: () => talkLog(), note: () => note(), save: () => slots(1), load: () => slots(0), ach: () => achSh(),
+    full: () => { closeSheet();
+    bare(true); }, log: () => talkLog(), note: () => note(), save: () => slots(1), load: () => slots(0), ach: () => achSh(),
     ttl: () => { shOff = null; closeSheet(); const r = replay; S = null; title(); if (r) album(); },
   };
   function slots(w) {
@@ -247,7 +271,15 @@ ${tabs([['h', 'phone', 'スマホ', un], ['h', 'note', '手がかり'], ['h', 'g
   function opt(L) {
     const sg = (k, L) => `<div class="seg">${L.map(([n, v]) => `<button data-set="${k}" data-v="${v}" aria-pressed="${OPT[k] === v}">${n}</button>`).join('')}</div>`,
       rg = (k, n) => `<label class="fl">${n}<input type="range" data-rg="${k}" min="0" max="1" step=".05" value="${OPT[k]}"></label>`;
-    openSheet(`<h2>設定</h2>${tabs([['m', 'full', '全画面'], ...L])}${rg('bgm', '音楽の大きさ')}${rg('se', '効果音・環境音の大きさ')}<p class="fl">文字の速さ</p>${sg('sp', [['ゆっくり', .55], ['ふつう', 1], ['はやい', 2.2], ['すぐ出す', 99]])}<p class="fl">オートの待ち時間</p>${sg('as', [['短い', .6], ['ふつう', 1], ['長い', 1.6]])}<p class="fl">文字の大きさ</p>${sg('fs', [['小', .9], ['中', 1], ['大', 1.15]])}<p class="fl">スキップ</p>${sg('rd', [['すべて', 0], ['読んだ場面だけ', 1]])}<p class="fl">ライブの難しさ</p>${sg('lv', [['かんたん', 0], ['ふつう', 1], ['むずかしい', 2]])}<p class="fl">ライブのタイミング（音とずれる時）</p>${sg('off', [['はやめ', -.06], ['ふつう', 0], ['おそめ', .06], ['もっと', .12]])}<button class="wide" style="margin-top:26px" data-del>すべての記録を消す</button>`, b => {
+    const row = (n, k, L) => `<p class="fl">${n}</p>${sg(k, L)}`;
+    openSheet(`<h2>設定</h2>${tabs([['m', 'full', '全画面'], ...L])}${rg('bgm', '音楽の大きさ')}${rg('se', '効果音・環境音の大きさ')}
+${row('文字の速さ', 'sp', [['ゆっくり', .55], ['ふつう', 1], ['はやい', 2.2], ['すぐ出す', 99]])}
+${row('オートの待ち時間', 'as', [['短い', .6], ['ふつう', 1], ['長い', 1.6]])}
+${row('文字の大きさ', 'fs', [['小', .9], ['中', 1], ['大', 1.15]])}
+${row('スキップ', 'rd', [['すべて', 0], ['読んだ場面だけ', 1]])}
+${row('ライブの難しさ', 'lv', [['かんたん', 0], ['ふつう', 1], ['むずかしい', 2]])}
+${row('ライブのタイミング（音とずれる時）', 'off', [['はやめ', -.06], ['ふつう', 0], ['おそめ', .06], ['もっと', .12]])}
+<button class="wide" style="margin-top:26px" data-del>すべての記録を消す</button>`, b => {
       if (b.dataset.m) { snd('tap'); return gear[b.dataset.m](); }
       if (b.dataset.set) {
         const k = b.dataset.set;
@@ -303,10 +335,12 @@ ${tabs([['h', 'phone', 'スマホ', un], ['h', 'note', '手がかり'], ['h', 'g
 <div class="tb"><span>${esc(s.title)}</span><button data-v="auto" aria-pressed="${auto}">オート</button><button data-v="skip" aria-pressed="${skip}">スキップ</button><button data-v="full" class="fu" aria-label="全画面で見る">${FU}</button><button data-v="gear" class="fu" aria-label="メニュー">${svg(TI.gear)}</button></div><div class="bx" id="bx"><div class="nm" id="nm"></div><p id="tx" aria-live="polite"></p><i class="nx" id="nx"></i></div><div class="cho" id="cho"></div>${emoOk ? '<button class="emb" data-v="emo" aria-label="エモートを送る">😊<small>エモート</small></button>' : ''}</div>`);
     place(...(at ? at.b : [s.pl, s.tm]));
     if (at) {
-      FACE = { ...at.f };
-      stage(at.s);
-      if (at.c) cg(at.c);
-      if (at.z && CAST.length === 1) { NEAR = 1; app.querySelector('.cast').classList.add('near'); }
+      FACE = {
+        ...at.f };
+        stage(at.s);
+        if (at.c) cg(at.c);
+        if (at.z && CAST.length === 1) { NEAR = 1; app.querySelector('.cast').classList.add('near');
+      }
     } else if (s.id) stage([s.id]);
     app.onclick = tap;
     const t = document.createElement('div');
@@ -348,9 +382,11 @@ ${tabs([['h', 'phone', 'スマホ', un], ['h', 'note', '手がかり'], ['h', 'g
   /* 立っている人をそろえる（いなくなる人は消え、来る人は現れる） */
   function stage(L) {
     const c = app.querySelector('.cast'); c.classList.remove('near'); const P = POS[L.length] || [];
-    for (const e of [...c.children]) if (!L.includes(e.dataset.w)) { e.classList.add('in');
-    setTimeout(() => e.remove(), 520);
-    e.dataset.w = ''; }
+    for (const e of [...c.children]) if (!L.includes(e.dataset.w)) {
+      e.classList.add('in');
+      setTimeout(() => e.remove(), 520);
+      e.dataset.w = '';
+    }
     c.className = 'cast' + (L.length > 1 ? ' n' + L.length : ''); CAST = L;
     L.forEach((i, j) => {
       let e = c.querySelector(`[data-w="${i}"]`);
@@ -404,15 +440,19 @@ ${tabs([['h', 'phone', 'スマホ', un], ['h', 'note', '手がかり'], ['h', 'g
       const v = b.dataset.v;
       if (v === 'gear') return opt([['m', 'log', '会話'], ...(replay ? [] : [['m', 'note', '手がかり'], ['m', 'save', 'セーブ']]), replay ? ['m', 'ttl', 'アルバムへ'] : TITLE]);
       if (v === 'emo') return emoSh();
-      if (v === 'auto') { auto = !auto;
-      skip = false; } else {
+      if (v === 'auto') {
+        auto = !auto;
+        skip = false;
+      } else {
         skip = !skip;
         auto = false;
         if (skip && OPT.rd && !replay && !META.seen[cur.k]) { skip = false; say('まだ読んでいない場面です'); }
       }
       app.querySelectorAll('[data-v=auto],[data-v=skip]').forEach(x => x.setAttribute('aria-pressed', x.dataset.v === 'auto' ? auto : skip));
-      if (!typing && full && !busy()) { clearTimeout(autoT);
-      step(); }
+      if (!typing && full && !busy()) {
+        clearTimeout(autoT);
+        step();
+      }
       return;
     }
     if (b?.dataset.o != null) return pick(+b.dataset.o);
@@ -429,12 +469,16 @@ ${tabs([['h', 'phone', 'スマホ', un], ['h', 'note', '手がかり'], ['h', 'g
     if (end && !pic) return f?.();
     stop();
     snd('page');
-    if (first) { META.gn[cur.k] = 1;
-    saveMeta(); }
+    if (first) {
+      META.gn[cur.k] = 1;
+      saveMeta();
+    }
     const go2 = pic ? `<div class="tbp"><img src="${BScene.url('cg-' + pic)}" alt=""></div><button class="fu" data-full aria-label="全画面で見る">${FU}</button><b class="tbg">${first ? '<i>NEW</i>' : ''}${esc(label(cur.k))}「${esc(cur.title)}」<small>${first ? 'この話の一枚が、ギャラリーに入りました' : 'この話の一枚'}</small></b>` : '';
-    H(o, `<div class="tbc${pic ? ' pic' : ''}" style="--c:${i ? BCAST[i].col : 'var(--gold)'}">${go2}<div class="tbx">${end ? '' : i ? `<div class="tbf">${fc(i, { ritsu: 'smile', allen: 'smirk', rei: 'tender' }[i])}<b>${em}</b></div><p>${esc(line)}</p>` : ''}${end ? '' : `<h2>${fin ? 'Fin.' : 'To be continued…'}</h2>${ribbon}`}<small>タップして、つぎへ</small></div></div>`);
-    if (first) snd('clue');
-    let ok = 0; const go = () => { if (!ok || cur !== k) return; ok = 0; o.onclick = null; H(o, ''); f?.(); };
+    H(o, `<div class="tbc${pic ? ' pic' : ''}" style="--c:${i ? BCAST[i].col : 'var(--gold)'}">${go2}<div class="tbx">${end ? '' : i ? `<div class="tbf">${fc(i, {
+      ritsu: 'smile', allen: 'smirk', rei: 'tender' }[i])}<b>${em}</b></div><p>${esc(line)}</p>` : ''}${end ? '' : `<h2>${fin ? 'Fin.' : 'To be continued…'}</h2>${ribbon}`}<small>タップして、つぎへ</small></div></div>`);
+      if (first) snd('clue');
+      let ok = 0; const go = () => { if (!ok || cur !== k) return; ok = 0; o.onclick = null; H(o, ''); f?.();
+    };
     setTimeout(() => {
       ok = 1;
       o.firstChild?.classList.add('on');
@@ -465,8 +509,10 @@ ${tabs([['h', 'phone', 'スマホ', un], ['h', 'note', '手がかり'], ['h', 'g
     if (s.b) { place(...s.b); return later(520); }
     if (s.cg != null) { cg(s.cg); return later(900); }
     if (s.intro) return intro(s.intro); if (s.g) return found(s.g); if (s.j) return debate(s); if (s.l) return stageLive(s.l);
-    if (s.fit) { fit = s.fit;
-    dress(); } else if (s.air) BScene.air.play(s.air === 'none' ? '' : s.air); else if (s.u) BScene.music.play((MUS = s.u)); else if (s.e) mark(s.e); else if (s.x) fx(s.x);
+    if (s.fit) {
+      fit = s.fit;
+      dress();
+    } else if (s.air) BScene.air.play(s.air === 'none' ? '' : s.air); else if (s.u) BScene.music.play((MUS = s.u)); else if (s.e) mark(s.e); else if (s.x) fx(s.x);
     else if (s.z != null) {
       NEAR = s.z;
       app.querySelector('.cast').classList.toggle('near', !!s.z && CAST.length === 1);
@@ -506,10 +552,14 @@ ${tabs([['h', 'phone', 'スマホ', un], ['h', 'note', '手がかり'], ['h', 'g
     const P = plain(t), el = $('#tx');
     let i = 0;
     mouthOn(!!who);
-    if (skip || OPT.sp > 50 || matchMedia('(prefers-reduced-motion:reduce)').matches) { H(el, tx(t));
-    return endLine(); }
-    const part = () => { const k = i | 0;
-    H(el, esc(P.slice(0, k)) + '<s>' + esc(P.slice(k)) + '</s>'); };
+    if (skip || OPT.sp > 50 || matchMedia('(prefers-reduced-motion:reduce)').matches) {
+      H(el, tx(t));
+      return endLine();
+    }
+    const part = () => {
+      const k = i | 0;
+      H(el, esc(P.slice(0, k)) + '<s>' + esc(P.slice(k)) + '</s>');
+    };
     part();
     clearInterval(typing);
     typing = setInterval(() => {
@@ -560,9 +610,11 @@ ${tabs([['h', 'phone', 'スマホ', un], ['h', 'note', '手がかり'], ['h', 'g
   /* 登場の札：はじめて会う人の名前を、大きく出す */
   function intro(i) {
     const o = $('#ov'), c = BCAST[i], k = cur; snd('slam');
-    H(o, `<div class="nt0" style="--c:${c.col}"><i class="nb"></i><div class="ns"><img src="${BScene.url(i + '-b1')}" alt=""><img class="nh" src="${img(i, { ritsu: 'normal', allen: 'smile', rei: 'cool' }[i])}" alt=""></div><div class="nn"><small>${esc(c.en)}</small><b>${esc(c.n)}</b><span>${c.age}歳　${esc(c.job)}</span><em>${esc(LINE[i])}</em></div></div>`);
-    let ok = 0; const go = () => { if (ok || cur !== k) return; ok = 1; o.onclick = null; H(o, ''); step(); };
-    o.onclick = ev => { ev.stopPropagation(); go(); }; setTimeout(go, skip ? 400 : 3600);
+    H(o, `<div class="nt0" style="--c:${c.col}"><i class="nb"></i><div class="ns"><img src="${BScene.url(i + '-b1')}" alt=""><img class="nh" src="${img(i, {
+      ritsu: 'normal', allen: 'smile', rei: 'cool' }[i])}" alt=""></div><div class="nn"><small>${esc(c.en)}</small><b>${esc(c.n)}</b><span>${c.age}歳　${esc(c.job)}</span><em>${esc(LINE[i])}</em></div></div>`);
+      let ok = 0; const go = () => { if (ok || cur !== k) return; ok = 1; o.onclick = null; H(o, ''); step(); };
+      o.onclick = ev => { ev.stopPropagation(); go();
+    }; setTimeout(go, skip ? 400 : 3600);
   }
   /* 手がかりを見つけた */
   function found(g) {
@@ -574,12 +626,14 @@ ${tabs([['h', 'phone', 'スマホ', un], ['h', 'note', '手がかり'], ['h', 'g
     H(o, `<div class="fd"><small>手がかりを見つけた</small>${icon(g)}<b>${esc(BCLUE[g][1])}</b><p>${esc(BCLUE[g][2])}</p></div>`);
     LOG.push(['', `【手がかり】${BCLUE[g][1]}`]);
     let ok = 0;
-    const go = () => { if (ok || cur !== c) return;
-    ok = 1;
-    H(o, '');
-    step(); };
-    o.onclick = e => { e.stopPropagation();
-    go(); };
+    const go = () => {
+      if (ok || cur !== c) return;
+      ok = 1;
+      H(o, '');
+      step(); };
+      o.onclick = e => { e.stopPropagation();
+      go();
+    };
     setTimeout(go, skip ? 500 : auto ? 2600 : 30000);
   }
   /* 推理：相手の言い分に、手がかりをつきつける */
@@ -587,8 +641,10 @@ ${tabs([['h', 'phone', 'スマホ', un], ['h', 'note', '手がかり'], ['h', 'g
     skip = false;
     auto = false;
     app.querySelectorAll('[data-v=auto],[data-v=skip]').forEach(x => x.setAttribute('aria-pressed', false));
-    if (replay || !S.cl) { LOG.push(['', '「' + s.j + '」']);
-    return step(); }
+    if (replay || !S.cl) {
+      LOG.push(['', '「' + s.j + '」']);
+      return step();
+    }
     const o = $('#ov'); BScene.music.play('tense'); snd('beat'); let miss = 0; const has = s.ok.some(c => S.cl.includes(c));
     const draw = () => H(o, `<div class="jd"><div class="jq"><small>相手の言い分</small><p>${tx(s.j)}</p></div><p class="jh">${miss ? esc(s.h) : 'この嘘をほどく手がかりは、どれ？'}</p><div class="cks">${S.cl.map(c => card(c, 1).replace('class="ck"', `class="ck${miss > 1 && s.ok.includes(c) ? ' hot' : ''}"`)).join('')}</div>${has ? '' : '<button class="wide" data-none>手がかりがない……言葉だけで、食い下がる</button>'}</div>`);
     draw(); o.onclick = e => {
@@ -616,18 +672,22 @@ ${tabs([['h', 'phone', 'スマホ', un], ['h', 'note', '手がかり'], ['h', 'g
       snd('slam');
       META.jd = (META.jd || 0) + 1;
       S.jd++;
-      if (!miss) { B.add(S, 't', 2);
-      for (const i of B.around(S)) B.add(S, i, 3); }
+      if (!miss) {
+        B.add(S, 't', 2);
+        for (const i of B.around(S)) B.add(S, i, 3);
+      }
       LOG.push([nm(), `▶ ${BCLUE[c][1]}をつきつけた`]);
       award();
       H(o, `<div class="ct"><i></i><b>その嘘、ほどけた</b><span>${icon(c)}</span><em>${esc(BCLUE[c][1])}</em></div>`);
       fx('flash');
       o.onclick = null;
       const cc = cur;
-      setTimeout(() => { if (cur !== cc) return;
-      H(o, '');
-      if (!miss) heartUp(5, ['手がかり', 'みんな']);
-      step(); }, 1900);
+      setTimeout(() => {
+        if (cur !== cc) return;
+        H(o, '');
+        if (!miss) heartUp(5, ['手がかり', 'みんな']);
+        step();
+      }, 1900);
     };
   }
   /* ライブ本番 */
@@ -646,7 +706,11 @@ ${tabs([['h', 'phone', 'スマホ', un], ['h', 'note', '手がかり'], ['h', 'g
       BScene.music.wake();
       const as = 'auto' in b.dataset;
       o.onclick = e => e.stopPropagation();
-      H(o, `<div class="lv"><div class="bg">${BScene.bg('stage', 'night')}</div><div class="bm">${many(5, i => `<i style="--i:${i}"></i>`)}</div><div class="cast ${who ? '' : 'n3'}">${who ? spr(who, { ritsu: 'smile', allen: 'smile', rei: 'tender' }[who], 50, 'sing', fit || 1) : spr('allen', 'smile', 17, 'sing', fit || 1) + spr('rei', 'tender', 82, 'sing', fit || 1) + spr('ritsu', 'smile', 50, 'sing', fit || 1)}</div><div class="pn">${many(26, i => `<i style="left:${i * 4}%;--k:${['#b58ae6', '#f0c863', '#6fa6ee'][who ? { ritsu: 0, allen: 1, rei: 2 }[who] : i % 3]};animation-delay:${-(i % 7) * .13}s"></i>`)}</div><div class="lvd"></div><canvas></canvas><div class="lb"><i class="ls"></i></div><div class="lc"></div><p class="ly" aria-hidden="true"></p><button class="lq" data-q>やめる</button></div>`);
+      const f = fit || 1,
+        cast = who ? spr(who, { ritsu: 'smile', allen: 'smile', rei: 'tender' }[who], 50, 'sing', f) : spr('allen', 'smile', 17, 'sing', f) + spr('rei', 'tender', 82, 'sing', f) + spr('ritsu', 'smile', 50, 'sing', f);
+      const light = i => ['#b58ae6', '#f0c863', '#6fa6ee'][who ? ids.indexOf(who) : i % 3]; // 客席の光は、歌う人の色
+      H(o, `<div class="lv"><div class="bg">${BScene.bg('stage', 'night')}</div><div class="bm">${many(5, i => `<i style="--i:${i}"></i>`)}</div><div class="cast ${who ? '' : 'n3'}">${cast}</div>
+<div class="pn">${many(26, i => `<i style="left:${i * 4}%;--k:${light(i)};animation-delay:${-(i % 7) * .13}s"></i>`)}</div><div class="lvd"></div><canvas></canvas><div class="lb"><i class="ls"></i></div><div class="lc"></div><p class="ly" aria-hidden="true"></p><button class="lq" data-q>やめる</button></div>`);
       const root = o.firstChild; root.querySelectorAll('.sing').forEach(x => x.classList.add('tk')); BScene.air.play('crowd');
       BLive.run(id, root, { lv: OPT.lv, off: OPT.off, auto: as }, r => {
         const g = r.quit ? 'C' : r.auto ? 'B' : B.rank(r.p), n = B.RB[g], L = who ? [who] : ids;
@@ -704,8 +768,10 @@ ${tabs([['h', 'phone', 'スマホ', un], ['h', 'note', '手がかり'], ['h', 'g
     const f = $('#fx'), p = app.querySelector('.pl'), d = document.createElement('div');
     if (k === 'shake') { p.classList.add('shk'); setTimeout(() => p.classList.remove('shk'), 520); return snd('down'); }
     d.className = 'fx-' + k;
-    if (k === 'petal' || k === 'heart') { d.innerHTML = petals(k === 'petal' ? 34 : 22);
-    snd('beat'); }
+    if (k === 'petal' || k === 'heart') {
+      d.innerHTML = petals(k === 'petal' ? 34 : 22);
+      snd('beat');
+    }
     f.append(d);
     if (k !== 'petal') setTimeout(() => d.remove(), k === 'flash' ? 900 : 5200);
   }
@@ -756,7 +822,14 @@ ${tabs([['h', 'phone', 'スマホ', un], ['h', 'note', '手がかり'], ['h', 'g
     BScene.music.play(bad ? 'sad' : 'love');
     BScene.air.play('');
     award();
-    H(app, `<div class="endc${tone(s.tm)}" style="--c:${who ? BCAST[who].col : 'var(--gold)'}"><div class="bg">${BScene.bg(s.pl, s.tm)}</div>${bad ? air('rain') : `<div class="fx-petal">${petals(24)}</div>`}${k === 'xend' ? `<div class="cast n3">${spr('allen', 'laugh', 18, '', 2)}${spr('rei', 'tender', 82, '', 2)}${spr('ritsu', 'laugh', 50, '', 2)}</div>` : who ? `<div class="cast">${spr(who, bad ? { ritsu: 'normal', allen: 'smile', rei: 'trouble' }[who] : /best/.test(k) ? { ritsu: 'laugh', allen: 'laugh', rei: 'tender' }[who] : { ritsu: 'smile', allen: 'shy', rei: 'tender' }[who], 50, '', BWEAR[k] || wear(s.pl, s.tm))}</div>` : ''}<div class="vg"></div><div class="ec"><small>${who ? esc(BCAST[who].n) + '　' : ''}${EN(k)}</small><h2>${esc(s.title)}</h2>${ribbon}${S?.cl ? `<p class="rc">手がかり ${S.cl.length} / ${Object.keys(BCLUE).length}　推理の成功 ${S.jd || 0}回</p>` : ''}<p>集めた結末　${nEnd()} / ${TOTAL}</p>${B.AFTER[k] ? '<p class="mut">アルバムに、後日談が加わりました。</p>' : TIP(k) ? `<p class="mut">${TIP(k)}</p>` : ''}<div class="two"><button data-m>物語の地図</button><button class="pri" data-t>タイトルへ</button></div></div></div>`);
+    const mood = bad ? 'bad' : /best/.test(k) ? 'best' : 'good',
+      face = { bad: { ritsu: 'normal', allen: 'smile', rei: 'trouble' }, best: { ritsu: 'laugh', allen: 'laugh', rei: 'tender' }, good: { ritsu: 'smile', allen: 'shy', rei: 'tender' } }[mood];
+    const cast = k === 'xend' ? `<div class="cast n3">${spr('allen', 'laugh', 18, '', 2)}${spr('rei', 'tender', 82, '', 2)}${spr('ritsu', 'laugh', 50, '', 2)}</div>` : who ? `<div class="cast">${spr(who, face[who], 50, '', BWEAR[k] || wear(s.pl, s.tm))}</div>` : '';
+    const note = B.AFTER[k] ? 'アルバムに、後日談が加わりました。' : TIP(k);
+    H(app, `<div class="endc${tone(s.tm)}" style="--c:${who ? BCAST[who].col : 'var(--gold)'}"><div class="bg">${BScene.bg(s.pl, s.tm)}</div>${bad ? air('rain') : `<div class="fx-petal">${petals(24)}</div>`}${cast}<div class="vg"></div>
+<div class="ec"><small>${who ? esc(BCAST[who].n) + '　' : ''}${EN(k)}</small><h2>${esc(s.title)}</h2>${ribbon}
+${S?.cl ? `<p class="rc">手がかり ${S.cl.length} / ${Object.keys(BCLUE).length}　推理の成功 ${S.jd || 0}回</p>` : ''}<p>集めた結末　${nEnd()} / ${TOTAL}</p>${note ? `<p class="mut">${note}</p>` : ''}
+<div class="two"><button data-m>物語の地図</button><button class="pri" data-t>タイトルへ</button></div></div></div>`);
     app.onclick = e => { if (e.target.closest('[data-m]')) return chart(); if (e.target.closest('[data-t]')) title(); };
   }
   /* ギャラリー：お話を1つ読むごとに、その話の一枚（data.js の BGAL）が入る。hug だけは、第七章のおまけ */
@@ -765,7 +838,10 @@ ${tabs([['h', 'phone', 'スマホ', un], ['h', 'note', '手がかり'], ['h', 'g
     gT = k => B.SC[k.replace('+', '')].title.replace(/^(後日談|裏の章)・/, '') + (k === 'c7+' ? '（もう一枚）' : ''),
     gN = () => GALL().filter(gOn).length;
   function gallery(off) {
-    openSheet(`<h2>ギャラリー<span>${gN()} / ${GALL().length}</span></h2><p class="mut">お話を1つ読むごとに、いちばんの場面が、ここに入ります。</p>${BGSET.map(([n, L]) => `<h3>${n}<small>${L.filter(gOn).length} / ${L.length}</small></h3><div class="gl">${L.map(k => (gOn(k) ? `<button data-g="${k}"><img src="${BScene.url('gt-' + gPic(k))}" alt="" loading="lazy" decoding="async">${META.gn[k] ? '<i class="nw">NEW</i>' : ''}<em>${esc(gT(k))}</em></button>` : `<div><b>？</b><em>${esc(k === 'c7+' ? '第七章' : B.isEnd(k) ? EN(k) : label(k))}</em></div>`)).join('')}</div>`).join('')}`, b => b.dataset.g && view(b.dataset.g, () => again(() => gallery(off))), off);
+    const got = k => `<button data-g="${k}"><img src="${BScene.url('gt-' + gPic(k))}" alt="" loading="lazy" decoding="async">${META.gn[k] ? '<i class="nw">NEW</i>' : ''}<em>${esc(gT(k))}</em></button>`;
+    const yet = k => `<div><b>？</b><em>${esc(k === 'c7+' ? '第七章' : B.isEnd(k) ? EN(k) : label(k))}</em></div>`;
+    const part = ([n, L]) => `<h3>${n}<small>${L.filter(gOn).length} / ${L.length}</small></h3><div class="gl">${L.map(k => (gOn(k) ? got(k) : yet(k))).join('')}</div>`;
+    openSheet(`<h2>ギャラリー<span>${gN()} / ${GALL().length}</span></h2><p class="mut">お話を1つ読むごとに、いちばんの場面が、ここに入ります。</p>${BGSET.map(part).join('')}`, b => b.dataset.g && view(b.dataset.g, () => again(() => gallery(off))), off);
   }
   /* 1枚を全画面で見る：左右になぞると前後の絵、タップで文字を出し入れ */
   function view(k, off) {
@@ -776,9 +852,11 @@ ${tabs([['h', 'phone', 'スマホ', un], ['h', 'note', '手がかり'], ['h', 'g
       H(v, `<div class="gb" style="background-image:url(${BScene.url('gt-' + gPic(g))})"></div><img class="${gPic(g) === 'hug' ? 'w' : ''}" src="${u}" alt="${esc(gT(g))}" draggable="false"><div class="gu"><button data-x aria-label="閉じる">×</button><p><small>${esc(label(g.replace('+', '')))}</small>${esc(gT(g))}<span>${i + 1} / ${L.length}</span></p>${L.length > 1 ? '<button data-d="-1" aria-label="前の絵">‹</button><button data-d="1" aria-label="次の絵">›</button>' : ''}</div>`);
       for (const d of [1, -1]) new Image().src = BScene.url('cg-' + gPic(L[(i + d + L.length) % L.length]));
     };
-    const mv = d => { i = (i + d + L.length) % L.length;
-    snd('tap');
-    draw(); },
+    const mv = d => {
+      i = (i + d + L.length) % L.length;
+      snd('tap');
+      draw();
+    },
       end = () => {
       v.classList.remove('on', 'bare');
       H(v, '');
@@ -788,8 +866,10 @@ ${tabs([['h', 'phone', 'スマホ', un], ['h', 'note', '手がかり'], ['h', 'g
     v.classList.add('on');
     v.classList.remove('bare');
     draw();
-    v.onpointerdown = e => { x0 = e.clientX;
-    moved = 0; };
+    v.onpointerdown = e => {
+      x0 = e.clientX;
+      moved = 0;
+    };
     v.onpointerup = e => {
       if (x0 != null && Math.abs(e.clientX - x0) > 46) { moved = 1; mv(e.clientX < x0 ? 1 : -1); }
       x0 = null;
@@ -818,8 +898,10 @@ ${tabs([['h', 'phone', 'スマホ', un], ['h', 'note', '手がかり'], ['h', 'g
       const on = e.some(x => META.end[x]);
       return `<button data-sc="${k}" ${on ? '' : 'disabled'}><small>${w ? esc(BCAST[w].c) + 'の目線' : on ? '真壁の目線' : 'だれかの目線'}${on && !META.seen[k] ? '・NEW' : ''}</small>${on ? esc(B.SC[k].title.replace('裏の章・', '')) : `<span class="ht">${esc(k === 'toru' ? '夜明けのあとで' : k.endsWith('b') ? BCAST[w].c + 'の幸せな結末のあとで' : BCAST[w].c + 'の物語を最後まで読むと')}</span>`}</button>`;
     }).join('')}</div><button class="wide" data-gal style="margin-top:20px">ギャラリーを見る　${gN()} / ${GALL().length}</button><h3>章</h3><div class="ed">${['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'x1', 'x2', 'x3', 'x4'].map(btn).join('')}</div>`}`, b => {
-      if (b.dataset.tb) { snd('tap');
-      return album(b.dataset.tb); }
+      if (b.dataset.tb) {
+        snd('tap');
+        return album(b.dataset.tb);
+      }
       if ('gal' in b.dataset) return gallery(() => album(tab));
       if (b.dataset.di) return diary(b.dataset.di);
       const k = b.dataset.sc;
@@ -827,13 +909,15 @@ ${tabs([['h', 'phone', 'スマホ', un], ['h', 'note', '手がかり'], ['h', 'g
       shOff = null;
       closeSheet();
       replay = true;
-      S = { name: store.get(KEY.auto, null)?.name || 'ハル', aff: {} };
-      play(k, () => { META.seen[k] = 1;
-      saveMeta();
-      replay = false;
-      S = null;
-      title();
-      album(tab); });
+      S = {
+        name: store.get(KEY.auto, null)?.name || 'ハル', aff: {} };
+        play(k, () => { META.seen[k] = 1;
+        saveMeta();
+        replay = false;
+        S = null;
+        title();
+        album(tab);
+      });
     });
   }
   addEventListener('keydown', e => {
@@ -842,8 +926,10 @@ ${tabs([['h', 'phone', 'スマホ', un], ['h', 'note', '手がかり'], ['h', 'g
     if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('button')) { e.preventDefault(); tap({ target: app }); }
     if (/^[1-4]$/.test(e.key)) app.querySelector(`[data-o="${+e.key - 1}"]:not(:disabled)`)?.click();
   });
-  document.addEventListener('pointerup', () => { BScene.music.set(OPT.bgm);
-  BScene.music.se(OPT.se); }, { once: true }); // 音は、最初にさわった時から（端末の決まり）
+  document.addEventListener('pointerup', () => {
+    BScene.music.set(OPT.bgm);
+    BScene.music.se(OPT.se);
+  }, { once: true }); // 音は、最初にさわった時から（端末の決まり）
   setTimeout(() => ids.forEach(i => BFACE[i].has.split(' ').forEach(e => (new Image().src = img(i, e)))), 1500);
   setTimeout(() => ids.forEach(i => [1, 2].forEach(f => ['', 'u', 'd'].forEach(p => (new Image().src = BScene.url(`${i}-b${f}${p}`))))), 2600); // 表情がすぐ変わるように、先に読んでおく
   title();

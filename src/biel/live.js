@@ -62,9 +62,11 @@ const BLive = (() => {
         ok++;
         BScene.sfx(g === 2 ? 'hit' : 'good');
         show(g === 2 ? 'きらめき' : 'いいね', g === 2 ? '#ffe9b8' : '#cfe0ff');
-        for (let i = 0; i < (g === 2 ? 14 : 7); i++) P.push({ x: X(k, Y()), y: Y(), a: Math.random() * 6.3, v: 60 + Math.random() * 190, l: 1, c: COL[k] });
-      } else { combo = 0;
-      show('おしい', '#c9b7c9'); }
+        for (let i = 0; i < (g === 2 ? 14 : 7); i++) P.push({
+        x: X(k, Y()), y: Y(), a: Math.random() * 6.3, v: 60 + Math.random() * 190, l: 1, c: COL[k] });
+        } else { combo = 0;
+        show('おしい', '#c9b7c9');
+      }
       hud();
     }
     const hud = () => {
@@ -79,8 +81,10 @@ const BLive = (() => {
       if (!auto) judge(k);
     },
       key = e => {
-      const k = { a: 0, s: 1, d: 2, j: 0, k: 1, l: 2, ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2 }[e.key];
-      if (k != null && !e.repeat && !auto) { e.preventDefault(); judge(k); }
+      const k = {
+        a: 0, s: 1, d: 2, j: 0, k: 1, l: 2, ArrowLeft: 0, ArrowDown: 1, ArrowRight: 2 }[e.key];
+        if (k != null && !e.repeat && !auto) { e.preventDefault(); judge(k);
+      }
     };
     el.addEventListener('pointerdown', down); addEventListener('keydown', key);
     let pt = performance.now(), ln = -1; const ly = el.querySelector('.ly'), two = S.o.per * 2 * S.o.st;
@@ -139,10 +143,12 @@ const BLive = (() => {
           for (let i = 0; i < 6; i++) P.push({ x: w * W3[n.k], y: y0, a: Math.random() * 6.3, v: 60 + Math.random() * 120, l: 1, c: COL[n.k] });
           continue;
         }
-        if (t - n.t > .17) { n.s = 3;
-        combo = 0;
-        hud();
-        continue; }
+        if (t - n.t > .17) {
+          n.s = 3;
+          combo = 0;
+          hud();
+          continue;
+        }
         const y = u * y0, x = X(n.k, y), r = 9 + 13 * u;
         cx.save();
         cx.translate(x, y);
@@ -196,8 +202,10 @@ const BLive = (() => {
         }
       }
       if (t > S.end + .5 || t > N.at(-1).t + 2.2) return end(false);
-      if (document.hidden) { raf = setTimeout(draw, 300);
-      return; }
+      if (document.hidden) {
+        raf = setTimeout(draw, 300);
+        return;
+      }
       raf = requestAnimationFrame(draw);
     }
     function end(quit) {
