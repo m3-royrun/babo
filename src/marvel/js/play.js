@@ -7,7 +7,7 @@ const PLH_UNIT = { name: 'ラッシュポイント', label: 'ラッシュポイ�
 /* 共通の対戦画面（card/d-play.js）に渡す、このゲームだけの値。menu … 対戦のメニューに足すもの */
 const PL = {
   score: p => p.tl, gc: e => ({ tags: tagsOf(e), sum: !e.id.startsWith('TR-'), text: descFx(e).join('\n'), ja: descFx(e).join('\n') }), now: ['mulligan'],
-  turn: 'ターン', slow: ['main', 'act', 'counter'], fast: 160, ev: { note: 450, place: 350, atk: 450, destroy: 350 },
+  turn: 'ターン', slow: ['main', 'act', 'counter'], fast: 160, ev: { note: 450, atk: 450 },
   sub: X => (X.bt ? '攻撃' : X.phase), mid: X => PHN.map(n => `<div class="${X.phase === n ? 'on' : ''}">${n}</div>`).join(''),
   menu: () => `<label class="ckl jpk"><input type="checkbox" id="gjp"${JP ? ' checked' : ''}><span><b>日本語訳</b><small class="mute">カードの名前と文を日本語で表示する</small></span></label>`,
   grab: (e, r) => { const sl = e.target.closest('[data-l]'), h = e.target.closest('.hh [data-h]') || (sl && +sl.dataset.l[0] === r.p && sl.querySelector('.cd')); return h && [h, h.dataset.h ? 'h' + h.dataset.h : 'a' + sl.dataset.l.split(',')[1]]; },

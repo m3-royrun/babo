@@ -7,7 +7,7 @@ const PLH_UNIT = { name: '残りハート', label: '残りハートの枚数' };
 /* 共通の対戦画面（card/d-play.js）に渡す、このゲームだけの値：手番の呼び名・CPUの考える間・演出の間・まとめて選ぶ場面・上の帯と真ん中の表示 */
 const PL = {
   score: p => p.hearts.length, gc: e => ({ aff: raceN(e.r) }),
-  turn: 'ラウンド', slow: ['main', 'battle'], fast: 200, ending: true, ev: { note: 450, waza: 550, turn: 250 },
+  turn: 'ラウンド', slow: ['main', 'battle'], fast: 200, ev: { note: 450, waza: 550, turn: 250 },
   more: r => multiR(r), skip: () => planNext(),
   sub: X => (X.bl >= 0 ? `第${X.bl + 1}ラインのバトル` : X.phase),
   mid: X => LN.map(l => `<div class="${X.bl === l ? 'on' : ''}">${X.bl === l ? 'バトル' : `第${l + 1}ライン`}</div>`).join(''),

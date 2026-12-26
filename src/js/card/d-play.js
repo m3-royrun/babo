@@ -73,17 +73,21 @@ Object.assign(GACT, {
   mok() { const r = M.req?.r, o = r && r.opts.find(o => okey(o) === M.ms[0]); if (!o || !msOk(r)) return; M.plan = Object.assign(M.ms.slice(1), { act: r.act }); answer(o); }, // まとめて選んだ時（ほろるーむ）
   again() { if (G.tut) return Tutor.start(); if (G.gt) return gtNext(); const f = M.cfg.from, m = M.cfg.mode; if (!f || startFrom(f.sel, m, f.nm)) { startGame({ ...M.cfg, gid: newGid(), seed: newSeed(), first: pickFirst(OPT.fst) }); playStart(m); } renderGame(); },
 });
-Fx.set({ sp: () => +OPT.sp });
+if (OPT.sp === '0') { OPT.sp = '1'; NOFX.set(true); store.set('opt', OPT); } // 前の「演出なし」を引きつぐ
+Fx.set({ sp: () => (NOFX.on() ? 0 : +OPT.sp) });
+const FX_ONLY = ['result', 'place', 'hit', 'down', 'destroy']; // 帯（cutBand）を出さず、演出だけのもの
 const lineEl = (p, l) => $(`#game [data-l="${p},${l}"]`), FXP = ['#39a0ff', '#ffc531']; // 演出（16k-fx.js）に渡す、ラインの場所と、2人の色
 /* 大きな知らせ（カットイン）の外わく。演出の速さに合わせる（演出なしなら出さない）。draw … 中身の HTML を返す */
 function cutBand(k, draw, cls = '') {
   document.querySelector('.cutin')?.remove();
-  const ms = CUT_MS[k] * +OPT.sp, X = M.G; if (!ms || !X || view !== 'game') return;
+  const ms = CUT_MS[k] * +OPT.sp, X = M.G; if (NOFX.on() || !ms || !X || view !== 'game') return;
   const e = document.createElement('div'); e.className = `cutin ${k}${cls}${isDuo() && OPT.face && viewer() === 1 ? ' flip' : ''}`; e.style.setProperty('--ms', ms + 'ms'); e.setAttribute('role', 'status');
   e.innerHTML = draw(X); document.body.appendChild(e); setTimeout(() => e.remove(), ms + 60); return e;
 }
-/* カードを出した時の演出。big … このレベル（コスト）から上は、絵を大きく映す */
-const placeFx = (d, c, col, big, label) => (c.cost >= big ? Fx.show({ img: IMG[c.id], name: c.n, label, c: col, flip: isDuo() && OPT.face && viewer() === 1 }) : Fx.land(lineEl(d.p, d.l), col));
+/* カードを出した時の演出。big … このレベル（コスト）から上は、絵を大きく映す（テンポのため、同じカードは1試合に1回だけ） */
+const BIGS = { g: null, s: new Set() };
+const firstBig = id => { const g = M.cfg?.gid || 'on'; if (BIGS.g !== g) Object.assign(BIGS, { g, s: new Set() }); return !BIGS.s.has(id) && !!BIGS.s.add(id); };
+const placeFx = (d, c, col, big, label) => (c.cost >= big && firstBig(c.id) ? Fx.show({ img: IMG[c.id], name: c.n, label, c: col, flip: isDuo() && OPT.face && viewer() === 1 }) : Fx.land(lineEl(d.p, d.l), col));
 let dragged = false;
 
 /* ========== 対戦画面（ほろるーむ・にじるーむで同じ部分。ゲームごとの値は play.js の PL） ========== */
@@ -110,7 +114,7 @@ function startGame(cfg, log = []) {
       if (quiet) return;
       renderGame(); let t = 0; if (CUT_MS[k]) { t = cutin(k, d); Online.sendCut(k, d); } // t … 演出の長さ（ミリ秒）。決まっていなければ CUT_MS
       if (k === 'note') { toast(trN(d.m)); Online.sendCut(k, d); }
-      await (t > 0 ? new Promise(r => setTimeout(r, t)) : wait(CUT_MS[k] || PL.ev[k] || 60));
+      await (t > 0 ? new Promise(r => setTimeout(r, t)) : wait((NOFX.on() && !G.online ? 0 : CUT_MS[k]) || PL.ev[k] || (CUT_MS[k] ? 250 : 60))); // 表示しない時も、盤面が変わったことがわかる間はあける（オンラインは相手に合わせる）
       if (!live()) return never;
     },
   };
@@ -184,7 +188,7 @@ ${boardH(op, true)}<div class="mid5">${PL.mid(X)}</div>${boardH(me, false)}
 <aside class="side"><b>ログ</b><div class="hlog">${logH(120)}</div></aside></div>${pk}${winH()}${switchH()}`;
   if (pk) root.querySelector('.pkgrid,.splist').scrollTop = py;
   fitHand(); scrollFix(root); if (r && !shut && !pk && !M.board) addFold(root); placePk(root); markHand(root); const sd = root.querySelector('.side'); if (sd) sd.scrollTop = sd.scrollHeight; X.fresh = null; logFill(); if (G.tut) Coach.draw();
-  if (PL.ending) Fx.ending(!!G.over, () => ({ name: X.names[G.over.winner], me: G.online || G.mode === 'cpu' ? G.over.winner === me : null }));
+  Fx.ending(!!G.over, () => ({ name: X.names[G.over.winner], me: G.online || G.mode === 'cpu' ? G.over.winner === me : null }));
 }
 /* 決着のあと、対戦記録に残す（自分＝下側から見た結果） */
 function recThis() {

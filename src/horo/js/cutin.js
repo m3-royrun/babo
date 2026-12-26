@@ -4,11 +4,10 @@
  *   overbeat … 「オーバービート」（紅の帯・朱印「重」）。ダブルの時は上に「ダブル」
  *   trigger … 「○○トリガー」（藍の帯）。使った時だけ（使わず手札に加えた時は、相手に知らせないので出さない）
  *   lasttr … 「ラストオーバートリガー」（金の帯＋光と火花）。無料でオーバービートした時だけ（手札に加えただけの時は出さない）。少しだけ派手に。長くしない
- *   result … バトルの結果（2枚を照らして光線がぶつかる） ／ place … 召喚（コスト5以上は絵を大きく映す） ／ hit … ハートへのダメージ ／ down・destroy … ホロビトのダウン・破壊
- * 光の演出は shared/16k-fx.js の Fx。長さが決まっている演出は、その長さを返す。「演出の速さ」に合わせる（演出なしなら出さない）。押す操作のじゃまはしない */
+ *   result … バトルの結果（和紙の上で、刀の一閃） ／ place … 召喚（コスト5以上は絵を大きく映す） ／ hit … ハートへのダメージ ／ down・destroy … ホロビトのダウン・破壊
+ * 演出の絵は fx.js（しくみは shared/16k-fx.js の Fx）。長さが決まっている演出は、その長さを返す。「演出の速さ」に合わせる（演出なしなら出さない）。押す操作のじゃまはしない */
 const CUT_MS = { battle: 1300, enadraw: 2300, overbeat: 850, trigger: 900, lasttr: 1300, result: 900, place: 350, hit: 550, down: 250, destroy: 350 };
 const HCOL = { R: '#ff4d5e', G: '#39c26b', B: '#3f8cff' }, GOLD = '#ffd46b';
-Fx.set({ pal: ['#ff5f9e', '#ffb3d1', GOLD, '#ffffff', '#9a6bff'] });
 const hzEl = p => $(`#game .bd.p${p} .hz`);
 const CUTFX = {
   battle(d) { for (const p of [0, 1]) Fx.land(lineEl(p, d.l), FXP[p]); },
@@ -35,7 +34,7 @@ const brushPath = (() => {
   const line = Array.from({ length: 7 }, () => { const y = 18 + r() * 64, a = 20 + r() * 210; return `M${a.toFixed(0)} ${y.toFixed(1)}h${(50 + r() * 120).toFixed(0)}`; }).join('');
   return { body: 'M' + [...up, ...side(386, 1), ...dn, ...side(14, -1).reverse()].join('L') + 'Z', line };
 })();
-const cutin = (k, d) => CUTFX[k]?.(d, M.G) || (['result', 'place', 'hit', 'down', 'destroy'].includes(k) ? 0 : cutBand(k, X => {
+const cutin = (k, d) => CUTFX[k]?.(d, M.G) || (FX_ONLY.includes(k) ? 0 : cutBand(k, X => {
   const ct = (b, sub, top = '') => `${top && `<span class="ct0">${top}</span>`}<b>${b}</b>${sub && `<span class="ct2">${sub}</span>`}`;
   const [txt, seal] = {
     battle: () => [ct(`第${'一二三四五'[d.l]}ライン`, 'バトル'), '戦'],

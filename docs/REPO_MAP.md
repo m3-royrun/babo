@@ -92,7 +92,8 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | オンライン対戦の通信・ルームを作る／入る画面 | `shared/16h-room.js`（`RT`・`onlineSetup`） | 全部 |
 | オンライン対戦の残り時間（1手の時間は `ON_TURN_MS`）と「〇〇が1手戻った」の表示 | `shared/16i-clock.js`（見た目は `game.css` の `.tclk`・`#tbig`・`#undocut`） | 全部 |
 | プレイ履歴 | `shared/16g-playhist.js` | 全部 |
-| 対戦の派手な演出（スポットライトと光線・ねらい・カードの大写し・ななめの帯・決着の虹と紙ふぶき） | `shared/16k-fx.js`（`Fx`。見た目は `css/fx.css`）。いつ何を出すかは、ばぼるーむは `shared/14b-fx.js`、ほろ・にじは各 `cutin.js` の `CUTFX` | ばぼ・ほろ・にじ |
+| 対戦の派手な演出のしくみ（時間・場所・かけらの動き・決着。`KEEP` … 消えきる前に次へ進む割合） | `shared/16k-fx.js`（`Fx`。見た目の共通部分は `css/fx.css`）。**絵はゲームごと**：ばぼ＝バレー（`shared/14b-fx.js`・`css/fx-ball.css`）、ほろ＝和風（`horo/js/fx.js`・`horo.css`）、にじ＝虹とクリスタル（`niji/js/fx.js`・`niji.css`）、まべ＝アメコミ（`marvel/js/fx.js`・`marvel.css`）。いつ出すかは各 `cutin.js` の `CUTFX`（ばぼは `FXK`） | ばぼ・ほろ・にじ・まべ |
+| 対戦の準備の「演出を表示しない」 | `shared/16l-nofx.js`（`NOFX.on()`。端末の中だけに控える） | 全部 |
 | 対戦の画面のタブ（ソロ・マルチ・履歴）と「勝ち抜きバトル」（エンドレス・休憩・過去の成績） | `shared/16j-gaunt.js`（試合の中身は「自分 vs CPU」と同じで、状態は `G.gt`。始めるのは各ゲームの `startFrom` の最後の引数） | 全部 |
 | マスタの受け取り・画像のキャッシュ・アカウントへの保存 | `card/c-base.js` | ほろ・にじ・おと |
 | オンライン対戦の本体（ゲームごとの部分は各 `online.js` の `ONG`） | `card/c-online.js` | ほろ・にじ・おと |
@@ -140,7 +141,7 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | ゲームの進行・一手戻す | `shared/08-engine.js` |
 | スキル | `shared/09-skill-base.js`（読み取り）・`10-skill-run.js`（条件・コスト）・`11-skill-effects.js`（効果）・`12-skill-trigger.js`（発動・誘発） |
 | CPU の判断 | `shared/13-cpu.js`（ふだんの考え方・裏で進める部品）・`13b-cpu-deep.js`（候補の手・学習した判断・先読み）・`13c-cpu-net.js`（学習した値。手で直さない） |
-| 対戦の演出（登場・サーブ・アタック・ジャッジ・「LOST！」・決着） | `shared/14b-fx.js`（`playFx`・`FXK`・`lostFlash`。先読みと自己テストの間は出さない） |
+| 対戦の演出（登場・サーブ・アタック・ジャッジ・「LOST！」・決着） | `shared/14b-fx.js`（バレーの絵 `VB`・`playFx`・`FXK`・`lostFlash`。同じカードの大写しは1試合に1回。先読みと自己テストの間は出さない） |
 | 対戦画面 | `shared/14-render.js`（描画。手札が変わった時の描きなおし＝`handSoon`・光らせる＝`markHand`・選ぶ画面を手札によけて出す＝`placePick`）・`15-input.js`（操作） |
 | サーバーへのバックアップ | `shared/16a-backup.js` |
 | 端末データの書き出し・読み込み | `shared/16b-localdata.js`（管理者用だけに入る） |
@@ -158,7 +159,7 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | アカウント管理（全部のゲームで共通） | `src/admin-home/users.js`（管理者用ホームの中） |
 | 管理者機能の空の呼び出し口 | `user/90-stubs.js` |
 
-見た目は `src/css/` にあります：`base`（色・土台）・`game`（対戦）・`deck`（デッキ）・`records`（対戦記録）・`dialog`（ダイアログ）・`admin`（管理者用）・`auth`（ログイン）・`utils`（小物）・`chic`（ななめの切り口・光・かけらの飾り。対戦ゲーム全部に効く）・`fx`（対戦の派手な演出）・`dev`（開発用だけに入る、しましまの枠と札）。
+見た目は `src/css/` にあります：`base`（色・土台）・`game`（対戦）・`deck`（デッキ）・`records`（対戦記録）・`dialog`（ダイアログ）・`admin`（管理者用）・`auth`（ログイン）・`utils`（小物）・`chic`（ななめの切り口・光・かけらの飾り。対戦ゲーム全部に効く）・`fx`（演出の共通部分）・`fx-ball`（ばぼるーむの演出）・`dev`（開発用だけに入る、しましまの枠と札）。
 
 ## ドロボーにゃんこ
 

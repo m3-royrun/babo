@@ -35,6 +35,7 @@ $('#sgo').addEventListener('click', () => {
 const PLH_UNIT = { name: '残りライフ', label: '残りライフ' };
 const playInfo = () => M.G && { lv: M.cfg && G.mode === 'cpu' ? LVN[M.cfg.lv] || '' : '', names: M.G.names, decks: M.G.P.map(p => M.G.db[p.k]?.n || ''), score: M.G.P.map(p => p.life), round: M.G.round ? `${M.G.round}ターン` : '', first: M.G.first, why: M.G.reason };
 const PL = { turn: 'ターン', sub: X => X.phase }; // 上の帯（card/c-play.js の sbH）
+if (OPT.sp === '0') { OPT.sp = '1'; NOFX.set(true); store.set('opt', OPT); } // 前の「演出なし」を引きつぐ
 const wait = ms => new Promise(r => setTimeout(r, ms * +OPT.sp));
 const EVMS = { start: 300, turn: 600, use: 450, ene: 450, atk: 950, hit: 450, heal: 250, summon: 650, awaken: 1500, end: 200 };
 const clearSel = () => { M.sel = new Set(); M.at = null; };
@@ -52,7 +53,7 @@ function startGame(cfg, log = []) {
       else { const wt = () => new Promise(res => { M.req = { r, res }; clearSel(); M.board = false; M.curtain = cfg.mode === 'duo' && M.holder !== r.p; keepGame(); Online.asked(); renderGame(); }); a = cfg.tut ? await Tutor.ask(r, wt) : await wt(); }
       if (!live()) return never; M.req = null; M.log.push([a, cpu ? 0 : 1, ...(G.online ? [r.p, M.G.turn] : [])]); keepGame(); return a;
     },
-    async ev(k, d) { if (!live()) return never; if (rep.length) return; if (k === 'over') return finish(); if (quiet) return; renderGame(); banner(k, d); Online.sendCut(k, d); await wait(EVMS[k] || 100); if (!live()) return never; },
+    async ev(k, d) { if (!live()) return never; if (rep.length) return; if (k === 'over') return finish(); if (quiet) return; renderGame(); banner(k, d); Online.sendCut(k, d); await wait(NOFX.on() && !G.online ? 250 : EVMS[k] || 100); if (!live()) return never; },
   });
   if (cfg.tut) Tutor.prep(M.G);
   M.G.play().catch(e => { console.error(e); ERRLOG.push(String(e?.message || e)); if (!live()) return; store.set('game', null); M.id++; M.G = G = null; show('play'); toast('試合を続けられませんでした。もう一度始めてください'); });
@@ -140,7 +141,7 @@ function renderGame() {
 /* 大きな知らせ（直接攻撃・覚醒・ターンの始まり） */
 let bnT;
 function banner(k, d) {
-  const X = M.G; if (view !== 'game' || !X || !+OPT.sp) return; const t = k === 'turn' ? [X.names[d.p] + ' のターン', ''] : k === 'atk' ? ['直接攻撃', `${d.n}ダメージ`] : k === 'awaken' ? ['覚醒', d.n] : null; if (!t) return;
+  const X = M.G; if (view !== 'game' || !X || NOFX.on()) return; const t = k === 'turn' ? [X.names[d.p] + ' のターン', ''] : k === 'atk' ? ['直接攻撃', `${d.n}ダメージ`] : k === 'awaken' ? ['覚醒', d.n] : null; if (!t) return;
   $('.bn')?.remove(); const e = document.createElement('div'); e.className = 'bn ' + k; const ms = EVMS[k] * +OPT.sp; e.style.setProperty('--ms', ms + 'ms'); e.innerHTML = `<div><b>${esc(t[0])}</b>${t[1] ? `<span>${esc(t[1])}</span>` : ''}</div>`; document.body.appendChild(e); clearTimeout(bnT); bnT = setTimeout(() => e.remove(), ms);
 }
 const RULEH = '<details class="rl"><summary>ルールのまとめ</summary><ul><li>同じ属性・同じ数字を3枚：<b>共鳴召喚</b>。1枚を舞台に置き、ゆらぎがその属性へ数字ぶん動きます</li><li>同じ数字を3枚：<b>直接攻撃</b>。2ダメージ（同じ属性なら1回復）。創生を使うと、1枚につきダメージが1減ります</li><li>連番を3〜6枚：<b>エネルギー変換</b>。全部同じ属性なら1枚引きます</li><li>創生は好きな属性・数字になりますが、創生だけの役は作れません</li><li>舞台のカードは、舞台の属性が同じだと必ず強化効果（✦）になります</li><li>ターンの終わりに手札を3枚まで減らし、7枚になるまで引きます。エネルギーは7枚までです</li></ul></details>';
