@@ -1,6 +1,6 @@
 /* バボカ!!BREAK 対戦シミュレーター — 14b-fx.js
  * ばぼるーむの対戦の演出：バレーボール。ボールが弧を描いて飛び、床ではずみ、ネットがゆれる
- *   登場・サーブ・アタック・ドシャット・ジャッジ・ロスト・セット開始・決着。しくみは 16k-fx.js の Fx、見た目は css/fx-ball.css
+ *   登場・サーブ・アタック・ドシャット・ジャッジ・ロスト・セット開始・決着・レアリティがSかSPのイベント。しくみは 16k-fx.js の Fx、見た目は css/fx-ball.css
  * ほかのファイルとは、トップレベルの変数・関数で共有しています（index.html に書いた順で読み込みます） */
 
 const FXP = ['#ff5a4d', '#39a0ff']; /* P1・P2 の色 */
@@ -175,12 +175,46 @@ const VB = (() => {
     Fx.act([], 1050, ms => {
       layer('fxword', ms, slab(t, w), { c: '#ffffff' });
     });
-  return { look, serve, spike, roof, judge, whistle, setOn, reset: () => (seen = new Set()) };
+  /* 紙テープの大砲：画面の下の両はしから、真ん中の上へ */
+  const cannon = (cols, n, wait) =>
+    add(
+      Array.from({ length: n }, (_, i) => {
+        const l = i % 2 ? 1 : -1,
+          v = innerHeight * rnd(0.9, 1.9);
+        return bit({ k: i % 3 ? 'tape' : '', x: innerWidth / 2 - (l * innerWidth) / 2, y: innerHeight * 0.96, vx: l * v * rnd(0.12, 0.5), vy: -v, g: innerHeight * 1.5, drag: 0.9, vr: rnd(-4, 4), s: rnd(8, 17), c: cols[i % cols.length], t: -wait / 1000 - rnd(0, 0.12), life: 2 });
+      }),
+    );
+  /* レアリティがSかSPのイベント：暗くなってスポットライト → カードが回りながら飛びこむ → 光とテープが爆発。SPは虹色 */
+  const EVC = { S: ['#ffd23a', '#e0242b', '#ff8a1f', '#ffffff'], SP: ['#ff3b5c', '#ff9d1f', '#ffe23a', '#37d67a', '#2fa8ff', '#a45cff', '#ffffff'] };
+  const event = (r, name, img, flip) =>
+    Fx.act([], 1900, ms => {
+      const W = innerWidth,
+        H = innerHeight,
+        p = { x: W / 2, y: H * 0.43 },
+        cols = EVC[r],
+        spot = (x, c) => cone({ x: W * x, y: H * 0.62, w: W * 0.4, h: 0 }, c),
+        e = layer(
+          `vev v${r.toLowerCase()}`,
+          ms,
+          `<i class="fxdim all"></i>${spot(0.12, cols[0])}${spot(0.5, '#ffffff')}${spot(0.88, cols[1])}<i class="evrays" style="${pos(p)}"></i>${lines(p, cols[0])}<i class="evflash" style="${pos(p)}"></i>${[0.24, 0.3, 0.38, 0.48].map(t => `<i class="evring" style="${pos(p)};--t:${t}"></i>`).join('')}<div class="evcard${flip ? ' flip' : ''}" style="${pos(p)}"><div class="${img ? '' : 'no'}">${img ? '' : esc(name)}</div></div><div class="evname${flip ? ' flip' : ''}"><em>${r}</em><b>${esc(name)}</b></div>`,
+        );
+      if (img) e.querySelector('.evcard > div').style.backgroundImage = `url('${img}')`;
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + 0.3;
+        fly(e, u => ({ x: p.x + Math.cos(a) * u * Math.max(W, H) * 0.75, y: p.y + Math.sin(a) * u * Math.max(W, H) * 0.75, s: 0.7 + u * 2.6 }), ms, 0.24, 0.52, { ghosts: 2, spin: 900, fire: r === 'S' });
+      }
+      spray(p, cols, 80, 1.5, ms * 0.24);
+      cannon(cols, 90, ms * 0.26);
+      for (const t of [0.24, 0.36]) setTimeout(shake, ms * t);
+    });
+  return { look, serve, spike, roof, judge, whistle, setOn, event, reset: () => (seen = new Set()) };
 })();
 Fx.set({ sp: () => (NOFX.on() ? 0 : G && G.fast ? 0.6 : 1), look: VB.look });
 /* 演出が終わる時刻。CPU の次の手（08-engine.js の cpuDelay）と「LOST！」は、これを待つ */
 let fxEnd = 0;
 const fxLeft = () => Math.max(0, fxEnd - Date.now());
+/* ド派手な演出を出すイベントのレアリティ（S・SP）。ちがえば '' */
+const evRare = c => (c && c.type === 'event' && /^(S|SP)$/.exec(String(c.rar || '').normalize('NFKC').trim().toUpperCase())?.[0]) || '';
 const FXK = {
   /* キャラの登場。area … エリア */
   in: d => Fx.land(slotEl(d.ix, d.area), FXP[d.ix]),
@@ -194,6 +228,12 @@ const FXK = {
     if (d.area === 'serve') return VB.serve(from, to, c, d.n, flip);
     if (d.area === 'center') return VB.roof(from, to, c, d.n);
     return VB.spike(to, c, d.n, { name: i ? i.name : '', img: i && okImg(IMG[i.id]) ? IMG[i.id] : '' }, flip);
+  },
+  /* イベント（レアリティがSかSPのものだけ。evRare）。id … 使ったカード */
+  ev(d) {
+    const c = card(d.id),
+      r = evRare(c);
+    return r ? VB.event(r, c.name, okImg(IMG[c.id]) ? IMG[c.id] : '', isDuo() && d.ix === 1) : 0;
   },
   /* ブロック・レシーブのジャッジ。area … 受けたエリア／src … 打ったエリア／n … ディフェンス／m … オフェンス */
   judge: d => VB.judge(slotEl(d.ix, d.area), slotEl(d.ix ^ 1, d.src), d),
@@ -212,7 +252,7 @@ function recvFx(m) {
     area = v => ALLA.includes(v);
   if (!G || (m.ix !== 0 && m.ix !== 1)) return;
   if (m.k === 'lost') return void lostFlash(m.ix);
-  const ok = { in: () => area(m.area), shot: () => area(m.area) && num(m.n), judge: () => area(m.area) && area(m.src) && num(m.n) && num(m.m), set: () => num(m.n) };
+  const ok = { in: () => area(m.area), shot: () => area(m.area) && num(m.n), judge: () => area(m.area) && area(m.src) && num(m.n) && num(m.m), set: () => num(m.n), ev: () => typeof m.id === 'string' };
   if (Object.hasOwn(ok, m.k) && ok[m.k]()) playFx(m.k, { ix: m.ix, area: m.area, src: m.src, n: m.n, m: m.m, ok: m.ok === true, id: typeof m.id === 'string' ? m.id : '' });
 }
 /* ロストした時に「LOST！」を大きく出す（試合画面を見ている時だけ。先読み中は出さない）。

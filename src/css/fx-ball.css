@@ -303,3 +303,251 @@
 .vbig .vline {
   animation-name: vlinehit;
 }
+/* レアリティがSかSPのイベント。--g … 光の色（SPは虹色） */
+.vev {
+  --g: #ffd23a;
+  --bg: repeating-conic-gradient(#ffd23a 0 6deg, #0000 6deg 12deg, #e0242b 12deg 18deg, #0000 18deg 24deg);
+  --edge: linear-gradient(120deg, #fff6c8, #ffd23a 30%, #b8720a 55%, #ffe98a 75%, #ffd23a);
+}
+.vev.vsp {
+  --g: #ffffff;
+  --bg: repeating-conic-gradient(#ff3b5c 0 7deg, #0000 7deg 12deg, #ff9d1f 12deg 19deg, #0000 19deg 24deg, #ffe23a 24deg 31deg, #0000 31deg 36deg, #37d67a 36deg 43deg, #0000 43deg 48deg, #2fa8ff 48deg 55deg, #0000 55deg 60deg, #a45cff 60deg 67deg, #0000 67deg 72deg);
+  --edge: linear-gradient(120deg, #ff3b5c, #ff9d1f, #ffe23a, #37d67a, #2fa8ff, #a45cff, #ff3b5c);
+}
+.vev .fxdim.all {
+  background: #05060cee;
+}
+.vev .vline {
+  animation-name: evline;
+}
+@keyframes evline {
+  0%,
+  20%,
+  100% {
+    opacity: 0;
+  }
+  30%,
+  80% {
+    opacity: 0.55;
+  }
+}
+.vev .evrays {
+  width: 240vmax;
+  height: 240vmax;
+  margin: -120vmax;
+  background: var(--bg);
+  -webkit-mask: radial-gradient(circle, #000 12%, #0008 26%, #0000 48%);
+  mask: radial-gradient(circle, #000 12%, #0008 26%, #0000 48%);
+  animation: evrays var(--ms) ease-out both;
+}
+@keyframes evrays {
+  0%,
+  21% {
+    transform: scale(0) rotate(-30deg);
+    opacity: 0;
+  }
+  34% {
+    transform: none;
+    opacity: 0.9;
+  }
+  82% {
+    transform: rotate(24deg);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(1.2) rotate(32deg);
+    opacity: 0;
+  }
+}
+.vev .evflash {
+  width: 220vmax;
+  height: 220vmax;
+  margin: -110vmax;
+  background: radial-gradient(circle, #fff, #fffd 12%, #0000 46%);
+  opacity: 0;
+  animation: evflash calc(var(--ms) * 0.32) calc(var(--ms) * 0.22) ease-out;
+}
+@keyframes evflash {
+  0% {
+    transform: scale(0.1);
+    opacity: 0.9;
+  }
+  30% {
+    transform: none;
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.vev .evring {
+  width: 40vmin;
+  height: 40vmin;
+  margin: -20vmin;
+  border: 9px solid var(--g);
+  border-radius: 50%;
+  box-shadow: 0 0 24px var(--g), inset 0 0 18px var(--g);
+  opacity: 0;
+  animation: evring 0.7s calc(var(--ms) * var(--t)) ease-out;
+}
+@keyframes evring {
+  from {
+    transform: scale(0.3);
+    opacity: 1;
+  }
+  to {
+    transform: scale(4.4);
+    opacity: 0;
+  }
+}
+/* カード：遠くから回りながら飛びこむ */
+.vev .evcard {
+  position: absolute;
+  --w: min(62vw, 36vh, 330px);
+  width: var(--w);
+  aspect-ratio: 0.716;
+  translate: -50% -50%;
+  perspective: 900px;
+}
+.vev .evcard.flip,
+.vev .evname.flip {
+  rotate: 180deg;
+}
+.vev .evcard > div {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 5px solid #0000;
+  border-radius: 14px;
+  background: center / cover no-repeat padding-box, linear-gradient(#14161f, #14161f) padding-box;
+  outline: 5px solid var(--g);
+  box-shadow: 0 0 30px var(--g), 0 0 80px var(--g);
+  animation: evcard var(--ms) cubic-bezier(0.15, 0.85, 0.3, 1) both;
+}
+.vev .evcard > .no {
+  padding: 12px;
+  color: #fff;
+  font: 900 clamp(20px, 6vw, 34px) / 1.3 'M PLUS Rounded 1c', sans-serif;
+  text-align: center;
+}
+/* ホログラムのような光が、ななめに走る */
+.vev .evcard > div::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, #0000 38%, #fff8 46%, #fffc 50%, #fff8 54%, #0000 62%) 0 0 / 300% 100%;
+  mix-blend-mode: screen;
+  animation: evsheen calc(var(--ms) * 0.5) calc(var(--ms) * 0.36) ease-in-out both;
+}
+.vev.vsp .evcard > div::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--edge);
+  mix-blend-mode: color-dodge;
+  opacity: 0.32;
+}
+@keyframes evsheen {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -20% 0;
+  }
+}
+@keyframes evcard {
+  0% {
+    transform: scale(0.02) rotateY(-1080deg) rotateZ(-40deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  30% {
+    transform: scale(1.18) rotateZ(4deg);
+  }
+  40%,
+  84% {
+    transform: rotateZ(-2deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(2.4) rotateZ(3deg);
+    opacity: 0;
+  }
+}
+/* レアリティの札と名前 */
+.vev .evname {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(43% + min(62vw, 36vh, 330px) * 0.7 + 14px);
+  display: grid;
+  justify-items: center;
+  padding: 8px 12px 12px;
+  background: linear-gradient(90deg, #0000, #0d0f1af5 14% 86%, #0000);
+  text-align: center;
+  animation: evname var(--ms) cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.vev .evname::before,
+.vev .evname::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--edge);
+}
+.vev .evname::before {
+  top: 0;
+}
+.vev .evname::after {
+  bottom: 0;
+}
+.vev .evname em {
+  position: absolute;
+  z-index: 1;
+  top: -0.72em;
+  left: max(8vw, 50% - 300px);
+  font: italic 900 clamp(44px, 14vw, 86px) / 1 'M PLUS Rounded 1c', sans-serif;
+  color: #0000;
+  background: var(--edge);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 0 2px #000) drop-shadow(0 3px 0 #000) drop-shadow(0 0 10px var(--g));
+}
+.vev .evname b {
+  max-width: 88vw;
+  padding-top: 0.35em;
+  color: #fff;
+  font: italic 900 clamp(24px, 7.6vw, 54px) / 1.25 'M PLUS Rounded 1c', sans-serif;
+  text-shadow: 0 0 14px var(--g), 3px 4px 0 #000;
+  overflow-wrap: anywhere;
+}
+@keyframes evname {
+  0%,
+  28% {
+    opacity: 0;
+    transform: translateX(-60vw) skewX(-30deg);
+  }
+  40%,
+  86% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(60vw) skewX(-30deg);
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .vev .evcard {
+    --w: 40vh;
+  }
+  .vev .evname {
+    top: 66%;
+  }
+}
