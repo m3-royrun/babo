@@ -464,3 +464,33 @@ ul.fanmade li + li {
     padding-block: 10px 30px;
   }
 }
+/* 音の設定（16m-snd.js） */
+.nofx.snd {
+  gap: 28px;
+  margin-top: 0;
+}
+.nofx.snd label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.sndg label {
+  display: grid;
+  grid-template-columns: 4em 1fr 3em;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 16px;
+  font-weight: 700;
+}
+.sndg label + label {
+  border-top: 1px solid var(--line);
+}
+.sndg input {
+  width: 100%;
+  accent-color: var(--court, var(--accent));
+}
+.sndg b {
+  text-align: right;
+}

@@ -141,6 +141,7 @@ function renderGame() {
 /* 大きな知らせ（直接攻撃・覚醒・ターンの始まり） */
 let bnT;
 function banner(k, d) {
+  Snd.se(k, d);
   const X = M.G; if (view !== 'game' || !X || NOFX.on()) return; const t = k === 'turn' ? [X.names[d.p] + ' のターン', ''] : k === 'atk' ? ['直接攻撃', `${d.n}ダメージ`] : k === 'awaken' ? ['覚醒', d.n] : null; if (!t) return;
   $('.bn')?.remove(); const e = document.createElement('div'); e.className = 'bn ' + k; const ms = EVMS[k] * +OPT.sp; e.style.setProperty('--ms', ms + 'ms'); e.innerHTML = `<div><b>${esc(t[0])}</b>${t[1] ? `<span>${esc(t[1])}</span>` : ''}</div>`; document.body.appendChild(e); clearTimeout(bnT); bnT = setTimeout(() => e.remove(), ms);
 }

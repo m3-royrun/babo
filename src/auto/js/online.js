@@ -26,7 +26,7 @@ function reqDec(r, X) { // 選ぶ場面。選べるカードは番号だけ届�
 /* 答えを送る形に（余計なものは送らない・受け取らない） */
 const ansPure = a => { if (!a || typeof a !== 'object') return null; const o = {}; if (['ene', 'res', 'atk', 'use', 'kishi', 'end'].includes(a.a)) o.a = a.a; if (Array.isArray(a.u)) o.u = a.u.slice(0, 60).filter(Number.isInteger); if (Number.isInteger(a.s)) o.s = a.s; if (Number.isInteger(a.v)) o.v = a.v; return o; };
 
-const CUTS = ['turn', 'atk', 'awaken']; // 子にも出す大きな表示：ターンの始まり・直接攻撃・覚醒
+const CUTS = ['turn', 'atk', 'awaken', 'start', 'summon', 'use', 'hit', 'heal', 'ene', 'end']; // 子にも出す大きな表示：ターンの始まり・直接攻撃・覚醒
 const ONG = {
   mine(err) { const v = $('#sd0').value; return v === RANDOM || ENT[v]?.t === 'M' ? { kishi: v } : void err('機士を選んでください'); },
   hello: S => ({ k: S.kishi }),
@@ -37,7 +37,7 @@ const ONG = {
   },
   pure: ansPure, read: (r, i) => { const v = ansPure(i); return v && M.G.valid(r, v) ? v : null; }, reqEnc: r => r,
   cutEnc: (k, d) => CUTS.includes(k) && { p: d.p, n: d.n },
-  cutShow(m) { if (CUTS.includes(m.k) && (m.p === 0 || m.p === 1)) banner(m.k, { p: m.p, n: m.k === 'atk' ? Math.max(0, Math.min(99, +m.n || 0)) : onStr(m.n, 30) }); },
+  cutShow(m) { if (CUTS.includes(m.k) && (m.p === 0 || m.p === 1 || m.k === 'start')) banner(m.k, { p: m.p, n: ['atk', 'hit', 'heal'].includes(m.k) ? Math.max(0, Math.min(99, +m.n || 0)) : onStr(m.n, 30) }); },
   clear: () => clearSel(), say: t => M.G.say(-1, t),
 };
 const ON_WHAT = '機士';

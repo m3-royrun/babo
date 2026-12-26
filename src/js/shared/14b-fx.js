@@ -271,7 +271,9 @@ const fxHide = () => SIM || CPU_DRY || window.selfTestBusy; /* 先読み・自�
 function playFx(k, d) {
   if (fxHide()) return;
   if (G && G.online && G.online.role === 'host') Online.send({ t: 'fx', k, ...d });
-  fxEnd = Date.now() + (FXK[k](d) || 0) * 0.85; /* 消えきる前に次へ進む */
+  const ms = FXK[k](d) || 0;
+  fxEnd = Date.now() + ms * 0.85; /* 消えきる前に次へ進む */
+  sndFx(k, d, ms); /* 音（14d-snd.js） */
 }
 /* 特別なカードの演出を出し、見せ終わるまで待つ（選ぶ画面と重ならないように）。待つ間に別の試合になったら false */
 async function rareFx(ix, c) {
@@ -311,6 +313,7 @@ async function lostFlash(ix) {
   d.addEventListener('animationend', e => e.target === d && d.remove());
   document.body.appendChild(d);
   VB.whistle(slotEl(ix, 'receive'));
+  Snd.se('lost');
   return new Promise(r => setTimeout(r, off ? 600 : 1100));
 }
 /* 決着の演出。renderGame の最後に呼ぶ */

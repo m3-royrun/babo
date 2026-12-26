@@ -688,7 +688,7 @@ ${free ? `<div><b>手動調整</b>（自動処理されないスキル用）<div
           .join('')}</div></div>` : ''}
 <div class="row">${G.mode === 'hot' ? `<label class="row"><input type="checkbox" id="ghide"${G.hide ? ' checked' : ''}>相手側の手札を隠す</label>` : G.mode !== 'cpu' ? '' : `<label class="row"><input type="checkbox" id="gpeek"${G.peek ? ' checked' : ''}>CPUの手札を見る</label>`}</div>
 <b>ログ</b><div class="log" id="glog">${logHTML(250)}</div>
-<div class="row"><button value="x" class="pri">閉じる</button><button type="button" id="gexit">ホームへ戻る</button>${G.over || G.mode === 'cvc' || lock ? '' : '<button type="button" class="ng" id="gresign">投了</button>'}</div>`);
+${Snd.checks()}<div class="row"><button value="x" class="pri">閉じる</button><button type="button" id="gexit">ホームへ戻る</button>${G.over || G.mode === 'cvc' || lock ? '' : '<button type="button" class="ng" id="gresign">投了</button>'}</div>`);
   const lg = $('#glog');
   if (lg) lg.scrollTop = lg.scrollHeight;
   dlgf.querySelectorAll('[data-m]').forEach(
