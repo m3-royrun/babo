@@ -1,7 +1,8 @@
 /* ほろるーむ — fx.js：演出の絵（和風）。墨しぶき・刀の一閃・ふすま・富士山と日の出・桜吹雪・金箔
- * しくみは shared/16k-fx.js、見た目は horo.css の「演出」、いつ出すかは cutin.js */
-{
-  const { rnd, layer, spray, rain, pos, dim, svg, scr } = Fx.kit, SUMI = '#17121c', SAKURA = ['#ffc2d8', '#ffdce8', '#f58fb4'], KIN = '#e2b84d';
+ * しくみは shared/16k-fx.js、見た目は horo.css の「演出」、いつ出すかは cutin.js
+ * overbeatFx(el, dbl) … オーバービート。dbl … ダブルの時は、もう一太刀と金の輪を足す */
+const overbeatFx = (() => {
+  const { rnd, layer, spray, rain, pos, dim, svg, scr, shake } = Fx.kit, SUMI = '#17121c', SAKURA = ['#ffc2d8', '#ffdce8', '#f58fb4'], KIN = '#e2b84d';
   /* 墨のしみ。r … 大きさ（まわりに飛びちりもつける） */
   const blot = (p, r, c = SUMI, cls = '') => {
     const N = 30, P = Array.from({ length: N }, (_, i) => { const a = i / N * Math.PI * 2, k = r * (i % 3 ? rnd(.72, .92) : rnd(1, 1.7)); return [Math.cos(a) * k, Math.sin(a) * k * .82]; });
@@ -46,4 +47,9 @@
       },
     },
   });
-}
+  return (el, dbl) => Fx.act([el], 1250, (ms, p) => {
+    const L = Math.hypot(innerWidth, innerHeight) * .7, S = [[-34, '#ff3b4e', .04], [36, KIN, .14], ...(dbl ? [[-4, '#ff3b4e', .24], [84, KIN, .3]] : [])];
+    layer('wover', ms, `${dim([p])}<i class="hono" style="--x:${Math.round(p.x)}px;--y:${Math.round(p.y)}px"></i>${svg(blot(p, p.w * 1.15, '#8c1533') + [0, .1, .2, ...(dbl ? [.3, .4] : [])].map((t, i) => `<circle class="wnami" style="--t:${t}" cx="${p.x}" cy="${p.y}" r="${p.w * 1.1}" stroke="${i % 2 ? '#ff3b4e' : KIN}"/>`).join('') + S.map(([a, c, t]) => slash(p, L, a, c, t)).join(''))}`);
+    spray(p, [KIN, KIN, '#ff3b4e', '#ffd98a', ...SAKURA], dbl ? 100 : 64, 1.25, ms * .1); setTimeout(shake, ms * .1); if (dbl) setTimeout(shake, ms * .42);
+  });
+})();

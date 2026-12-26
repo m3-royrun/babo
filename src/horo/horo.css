@@ -423,3 +423,51 @@ input,select,textarea{background:#1c1329}
     clip-path: inset(-40px);
   }
 }
+/* オーバービート：紅の光と金の輪、二太刀 */
+.wover .fxdim {
+  background: #1d0510e0;
+}
+.wover .hono {
+  left: var(--x);
+  top: var(--y);
+  width: 200vmax;
+  height: 200vmax;
+  margin: -100vmax;
+  background: radial-gradient(circle, #ffd98a, #ff3b4ecc 9%, #8c153399 24%, #0000 46%);
+  mix-blend-mode: screen;
+  animation: whono var(--ms) ease-out both;
+}
+@keyframes whono {
+  0% {
+    transform: scale(0.1);
+    opacity: 0;
+  }
+  18% {
+    transform: none;
+    opacity: 0.95;
+  }
+  65% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(1.15);
+    opacity: 0;
+  }
+}
+.wnami {
+  fill: none;
+  stroke-width: 7;
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: wnami calc(var(--ms) * 0.55) calc(var(--ms) * var(--t)) ease-out both;
+}
+@keyframes wnami {
+  0% {
+    transform: scale(0.2);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(4.6);
+    opacity: 0;
+  }
+}
