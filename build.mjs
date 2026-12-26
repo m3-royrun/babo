@@ -352,7 +352,7 @@ function buildNyankoAdmin(env) {
 const PLAIN_GAMES = [
   { id: 'hyoten', ver: '0.3.0', lead: '一人用カードゲーム', short: '氷点', bg: '#07182c', css: ['base', 'dialog', 'utils', 'auth'], js: ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'shared/03b-dialog.js', 'data.js', 'engine.js', 'art.js', 'fx.js', 'save.js', 'boot/00-auth.js', 'app.js'] },
   { id: 'rokkoku', ver: '1.5.0', lead: '2人用カードゲーム', short: '六刻', bg: '#0c0911', img: true, css: ['auth'], js: ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'fx.js', 'game.js', 'boot/00-auth.js', 'app.js'] },
-  { id: 'biel', ver: '3.4.0', lead: '恋愛シミュレーション', short: '嘘つきのリボン', bg: '#0a090f', img: true, imgv: true, css: ['auth'], js: ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'data.js', 'main1.js', 'main2.js', 'side.js', 'ura.js', 'engine.js', 'scene.js', 'live.js', 'boot/00-auth.js', 'app.js'] },
+  { id: 'biel', ver: '3.4.1', lead: '恋愛シミュレーション', short: '嘘つきのリボン', bg: '#0a090f', img: true, imgv: true, css: ['auth'], js: ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'data.js', 'main1.js', 'main2.js', 'side.js', 'ura.js', 'engine.js', 'scene.js', 'live.js', 'boot/00-auth.js', 'app.js'] },
 ];
 function buildPlain(g, env) {
   const conf = ENVS[env];
