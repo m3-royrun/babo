@@ -536,7 +536,6 @@ async function playEvent(i) {
   log(
     `${p.name}：イベント「${cn(i.c)}」をプレイ${skOk ? '' : '（このターンはスキルを使えないので、イベントエリアに置くだけ）'}`,
   );
-  if (evRare(i.c)) playFx('ev', { ix: G.turn, id: i.c.id });
   const sk = skOk ? skillsOf(i.c)[0] : null;
   if (sk && sk.turn1) G.cur.t1[i.c.name] = 1;
   if ((G.cur.opp.evNull || []).some(x => evPh(i.c).includes(x))) {
@@ -545,12 +544,7 @@ async function playEvent(i) {
   }
   G.busy = true;
   renderGame();
-  /* 特別なイベントの演出は、見せてからスキルに進む（選ぶ画面と重ならないように） */
-  if (!SIM && fxLeft()) {
-    const g0 = G;
-    await new Promise(r => setTimeout(r, fxLeft()));
-    if (G !== g0) return; // その間に一手戻した・新しい試合を始めた
-  }
+  if (i.c.type === 'event' && rareOf(i.c)[0] === 'S' && !(await rareFx(G.turn, i.c))) return; // S・SPのイベントの演出（14b-fx.js）
   if (sk) {
     const ctx = await runSkill(G.turn, sk, i);
     if (await afterSk(ctx)) return;

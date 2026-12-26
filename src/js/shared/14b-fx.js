@@ -1,6 +1,6 @@
 /* バボカ!!BREAK 対戦シミュレーター — 14b-fx.js
  * ばぼるーむの対戦の演出：バレーボール。ボールが弧を描いて飛び、床ではずみ、ネットがゆれる
- *   登場・サーブ・アタック・ドシャット・ジャッジ・ロスト・セット開始・決着・レアリティがSかSPのイベント。しくみは 16k-fx.js の Fx、見た目は css/fx-ball.css
+ *   登場・サーブ・アタック・ドシャット・ジャッジ・ロスト・セット開始・決着・特別なカード（レアリティがS・SPのイベントと、頂・頂Pのスキル。rareFx）。しくみは 16k-fx.js の Fx、見た目は css/fx-ball.css
  * ほかのファイルとは、トップレベルの変数・関数で共有しています（index.html に書いた順で読み込みます） */
 
 const FXP = ['#ff5a4d', '#39a0ff']; /* P1・P2 の色 */
@@ -184,19 +184,24 @@ const VB = (() => {
         return bit({ k: i % 3 ? 'tape' : '', x: innerWidth / 2 - (l * innerWidth) / 2, y: innerHeight * 0.96, vx: l * v * rnd(0.12, 0.5), vy: -v, g: innerHeight * 1.5, drag: 0.9, vr: rnd(-4, 4), s: rnd(8, 17), c: cols[i % cols.length], t: -wait / 1000 - rnd(0, 0.12), life: 2 });
       }),
     );
-  /* レアリティがSかSPのイベント：暗くなってスポットライト → カードが回りながら飛びこむ → 光とテープが爆発。SPは虹色 */
-  const EVC = { S: ['#ffd23a', '#e0242b', '#ff8a1f', '#ffffff'], SP: ['#ff3b5c', '#ff9d1f', '#ffe23a', '#37d67a', '#2fa8ff', '#a45cff', '#ffffff'] };
-  const event = (r, name, img, flip) =>
-    Fx.act([], 1900, ms => {
+  /* 山の頂上と、立ちのぼる光の柱（頂・頂P） */
+  const PEAK = `<i class="tpil"></i><b class="tkan" aria-hidden="true">頂</b><svg class="tmt" viewBox="0 0 200 100" preserveAspectRatio="none"><path d="M-10 104L30 62L48 74L78 26L92 36L100 14L110 34L124 24L152 72L168 60L210 104Z" fill="#141a38"/><path d="M100 14L110 34L124 24L136 45L122 40L114 56L102 38L90 54L80 42L66 46L78 26L92 36Z" fill="#f4f8ff"/></svg>`;
+  /* 特別なカード。暗くなってスポットライト → カードが飛びこむ → 光とテープが爆発
+   *   S・SP … イベント（SPは虹色）／頂・頂P … スキル（山の頂上に光の柱。頂Pは虹色）。ms … 長さ */
+  const EVC = { 頂: ['#ffe9a8', '#ffffff', '#ffc531', '#5fa8ff'], 頂P: ['#ff6b8a', '#ffc04a', '#fff27a', '#62e6a0', '#62c0ff', '#c08cff', '#ffffff'], S: ['#ffd23a', '#e0242b', '#ff8a1f', '#ffffff'], SP: ['#ff3b5c', '#ff9d1f', '#ffe23a', '#37d67a', '#2fa8ff', '#a45cff', '#ffffff'] };
+  const EVK = { S: 'vs', SP: 'vsp', 頂: 'vtop', 頂P: 'vtop vsp' };
+  const rare = (r, name, img, flip, len) =>
+    Fx.act([], len, ms => {
       const W = innerWidth,
         H = innerHeight,
         p = { x: W / 2, y: H * 0.43 },
         cols = EVC[r],
+        top = r[0] === '頂',
         spot = (x, c) => cone({ x: W * x, y: H * 0.62, w: W * 0.4, h: 0 }, c),
         e = layer(
-          `vev v${r.toLowerCase()}`,
+          `vev ${EVK[r]}`,
           ms,
-          `<i class="fxdim all"></i>${spot(0.12, cols[0])}${spot(0.5, '#ffffff')}${spot(0.88, cols[1])}<i class="evrays" style="${pos(p)}"></i>${lines(p, cols[0])}<i class="evflash" style="${pos(p)}"></i>${[0.24, 0.3, 0.38, 0.48].map(t => `<i class="evring" style="${pos(p)};--t:${t}"></i>`).join('')}<div class="evcard${flip ? ' flip' : ''}" style="${pos(p)}"><div class="${img ? '' : 'no'}">${img ? '' : esc(name)}</div></div><div class="evname${flip ? ' flip' : ''}"><em>${r}</em><b>${esc(name)}</b></div>`,
+          `<i class="fxdim all"></i>${spot(0.12, cols[0])}${spot(0.5, '#ffffff')}${spot(0.88, cols[1])}<i class="evrays" style="${pos(p)}"></i>${top ? PEAK : ''}${lines(p, cols[0])}<i class="evflash" style="${pos(p)}"></i>${[0.24, 0.3, 0.38, 0.48].map(t => `<i class="evring" style="${pos(p)};--t:${t}"></i>`).join('')}<div class="evcard${flip ? ' flip' : ''}" style="${pos(p)}"><div class="${img ? '' : 'no'}">${img ? '' : esc(name)}</div></div><div class="evname${flip ? ' flip' : ''}"><em>${r}</em><b>${esc(name)}</b>${top ? '<span>スキル発動！</span>' : ''}</div>`,
         );
       if (img) e.querySelector('.evcard > div').style.backgroundImage = `url('${img}')`;
       for (let i = 0; i < 8; i++) {
@@ -207,14 +212,18 @@ const VB = (() => {
       cannon(cols, 90, ms * 0.26);
       for (const t of [0.24, 0.36]) setTimeout(shake, ms * t);
     });
-  return { look, serve, spike, roof, judge, whistle, setOn, event, reset: () => (seen = new Set()) };
+  return { look, serve, spike, roof, judge, whistle, setOn, rare, reset: () => (seen = new Set()) };
 })();
 Fx.set({ sp: () => (NOFX.on() ? 0 : G && G.fast ? 0.6 : 1), look: VB.look });
 /* 演出が終わる時刻。CPU の次の手（08-engine.js の cpuDelay）と「LOST！」は、これを待つ */
 let fxEnd = 0;
 const fxLeft = () => Math.max(0, fxEnd - Date.now());
-/* ド派手な演出を出すイベントのレアリティ（S・SP）。ちがえば '' */
-const evRare = c => (c && c.type === 'event' && /^(S|SP)$/.exec(String(c.rar || '').normalize('NFKC').trim().toUpperCase())?.[0]) || '';
+/* ド派手な演出を出すカードのレアリティ：イベントは S・SP（使った時）、どのカードでも 頂・頂P（スキルを使った時）。ちがえば '' */
+const rareOf = c => {
+  const r = String((c && c.rar) || '').normalize('NFKC').replace(/\s/g, '').toUpperCase();
+  return /^頂P?$/.test(r) || (/^SP?$/.test(r) && c.type === 'event') ? r : '';
+};
+let rareSeen = new Set(); /* この試合で、もう演出を出した頂のカード */
 const FXK = {
   /* キャラの登場。area … エリア */
   in: d => Fx.land(slotEl(d.ix, d.area), FXP[d.ix]),
@@ -229,16 +238,19 @@ const FXK = {
     if (d.area === 'center') return VB.roof(from, to, c, d.n);
     return VB.spike(to, c, d.n, { name: i ? i.name : '', img: i && okImg(IMG[i.id]) ? IMG[i.id] : '' }, flip);
   },
-  /* イベント（レアリティがSかSPのものだけ。evRare）。id … 使ったカード */
-  ev(d) {
+  /* 特別なカードを使った（rareOf）。id … 使ったカード。頂のスキルは何度も使うことがあるので、2回目からは短く */
+  rare(d) {
     const c = card(d.id),
-      r = evRare(c);
-    return r ? VB.event(r, c.name, okImg(IMG[c.id]) ? IMG[c.id] : '', isDuo() && d.ix === 1) : 0;
+      r = rareOf(c),
+      len = r[0] !== '頂' ? 1900 : rareSeen.has(d.id) ? 1100 : 1800;
+    if (!r) return 0;
+    rareSeen.add(d.id);
+    return VB.rare(r, c.name, okImg(IMG[c.id]) ? IMG[c.id] : '', isDuo() && d.ix === 1, len);
   },
   /* ブロック・レシーブのジャッジ。area … 受けたエリア／src … 打ったエリア／n … ディフェンス／m … オフェンス */
   judge: d => VB.judge(slotEl(d.ix, d.area), slotEl(d.ix ^ 1, d.src), d),
   /* セット開始 */
-  set: d => (d.n === 1 && VB.reset(), VB.setOn(`第${d.n}セット`, `サーブ：${winLabel(d.ix).replace(/（.*）$/, '')}`)),
+  set: d => (d.n === 1 && (VB.reset(), (rareSeen = new Set())), VB.setOn(`第${d.n}セット`, `サーブ：${winLabel(d.ix).replace(/（.*）$/, '')}`)),
 };
 const fxHide = () => SIM || CPU_DRY || window.selfTestBusy; /* 先読み・自己テストの間は出さない */
 function playFx(k, d) {
@@ -246,13 +258,24 @@ function playFx(k, d) {
   if (G && G.online && G.online.role === 'host') Online.send({ t: 'fx', k, ...d });
   fxEnd = Date.now() + (FXK[k](d) || 0) * 0.85; /* 消えきる前に次へ進む */
 }
+/* 特別なカードの演出を出し、見せ終わるまで待つ（選ぶ画面と重ならないように）。待つ間に別の試合になったら false */
+async function rareFx(ix, c) {
+  if (!rareOf(c) || fxHide()) return true;
+  const g0 = G,
+    wait = () => fxLeft() && new Promise(r => setTimeout(r, fxLeft()));
+  await wait(); /* 前の演出（登場など） */
+  if (G !== g0) return false;
+  playFx('rare', { ix, id: c.id });
+  await wait();
+  return G === g0;
+}
 /* オンライン対戦の子：親から届いた演出（外からの値なので、形を確かめてから出す） */
 function recvFx(m) {
   const num = v => Number.isInteger(v) && v >= -999 && v <= 9999,
     area = v => ALLA.includes(v);
   if (!G || (m.ix !== 0 && m.ix !== 1)) return;
   if (m.k === 'lost') return void lostFlash(m.ix);
-  const ok = { in: () => area(m.area), shot: () => area(m.area) && num(m.n), judge: () => area(m.area) && area(m.src) && num(m.n) && num(m.m), set: () => num(m.n), ev: () => typeof m.id === 'string' };
+  const ok = { in: () => area(m.area), shot: () => area(m.area) && num(m.n), judge: () => area(m.area) && area(m.src) && num(m.n) && num(m.m), set: () => num(m.n), rare: () => typeof m.id === 'string' };
   if (Object.hasOwn(ok, m.k) && ok[m.k]()) playFx(m.k, { ix: m.ix, area: m.area, src: m.src, n: m.n, m: m.m, ok: m.ok === true, id: typeof m.id === 'string' ? m.id : '' });
 }
 /* ロストした時に「LOST！」を大きく出す（試合画面を見ている時だけ。先読み中は出さない）。
