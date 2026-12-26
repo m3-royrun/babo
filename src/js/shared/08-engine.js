@@ -121,7 +121,7 @@ function hasOpts(p) {
   return p.hand.some(i => evPlayable(p, i)) || handSkills(p).length > 0;
 }
 let cpuT = null;
-const cpuDelay = () => (G && G.fast ? 180 : 700);
+const cpuDelay = () => Math.max(G && G.fast ? 180 : 700, fxLeft()); // 演出（14b-fx.js）が終わってから
 function schedCpu(ms = cpuDelay()) {
   clearTimeout(cpuT);
   cpuT = setTimeout(cpuStep, ms);
@@ -150,6 +150,7 @@ function startSet() {
   G.inc = null;
   G.turnNo = 0;
   log(`— 第${G.setNo}セット開始（サーブ：${G.p[G.server].name}）—`, 1);
+  playFx('set', { ix: G.server, n: G.setNo });
   beginTurn(true);
 }
 function beginTurn(serve) {
@@ -262,6 +263,7 @@ async function doAppear(list) {
   G.phase = area;
   for (const i of list) applyAppearMods(G.turn, i, area);
   renderGame();
+  playFx('in', { ix: G.turn, area: area === 'block' ? 'center' : area });
   if (await runAppear(list, area)) return;
   freeNext();
 }
@@ -295,18 +297,21 @@ function defOk(d, off) {
   if (G.phase === 'block' && G.cur.opp && G.cur.opp.blockFail != null && d <= G.cur.opp.blockFail) return false;
   return true;
 }
+const judgeFx = (area, d, off) => playFx('judge', { ix: G.turn, area, src: { serve: 'serve', block: 'center' }[G.inc?.src] || 'attack', n: d, m: off, ok: defOk(d, off) });
 function passFree() {
   const p = cp(),
     ph = G.phase;
   if (ph === 'serve') {
     const o = curOff();
     log(`${p.name}：サーブ ${offFormula(p, 'serve', o)}（サーブはブロックできません）`);
+    playFx('shot', { ix: G.turn, area: 'serve', n: o });
     return endTurn(o, { noBlock: true, src: 'serve' });
   }
   if (ph === 'block') {
     const d = curDef(),
       off = G.inc ? G.inc.off : 0;
     log(`ジャッジ：ブロック ${d} vs オフェンス ${off}`);
+    judgeFx('center', d, off);
     if (!p.cpu)
       toast(
         `ブロック ${d} vs ${off}：${defOk(d, off) ? '成功！' : d < off ? '失敗…' : `失敗…（相手のスキルでディフェンス${G.cur.opp.blockFail}以下は失敗）`}`,
@@ -346,6 +351,7 @@ function passFree() {
     const d = curDef(),
       off = G.inc ? G.inc.off : 0;
     log(`ジャッジ：レシーブ ${d} vs オフェンス ${off}`);
+    judgeFx('receive', d, off);
     if (!p.cpu) toast(`レシーブ ${d} vs ${off}：${d < off ? '失敗…' : '成功！'}`);
     if (d < off) return lost('レシーブ失敗');
     log('レシーブ成功！');
@@ -368,6 +374,7 @@ function passFree() {
     if (G.cur.blockout != null) x.blockout = G.cur.blockout;
     log(`${p.name}：アタック ${G.cur.feint != null ? 'オフェンスポイント' + o : offFormula(p, 'attack', o)}`);
     x.src = 'attack';
+    playFx('shot', { ix: G.turn, area: 'attack', n: o, id: topOf(p.court.attack)?.c.id });
     return endTurn(o, x);
   }
 }
@@ -401,6 +408,7 @@ function blockReturn(o, d) {
   if (d) {
     o = d.n;
     log(`ドシャット${d.src ? '（' + d.src + '）' : ''}：ブロックのオフェンスが ${o} に`);
+    playFx('shot', { ix: G.turn, area: 'center', n: o });
   }
   log('ブロックで返したボールは、相手はブロックできません');
   return endTurn(o, { noBlock: true, src: 'block', via: d ? 'ドシャット' : null });

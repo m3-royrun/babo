@@ -7,7 +7,7 @@ const PLH_UNIT = { name: 'にじエリア', label: 'にじエリアの枚数（�
 /* 共通の対戦画面（card/d-play.js）に渡す、このゲームだけの値：手番の呼び名・CPUの考える間・演出の間・上の帯と真ん中の表示 */
 const PL = {
   score: p => p.niji.length, gc: e => ({ tags: tagsOf(e), sum: !e.id.startsWith('TR-') }), now: ['cost'],
-  turn: 'ターン', slow: ['main', 'act', 'block'], fast: 160, ev: { note: 450, place: 350, waza: 550, reveal: 400, atk: 450, destroy: 350 },
+  turn: 'ターン', slow: ['main', 'act', 'block'], fast: 160, ending: true, ev: { note: 450, waza: 550, reveal: 400, atk: 450 },
   sub: X => (X.bt ? (X.bt.l2 === null ? 'カラーコール' : '攻撃') : X.phase),
   mid: X => PHN.map(n => `<div class="${X.phase === n ? 'on' : ''}">${n}</div>`).join(''),
   grab: (e, r) => { const sl = e.target.closest('[data-l]'), h = e.target.closest('[data-h]') || (sl && r.act === 'act' && +sl.dataset.l[0] === r.p && sl.querySelector('.cd')); return h && [h, h.dataset.h ? 'h' + h.dataset.h : 'a' + sl.dataset.l.split(',')[1]]; },

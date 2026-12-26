@@ -35,7 +35,7 @@ $('#sgo').addEventListener('click', () => {
 const PLH_UNIT = { name: '残りライフ', label: '残りライフ' };
 const playInfo = () => M.G && { lv: M.cfg && G.mode === 'cpu' ? LVN[M.cfg.lv] || '' : '', names: M.G.names, decks: M.G.P.map(p => M.G.db[p.k]?.n || ''), score: M.G.P.map(p => p.life), round: M.G.round ? `${M.G.round}ターン` : '', first: M.G.first, why: M.G.reason };
 const PL = { turn: 'ターン', sub: X => X.phase }; // 上の帯（card/c-play.js の sbH）
-const wait = ms => new Promise(r => setTimeout(r, ms * +OPT.sp)), isDuo = () => !!G && G.mode === 'duo';
+const wait = ms => new Promise(r => setTimeout(r, ms * +OPT.sp));
 const EVMS = { start: 300, turn: 600, use: 450, ene: 450, atk: 950, hit: 450, heal: 250, summon: 650, awaken: 1500, end: 200 };
 const clearSel = () => { M.sel = new Set(); M.at = null; };
 function startGame(cfg, log = []) {

@@ -37,7 +37,6 @@ $('#sgo').addEventListener('click', () => {
   const e = startFrom(sel, modeNow(), nm); $('#serr').textContent = e; if (!e) show('game');
 });
 const wait = ms => new Promise(r => setTimeout(r, ms * +OPT.sp));
-const isDuo = () => !!G && G.mode === 'duo';
 function finish() {
   G.over = { winner: M.G.winner }; M.req = null; M.hideWin = false; if (!G.online && !G.tut) { store.set('game', null); learnSend(); }
   if (!G.tut) playTick(); renderGame(); Online.sendState();
@@ -74,6 +73,8 @@ Object.assign(GACT, {
   mok() { const r = M.req?.r, o = r && r.opts.find(o => okey(o) === M.ms[0]); if (!o || !msOk(r)) return; M.plan = Object.assign(M.ms.slice(1), { act: r.act }); answer(o); }, // まとめて選んだ時（ほろるーむ）
   again() { if (G.tut) return Tutor.start(); if (G.gt) return gtNext(); const f = M.cfg.from, m = M.cfg.mode; if (!f || startFrom(f.sel, m, f.nm)) { startGame({ ...M.cfg, gid: newGid(), seed: newSeed(), first: pickFirst(OPT.fst) }); playStart(m); } renderGame(); },
 });
+Fx.set({ sp: () => +OPT.sp });
+const lineEl = (p, l) => $(`#game [data-l="${p},${l}"]`), FXP = ['#39a0ff', '#ffc531']; // 演出（16k-fx.js）に渡す、ラインの場所と、2人の色
 /* 大きな知らせ（カットイン）の外わく。演出の速さに合わせる（演出なしなら出さない）。draw … 中身の HTML を返す */
 function cutBand(k, draw, cls = '') {
   document.querySelector('.cutin')?.remove();
@@ -81,6 +82,8 @@ function cutBand(k, draw, cls = '') {
   const e = document.createElement('div'); e.className = `cutin ${k}${cls}${isDuo() && OPT.face && viewer() === 1 ? ' flip' : ''}`; e.style.setProperty('--ms', ms + 'ms'); e.setAttribute('role', 'status');
   e.innerHTML = draw(X); document.body.appendChild(e); setTimeout(() => e.remove(), ms + 60); return e;
 }
+/* カードを出した時の演出。big … このレベル（コスト）から上は、絵を大きく映す */
+const placeFx = (d, c, col, big, label) => (c.cost >= big ? Fx.show({ img: IMG[c.id], name: c.n, label, c: col, flip: isDuo() && OPT.face && viewer() === 1 }) : Fx.land(lineEl(d.p, d.l), col));
 let dragged = false;
 
 /* ========== 対戦画面（ほろるーむ・にじるーむで同じ部分。ゲームごとの値は play.js の PL） ========== */
@@ -105,9 +108,9 @@ function startGame(cfg, log = []) {
       if (!live()) return never; if (rep.length) return;
       if (k === 'over') return finish();
       if (quiet) return;
-      renderGame(); if (CUT_MS[k]) { cutin(k, d); Online.sendCut(k, d); }
+      renderGame(); let t = 0; if (CUT_MS[k]) { t = cutin(k, d); Online.sendCut(k, d); } // t … 演出の長さ（ミリ秒）。決まっていなければ CUT_MS
       if (k === 'note') { toast(trN(d.m)); Online.sendCut(k, d); }
-      await wait(CUT_MS[k] || PL.ev[k] || 60);
+      await (t > 0 ? new Promise(r => setTimeout(r, t)) : wait(CUT_MS[k] || PL.ev[k] || 60));
       if (!live()) return never;
     },
   };
@@ -181,6 +184,7 @@ ${boardH(op, true)}<div class="mid5">${PL.mid(X)}</div>${boardH(me, false)}
 <aside class="side"><b>ログ</b><div class="hlog">${logH(120)}</div></aside></div>${pk}${winH()}${switchH()}`;
   if (pk) root.querySelector('.pkgrid,.splist').scrollTop = py;
   fitHand(); scrollFix(root); if (r && !shut && !pk && !M.board) addFold(root); placePk(root); markHand(root); const sd = root.querySelector('.side'); if (sd) sd.scrollTop = sd.scrollHeight; X.fresh = null; logFill(); if (G.tut) Coach.draw();
+  if (PL.ending) Fx.ending(!!G.over, () => ({ name: X.names[G.over.winner], me: G.online || G.mode === 'cpu' ? G.over.winner === me : null }));
 }
 /* 決着のあと、対戦記録に残す（自分＝下側から見た結果） */
 function recThis() {

@@ -22,7 +22,6 @@ const MODES = {
 const PLH_UNIT = { name: 'セット数', label: '取ったセット数' };
 const playInfo = () => ({ names: G.p.map(p => p.name), decks: G.p.map((p, k) => (G.online && k !== G.online.me ? '' : p.deckName)), score: G.p.map(p => p.taken), round: `第${G.setNo}セット`, first: G.setNo === 1 && G.serverSet ? G.server : null, why: G.over?.why });
 const modeOf = m => MODES[m] || MODES.cpu;
-const isDuo = () => !!G && G.mode === 'duo';
 /* 2人対面で上側（P2）に見せるダイアログは180度回す */
 const flipFor = who => isDuo() && who === 1;
 const RANDOM = '__random';

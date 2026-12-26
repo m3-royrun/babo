@@ -12,9 +12,9 @@ function onEncode(X) {
 function onDecode(s) { // 形がおかしければ null
   try {
     const int = onInt, arr = onArr;
-    const c = a => { if (!Array.isArray(a) || !card(a[1])) throw 0; return { u: int(a[0], 1, 9999), id: a[1], o: int(a[2], 0, 1) }; };
+    const c = a => ({ ...onCard(a), o: int(a[2], 0, 1) });
     let hu = -1; const hid = (n, o) => Array.from({ length: int(n, 0, 100) }, () => ({ u: hu--, id: '?', o })), X = Object.create(Game.prototype);
-    X.db = new Proxy({}, { get: (_, id) => (id === '?' ? HID : card(id) || HID) });
+    X.db = onDb();
     X.P = arr(s.P, 2).map((p, k) => ({
       deck: hid(p.dk, k), hand: k === 1 ? arr(p.h, 100).map(c) : hid(p.h, k), grave: arr(p.g, 100).map(c), void: arr(p.v, 100).map(c), tl: int(p.tl, 0, WIN_N),
       line: arr(p.l, 10).map(a => a && { c: a[0] === 0 ? hid(1, k)[0] : c(a[0]), set: a[1] === 1, in: int(a[2], 0, 999), un: arr(a[3], 100).map(c), tmp: Object.fromEntries(TMPK.filter(t => Number.isSafeInteger(a[4]?.[t])).map(t => [t, a[4][t]])), ...(a[5] ? { gfx: gfxOf(arr(a[5], 9).filter(v => typeof v === 'string' && card(v)), int(s.r, 0, 999), i => card(i).fx) } : {}) }),
@@ -27,9 +27,8 @@ function onDecode(s) { // 形がおかしければ null
 /* 選ぶ場面を送る形に（カードは番号だけ。相手のセットカードは中身を送らない） */
 const reqEnc = r => ({ p: r.p, act: r.act, text: r.text, opts: r.opts.map(o => { const s = o.k === 'line' && o.p === 0 && M.G.P[0].line[o.l]; return { ...o, c: o.c && !(s && s.set) ? [o.c.u, o.c.id, o.c.o] : undefined }; }), sel: r.sel || [] });
 function reqDec(r, X) {
-  if (!r || r.p !== 1 || !Array.isArray(r.opts) || !r.opts.length || r.opts.length > 400) return null;
-  const all = new Map(X.P.flatMap(P => [...P.hand, ...P.grave, ...P.void, ...P.line.flatMap(s => (s ? [s.c, ...s.un] : []))]).map(c => [c.u, c])), n = v => (Number.isInteger(v) ? v : undefined);
-  const c = a => { if (!Array.isArray(a) || !card(a[1]) || !Number.isInteger(a[0])) return undefined; if (!all.has(a[0])) all.set(a[0], { u: a[0], id: a[1], o: a[2] === 1 ? 1 : 0 }); return all.get(a[0]); };
+  if (!reqOk(r)) return null;
+  const c = reqCard(X.P.flatMap(P => [...P.hand, ...P.grave, ...P.void, ...P.line.flatMap(s => (s ? [s.c, ...s.un] : []))]), a => ({ o: a[2] === 1 ? 1 : 0 })), n = v => (Number.isInteger(v) ? v : undefined);
   return { p: 1, act: onStr(r.act, 20), text: onStr(r.text), sel: (Array.isArray(r.sel) ? r.sel : []).slice(0, 60).map(n), opts: r.opts.map(o => { const x = { k: onStr(o?.k, 8), u: n(o?.u), l: n(o?.l), l2: n(o?.l2), p: n(o?.p), i: n(o?.i), air: o?.air === 1 ? 1 : 0, label: onStr(o?.label, 120), c: c(o?.c) }; if (!x.c && ['skill', 'hand', 'card'].includes(x.k)) x.k = 'btn'; return x; }) };
 }
 const ONG = {
