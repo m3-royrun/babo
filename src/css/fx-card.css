@@ -1,0 +1,1527 @@
+/* カードごとの専用の演出（S・SPのイベント）。動かすのは shared/14c-fx-cards.js。種類ごとに .vc-種類
+ * --c1・--c2 … 主な色／--t … 始まる時の割合。長さはどれも --ms */
+.vc {
+  --c1: #fff;
+  --c2: #888;
+  --edge: linear-gradient(120deg, var(--c1), var(--c2), var(--c1));
+  animation: vcout var(--ms) linear both;
+}
+@keyframes vcout {
+  0% {
+    opacity: 0;
+  }
+  5%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.vc .vcbg,
+.vc .tone,
+.vc .color,
+.vc .cut {
+  inset: 0;
+}
+.vc .fxsvg {
+  fill: none;
+}
+/* カード。--w は 14b-fx.js の共通の演出と同じ大きさ */
+.vc .vcard {
+  position: absolute;
+  --w: min(62vw, 36vh, 330px);
+  width: var(--w);
+  aspect-ratio: 0.716;
+  translate: -50% -50%;
+}
+.vc .vcard.flip,
+.vc .vcname.flip {
+  rotate: 180deg;
+}
+.vc .vcard > div {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #14161f center / cover no-repeat;
+  outline: 4px solid var(--c1);
+  box-shadow: 0 0 26px var(--c1), 0 0 64px var(--c2);
+  animation: var(--in) var(--ms) cubic-bezier(0.15, 0.85, 0.3, 1) both;
+}
+.vc .vcard > .no {
+  padding: 12px;
+  color: #fff;
+  font: 900 clamp(18px, 5vw, 30px) / 1.3 'M PLUS Rounded 1c', sans-serif;
+  text-align: center;
+}
+/* SP：虹色の光が、ななめに走る */
+.vc.sp .vcard > div::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, #0000 30%, #ff3b5c88 38%, #ffe23aaa 44%, #fffd 50%, #37d6c8aa 56%, #a45cff88 62%, #0000 70%) 0 0 / 300% 100%;
+  mix-blend-mode: screen;
+  animation: vcsheen calc(var(--ms) * 0.45) calc(var(--ms) * 0.42) ease-in-out both;
+}
+@keyframes vcsheen {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -20% 0;
+  }
+}
+/* 名前 */
+.vc .vcname {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  top: calc(43% + min(62vw, 36vh, 330px) * 0.7 + 16px);
+  display: grid;
+  justify-items: center;
+  padding: 10px 14px 12px;
+  text-align: center;
+  background: linear-gradient(90deg, #0000, var(--plate, #000c) 14% 86%, #0000);
+  animation: vcname var(--ms) cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.vc .vcname b {
+  max-width: 88vw;
+  color: var(--nm, #fff);
+  font: italic 900 clamp(22px, 6.6vw, 48px) / 1.3 'M PLUS Rounded 1c', sans-serif;
+  text-shadow: 0 0 12px var(--c2);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.vc .vcname em {
+  font: italic 900 clamp(18px, 5vw, 30px) / 1 'M PLUS Rounded 1c', sans-serif;
+  color: var(--c1);
+}
+.vc.sp .vcname em {
+  color: #0000;
+  background: linear-gradient(90deg, #ff3b5c, #ff9d1f, #ffe23a, #37d67a, #2fa8ff, #a45cff);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+@keyframes vcname {
+  0%,
+  40% {
+    opacity: 0;
+    transform: translateX(-50vw);
+  }
+  50%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* しずかに出る形（夕焼け・水面） */
+@keyframes vcsoft {
+  0%,
+  30% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  55%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* 線：かけ上がって、尾を引いて消える */
+@keyframes vcrun {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  34% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  56%,
+  100% {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+.vc .ta,
+.vc .tb,
+.vc .ra,
+.vc .rb,
+.vc .run {
+  stroke-width: 15;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  opacity: 0.75;
+  animation: vcrun var(--ms) ease-in both;
+}
+.vc .core {
+  stroke: #fff !important;
+  stroke-width: 4;
+}
+
+/* ---- twin：黒い幕の筆文字 → 見上げた体育館で、2つの光がぴたりと合う ---- */
+.vc-twin {
+  --c1: #ffe14d;
+  --c2: #aeb9cc;
+  --plate: #000e;
+  --in: vtcard;
+}
+.vc-twin .vcbg {
+  background: linear-gradient(200deg, #50535c, #17181d 55%, #060608);
+}
+.vc-twin .gym {
+  inset: -40%;
+  background: repeating-linear-gradient(#0a0b0ecc 0 5px, #0000 5px 46px), repeating-linear-gradient(90deg, #0a0b0ecc 0 5px, #0000 5px 46px), repeating-linear-gradient(90deg, #ffffff12 0 2px, #0000 2px 23px);
+  transform: rotate(-24deg);
+  animation: vtgym var(--ms) linear both;
+}
+@keyframes vtgym {
+  from {
+    translate: 0 0;
+    scale: 1;
+  }
+  to {
+    translate: -4% 6%;
+    scale: 1.25;
+  }
+}
+.vc-twin .lite {
+  width: 22vmin;
+  height: 9vmin;
+  rotate: -24deg;
+  background: #fffef2;
+  border-radius: 5px;
+  box-shadow: 0 0 34px 10px #fff9d8aa, 0 0 120px 40px #fff3b855;
+}
+.vc-twin .cloth {
+  inset: 0;
+  background: repeating-linear-gradient(97deg, #ffffff08 0 30px, #0000 30px 74px), linear-gradient(#060606, #131312 45%, #55551e);
+  animation: vtcloth var(--ms) both;
+}
+@keyframes vtcloth {
+  0%,
+  37% {
+    opacity: 1;
+    transform: none;
+  }
+  40%,
+  100% {
+    opacity: 0;
+    transform: translateX(-60%) skewX(-20deg);
+  }
+}
+.vc-twin .fude {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  translate: -50% -50%;
+  font: 700 min(112vw, 74vh) / 1 'Yuji Boku', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  color: #f4ee4a;
+  text-shadow: 0 0 40px #f4ee4a55;
+  opacity: 0;
+  animation: vtfude calc(var(--ms) * var(--d)) calc(var(--ms) * var(--t)) linear;
+}
+@keyframes vtfude {
+  0% {
+    transform: translateX(34vw) rotate(3deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(-34vw) rotate(-3deg);
+    opacity: 1;
+  }
+}
+.vc-twin .ta,
+.vc-twin .tb {
+  animation-name: vtrun;
+}
+.vc-twin .ta {
+  stroke: #ffc01f;
+}
+.vc-twin .tb {
+  stroke: #c3cfe4;
+}
+@keyframes vtrun {
+  0%,
+  38% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  54% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  68%,
+  100% {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+.vc-twin .cut {
+  background: #fff;
+  clip-path: polygon(61.4% 0, 62.6% 0, 38.6% 100%, 37.4% 100%);
+  opacity: 0;
+  animation: vtcut var(--ms) both;
+}
+@keyframes vtcut {
+  0%,
+  53% {
+    transform: scaleY(0);
+    opacity: 1;
+  }
+  56% {
+    transform: scale(6, 1);
+    opacity: 1;
+  }
+  63% {
+    transform: none;
+    opacity: 0.9;
+  }
+  70%,
+  100% {
+    opacity: 0;
+  }
+}
+.vc-twin .aim {
+  width: 40vmin;
+  height: 40vmin;
+  margin: -20vmin;
+  border: 5px solid #ffe14d;
+  border-radius: 50%;
+  animation: vtaim var(--ms) both;
+}
+@keyframes vtaim {
+  0%,
+  42% {
+    transform: scale(3);
+    opacity: 0;
+  }
+  53% {
+    transform: scale(0.24);
+    opacity: 1;
+  }
+  62%,
+  100% {
+    transform: scale(4);
+    opacity: 0;
+  }
+}
+.vc-twin .vcard > :first-child {
+  --d: -120vw;
+  clip-path: polygon(-30% -30%, 71% -30%, 29% 130%, -30% 130%);
+}
+.vc-twin .vcard > :last-child {
+  --d: 120vw;
+  --c1: #e6edfa;
+  clip-path: polygon(71% -30%, 130% -30%, 130% 130%, 29% 130%);
+}
+@keyframes vtcard {
+  0%,
+  52% {
+    transform: translateX(var(--d));
+  }
+  59% {
+    transform: none;
+  }
+  62% {
+    transform: scale(1.12);
+  }
+  68%,
+  100% {
+    transform: none;
+  }
+}
+.vc-twin .vcname {
+  animation-name: vtname;
+}
+@keyframes vtname {
+  0%,
+  60% {
+    opacity: 0;
+    transform: translateX(-50vw);
+  }
+  68%,
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---- speed：青とオレンジの、目にもとまらない速さ ---- */
+.vc-speed {
+  --c1: #ff9a2e;
+  --c2: #1d5cff;
+  --plate: #050a1ce0;
+  --in: vscard;
+}
+.vc-speed .vcbg {
+  background: linear-gradient(104deg, #040b2c, #0c2f8f 44%, #ff6a10 58%, #ffb52e);
+}
+.vc-speed .spd {
+  inset: -10% -60%;
+  transform: skewX(-14deg);
+  animation: vsspd 0.34s linear infinite;
+}
+.vc-speed .s1 {
+  background: repeating-linear-gradient(#fff0 0 13px, #ffffff66 13px 15px, #fff0 15px 41px, #7fb4ff77 41px 46px, #fff0 46px 73px);
+  -webkit-mask: linear-gradient(90deg, #0000, #000 20%, #0000 34%, #000 58%, #0000 72%, #000) 0 0 / 60% 100%;
+  mask: linear-gradient(90deg, #0000, #000 20%, #0000 34%, #000 58%, #0000 72%, #000) 0 0 / 60% 100%;
+}
+.vc-speed .s2 {
+  background: repeating-linear-gradient(#fff0 0 57px, #0a0c16aa 57px 68px, #fff0 68px 131px, #ffd58a88 131px 134px);
+  -webkit-mask: linear-gradient(90deg, #0000, #000 40%, #0000 62%) 0 0 / 60% 100%;
+  mask: linear-gradient(90deg, #0000, #000 40%, #0000 62%) 0 0 / 60% 100%;
+  animation-duration: 0.22s;
+}
+.vc-speed .s3 {
+  background: repeating-linear-gradient(#fff0 0 157px, #ffffffcc 157px 160px, #fff0 160px 243px);
+  -webkit-mask: linear-gradient(90deg, #0000, #000 14%, #0000 24%) 0 0 / 60% 100%;
+  mask: linear-gradient(90deg, #0000, #000 14%, #0000 24%) 0 0 / 60% 100%;
+  animation-duration: 0.17s;
+}
+@keyframes vsspd {
+  from {
+    translate: 27% 0;
+  }
+  to {
+    translate: -27% 0;
+  }
+}
+.vc-speed .toss {
+  stroke: #9cc4ff;
+  stroke-width: 5;
+  stroke-dasharray: 0.02 0.02;
+  opacity: 0.8;
+  animation: vcline var(--ms) both;
+}
+@keyframes vcline {
+  0%,
+  30% {
+    opacity: 0.8;
+  }
+  40%,
+  100% {
+    opacity: 0;
+  }
+}
+.vc-speed .run {
+  stroke: #ff7a10;
+  stroke-width: 26;
+}
+.vc-speed .run.core {
+  stroke-width: 8;
+}
+@keyframes vscard {
+  0%,
+  34% {
+    transform: translateX(130vw) skewX(-34deg) scale(1.1);
+  }
+  41% {
+    transform: translateX(-5vw) skewX(12deg) scale(1.1);
+  }
+  47%,
+  86% {
+    transform: skewX(-3deg);
+  }
+  100% {
+    transform: translateX(-130vw) skewX(-34deg);
+  }
+}
+.vc-speed .vcard > div {
+  box-shadow: 0 0 26px var(--c1), 26px 0 0 -5px #ff9a2e88, 50px 0 0 -11px #1d5cff77, 72px 0 0 -18px #1d5cff44;
+}
+
+/* ---- dusk：夕焼けの川原。やわらかく、ゆっくり ---- */
+.vc-dusk {
+  --c1: #fff6df;
+  --c2: #ff9d5a;
+  --plate: #5b2a2ccc;
+  --in: vdcard;
+}
+.vc-dusk .vcbg {
+  background: linear-gradient(#7d4a72, #d9696a 30%, #ff9d5a 54%, #ffd896 72%);
+}
+.vc-dusk .sun {
+  width: 74vmin;
+  height: 74vmin;
+  margin: -37vmin;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffbe6 34%, #ffe49b 40%, #ffd58a66 52%, #0000 70%);
+  scale: 1.5;
+  animation: vdsun var(--ms) ease-out both;
+}
+@keyframes vdsun {
+  from {
+    transform: translateY(-9vh);
+  }
+  to {
+    transform: translateY(3vh);
+  }
+}
+.vc-dusk .hill {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 27%;
+}
+.vc-dusk .lamp {
+  width: 26vmin;
+  height: 26vmin;
+  margin: -13vmin;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff6d8 10%, #ffd27a88 26%, #0000 66%);
+  animation: vdlamp calc(var(--ms) * 0.46) ease-in-out infinite;
+}
+.vc-dusk .l2 {
+  animation-delay: calc(var(--ms) * -0.23);
+}
+@keyframes vdlamp {
+  0%,
+  100% {
+    transform: scale(1.15);
+  }
+  50% {
+    transform: scale(0.7);
+  }
+}
+.vc-dusk .vcard > div {
+  border: 9px solid #fffaf0;
+  border-bottom-width: 26px;
+  border-radius: 5px;
+  outline: 0;
+  box-shadow: 0 10px 34px #5b2a2c99, 0 0 70px #ffe9b0;
+}
+@keyframes vdcard {
+  0%,
+  14% {
+    opacity: 0;
+    transform: translateY(5vh) rotate(-7deg);
+  }
+  46%,
+  100% {
+    opacity: 1;
+    transform: rotate(-3deg);
+  }
+}
+.vc-dusk .vcname,
+.vc-calm .vcname {
+  animation-name: vcsoft;
+}
+.vc-dusk .vcname b {
+  font-style: normal;
+  font-weight: 700;
+}
+
+/* ---- calm：夜の水面。音のない、静かなかっこよさ ---- */
+.vc-calm {
+  --c1: #e8f0fb;
+  --c2: #5f7fa8;
+  --plate: #0000;
+  --in: vkcard;
+}
+.vc-calm .vcbg {
+  background: linear-gradient(#02040a, #0a1524 62%, #1c3148 80%);
+}
+.vc-calm .moon {
+  left: 50%;
+  top: 43%;
+  width: 118vmin;
+  height: 118vmin;
+  margin: -59vmin;
+  border-radius: 50%;
+  background: radial-gradient(circle, #dce8f8aa 0 48%, #dce8f833 49%, #0000 70%);
+  animation: vkmoon var(--ms) ease-out both;
+}
+@keyframes vkmoon {
+  0%,
+  16% {
+    opacity: 0;
+  }
+  60%,
+  100% {
+    opacity: 0.55;
+  }
+}
+.vc-calm .water {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(#dce8f8 0 1px, #0000 1px), linear-gradient(#17293dee, #02040a);
+}
+.vc-calm .drip {
+  left: 50%;
+  top: 0;
+  width: 3px;
+  height: 60px;
+  margin-left: -1.5px;
+  border-radius: 3px;
+  background: linear-gradient(#0000, #fff);
+  animation: vkdrip var(--ms) both;
+}
+@keyframes vkdrip {
+  0% {
+    transform: translateY(-60px);
+    animation-timing-function: ease-in;
+  }
+  14% {
+    transform: translateY(var(--y));
+    opacity: 1;
+  }
+  15%,
+  100% {
+    transform: translateY(var(--y));
+    opacity: 0;
+  }
+}
+.vc-calm .rip {
+  width: 130vw;
+  height: 26vw;
+  margin: -13vw -65vw;
+  border: 2px solid #dce8f8;
+  border-radius: 50%;
+  opacity: 0;
+  animation: vkrip calc(var(--ms) * 0.55) calc(var(--ms) * var(--t)) ease-out;
+}
+@keyframes vkrip {
+  from {
+    transform: scale(0.02);
+    opacity: 0.9;
+  }
+  to {
+    transform: none;
+    opacity: 0;
+  }
+}
+.vc-calm .mate {
+  width: 14px;
+  height: 14px;
+  margin: -7px;
+  border-radius: 50%;
+  background: #fffdf2;
+  box-shadow: 0 0 14px 4px #ffe9a8, 0 0 40px 10px #ffd97a77, 0 26px 16px -2px #ffe9a866;
+  opacity: 0;
+  animation: vkmate calc(var(--ms) * 0.16) calc(var(--ms) * var(--t)) ease-out forwards;
+}
+@keyframes vkmate {
+  from {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1.7);
+    opacity: 1;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+.vc-calm .vcard > div {
+  border-radius: 4px;
+  outline-width: 1px;
+  box-shadow: 0 0 60px #02040acc;
+}
+@keyframes vkcard {
+  0%,
+  17% {
+    clip-path: inset(0 50%);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  44%,
+  100% {
+    clip-path: inset(-10%);
+  }
+}
+.vc-calm .vcname b {
+  font: 500 clamp(18px, 5.2vw, 36px) / 1.6 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', serif;
+  letter-spacing: 0.06em;
+  text-shadow: 0 0 8px #02040a, 0 0 18px #02040a;
+}
+.vc-calm .vcname em {
+  font-style: normal;
+  font-size: 15px;
+}
+
+/* ---- line：少年漫画。白黒のコマに、一気に色がつく ---- */
+.vc-line {
+  --c1: #fff;
+  --c2: #111;
+  --plate: #fff;
+  --nm: #111;
+  --in: vmcard;
+}
+.vc-line .vcbg {
+  background: #fff;
+}
+.vc-line .tone {
+  background: radial-gradient(circle, #111 27%, #0000 30%) 0 0 / 9px 9px;
+  -webkit-mask: linear-gradient(#0008, #0000 34%, #0000 60%, #000);
+  mask: linear-gradient(#0008, #0000 34%, #0000 60%, #000);
+}
+.vc-line .vline {
+  animation: none;
+  opacity: 0.8;
+}
+.vc-line .color {
+  background: repeating-conic-gradient(from 4deg at var(--x) var(--y), #ffffff70 0 3deg, #0000 3deg 13deg), linear-gradient(90deg, #ff6a10, #ffc21f 48%, #6fc3ff 54%, #1457e8);
+  animation: vmcolor var(--ms) cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+@keyframes vmcolor {
+  0%,
+  34% {
+    clip-path: circle(0 at var(--x) var(--y));
+  }
+  46%,
+  100% {
+    clip-path: circle(120vmax at var(--x) var(--y));
+  }
+}
+.vc-line .lane {
+  stroke: #111;
+  stroke-width: 5;
+}
+.vc-line .white {
+  stroke: #fff;
+  stroke-width: 26;
+  paint-order: stroke;
+  filter: drop-shadow(0 4px 0 #111) drop-shadow(0 -4px 0 #111);
+}
+.vc-line .ra {
+  stroke: #ff6a10;
+  stroke-width: 24;
+  opacity: 1;
+}
+.vc-line .rb {
+  stroke: #1457e8;
+  stroke-width: 24;
+  opacity: 1;
+}
+.vc-line .core {
+  stroke-width: 6;
+}
+.vc-line .don {
+  position: absolute;
+  left: 3%;
+  top: 7%;
+  font: italic 900 clamp(52px, 19vw, 130px) / 1 'M PLUS Rounded 1c', sans-serif;
+  color: #ffe23a;
+  -webkit-text-stroke: 12px #111;
+  paint-order: stroke fill;
+  text-shadow: 7px 8px 0 #e0242b;
+  animation: vmdon var(--ms) cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+@keyframes vmdon {
+  0%,
+  35% {
+    transform: rotate(-12deg) scale(3);
+    opacity: 0;
+  }
+  41%,
+  100% {
+    transform: rotate(-9deg);
+    opacity: 1;
+  }
+}
+.vc-line .vcard > div {
+  border-radius: 0;
+  outline: 7px solid #111;
+  box-shadow: 0 0 0 15px #fff, 0 0 0 19px #111, 14px 18px 0 19px #111a;
+}
+@keyframes vmcard {
+  0%,
+  35% {
+    transform: scale(0);
+  }
+  42% {
+    transform: scale(1.2) rotate(5deg);
+  }
+  49% {
+    transform: rotate(-2deg);
+  }
+  100% {
+    transform: scale(1.05) rotate(-2deg);
+  }
+}
+.vc-line .vcname {
+  left: 5%;
+  right: 5%;
+  margin-top: 16px;
+  background: #fff;
+  border: 6px solid #111;
+  box-shadow: 7px 8px 0 #111;
+}
+.vc-line .vcname b {
+  max-width: 100%;
+  text-shadow: none;
+}
+.vc-line .vcname em {
+  color: #e0242b;
+}
+
+/* ---- serve：青緑のしずけさ → 目の前で割れる、重いサーブ ---- */
+.vc-serve {
+  --c1: #d8fffa;
+  --c2: #16a79c;
+  --plate: #02181cdd;
+  --in: vvcard;
+}
+.vc-serve .vcbg {
+  background: radial-gradient(circle at 50% 43%, #0e6d6c, #053036 48%, #010a0d);
+}
+.vc-serve .beam {
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 30vmin;
+  margin-left: -15vmin;
+  background: linear-gradient(90deg, #0000, #9ff3ea66 40%, #ffffffaa 50%, #9ff3ea66 60%, #0000);
+  animation: vvbeam var(--ms) both;
+}
+@keyframes vvbeam {
+  0% {
+    transform: scaleX(0);
+  }
+  12% {
+    transform: none;
+    opacity: 1;
+  }
+  34% {
+    transform: scaleX(0.12);
+    opacity: 1;
+  }
+  40%,
+  100% {
+    transform: scaleX(9);
+    opacity: 0;
+  }
+}
+.vc-serve .shard {
+  fill: #c9fff833;
+  stroke: #eafffc;
+  stroke-width: 2;
+  opacity: 0;
+  animation: vvshard var(--ms) both;
+}
+@keyframes vvshard {
+  0%,
+  39.9% {
+    opacity: 0;
+    transform: none;
+  }
+  40%,
+  45% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  86%,
+  100% {
+    opacity: 0.35;
+    transform: translate(var(--x), var(--y)) rotate(var(--r));
+  }
+}
+@keyframes vvhit {
+  0% {
+    transform: scale(0.2);
+    opacity: 0.9;
+  }
+  30% {
+    opacity: 0.8;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes vvcard {
+  0%,
+  40% {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+  49%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* ---- inner：まっ赤に燃える、超するどい角度 ---- */
+.vc-inner {
+  --c1: #ffd23a;
+  --c2: #ff2a1a;
+  --plate: #2a0503e6;
+  --in: vicard;
+}
+.vc-inner .vcbg {
+  background: radial-gradient(circle at 50% 55%, #e5360f, #8c1208 44%, #220302);
+}
+.vc-inner .court {
+  fill: #ff8a2a33;
+  stroke: #fff;
+  stroke-width: 5;
+}
+.vc-inner .cross {
+  stroke: #ffb52e;
+  stroke-width: 24;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  filter: drop-shadow(0 0 12px #ff5a1f);
+  animation: vicross var(--ms) both;
+}
+.vc-inner .cross.core {
+  stroke-width: 7;
+}
+@keyframes vicross {
+  0%,
+  17% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  27%,
+  42% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  58%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+.vc-inner .flame {
+  position: absolute;
+  left: -8%;
+  bottom: -2%;
+  width: 116%;
+  height: 58%;
+  transform-origin: 50% 100%;
+  animation: vifire var(--ms) both, viwave 0.26s ease-in-out infinite alternate;
+}
+.vc-inner .f1 path {
+  fill: #d4200faa;
+}
+.vc-inner .f2 path {
+  fill: #ff6a10dd;
+}
+.vc-inner .f3 path {
+  fill: #ffd23a;
+}
+.vc-inner .f2 {
+  animation-duration: var(--ms), 0.19s;
+}
+@keyframes vifire {
+  0%,
+  26% {
+    transform: scaleY(0.25);
+  }
+  46%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes viwave {
+  from {
+    translate: -2.5% 0;
+  }
+  to {
+    translate: 2.5% 0;
+  }
+}
+@keyframes vicard {
+  0%,
+  38% {
+    transform: translate(-150vw, -90vh) rotate(-60deg) scale(1.6);
+  }
+  45% {
+    transform: scale(1.16) rotate(7deg);
+  }
+  52% {
+    transform: rotate(-3deg);
+  }
+  100% {
+    transform: scale(1.05) rotate(-3deg);
+  }
+}
+/* ---- thread：赤い糸でつなぐ ---- */
+.vc-thread {
+  --c1: #ffd9cf;
+  --c2: #ff2f3d;
+  --plate: #2a0208e0;
+  --in: vhcard;
+}
+.vc-thread .vcbg {
+  background: radial-gradient(circle at 50% 43%, #8e0f1c, #3d040c 55%, #120104);
+}
+.vc-thread .beat {
+  inset: 0;
+  background: radial-gradient(circle at 50% 43%, #ff4a55aa, #0000 58%);
+  animation: vhbeat calc(var(--ms) * 0.25) ease-out infinite;
+}
+@keyframes vhbeat {
+  0% {
+    opacity: 0.1;
+    transform: scale(0.9);
+  }
+  18% {
+    opacity: 0.9;
+    transform: scale(1.12);
+  }
+  34% {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+  48% {
+    opacity: 0.7;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 0.1;
+    transform: scale(0.9);
+  }
+}
+.vc-thread .ito {
+  stroke: #ff3344;
+  stroke-width: 11;
+  stroke-dasharray: 1;
+  stroke-linecap: round;
+  opacity: 0.8;
+  animation: vhito calc(var(--ms) * var(--d)) calc(var(--ms) * var(--t)) linear both;
+}
+.vc-thread .ito.core {
+  stroke-width: 3;
+}
+@keyframes vhito {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  1% {
+    opacity: 0.9;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.9;
+  }
+}
+.vc-thread .knot {
+  width: 44px;
+  height: 44px;
+  margin: -22px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 22%, #ffb3a0 34%, #ff334488 48%, #0000 70%);
+  opacity: 0;
+  animation: vkmate calc(var(--ms) * 0.14) calc(var(--ms) * var(--t)) ease-out forwards;
+}
+@keyframes vhcard {
+  0%,
+  46% {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+  56% {
+    transform: scale(1.07);
+    opacity: 1;
+  }
+  63%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+.vc-thread .vcname {
+  animation-name: vtname;
+}
+
+/* ---- wall：空色と白。文字のかべが落ちてくる ---- */
+.vc-wall {
+  --c1: #fff;
+  --c2: #2b8fe0;
+  --plate: #ffffffee;
+  --nm: #0d4f93;
+  --in: vlcard;
+}
+.vc-wall .vcbg {
+  background: repeating-conic-gradient(from 2deg at 50% 100%, #ffffff38 0 5deg, #0000 5deg 15deg), linear-gradient(#0f5fb4, #3aa6ee 60%, #d9f2ff);
+}
+.vc-wall .slab {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(90deg, #ffffff, #dcefff);
+  border-right: 5px solid #1f7fd2;
+  box-shadow: 0 14px 34px #0a3a70aa;
+  animation: vlslab var(--ms) calc(var(--ms) * var(--t)) both;
+}
+.vc-wall .slab b {
+  color: #1463b4;
+  font: 900 min(36vw, 40vh) / 1 'M PLUS Rounded 1c', sans-serif;
+  scale: 1 1.7;
+}
+@keyframes vlslab {
+  0% {
+    transform: translateY(-105%);
+    animation-timing-function: ease-in;
+  }
+  5% {
+    transform: none;
+  }
+  7% {
+    transform: translateY(-2%);
+  }
+  9%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes vlcard {
+  0%,
+  42% {
+    transform: translateY(-120vh);
+  }
+  48% {
+    transform: scale(1.1, 0.9);
+  }
+  54%,
+  100% {
+    transform: none;
+  }
+}
+.vc-wall .vcard > div {
+  outline: 8px solid #fff;
+  box-shadow: 0 0 0 12px #1f7fd2, 0 18px 40px #06264ecc;
+}
+.vc-wall .vcname b {
+  text-shadow: none;
+}
+.vc-wall .vcname em {
+  color: #1f7fd2;
+}
+
+/* ---- hush：大きな声の波 → ぴたりと静か → サーブ ---- */
+.vc-hush {
+  --c1: #ffd23a;
+  --c2: #7a3bd0;
+  --plate: #0b0414e6;
+  --in: vscard2;
+}
+.vc-hush .vcbg {
+  background: radial-gradient(circle at 50% 50%, #4b1f8a, #1a0833 60%, #07020e);
+}
+.vc-hush .wav {
+  top: 16%;
+  bottom: 16%;
+  width: 2.7%;
+  margin-left: -1.35%;
+  border-radius: 9px;
+  background: linear-gradient(#ff8a1f, #ffe23a 50%, #ff8a1f);
+  transform: scaleY(var(--h));
+  animation: vuwav var(--s) ease-in-out infinite alternate, vuoff var(--ms) both;
+}
+@keyframes vuwav {
+  from {
+    scale: 1 0.25;
+  }
+  to {
+    scale: 1 1.15;
+  }
+}
+@keyframes vuoff {
+  0%,
+  25% {
+    transform: scaleY(var(--h));
+    opacity: 1;
+  }
+  28%,
+  100% {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+}
+.vc-hush .mute {
+  inset: 0;
+  background: #030106;
+  animation: vumute var(--ms) both;
+}
+@keyframes vumute {
+  0%,
+  25% {
+    opacity: 0;
+  }
+  28%,
+  50% {
+    opacity: 0.9;
+  }
+  54%,
+  100% {
+    opacity: 0;
+  }
+}
+.vc-hush .flat {
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  background: #ffe9a8;
+  animation: vuflat var(--ms) both;
+}
+@keyframes vuflat {
+  0%,
+  27% {
+    opacity: 0;
+  }
+  28% {
+    opacity: 1;
+  }
+  46%,
+  100% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+}
+.vc-hush .hit,
+.vc-serve .hit {
+  width: 200vmax;
+  height: 200vmax;
+  margin: -100vmax;
+  background: radial-gradient(circle, #fff, #fffe 14%, #0000 46%);
+  opacity: 0;
+  animation: vvhit calc(var(--ms) * 0.2) calc(var(--ms) * 0.51) ease-out;
+}
+.vc-hush .ring,
+.vc-bull .ring,
+.vc-serve .ring {
+  width: 50vmin;
+  height: 50vmin;
+  margin: -25vmin;
+  border: 8px solid var(--c1);
+  border-radius: 50%;
+  box-shadow: 0 0 22px var(--c2);
+  opacity: 0;
+  animation: evring 0.7s calc(var(--ms) * var(--t)) ease-out;
+}
+@keyframes vscard2 {
+  0%,
+  51% {
+    transform: scale(3.2);
+    opacity: 0;
+  }
+  59%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+.vc-hush .vcname {
+  animation-name: vtname;
+}
+
+.vc-serve .hit {
+  animation-delay: calc(var(--ms) * 0.39);
+}
+
+/* ---- bull：白と青緑。遠くからの大きな弧が、的のまん中へ ---- */
+.vc-bull {
+  --c1: #fff;
+  --c2: #0fa79a;
+  --plate: #06403ce6;
+  --in: vbcard;
+}
+.vc-bull .vcbg {
+  background: linear-gradient(#e9fffb, #8fe3d9 60%, #35b3a7);
+}
+.vc-bull .floor {
+  inset: 0;
+  background: repeating-linear-gradient(64deg, #ffffff66 0 4px, #0000 4px 40px);
+}
+.vc-bull .mato {
+  --z: 118vmin;
+  width: var(--z);
+  height: var(--z);
+  margin: calc(var(--z) / -2);
+  border-radius: 50%;
+  background: #0fa79a;
+  animation: vbmato var(--ms) both;
+}
+.vc-bull .mt1 {
+  --z: 88vmin;
+  background: #fff;
+}
+.vc-bull .mt2 {
+  --z: 58vmin;
+  background: #0fa79a;
+}
+.vc-bull .mt3 {
+  --z: 26vmin;
+  background: #ff4a3d;
+}
+@keyframes vbmato {
+  0% {
+    transform: scale(0);
+  }
+  14%,
+  36% {
+    transform: none;
+  }
+  40% {
+    transform: scale(1.3);
+  }
+  50%,
+  100% {
+    transform: scale(1.12);
+  }
+}
+.vc-bull .arc {
+  stroke: #ffe23a;
+  stroke-width: 13;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  filter: drop-shadow(0 2px 0 #06403c);
+  animation: vbarc var(--ms) linear both;
+}
+@keyframes vbarc {
+  0%,
+  2% {
+    stroke-dashoffset: 1;
+  }
+  36% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  56%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+.vc-bull .lock {
+  width: 60vmin;
+  height: 60vmin;
+  margin: -30vmin;
+  background: conic-gradient(#06403c 0 0) 50% 0 / 7px 30% no-repeat, conic-gradient(#06403c 0 0) 50% 100% / 7px 30% no-repeat, conic-gradient(#06403c 0 0) 0 50% / 30% 7px no-repeat, conic-gradient(#06403c 0 0) 100% 50% / 30% 7px no-repeat;
+  animation: vblock var(--ms) both;
+}
+@keyframes vblock {
+  0%,
+  20% {
+    transform: scale(2.4) rotate(80deg);
+    opacity: 0;
+  }
+  35% {
+    transform: scale(0.7);
+    opacity: 1;
+  }
+  42% {
+    transform: scale(0.8);
+    opacity: 1;
+  }
+  47%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes vbcard {
+  0%,
+  39% {
+    transform: scale(0);
+  }
+  46% {
+    transform: scale(1.18);
+  }
+  53%,
+  100% {
+    transform: none;
+  }
+}
+
+/* ---- aim3：緑と黒。3つを順に合わせて、すき間を抜く ---- */
+.vc-aim3 {
+  --c1: #b7ff3a;
+  --c2: #3b8f14;
+  --plate: #050b03e6;
+  --in: vacard;
+}
+.vc-aim3 .vcbg {
+  background: radial-gradient(circle at 50% 43%, #1d3a10, #0a1406 55%, #020301);
+}
+.vc-aim3 .grid {
+  inset: 0;
+  background: repeating-linear-gradient(#b7ff3a1c 0 1px, #0000 1px 30px), repeating-linear-gradient(90deg, #b7ff3a1c 0 1px, #0000 1px 30px);
+}
+/* 細い瞳：ねらいを定めると、すっと細くなる */
+.vc-aim3 .eye {
+  width: 92vmin;
+  height: 50vmin;
+  margin: -25vmin -46vmin;
+  background: radial-gradient(ellipse 5% 44% at 50% 50%, #000 96%, #0000), radial-gradient(circle at 50% 50%, #e8ff8a 4%, #9be01e 15%, #3b8f14 27%, #14300a 40%, #0000 60%);
+  clip-path: ellipse(50% 46%);
+  animation: vaeye var(--ms) both;
+}
+@keyframes vaeye {
+  0% {
+    transform: scaleY(0);
+  }
+  10%,
+  38% {
+    transform: none;
+    opacity: 1;
+  }
+  46%,
+  100% {
+    transform: scale(1.5);
+    opacity: 0.25;
+  }
+}
+.vc-aim3 .k1 {
+  stroke: #b7ff3a;
+  stroke-width: 3;
+  transform-origin: 50% 43%;
+  animation: vak1 var(--ms) both;
+}
+@keyframes vak1 {
+  0%,
+  6% {
+    transform: translate(-60vw, -40vh);
+    opacity: 0;
+  }
+  14%,
+  50% {
+    transform: none;
+    opacity: 1;
+  }
+  60%,
+  100% {
+    transform: none;
+    opacity: 0.35;
+  }
+}
+.vc-aim3 .k2 {
+  stroke: #e8ff8a;
+  stroke-width: 9;
+  stroke-dasharray: 1;
+  animation: vak2 var(--ms) both;
+}
+@keyframes vak2 {
+  0%,
+  15% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  26%,
+  50% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  60%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0.35;
+  }
+}
+.vc-aim3 .k3 {
+  stroke: #b7ff3a;
+  stroke-width: 5;
+  transform-origin: 50vw 43vh;
+  animation: vak3 var(--ms) both;
+}
+@keyframes vak3 {
+  0%,
+  26% {
+    transform: rotate(-120deg);
+    opacity: 0;
+  }
+  36%,
+  50% {
+    transform: none;
+    opacity: 1;
+  }
+  58%,
+  100% {
+    opacity: 0;
+  }
+}
+.vc-aim3 .kabe {
+  fill: #0b1a07;
+  stroke: #b7ff3a;
+  stroke-width: 4;
+  animation: vakabe var(--ms) both;
+}
+@keyframes vakabe {
+  0%,
+  8% {
+    transform: translateY(50vh);
+  }
+  20%,
+  100% {
+    transform: none;
+  }
+}
+.vc-aim3 .slip {
+  stroke: #b7ff3a;
+  stroke-width: 18;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: vaslip var(--ms) both;
+}
+.vc-aim3 .slip.core {
+  stroke-width: 5;
+}
+@keyframes vaslip {
+  0%,
+  40% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  50% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  66%,
+  100% {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+@keyframes vacard {
+  0%,
+  46% {
+    transform: translate(40vw, -60vh) rotate(20deg) scale(0.6);
+    opacity: 0;
+  }
+  56%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+.vc-aim3 .vcname {
+  animation-name: vtname;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .vc .vcard {
+    --w: 40vh;
+  }
+  .vc .vcname {
+    top: 68%;
+    padding-block: 4px;
+  }
+  .vc .vcname b {
+    font-size: 22px;
+  }
+  .vc-calm .vcname {
+    top: 82%;
+  }
+  .vc-line .don {
+    font-size: 84px;
+  }
+}

@@ -756,6 +756,7 @@ function act0(a, arg) {
   }
   if (a === 'choose') return choose(arg);
   if (a === 'appear') {
+    if (!w.area) return; /* 登場を選ぶ場面でない時に届いた操作（オンライン対戦で二重に届いた時など） */
     const list = arg.map(u => p.hand.find(i => i.u === u)).filter(Boolean);
     const err = validAppear(w.area, list);
     if (err) return;

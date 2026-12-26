@@ -63,7 +63,7 @@ const VB = (() => {
   const tapes = (n, sec) => add(Array.from({ length: n }, (_, i) => bit({ k: 'tape', x: rnd(0, innerWidth), y: -40, vx: rnd(-30, 30), vy: rnd(110, 260), vr: rnd(-1.5, 1.5), r: rnd(-0.6, 0.6), flip: rnd(1, 3), g: 40, drag: 0.2, s: rnd(12, 22), c: ['#e0242b', '#ffd23a', '#1f6fe0', '#ffffff', '#ff7a1a'][i % 5], t: -rnd(0, sec), life: 6 })));
   const look = {
     words: ['成功', '失敗', ''],
-    /* かけら：床のほこり（丸）と、紙テープ */
+    /* かけら：床のほこり（丸）・紙テープ・羽・光の粒 */
     shape(cx, { k, s, c }) {
       cx.beginPath();
       if (k === 'tape') {
@@ -74,6 +74,19 @@ const VB = (() => {
         return cx.stroke();
       }
       cx.fillStyle = c;
+      if (k === 'feather') {
+        cx.moveTo(0, -s * 1.7);
+        cx.quadraticCurveTo(s * 0.9, 0, 0, s * 1.7);
+        cx.quadraticCurveTo(-s * 0.55, 0, 0, -s * 1.7);
+        return cx.fill();
+      }
+      if (k === 'glow') {
+        cx.globalAlpha *= 0.3;
+        cx.arc(0, 0, s, 0, 7);
+        cx.fill();
+        cx.globalAlpha *= 2.4;
+        cx.beginPath();
+      }
       cx.arc(0, 0, s * 0.55, 0, 7);
       cx.fill();
     },
@@ -212,7 +225,7 @@ const VB = (() => {
       cannon(cols, 90, ms * 0.26);
       for (const t of [0.24, 0.36]) setTimeout(shake, ms * t);
     });
-  return { look, serve, spike, roof, judge, whistle, setOn, rare, reset: () => (seen = new Set()) };
+  return { look, serve, spike, roof, judge, whistle, setOn, rare, reset: () => (seen = new Set()), kit: { fly, arc, smash, drop, thud, crack, lines } };
 })();
 Fx.set({ sp: () => (NOFX.on() ? 0 : G && G.fast ? 0.6 : 1), look: VB.look });
 /* 演出が終わる時刻。CPU の次の手（08-engine.js の cpuDelay）と「LOST！」は、これを待つ */
@@ -223,7 +236,7 @@ const rareOf = c => {
   const r = String((c && c.rar) || '').normalize('NFKC').replace(/\s/g, '').toUpperCase();
   return /^頂P?$/.test(r) || (/^SP?$/.test(r) && c.type === 'event') ? r : '';
 };
-let rareSeen = new Set(); /* この試合で、もう演出を出した頂のカード */
+let rareSeen = new Set(); /* この試合で、もう演出を出した特別なカード */
 const FXK = {
   /* キャラの登場。area … エリア */
   in: d => Fx.land(slotEl(d.ix, d.area), FXP[d.ix]),
@@ -238,19 +251,21 @@ const FXK = {
     if (d.area === 'center') return VB.roof(from, to, c, d.n);
     return VB.spike(to, c, d.n, { name: i ? i.name : '', img: i && okImg(IMG[i.id]) ? IMG[i.id] : '' }, flip);
   },
-  /* 特別なカードを使った（rareOf）。id … 使ったカード。頂のスキルは何度も使うことがあるので、2回目からは短く */
+  /* 特別なカードを使った（rareOf）。id … 使ったカード。頂のスキルは何度も使うことがあるので、2回目からは短く。S・SPのイベントのうち12枚は、カードごとの専用の演出（14c-fx-cards.js） */
   rare(d) {
     const c = card(d.id),
       r = rareOf(c),
-      len = r[0] !== '頂' ? 1900 : rareSeen.has(d.id) ? 1100 : 1800;
+      again = rareSeen.has(d.id),
+      len = r[0] !== '頂' ? 1900 : again ? 1100 : 1800;
     if (!r) return 0;
     rareSeen.add(d.id);
+    if (CARDFX.of(c)) return CARDFX.play(c, r, okImg(IMG[c.id]) ? IMG[c.id] : '', isDuo() && d.ix === 1, again);
     return VB.rare(r, c.name, okImg(IMG[c.id]) ? IMG[c.id] : '', isDuo() && d.ix === 1, len);
   },
   /* ブロック・レシーブのジャッジ。area … 受けたエリア／src … 打ったエリア／n … ディフェンス／m … オフェンス */
   judge: d => VB.judge(slotEl(d.ix, d.area), slotEl(d.ix ^ 1, d.src), d),
   /* セット開始 */
-  set: d => (d.n === 1 && (VB.reset(), (rareSeen = new Set())), VB.setOn(`第${d.n}セット`, `サーブ：${winLabel(d.ix).replace(/（.*）$/, '')}`)),
+  set: d => (d.n === 1 && (VB.reset(), CARDFX.ready(), (rareSeen = new Set())), VB.setOn(`第${d.n}セット`, `サーブ：${winLabel(d.ix).replace(/（.*）$/, '')}`)),
 };
 const fxHide = () => SIM || CPU_DRY || window.selfTestBusy; /* 先読み・自己テストの間は出さない */
 function playFx(k, d) {
