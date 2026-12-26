@@ -21,7 +21,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // アプリの版（直したら上げる。画面の左上に「Ver.」で出る）
-const APP_VERSION = '1.12.0';
+const APP_VERSION = '1.13.0';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ROOT, 'src');
@@ -52,6 +52,7 @@ const JS = {
     'shared/16l-nofx.js',
     'shared/16k-fx.js',
     'shared/14b-fx.js',
+    'shared/14c-fx-cards.js',
     'shared/14-render.js',
     'shared/15-input.js',
     'shared/16a-backup.js',
@@ -228,7 +229,7 @@ function build(env, app) {
   const list = [...JS.head, ...(isAdmin ? JS.adminA : []), ...JS.mid, ...(isAdmin ? JS.adminB : JS.user), ...JS.tail];
   const assets = [];
   for (const f of list) assets.push(['js/' + f.split('/').pop(), f === 'boot/00-config.js' ? cfg : readFileSync(join(SRC, 'js', f), 'utf8')]);
-  for (const c of [...CSS, 'fx', 'fx-ball']) assets.push([`css/${c}.css`, readFileSync(join(SRC, 'css', c + '.css'), 'utf8')]);
+  for (const c of [...CSS, 'fx', 'fx-ball', 'fx-card']) assets.push([`css/${c}.css`, readFileSync(join(SRC, 'css', c + '.css'), 'utf8')]);
   const R = putAssets(dir, assets, files, isAdmin);
   putIcons(dir, env, join(SRC, 'icons'), files);
 

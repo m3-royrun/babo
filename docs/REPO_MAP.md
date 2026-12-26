@@ -138,7 +138,7 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | ゲームの進行・一手戻す | `shared/08-engine.js` |
 | スキル | `shared/09-skill-base.js`（読み取り）・`10-skill-run.js`（条件・コスト）・`11-skill-effects.js`（効果）・`12-skill-trigger.js`（発動・誘発） |
 | CPU の判断 | `shared/13-cpu.js`（ふだんの考え方・裏で進める部品）・`13b-cpu-deep.js`（候補の手・学習した判断・先読み）・`13c-cpu-net.js`（学習した値。手で直さない） |
-| 対戦の演出（登場・サーブ・アタック・ジャッジ・「LOST！」・決着） | `shared/14b-fx.js`（バレーの絵 `VB`・`playFx`・`FXK`・`lostFlash`。同じカードの大写しは1試合に1回。特別なカード（S・SPのイベント、頂・頂Pのスキル）は `VB.rare`＝対象は `rareOf`、出すのは `rareFx`。先読みと自己テストの間は出さない） |
+| 対戦の演出（登場・サーブ・アタック・ジャッジ・「LOST！」・決着） | `shared/14b-fx.js`（バレーの絵 `VB`・`playFx`・`FXK`・`lostFlash`。同じカードの大写しは1試合に1回。特別なカード（S・SPのイベント、頂・頂Pのスキル）は `VB.rare`＝対象は `rareOf`、出すのは `rareFx`。**カードごとの専用の演出**は `shared/14c-fx-cards.js`（`CARDFX`。番号の表 `SCENE`）と `css/fx-card.css`。先読みと自己テストの間は出さない） |
 | 対戦画面 | `shared/14-render.js`（描画。手札が変わった時の描きなおし＝`handSoon`・光らせる＝`markHand`・選ぶ画面を手札によけて出す＝`placePick`）・`15-input.js`（操作） |
 | サーバーへのバックアップ | `shared/16a-backup.js` |
 | 端末データの書き出し・読み込み | `shared/16b-localdata.js`（管理者用だけに入る） |
