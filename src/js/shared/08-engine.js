@@ -544,6 +544,7 @@ async function playEvent(i) {
   }
   G.busy = true;
   renderGame();
+  if (i.c.type === 'event' && rareOf(i.c)[0] === 'S' && !(await rareFx(G.turn, i.c))) return; // S・SPのイベントの演出（14b-fx.js）
   if (sk) {
     const ctx = await runSkill(G.turn, sk, i);
     if (await afterSk(ctx)) return;

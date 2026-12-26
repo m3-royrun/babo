@@ -126,6 +126,11 @@ const EFFECT_SPLITS = [
   ],
 ];
 async function runEffects(ctx, e) {
+  /* 頂・頂Pのスキル：条件とコストを通って、はじめて効果が動く時に、演出を出す（14b-fx.js） */
+  if (!ctx.shown && ctx.self) {
+    ctx.shown = true;
+    if (rareOf(ctx.self.c)[0] === '頂' && !(await rareFx(ctx.pi, ctx.self.c))) return void (ctx.stop = true);
+  }
   e = e.replace(/^さらに、/, '').replace(/このターン中、ブロックに成功した時、|ブロックに成功した時、/g, '');
   /* いちばん前にある切り出し対象を探す（同じ位置なら表の上のもの） */
   let best = null;
