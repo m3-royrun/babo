@@ -6,9 +6,6 @@ const canon = o => JSON.stringify(o, (k, v) => (v && typeof v === 'object' && !A
 let imT;
 /* 裏で中身が変わったとき：対戦中・入力中・ダイアログを開いている間は描き直さない */
 function calm() { if (view !== 'game' && !$('#dlg').open && !document.activeElement?.matches('input,textarea,select')) rerender(); }
-/* 画面に出す文の中のカード名を、日本語訳に置きかえる（まべるーむの base.js の jaT。ほかのゲームはそのまま） */
-const trN = s => (typeof jaT === 'function' ? jaT(String(s)) : String(s));
-
 /* カード裏面の画像の名前（管理者の下書き → 公開中 の順。なければ ''）と、使う画像ぜんぶ */
 const backKey = () => { const k = ADMIN && DR.back !== undefined ? DR.back : MA.back; return okImgName(k) ? k : ''; };
 /* 対戦画面のゲージの絵（おとるーむの舞台。マスタの board） */

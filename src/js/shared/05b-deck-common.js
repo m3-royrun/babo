@@ -1,5 +1,5 @@
 /* バボカ!!BREAK 対戦シミュレーター — 05b-deck-common.js
- * デッキ画面の本体（ばぼるーむ・ほろるーむ・にじるーむ・まべるーむで共用）
+ * デッキ画面の本体（ばぼるーむ・ほろるーむ・にじるーむで共用）
  * ゲームごとの決まりと言葉は、ばぼるーむは 05-deck.js、ほかは card/d-deck.js と各ゲームの deck.js：
  *   DECK_N・deckCheck・canAdd・madeAt・DIMG（デッキ画像の色）・deckCardSort（いまの並べ方）
  *   DV … keyPt（キーカードの選ばれやすさ）・stat・chips（枚数の内訳）・curve（枚数のグラフ）・sorts（カードの並べ方 { 名前: [言葉, 並べる関数] }）・pool（探す画面のカード [一覧, 件数の文]）

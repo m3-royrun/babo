@@ -1,9 +1,9 @@
-/* 対戦の派手な演出の、共通のしくみ（ばぼるーむ・ほろるーむ・にじるーむ・まべるーむ共用）— 16k-fx.js
+/* 対戦の派手な演出の、共通のしくみ（ばぼるーむ・ほろるーむ・にじるーむ共用）— 16k-fx.js
  * ここには「いつ・どこに・何秒」と、かけらの動きだけ。絵の作り方（look）はゲームごとに分ける：
- *   ばぼるーむ … shared/14b-fx.js（バレー）／ほろ … horo/js/fx.js（和風）／にじ … niji/js/fx.js（虹とクリスタル）／まべ … marvel/js/fx.js（アメコミ）
+ *   ばぼるーむ … shared/14b-fx.js（バレー）／ほろ … horo/js/fx.js（和風）／にじ … niji/js/fx.js（虹とクリスタル）
  * 見た目の共通部分は css/fx.css。ゲームの進み方には触らず、上に重ねて出すだけ（押す操作のじゃまはしない）。
  *   Fx.set({ sp, look })     … 演出の速さ（0なら出さない）と、絵の作り方
- *   Fx.land(el, 色, 文)      … カードを出した
+ *   Fx.land(el, 色)          … カードを出した
  *   Fx.burst(el, 色, 数)     … その場所で、はじける
  *   Fx.clash({ a, b })       … 2か所を照らして、ぶつかる
  *   Fx.show({ img, ... })    … カードの絵を大きく映す
@@ -134,7 +134,7 @@ const Fx = (() => {
     draw(ms, ...P);
     return ms;
   }
-  const land = (el, c, word) => act([el], 760, (ms, p) => look.land(ms, p, c, word)) * KEEP.land;
+  const land = (el, c) => act([el], 760, (ms, p) => look.land(ms, p, c)) * KEEP.land;
   const burst = (el, c, n = 34) => act([el], 760, (ms, p) => look.burst(ms, p, c, n)) * KEEP.land;
   /* a・b … { el, c: 色, t: 札の文, win: true／false／null（引き分け） } */
   const clash = ({ a, b, ms = 1200 }) =>

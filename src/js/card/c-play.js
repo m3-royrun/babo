@@ -22,7 +22,7 @@ function undo() {
 }
 /* 下側に見せるプレイヤー。1台で2人分を動かす時は、いま操作する人の盤面が下に来る */
 const viewer = () => (G.online ? G.online.me : G.mode === 'cpu' ? 0 : M.curtain || !M.req ? M.holder : M.req.r.p);
-const logH = n => M.G.log.slice(-n).map(x => `<div class="p${x.p}${/^― /.test(x.t) ? ' rd' : ''}">${logTx(x, trN)}</div>`).join('');
+const logH = n => M.G.log.slice(-n).map(x => `<div class="p${x.p}${/^― /.test(x.t) ? ' rd' : ''}">${logTx(x)}</div>`).join('');
 addEventListener('resize', () => view === 'game' && fitHand());
 /* CPUの強さ。「つよい」は先読み（c-look.js）があるゲームだけ */
 const LVN = { 0: 'よわい', 1: 'ふつう', 2: 'つよい' }, hasLook = typeof lookPick === 'function', LV_TOP = hasLook ? '2' : '1';
@@ -38,7 +38,7 @@ async function cpuAnswer(cfg, r, ms, live) {
   const w = wait(ms), a = await lookPick(cfg, M.G, M.log.map(x => x[0]), r, LOOK_MS, live).catch(e => { console.error(e); ERRLOG.push(String(e?.message || e)); return Cpu.pick(M.G, r, 1); }); await w; return a;
 }
 /* 直近のできごと。「戻る」は、ほかのボタンと離して、いつもこの右下に出す（押しまちがいを防ぐ） */
-const recentH = () => { const L = M.G.log.slice(-40), un = (M.req || G.online) && !M.curtain && canUndo() ? '<button type="button" data-g="undo" class="undo">↶ 戻る</button>' : ''; return L.length || un ? `<div class="rcw">${recentBox(L.map(x => `<div>${esc(trN(x.t))}</div>`).join(''), 1)}${un}</div>` : ''; };
+const recentH = () => { const L = M.G.log.slice(-40), un = (M.req || G.online) && !M.curtain && canUndo() ? '<button type="button" data-g="undo" class="undo">↶ 戻る</button>' : ''; return L.length || un ? `<div class="rcw">${recentBox(L.map(x => `<div>${esc(x.t)}</div>`).join(''), 1)}${un}</div>` : ''; };
 /* 対戦中のログ（右上の「ログ」）。開いたまま試合が進んだら、中身も新しくする */
 function logFill(end) {
   const l = $('#hlogv'); if (!l || !M.G) return;

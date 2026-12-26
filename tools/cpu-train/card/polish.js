@@ -3,9 +3,9 @@
 const {Worker,isMainThread,parentPort,workerData}=require('worker_threads'),fs=require('fs');
 if(!isMainThread){const {g,W}=workerData,A=require('./lib.js')(g),C=A.mkCpu(null,W),pk=(G,r)=>C.pick(G,r,1);
  parentPort.on('message',async L=>{const out=[];for(const x of L){try{const G=await A.play([x.a,x.b],[pk,pk],x.s,x.f);out.push(G.winner===0?1:G.winner===1?0:.5);}catch(e){out.push(null);}}parentPort.postMessage(out);});return;}
-const [,,g,sec,ef,T,outf]=process.argv,A=require('./lib.js')(g),N=50,CAP=g==='marvel'?3:4,E=JSON.parse(fs.readFileSync(ef)),W=process.env.CPUW?JSON.parse(process.env.CPUW):null;
+const [,,g,sec,ef,T,outf]=process.argv,A=require('./lib.js')(g),N=50,CAP=4,E=JSON.parse(fs.readFileSync(ef)),W=process.env.CPUW?JSON.parse(process.env.CPUW):null;
 const ws=[0,1].map(()=>new Worker(__filename,{workerData:{g,W}}));let games=0;
-async function run(J){const out=Array(J.length);let i=0;const B=g==='marvel'?4:12;await Promise.all(ws.map(async w=>{while(i<J.length){const a=i;i+=B;const L=J.slice(a,a+B);const r=await new Promise(q=>{w.once('message',q);w.postMessage(L);});r.forEach((v,k)=>out[a+k]=v);}}));games+=J.length;return out;}
+async function run(J){const out=Array(J.length);let i=0;const B=12;await Promise.all(ws.map(async w=>{while(i<J.length){const a=i;i+=B;const L=J.slice(a,a+B);const r=await new Promise(q=>{w.once('message',q);w.postMessage(L);});r.forEach((v,k)=>out[a+k]=v);}}));games+=J.length;return out;}
 const gs=()=>{let u=0;for(let i=0;i<6;i++)u+=Math.random();return (u-3)*1.414;};
 const types=Object.entries(E).filter(x=>x[1].d).sort((a,b)=>b[1].r-a[1].r).slice(0,+T).map(([n,e])=>({n,t:e.t,d:e.d,r:e.r}));
 const key=id=>g==='niji'?id:A.db[id].n;
@@ -15,7 +15,7 @@ function mutate(a,d0){const d={...d0},cur=Object.keys(d).filter(id=>A.db[id].k!=
 // 相手：上位の型の代表（強い型ほど多く）
 let foes=types.map(t=>t.d);
 async function score(L,n){const J=[],M=[];const S=Array.from({length:n},(_,i)=>({o:foes[Math.min(foes.length-1,Math.random()**1.5*foes.length|0)],s:Math.random()*1e9|0,f:i&1}));L.forEach((d,i)=>S.forEach(x=>{J.push({a:d,b:x.o,s:x.s,f:x.f});M.push(i);}));const R=await run(J),t=L.map(()=>[0,0]);R.forEach((r,k)=>{if(r!=null){t[M[k]][0]+=r;t[M[k]][1]++;}});return t.map(([a,b])=>a/b);}
-(async()=>{const t0=Date.now(),end=t0+sec*1000,unit=g==='marvel'?.4:1;const U=n=>Math.max(8,Math.round(n*unit/2)*2);
+(async()=>{const t0=Date.now(),end=t0+sec*1000,unit=1;const U=n=>Math.max(8,Math.round(n*unit/2)*2);
  for(const t of types){let L=[t.d,...Array.from({length:23},()=>sample(t,.25+Math.random()*.5))];for(const n of [40,80,160]){const s=await score(L,U(n));L=L.map((d,i)=>[d,s[i]]).sort((a,b)=>b[1]-a[1]).slice(0,Math.ceil(L.length/3)).map(x=>x[0]);}t.d=L[0];}
  const rank=async n=>{const s=await score(types.map(t=>t.d),U(n));types.forEach((t,i)=>t.v=s[i]);types.sort((a,b)=>b.v-a.v);foes=types.map(t=>t.d);};
  await rank(300);const save=()=>fs.writeFileSync(outf,JSON.stringify(types.map(t=>[t.n,t.d,t.v])));save();console.log('しぼりこみ後',games,types.map(t=>t.n.split(' ')[0]+(100*t.v).toFixed(0)).join(' '));

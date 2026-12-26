@@ -12,7 +12,6 @@
 //   dist/biel/         嘘つきのリボン＝びえるーむ（オリジナルのBL恋愛シミュレーション）
 //   dist/dev/ の下にも、同じもの（開発用）
 //   dist/autorica/・dist/niji/ など  おとるーむ（オートリカ）・にじるーむ（にじなな）。開発は dist/dev/ の下
-//   dist/dev/marvel/ など  まべるーむ（マーベル ヒーローラッシュ）
 //   dist/index.html・dist/dev/index.html  ホーム「ちゃむげーむ」（全部のゲームの入口。ここで1回ログインする）
 // Supabase の URL と公開キー（publishable）は config/envs.json に書く。service role の鍵は絶対に入れない
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, readdirSync, existsSync } from 'node:fs';
@@ -429,7 +428,7 @@ const DECK_GAME_JS = {
 // ルールの説明（設定の中）：GUIDE_JS を user に足す
 const GUIDE_JS = ['guide', '=shared/03e-guide'];
 // デッキを組むゲームのチュートリアル（設定の中）：台本 tutor.js と、動かすしくみ d-tutor を d-play の後ろに足す
-const LOOK_JS = '=card/c-look'; // CPUの先読み（ほろ・にじ・まべ・おと）
+const LOOK_JS = '=card/c-look'; // CPUの先読み（ほろ・にじ・おと）
 const withLook = js => ({ ...js, userB: ['net', LOOK_JS, ...js.userB] }); // net … 自己対戦で覚えた値
 const withTutor = js => ({ ...js, user: [...js.user, ...GUIDE_JS], userB: js.userB.flatMap(f => (f === '=card/d-play' ? [f, 'tutor', '=shared/03f-coach', '=card/d-tutor'] : [f])) });
 const AUTO_JS = {
@@ -460,14 +459,6 @@ const GAMES = [
     id: 'niji', dir: 'niji', name: 'にじるーむ', label: 'にじなな', maker: MAKER + '・ANYCOLOR株式会社', short: 'にじ', ver: '0.14.0', prod: true, font: true, js: withLook(withTutor(DECK_GAME_JS)), page: { FONT: 'Mochiy+Pop+One', EXDECK: '例：月ノ美兎', FIRST: '先攻', SECOND: '後攻' }, theme: '#0b132c', bg: '#101a3a',
     swap: {
       ...dbSwap('niji'),
-      '01-core': [['（オフライン）', '']],
-    },
-  },
-  {
-    id: 'marvel', dir: 'marvel', name: 'まべるーむ', label: 'マーベル', maker: 'CARDFUN・JASON・MARVEL', short: 'まべ', ver: '0.12.0', prod: true, font: true, page: { FONT: 'Dela+Gothic+One', EXDECK: '例：赤青アイアンマン', FIRST: '先攻', SECOND: '後攻' }, theme: '#d8151f', bg: '#ffffff',
-    js: withLook(withTutor({ ...DECK_GAME_JS, head: DECK_GAME_JS.head.flatMap(f => (f === 'data' ? ['data', 'ja'] : [f])) })),
-    swap: {
-      ...dbSwap('marvel'),
       '01-core': [['（オフライン）', '']],
     },
   },

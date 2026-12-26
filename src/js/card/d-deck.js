@@ -1,4 +1,4 @@
-/* デッキを組むカードゲームの共通部分 — d-deck.js：デッキ画面のうち、ほろるーむ・にじるーむ・まべるーむで同じ決まり
+/* デッキを組むカードゲームの共通部分 — d-deck.js：デッキ画面のうち、ほろるーむ・にじるーむで同じ決まり
  * 画面の本体は shared/05b-deck-common.js（ばぼるーむと共用）。ゲームごとの決まり（deckCheck・canAdd）と言葉（DG）・画像の色（DIMG）は、各ゲームの deck.js */
 const DECK_N = 50, SAME_N = 4;
 let deckCardSort = store.get('vbsim.deckCardSort', 'cost');
