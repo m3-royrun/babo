@@ -57,6 +57,11 @@ self.addEventListener('fetch', e => {
     e.respondWith(fetch(r.url, { cache: 'no-cache', credentials: 'same-origin' }).catch(() => caches.match('index.html', { ignoreSearch: true }).then(x => x || caches.match('./'))));
     return;
   }
+  /* 音楽：再生する時は「ここから、ここまで」と、一部だけをたのまれる（iPhone は、その形で返さないと鳴らない） */
+  if (u.pathname.endsWith('.mp3')) {
+    e.respondWith(song(e, r, u));
+    return;
+  }
   e.respondWith(
     caches.match(r, { ignoreSearch: true }).then(
       hit =>
@@ -71,3 +76,24 @@ self.addEventListener('fetch', e => {
     ),
   );
 });
+async function song(e, r, u) {
+  let full = await caches.match(u.href);
+  if (!full) {
+    /* 控えがない時は、まずそのままネットから流す。全部の分は、うしろで取って控える */
+    e.waitUntil(
+      fetch(u.href)
+        .then(async res => res.status === 200 && (await caches.open(VERSION)).put(u.href, res))
+        .catch(() => {}),
+    );
+    return fetch(r);
+  }
+  const m = (r.headers.get('range') || '').match(/^bytes=(\d*)-(\d*)$/);
+  if (!m) return full;
+  const buf = await full.arrayBuffer(), n = buf.byteLength;
+  const a = m[1] ? +m[1] : Math.max(0, n - +m[2]), z = m[1] && m[2] ? Math.min(+m[2], n - 1) : n - 1;
+  if (a > z) return new Response('', { status: 416, headers: { 'Content-Range': `bytes */${n}` } });
+  return new Response(buf.slice(a, z + 1), {
+    status: 206,
+    headers: { 'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes', 'Content-Length': String(z - a + 1), 'Content-Range': `bytes ${a}-${z}/${n}` },
+  });
+}

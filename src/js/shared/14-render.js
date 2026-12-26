@@ -330,7 +330,7 @@ function netHTML() {
       ((n = curOff()), (note = add ? `サーブ${n - add}${add > 0 ? '+' : ''}${add}` : ''));
     else if (ph === 'toss') ((n = (ts || 0) + add), (note = 'トスのみ'));
     else ((n = curOff()), (note = `ト${ts || 0}+ア${at || 0}${add ? (add > 0 ? '+' : '') + add : ''}`));
-    L.push(big('hot', `${esc(p.name)}のオフェンス`, n, note));
+    L.push(big('hot', `<span class="nm">${esc(p.name)}</span>のオフェンス`, n, note));
   } else L.push(`<span class="pill">第${G.setNo}セット</span>`);
   return `<div class="net">${L.join('')}${otHTML()}${limHTML()}</div>`;
 }

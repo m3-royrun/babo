@@ -388,8 +388,10 @@ body.ingame {
 .net > * {
   flex-shrink: 0;
 }
+/* せまい時は、まず注意書きから縮める */
 .net > .pill.lim {
-  flex-shrink: 1;
+  flex-shrink: 30;
+  min-width: 3.6em;
 }
 .net::before,
 .net::after {
@@ -440,6 +442,11 @@ body.ingame {
 .net > .pts:has(.nm) {
   flex: 0 1 auto;
   min-width: 0;
+}
+/* 縮めてよいのは名前だけ（数字や内訳まで縮むと、文字が重なる） */
+.pill.pts > b,
+.pill.pts > i {
+  flex: none;
 }
 .pts .nm {
   min-width: 2em;

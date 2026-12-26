@@ -22,7 +22,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // アプリの版（直したら上げる。画面の左上に「Ver.」で出る）
-const APP_VERSION = '1.8.1';
+const APP_VERSION = '1.8.2';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ROOT, 'src');
@@ -67,7 +67,7 @@ const JS = {
   user: ['user/90-stubs.js', 'user/91-guide.js', 'shared/03e-guide.js', 'shared/03f-coach.js', 'user/92-tutor.js'],
   tail: ['boot/00-auth.js', 'shared/17-main.js'],
 };
-const CSS = ['base', 'admin', 'deck', 'records', 'game', 'dialog', 'utils', 'guide', 'auth'];
+const CSS = ['base', 'admin', 'deck', 'records', 'game', 'dialog', 'utils', 'chic', 'guide', 'auth'];
 
 // 秘密の鍵が混ざっていないか確かめる（入っていたらビルドを止める）
 function noSecrets(env, conf) {
@@ -373,8 +373,17 @@ function buildPlain(g, env) {
     return [f, f.replace(/(\.\w+)$/, `.${h}$1`), h];
   }) : [];
   const imgv = g.imgv ? `\nconst IMGV = ${JSON.stringify(Object.fromEntries(imgs.map(([f, , h]) => [f.replace(/\.\w+$/, ''), h])))};\n` : '';
+  /* 音楽（snd）も同じ。大きいので、流す時に取って控える */
+  const snds = existsSync(join(N, 'snd')) ? readdirSync(join(N, 'snd')).sort().map(f => [f, createHash('sha256').update(readFileSync(join(N, 'snd', f))).digest('hex').slice(0, 8)]) : [];
+  const sndv = snds.length ? `const SNDV = ${JSON.stringify(Object.fromEntries(snds.map(([f, h]) => [f.replace('.mp3', ''), h])))};\n` : '';
+  if (snds.length) mkdirSync(join(dir, 'snd'), { recursive: true });
+  for (const [f, h] of snds) {
+    const to = `snd/${f.replace('.mp3', `.${h}.mp3`)}`;
+    cpSync(join(N, 'snd', f), join(dir, to));
+    lazy.push(to);
+  }
   const R = putAssets(dir, [
-    ...g.js.map(f => [js(f), f === 'boot/00-config.js' ? cfg + imgv : readFileSync(f.includes('/') ? join(SRC, 'js', f) : join(N, f), 'utf8')]),
+    ...g.js.map(f => [js(f), f === 'boot/00-config.js' ? cfg + imgv + sndv : readFileSync(f.includes('/') ? join(SRC, 'js', f) : join(N, f), 'utf8')]),
     ...g.css.map(c => [`css/${c}.css`, readFileSync(join(SRC, 'css', c + '.css'), 'utf8')]),
     [`css/${g.id}.css`, readFileSync(join(N, g.id + '.css'), 'utf8')],
   ], files);
@@ -436,7 +445,7 @@ const DB_NAMES = { '16d-dist': ['dist_decks'], '16e-changelog': ['changelog'], '
 const dbSwap = id => Object.fromEntries(Object.entries(DB_NAMES).map(([f, L]) => [f, L.map(n => [`'${n}'`, `'${id}_${n}'`])]));
 const GAMES = [
   {
-    id: 'horo', dir: 'horo', name: 'ほろるーむ', label: 'ホロビート', maker: MAKER, short: 'ほろ', ver: '2.16.0', prod: true, font: true, js: withLook(withTutor(DECK_GAME_JS)), page: { FONT: 'Yuji+Boku', EXDECK: '例：赤単七尾', FIRST: '先手', SECOND: '後手' }, theme: '#1a1127', bg: '#251a35',
+    id: 'horo', dir: 'horo', name: 'ほろるーむ', label: 'ホロビート', maker: MAKER, short: 'ほろ', ver: '2.16.1', prod: true, font: true, js: withLook(withTutor(DECK_GAME_JS)), page: { FONT: 'Yuji+Boku', EXDECK: '例：赤単七尾', FIRST: '先手', SECOND: '後手' }, theme: '#1a1127', bg: '#251a35',
     swap: {
       ...dbSwap('horo'),
       '01-core': [['（オフライン）', '']],
@@ -445,14 +454,14 @@ const GAMES = [
     },
   },
   {
-    id: 'niji', dir: 'niji', name: 'にじるーむ', label: 'にじなな', maker: MAKER + '・ANYCOLOR株式会社', short: 'にじ', ver: '0.12.0', prod: true, font: true, js: withLook(withTutor(DECK_GAME_JS)), page: { FONT: 'Mochiy+Pop+One', EXDECK: '例：月ノ美兎', FIRST: '先攻', SECOND: '後攻' }, theme: '#0b132c', bg: '#101a3a',
+    id: 'niji', dir: 'niji', name: 'にじるーむ', label: 'にじなな', maker: MAKER + '・ANYCOLOR株式会社', short: 'にじ', ver: '0.12.1', prod: true, font: true, js: withLook(withTutor(DECK_GAME_JS)), page: { FONT: 'Mochiy+Pop+One', EXDECK: '例：月ノ美兎', FIRST: '先攻', SECOND: '後攻' }, theme: '#0b132c', bg: '#101a3a',
     swap: {
       ...dbSwap('niji'),
       '01-core': [['（オフライン）', '']],
     },
   },
   {
-    id: 'marvel', dir: 'marvel', name: 'まべるーむ', label: 'マーベル', maker: 'CARDFUN・JASON・MARVEL', short: 'まべ', ver: '0.10.0', prod: true, font: true, page: { FONT: 'Dela+Gothic+One', EXDECK: '例：赤青アイアンマン', FIRST: '先攻', SECOND: '後攻' }, theme: '#d8151f', bg: '#ffffff',
+    id: 'marvel', dir: 'marvel', name: 'まべるーむ', label: 'マーベル', maker: 'CARDFUN・JASON・MARVEL', short: 'まべ', ver: '0.10.1', prod: true, font: true, page: { FONT: 'Dela+Gothic+One', EXDECK: '例：赤青アイアンマン', FIRST: '先攻', SECOND: '後攻' }, theme: '#d8151f', bg: '#ffffff',
     js: withLook(withTutor({ ...DECK_GAME_JS, head: DECK_GAME_JS.head.flatMap(f => (f === 'data' ? ['data', 'ja'] : [f])) })),
     swap: {
       ...dbSwap('marvel'),
@@ -460,7 +469,7 @@ const GAMES = [
     },
   },
   {
-    id: 'autorica', dir: 'auto', nobk: true, name: 'おとるーむ', label: 'オートリカ', maker: 'amii games. ', short: 'おと', ver: '0.8.0', prod: true, font: false, js: AUTO_JS, theme: '#3f4751', bg: '#24282e',
+    id: 'autorica', dir: 'auto', nobk: true, name: 'おとるーむ', label: 'オートリカ', maker: 'amii games. ', short: 'おと', ver: '0.8.1', prod: true, font: false, js: AUTO_JS, theme: '#3f4751', bg: '#24282e',
     swap: {
       '06-records': [['デッキ', '機士']],
       '16g-playhist': [['デッキ', '機士']],
