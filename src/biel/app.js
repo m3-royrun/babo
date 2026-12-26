@@ -74,7 +74,8 @@ function startApp() {
   function closeSheet() { sheet.classList.remove('on'); const f = shOff; shOff = null; f?.(); }
   const again = f => {
     const y = sheet.firstChild.scrollTop; f(); sheet.firstChild.scrollTop = y; };
-    const ask = (t, yes, f) => openSheet(`<h2>${t}</h2><div class="row"><button class="pri" data-y>${yes}</button><button data-x>やめる</button></div>`, b => { if ('y' in b.dataset) { shOff = null;
+    /* たしかめる画面。note … 小さな注意書き */
+  const ask = (t, yes, f, note = '') => openSheet(`<h2 class="q">${t}</h2>${note ? `<p class="mut">${note}</p>` : ''}<div class="row"><button class="pri" data-y>${yes}</button><button data-x>やめる</button></div>`, b => { if ('y' in b.dataset) { shOff = null;
     closeSheet();
     f();
   } });
@@ -153,8 +154,8 @@ ${tabs([['t', 'gal', 'ギャラリー', Object.keys(META.gn).length || ''], ['t'
       BScene.music.play(sel);
       H(app, `<div class="hm${tone(pl[1])}" style="--c:${c.col}"><div class="bg">${BScene.bg(...pl)}</div>${air(pl[1])}<div class="cast" data-h="talk">${spr(sel, S.aff[sel] >= 50 ? { ritsu: 'smile', allen: 'smile', rei: 'tender' }[sel] : 'normal', 50, '', wear(...pl, true))}</div><div class="vg"></div><div class="lt"></div>
 <div class="hd"><div><small>自由時間${S.free ? `　あと${S.free}回` : ''}</small><b>次は「${esc(B.SC[S.next].title)}」</b></div><button class="gear" data-h="menu" aria-label="メニュー">${svg(TI.gear)}</button></div>
-<div class="vn"><small>${esc(c.tag)}</small>${esc(c.n)}</div><div class="say" id="sy" hidden></div>
-<div class="hf"><div class="pk">${L.map(i => `<button data-p="${i}" aria-pressed="${i === sel}" style="--k:${BCAST[i].col}" aria-label="${esc(BCAST[i].n)}"><span style="background-image:url(${img(i, 'normal')})"></span><em>${esc(BCAST[i].c)}</em>${S.free && S.ep[i] < 5 && !/\.t/.test(B.side(S, i)) ? `<i class="nw">第${S.ep[i] + 1}話</i>` : ''}</button>`).join('')}</div>
+<div class="vn"><small>${esc(c.tag)}</small>${esc(c.n)}</div>
+<div class="hf"><div class="say" id="sy" hidden></div><div class="pk">${L.map(i => `<button data-p="${i}" aria-pressed="${i === sel}" style="--k:${BCAST[i].col}" aria-label="${esc(BCAST[i].n)}"><span style="background-image:url(${img(i, 'normal')})"></span><em>${esc(BCAST[i].c)}</em>${S.free && S.ep[i] < 5 && !/\.t/.test(B.side(S, i)) ? `<i class="nw">第${S.ep[i] + 1}話</i>` : ''}</button>`).join('')}</div>
 <div class="rk"><span>${RK(S.aff[sel])}</span><div class="br0" role="img" aria-label="好感度 ${S.aff[sel]}"><i style="width:${Math.min(100, S.aff[sel] / B.BEST * 100)}%"></i></div></div>
 ${S.free ? `<div class="go"><button class="pri" data-h="visit">${esc(c.c)}に会いに行く<small>${ep ? `第${S.ep[sel] + 1}話「${esc(B.SC[k].title)}」` : nx > S.aff[sel] ? 'もっと仲よくなると、次の話へ' : 'ふたりで話す'}</small></button><button data-h="skip">次の章へ</button></div>` : `<button class="pri wide" data-h="next">次の章へ<small>${esc(label(S.next))}</small></button>`}
 ${tabs([['h', 'phone', 'スマホ', un], ['h', 'note', '手がかり'], ['h', 'gal', 'ギャラリー', Object.keys(META.gn).length || ''], ['h', 'diary', '裏日記'], ['h', 'chart', '地図']])}</div></div>`);
@@ -172,7 +173,7 @@ ${tabs([['h', 'phone', 'スマホ', un], ['h', 'note', '手がかり'], ['h', 'g
       }
       const h = b.dataset.h;
       if (h !== 'talk') snd('tap');
-      ({ talk, menu, phone: () => phone(draw), note: () => note(), chart: () => chart(), diary: () => diary(sel), gal: () => gallery(), visit: () => scene(B.visit(S, sel)), next: () => scene(B.go(S)), skip: () => ask('のこりの自由時間を使わずに、次の章へ進みますか？', '進む', () => scene(B.go(S))) })[h]();
+      ({ talk, menu, phone: () => phone(draw), note: () => note(), chart: () => chart(), diary: () => diary(sel), gal: () => gallery(), visit: () => scene(B.visit(S, sel)), next: () => scene(B.go(S)), skip: () => ask('次の章へ進みますか？', '進む', () => scene(B.go(S)), 'のこりの自由時間は、使わずに終わります。') })[h]();
     };
   }
   /* 手がかり帳 */
@@ -203,12 +204,12 @@ ${tabs([['h', 'phone', 'スマホ', un], ['h', 'note', '手がかり'], ['h', 'g
     openSheet(`<h2>物語の地図</h2><p class="mut">読んだ章を選ぶと、その時の好感度のまま、そこから読み直せます。</p><div class="cv">${Array.from({ length: B.LAST.c }, (_, n) => nd('c' + (n + 1))).join('')}<div class="two">${nd('bad1')}${nd('bad2')}</div></div><div class="cr">${['r', 'a', 'k', 'x'].map(col).join('')}</div>`, b => {
       const k = b.dataset.n;
       if (!k || !META.snap[k]) return;
-      ask(`「${esc(B.SC[k].title)}」から読み直しますか？<br><small>いまの続きは、セーブしていないと消えます。</small>`, '読み直す', () => {
+      ask(`「${esc(B.SC[k].title)}」から読み直しますか？`, '読み直す', () => {
         const c = structuredClone(META.snap[k]);
         if (S?.name) c.name = S.name;
         S = c;
         scene(k);
-      });
+      }, 'いまの続きは、セーブしていないと消えます。');
     });
   }
   function achSh() { openSheet(`<h2>称号<span>${Object.keys(META.ach).length} / ${Object.keys(BACH).length}</span></h2><div class="cks">${Object.entries(BACH).map(([k, [n, d]]) => `<div class="ck ac${META.ach[k] ? '' : ' lk'}">${svg(META.ach[k] ? MEDAL : '<circle cx="24" cy="24" r="3"/>')}<b>${META.ach[k] ? esc(n) : '？？？'}</b><small>${esc(d)}</small></div>`).join('')}</div>`); }
@@ -289,12 +290,12 @@ ${row('ライブのタイミング（音とずれる時）', 'off', [['はやめ
         sheet.querySelectorAll(`[data-set="${k}"]`).forEach(x => x.setAttribute('aria-pressed', x === b));
         size();
       }
-      if ('del' in b.dataset) ask('セーブもアルバムも、すべて消しますか？ 元に戻せません。', '消す', () => {
+      if ('del' in b.dataset) ask('セーブもアルバムも、すべて消しますか？', '消す', () => {
         for (const k of Object.values(KEY)) store.set(k, null);
         META = structuredClone(EMPTY);
         S = null;
         title();
-      });
+      }, '元に戻せません。');
     });
     sheet.querySelectorAll('[data-rg]').forEach(x => (x.oninput = () => {
       OPT[x.dataset.rg] = +x.value;
