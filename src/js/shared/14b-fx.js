@@ -7,17 +7,19 @@ const FXP = ['#ff5a4d', '#39a0ff']; /* P1・P2 の色 */
 const slotEl = (ix, zone) => $(`#game .slot[data-p="${ix}"][data-zone="${zone}"]`);
 const VB = (() => {
   const { rnd, layer, add, bit, spray, pos, dim, cone, svg, slab, scr, shake } = Fx.kit;
-  const FLOOR = '#f0a050';
+  const FLOOR = '#f0a050',
+    GOLD = '#ffd23a',
+    BIG = 10; /* オフェンスがこれ以上のアタックと、それを受けきった時は、少し派手にする */
   /* ---- ボールの通り道（u：0→1） ---- */
   const arc = (p, q, h) => u => ({ x: p.x + (q.x - p.x) * u, y: p.y + (q.y - p.y) * u - 4 * h * u * (1 - u), s: 1 + 1.1 * u * (1 - u) * (h > 60 ? 2 : 0) });
   const smash = (p, q) => u => ({ x: p.x + (q.x - p.x) * u, y: p.y + (q.y - p.y) * u, s: 3.4 - 2.4 * u });
   /* 床ではずみながら転がる */
   const drop = (q, dir, w = 130) => u => ({ x: q.x + dir * w * u, y: q.y + 26 - 78 * (1 - u) ** 1.5 * Math.abs(Math.sin(u * Math.PI * 3)), s: 1 });
   /* ボールを1つ飛ばす。t0〜t1 … 全体の長さ ms のうちの割合。いくつかに分けて残像をつける */
-  function fly(e, path, ms, t0, t1, { spin = 540, ghosts = 3 } = {}) {
+  function fly(e, path, ms, t0, t1, { spin = 540, ghosts = 3, fire = false } = {}) {
     for (let g = ghosts; g >= 0; g--) {
       const b = document.createElement('div');
-      b.className = 'vball';
+      b.className = 'vball' + (fire ? ' fire' : '');
       b.innerHTML = BALL;
       e.append(b);
       const N = 22;
@@ -34,6 +36,19 @@ const VB = (() => {
   /* 床に当たった時の、ひしゃげた輪とほこり */
   const thud = (p, t) => `<i class="vthud" style="${pos(p)};--t:${t}"></i><i class="vthud v2" style="${pos(p)};--t:${t}"></i>`;
   const dust = (p, c, wait, n = 24) => spray(p, [FLOOR, '#ffd9a8', c], n, 0.75, wait);
+  /* 床のひび割れ */
+  const crack = (p, t) => {
+    const arm = i => {
+      const a = (i / 15) * Math.PI * 2 + rnd(-0.15, 0.15);
+      let r = 0,
+        d = 'M0 0';
+      for (let k = 0; k < 5; k++) d += `L${(Math.cos((a + rnd(-0.28, 0.28))) * (r += rnd(6, 24))).toFixed(0)} ${(Math.sin(a + rnd(-0.28, 0.28)) * r * 0.75).toFixed(0)}`;
+      return d;
+    };
+    return svg(`<g transform="translate(${p.x} ${p.y})"><path class="vcrack" style="--t:${t}" pathLength="1" d="${Array.from({ length: 15 }, (_, i) => arm(i)).join('')}"/></g>`);
+  };
+  /* うしろの光（10点以上の時） */
+  const flare = (p, c, t) => `<i class="vflare" style="${pos(p)};--c:${c};--t:${t}"></i>`;
   /* 漫画の集中線 */
   const lines = (p, c = '#ffffff') => `<i class="vline" style="--x:${Math.round(p.x)}px;--y:${Math.round(p.y)}px;--c:${c}"></i>`;
   /* ボールの軌道の線 */
@@ -100,17 +115,20 @@ const VB = (() => {
   /* アタック：カードの絵 → 画面の手前から、相手のコートへたたきこむ */
   let seen = new Set(); // もう大きく映したカード。2回目からは、文だけにして短くする
   const spike = (to, c, n, card, flip) => {
-    const first = !seen.has(card.name),
+    const big = n >= BIG,
+      first = !seen.has(card.name),
       k = first ? 0.6 : 0.2,
       end = first ? 0.8 : 0.52;
     seen.add(card.name);
-    return Fx.act([to], first ? 1250 : 800, (ms, q) => {
-      if (first) Fx.show({ img: card.img, name: `スパイク！ ${n}`, label: card.name, c, flip, ms: 880 });
-      else layer('fxword', ms, slab(`スパイク！ ${n}`, card.name, flip), { c });
+    return Fx.act([to], (first ? 1250 : 800) + (big ? 150 : 0), (ms, q) => {
+      const name = `${big ? '強烈スパイク！！' : 'スパイク！'} ${n}`;
+      if (first) Fx.show({ img: card.img, name, label: card.name, c, flip, ms: 880 });
+      else layer('fxword', ms, slab(name, card.name, flip), { c });
       const p = { x: innerWidth * (q.x > innerWidth / 2 ? 0.2 : 0.8), y: innerHeight * 0.45 },
-        e = layer('vshot vhit', ms, `${lines(q)}${net(end - 0.06)}${thud(q, end)}`);
-      fly(e, smash(p, q), ms, k, end, { spin: 360, ghosts: 5 });
-      dust(q, c, ms * end, 44);
+        e = layer('vshot vhit', ms, `${big ? flare(q, '#ff5a1f', end) + crack(q, end) : ''}${lines(q, big ? '#ffb03a' : '#ffffff')}${net(end - 0.06)}${thud(q, end)}${big ? thud(q, end + 0.08) : ''}`);
+      fly(e, smash(p, q), ms, k, end, { spin: 360, ghosts: big ? 8 : 5, fire: big });
+      dust(q, c, ms * end, big ? 90 : 44);
+      if (big) setTimeout(shake, ms * end + 160);
       setTimeout(shake, ms * end);
     });
   };
@@ -124,17 +142,25 @@ const VB = (() => {
       setTimeout(shake, ms * 0.42);
     });
   /* ジャッジ：打たれたボールを受ける。成功なら上がり（ブロックは打ち返し）、失敗なら床に落ちる */
-  const judge = (el, src, d) =>
-    Fx.act([el, src], 1200, (ms, p, q) => {
+  const judge = (el, src, d) => {
+    const big = d.ok && d.src === 'attack' && d.m >= BIG,
+      len = big ? 1400 : 1200;
+    return Fx.act([el, src], len, (ms, p, q) => {
       const c = FXP[d.ix],
         block = d.area === 'center',
-        e = layer('vjudge', ms, `${dim([p, q])}${trail(q, p, 14, FXP[d.ix ^ 1])}${net(block ? 0.32 : 0.2)}${thud(p, d.ok ? 0.34 : 0.4)}${d.ok ? word(block ? 'ナイスブロック！' : 'ナイスレシーブ！', innerHeight * 0.5, c, 0.4) : ''}`);
-      fly(e, arc(q, p, 14), ms, 0.04, 0.34);
+        e = layer('vjudge' + (big ? ' vbig' : ''), ms, `${dim([p, q])}${big ? flare(p, GOLD, 0.34) + lines(p, GOLD) : ''}${trail(q, p, 14, FXP[d.ix ^ 1])}${net(block ? 0.32 : 0.2)}${thud(p, d.ok ? 0.34 : 0.4)}${big ? thud(p, 0.42) : ''}${d.ok ? word((big ? 'スーパー' : 'ナイス') + (block ? 'ブロック！' : 'レシーブ！'), innerHeight * 0.5, big ? '#d98a00' : c, 0.36) : ''}`);
+      fly(e, arc(q, p, 14), ms, 0.04, 0.34, { fire: d.src === 'attack' && d.m >= BIG, ghosts: big ? 6 : 3 });
       if (!d.ok) fly(e, drop(p, p.x < innerWidth / 2 ? 1 : -1), ms, 0.34, 0.95, { ghosts: 0, spin: 700 });
       else if (block) fly(e, smash(p, { x: q.x, y: q.y }), ms, 0.34, 0.62);
       else fly(e, arc(p, { x: innerWidth / 2, y: p.y }, innerHeight * 0.3), ms, 0.34, 0.9, { ghosts: 1 });
       dust(p, c, ms * 0.34, 26);
-    }) && Fx.clash({ a: { el, c: FXP[d.ix], t: String(d.n), win: d.ok }, b: { el: src, c: FXP[d.ix ^ 1], t: String(d.m), win: null, w: '攻撃' } });
+      if (big) {
+        spray(p, [GOLD, GOLD, '#ffffff', c], 60, 1.2, ms * 0.36);
+        setTimeout(shake, ms * 0.5);
+      }
+    }) && Fx.clash({
+      ms: len, a: { el, c: FXP[d.ix], t: String(d.n), win: d.ok }, b: { el: src, c: FXP[d.ix ^ 1], t: String(d.m), win: null, w: '攻撃' } });
+  };
   /* ロスト：ボールが床に落ちて、笛が鳴る */
   const whistle = el =>
     Fx.act([el], 1500, (ms, p) => {

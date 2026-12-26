@@ -6,7 +6,7 @@
  *   lasttr … 「ラストオーバートリガー」（金の帯＋光と火花）。無料でオーバービートした時だけ（手札に加えただけの時は出さない）。少しだけ派手に。長くしない
  *   result … バトルの結果（和紙の上で、刀の一閃） ／ place … 召喚（コスト5以上は絵を大きく映す） ／ hit … ハートへのダメージ ／ down・destroy … ホロビトのダウン・破壊
  * 演出の絵は fx.js（しくみは shared/16k-fx.js の Fx）。長さが決まっている演出は、その長さを返す。「演出の速さ」に合わせる（演出なしなら出さない）。押す操作のじゃまはしない */
-const CUT_MS = { battle: 1300, enadraw: 2300, overbeat: 850, trigger: 900, lasttr: 1300, result: 900, place: 350, hit: 550, down: 250, destroy: 350 };
+const CUT_MS = { battle: 1300, enadraw: 2300, overbeat: 1000, trigger: 900, lasttr: 1300, result: 900, place: 350, hit: 550, down: 250, destroy: 350 };
 const HCOL = { R: '#ff4d5e', G: '#39c26b', B: '#3f8cff' }, GOLD = '#ffd46b';
 const hzEl = p => $(`#game .bd.p${p} .hz`);
 const CUTFX = {
@@ -19,7 +19,7 @@ const CUTFX = {
     const c = X.P[d.p].line[d.l] && X.d(X.top(d.p, d.l)); if (!c) return 0;
     return placeFx(d, c, HCOL[c.c] || GOLD, 5, `コスト${c.cost}　パワー${X.pw(d.p, d.l)}`);
   },
-  overbeat(d) { Fx.burst(lineEl(d.p, d.l), '#ff4d5e'); },
+  overbeat(d) { overbeatFx(lineEl(d.p, d.l), d.dbl); },
   trigger(d) { Fx.burst(hzEl(d.p), '#9fd8ff'); },
   lasttr() { Fx.wipe(); },
   hit: d => Fx.burst(hzEl(d.p), '#ff3b6b', 44),

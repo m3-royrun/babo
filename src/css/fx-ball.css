@@ -175,6 +175,7 @@
   transform: none;
 }
 .fxslab b {
+  font-size: clamp(22px, 7vw, 58px);
   color: #ffd23a;
   font-style: normal;
 }
@@ -240,4 +241,65 @@
   100% {
     opacity: 0;
   }
+}
+.vend .fxslab b,
+.fxend.lose .fxslab b {
+  font-size: clamp(38px, 12.5vw, 96px);
+}
+/* 10点以上のアタックと、それを受けきった時 */
+.vball.fire {
+  filter: drop-shadow(0 0 5px #fff2a8) drop-shadow(0 0 11px #ff8a1f) drop-shadow(0 0 20px #ff3b1f);
+}
+.vflare {
+  width: 150vmax;
+  height: 150vmax;
+  margin: -75vmax;
+  background:
+    radial-gradient(circle, #fff, var(--c) 7%, #0000 34%),
+    repeating-conic-gradient(var(--c) 0 5deg, #0000 5deg 15deg);
+  -webkit-mask: radial-gradient(circle, #000 8%, #0000 52%);
+  mask: radial-gradient(circle, #000 8%, #0000 52%);
+  opacity: 0;
+  animation: vflare calc(var(--ms) * 0.6) calc(var(--ms) * var(--t)) ease-out;
+}
+@keyframes vflare {
+  0% {
+    transform: scale(0.1);
+    opacity: 1;
+  }
+  35% {
+    transform: rotate(8deg);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(1.1) rotate(16deg);
+    opacity: 0;
+  }
+}
+.vcrack {
+  fill: none;
+  stroke: #111;
+  stroke-width: 2.6;
+  stroke-linejoin: bevel;
+  paint-order: stroke;
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 5px #ff8a1f);
+  opacity: 0;
+  animation: vcrack calc(var(--ms) * (1 - var(--t))) calc(var(--ms) * var(--t)) ease-out;
+}
+@keyframes vcrack {
+  0% {
+    transform: scale(0.2);
+    opacity: 1;
+  }
+  22%,
+  60% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.vbig .vline {
+  animation-name: vlinehit;
 }
