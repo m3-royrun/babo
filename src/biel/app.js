@@ -23,7 +23,9 @@ function startApp() {
   document.addEventListener('load', ready, true); document.addEventListener('error', ready, true);
   /* 立ち絵：x は左からの位置（%） */
   const head = (i, e) => `<div class="hd"><img src="${img(i, e)}" alt="" draggable="false">${still(i, e) ? '' : `<img class="ey" src="${BScene.url(`${i}-${B.face(i, e)}-e`)}" alt="" style="animation-delay:${-(Math.random() * 5).toFixed(2)}s"><img class="mo" src="${BScene.url(`${i}-${B.face(i, e)}-m`)}" alt="">`}</div>`;
-  const spr = (i, e, x = 50, c = '', f = 1) => `<div class="sp ld ${c}" data-w="${i}" data-f="${f}" style="left:${x}%" role="img" aria-label="${esc(BCAST[i].n)}"><div class="br"><img class="bd" src="${BScene.url(`${i}-b${f}`)}" alt="" draggable="false">${head(i, e)}</div></div>`;
+  /* 体の形：u … 肩が上がる ／ d … 肩が落ちる（絵は 人-b服u・人-b服d）。のけぞる・うつむく などの動きは index.html の [data-x=表情] */
+  const PZ = { surprise: 'u', trouble: 'u', shy: 'u', sad: 'd', cry: 'd' }, bodyN = (i, e, f) => `${i}-b${f}${PZ[B.face(i, e)] || ''}`;
+  const spr = (i, e, x = 50, c = '', f = 1) => `<div class="sp ld ${c}" data-w="${i}" data-f="${f}" data-e="${B.face(i, e)}" data-x="${B.face(i, e)}" data-b="${bodyN(i, e, f)}" style="left:${x}%" role="img" aria-label="${esc(BCAST[i].n)}"><div class="br"><img class="bd" src="${BScene.url(bodyN(i, e, f))}" alt="" draggable="false">${head(i, e)}</div></div>`;
   /* 衣装：舞台・晩餐会と、本編の夜は「衣装」。それ以外は「ふだん着」。物語の w 行があれば、それに従う */
   /* 1 衣装・2 ふだん着・3 最終夜の衣装・4 私服 */
   const FITS = ['', '衣装', 'ふだん着', '最終夜の衣装', '私服'], wear = (pl, tm, side) => (['cafe', 'sea'].includes(pl) || (pl === 'street' && tm === 'day') ? 4 : ['stage', 'dressing', 'hall', 'set'].includes(pl) || (!side && ['roof', 'office', 'studio'].includes(pl) && tm !== 'day') ? 1 : 2);
@@ -68,7 +70,9 @@ function startApp() {
   /* ---------- 自由時間 ---------- */
   let talkN = 0, talkT = 0;
   const RK = a => ['はじめまして', '顔なじみ', '気になる人', '特別な人', '離れられない人', '運命の人'][[20, 50, 90, 130, 175].filter(x => a >= x).length];
+  const guard = () => { app.classList.add('gd'); setTimeout(() => app.classList.remove('gd'), 600); }; // 画面が変わった直後の、押しまちがいを防ぐ
   function home(msg) {
+    guard();
     scr = 'home'; bPlaying = false; stop(); put(); const L = B.around(S); if (!L.includes(sel)) sel = L[0]; const song = { ritsu: 'ritsu', allen: 'allen', rei: 'rei' };
     const pl = [['office', 'night'], ['roof', 'eve'], ['studio', 'eve'], ['cafe', 'day'], ['office', 'rain'], ['roof', 'night'], ['dressing', 'eve']][(+S.next[1] || 0) % 7]; BScene.air.play(AIRS(...pl));
     const draw = () => {
@@ -138,7 +142,12 @@ function startApp() {
   }
   function place(pl, tm) { const p = app.querySelector('.pl'), g = p.querySelector('.bg'), o = [...g.children]; g.insertAdjacentHTML('beforeend', BScene.bg(pl, tm)); setTimeout(() => o.forEach(x => x.remove()), 1200); p.className = 'pl' + tone(tm); H($('#air'), air(tm)); PL = [pl, tm]; BScene.air.play(AIRS(pl, tm)); dress(); }
   let PL = ['office', 'day'];
-  const outf = () => fit || wear(...PL, !!cur?.id), dress = () => app.querySelectorAll('.cast .sp').forEach(e => { const f = outf(); if (e.dataset.f !== String(f)) { e.dataset.f = f; e.querySelector('.bd').src = BScene.url(`${e.dataset.w}-b${f}`); } });
+  const outf = () => fit || wear(...PL, !!cur?.id), dress = () => app.querySelectorAll('.cast .sp').forEach(e => { const f = outf(); if (e.dataset.w && e.dataset.f !== String(f)) { e.dataset.f = f; setBody(e); } });
+  /* 体の絵をかえる：新しい絵が読めてから、前の絵を消す */
+  function setBody(el) {
+    const n = bodyN(el.dataset.w, el.dataset.e, el.dataset.f); if (el.dataset.b === n) return; el.dataset.b = n;
+    const old = [...el.querySelectorAll('.bd')], im = old.at(-1).cloneNode(); im.src = BScene.url(n); const go = () => { if (el.dataset.b !== n) return; old.at(-1).after(im); requestAnimationFrame(() => old.forEach(x => x.remove())); }; im.decode ? im.decode().then(go, go) : go();
+  }
   /* 立っている人をそろえる（いなくなる人は消え、来る人は現れる） */
   function stage(L) {
     const c = app.querySelector('.cast'); c.classList.remove('near'); const P = POS[L.length] || [];
@@ -149,7 +158,7 @@ function startApp() {
   /* 表情を変える：新しい絵を重ねてから、前の絵を消す */
   function setFace(el, i, e, hop) {
     if (!el) return; const b = el.querySelector('.br'), old = [...b.querySelectorAll('.hd')], top = old.at(-1), key = B.face(i, e);
-    if (top && el.dataset.e !== key) { el.dataset.e = key; b.insertAdjacentHTML('beforeend', head(i, e)); const n = b.lastElementChild, im = [...n.children]; n.style.opacity = 0; const go = () => { n.style.opacity = 1; setTimeout(() => old.forEach(x => x.remove()), 230); }; Promise.all(im.map(x => x.decode?.().catch(() => {}))).then(go); }
+    if (top && el.dataset.e !== key) { el.dataset.e = el.dataset.x = key; setBody(el); b.insertAdjacentHTML('beforeend', head(i, e)); const n = b.lastElementChild, im = [...n.children]; n.style.opacity = 0; const go = () => { n.style.opacity = 1; setTimeout(() => old.forEach(x => x.remove()), 230); }; Promise.all(im.map(x => x.decode?.().catch(() => {}))).then(go); }
     if (hop && !OPT.still) { el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); }
   }
   const mouthOn = v => app.querySelectorAll('.cast .sp').forEach(e => e.classList.toggle('tk', v && (CAST.length < 2 || !e.classList.contains('dm'))));
@@ -167,9 +176,22 @@ function startApp() {
     if (typing) { clearInterval(typing); typing = 0; H($('#tx'), tx(full)); return endLine(); }
     clearTimeout(autoT); step();
   }
+  /* 話の終わりの幕：エモートと「To be continued…」。続けてタップして、次の画面のボタンを押してしまわないように、少しのあいだタップをきかなくする */
+  let jump = 0;
+  const BYE = {
+    ritsu: [['👋', 'えへへ……。また、あした、です。'], ['🥺', 'もう、おしまい……？　……また、来てくださいね。'], ['🎵', '帰り道、鼻歌、うたっちゃいそうです。']],
+    allen: [['😉', 'つづきは、また今度。……待たせないでよ？'], ['😏', '今日のぼく、高くつくからね。'], ['💫', '……ばいばい。ほんとに、来てよね。']],
+    rei: [['☕', '……気をつけて、帰れ。'], ['🌙', '……もう、遅い。続きは、また。'], ['🤝', '……悪くない、時間だった。']],
+  };
+  function tbc(f) {
+    const o = $('#ov'), i = (CAST.at(-1) && CAST.length === 1 ? CAST[0] : cur.id) || CAST[0], [em, line] = i ? BYE[i][Math.random() * 3 | 0] : ['', ''], k = cur, wasAuto = auto || skip; fin = /after$/.test(cur.k) || B.URAS[cur.k]; stop(); snd('page');
+    H(o, `<div class="tbc" style="--c:${i ? BCAST[i].col : 'var(--gold)'}">${i ? `<div class="tbf">${fc(i, { ritsu: 'smile', allen: 'smirk', rei: 'tender' }[i])}<b>${em}</b></div><p>${esc(line)}</p>` : ''}<h2>${fin ? 'Fin.' : 'To be continued…'}</h2>${ribbon}<small>タップして、つぎへ</small></div>`);
+    let ok = 0; const go = () => { if (!ok || cur !== k) return; ok = 0; o.onclick = null; H(o, ''); f?.(); };
+    setTimeout(() => { ok = 1; o.firstChild?.classList.add('on'); if (wasAuto) setTimeout(go, 1500); }, 1300); o.onclick = ev => { ev.stopPropagation(); go(); };
+  }
   function step() {
     clearTimeout(autoT); const s = Q.shift(); $('#nx')?.classList.remove('on'); full = '';
-    if (!s) { const f = doneF; doneF = null; const a = auto, k = skip; stop(); auto = a; skip = k && replay ? false : k; bPlaying = false; return f?.(); }
+    if (!s) { const f = doneF; doneF = null; const a = auto, k = skip; stop(); auto = a; skip = k && replay ? false : k; bPlaying = false; return !cur || B.isEnd(cur.k) || jump ? ((jump = 0), f?.()) : tbc(f); }
     if (s._i != null && !replay) mark0(s._i);
     if (s.s) { stage(s.s); NEAR = 0; return later(260); }
     if (s.b) { place(...s.b); return later(520); }
@@ -199,7 +221,7 @@ function startApp() {
   function pick(i) {
     const o = nowQ.o[i]; $('#cho').classList.remove('on'); H($('#cho'), ''); snd('pick'); LOG.push([nm(), '▶ ' + o.t]);
     if (!replay) { const up = []; for (const [w, n] of Object.entries(o.k)) { B.add(S, w, n); if (n > 0) up.push(w === 't' ? '手がかり' : BCAST[w].c); else if (n < 0) snd('down'); } const big = Math.max(0, ...Object.values(o.k)); if (up.length) heartUp(big, up); if (o.rt) S.rt = o.rt; if (o.g) o.r.push({ g: o.g }); }
-    Q.unshift(...o.r); if (o.to && !replay) { Q = [...o.r]; doneF = () => scene(o.to); } step();
+    Q.unshift(...o.r); if (o.to && !replay) { Q = [...o.r]; jump = 1; doneF = () => scene(o.to); } step();
   }
   /* 登場の札：はじめて会う人の名前を、大きく出す */
   const LINE = { ritsu: '泣いた数だけ、強くなれる', allen: 'その笑顔は、いくらで売れる', rei: '言えなかった、ひとことがある' };
@@ -276,7 +298,7 @@ function startApp() {
   }
   addEventListener('keydown', e => { if (scr !== 'play' || sheet.classList.contains('on')) return; if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('button')) { e.preventDefault(); tap({ target: app }); } if (/^[1-4]$/.test(e.key)) app.querySelector(`[data-o="${+e.key - 1}"]:not(:disabled)`)?.click(); });
   document.addEventListener('pointerup', () => { BScene.music.set(OPT.bgm); BScene.music.se(OPT.se); }, { once: true }); // 音は、最初にさわった時から（端末の決まり）
-  setTimeout(() => ids.forEach(i => BFACE[i].has.split(' ').forEach(e => (new Image().src = img(i, e)))), 1500); // 表情がすぐ変わるように、先に読んでおく
+  setTimeout(() => ids.forEach(i => BFACE[i].has.split(' ').forEach(e => (new Image().src = img(i, e)))), 1500); setTimeout(() => ids.forEach(i => [1, 2].forEach(f => ['', 'u', 'd'].forEach(p => (new Image().src = BScene.url(`${i}-b${f}${p}`))))), 2600); // 表情がすぐ変わるように、先に読んでおく
   title();
 }
 keepFresh(() => !bPlaying && !document.querySelector('#sheet.on'));

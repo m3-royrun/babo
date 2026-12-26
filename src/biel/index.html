@@ -40,16 +40,20 @@ h1,h2,h3{margin:0;line-height:1.4;font-weight:600}
 @keyframes bgin{from{opacity:0}}@keyframes drift{to{transform:scale(1.05) translate(1.2%,-1%)}}
 /* 立ち絵 */
 .cast{position:absolute;inset:0;pointer-events:none}
-.sp{position:absolute;bottom:calc(var(--sb) + 138px);left:50%;width:min(158%,74dvh);translate:-50% 0;transform-origin:50% 40%;transition:translate .7s cubic-bezier(.25,.8,.3,1),scale .8s cubic-bezier(.25,.8,.3,1),opacity .5s,filter .45s;filter:drop-shadow(0 0 26px #0008)}
+.sp{position:absolute;bottom:calc(var(--sb) + 138px);left:50%;width:calc(min(158%,74dvh)*var(--h,1));translate:-50% 0;transform-origin:50% 40%;transition:translate .7s cubic-bezier(.25,.8,.3,1),scale .8s cubic-bezier(.25,.8,.3,1),opacity .5s,filter .45s;filter:drop-shadow(0 0 26px #0008)}
 .sp::before{content:"";display:block;padding-top:98.6%}
 .sp .br{position:absolute;inset:0;transform-origin:50% 100%;animation:brt 5s ease-in-out infinite}@keyframes brt{50%{transform:scaleY(1.006) translateY(-1px)}}
 .sp.ld{animation:ldo .01s 5s both}@keyframes ldo{from{visibility:hidden}to{visibility:visible}}.sp img{position:absolute;display:block;max-width:none}.sp .bd{inset:0;width:100%;height:100%}
-.sp .hd{position:absolute;inset:0;transition:opacity .22s;transform-origin:50% 40%;animation:hdm 6.4s ease-in-out infinite}@keyframes hdm{50%{transform:rotate(.45deg) translateY(1px)}}
+.sp .br,.sp .hd{transition:translate .42s cubic-bezier(.3,1.5,.5,1),rotate .42s cubic-bezier(.3,1.5,.5,1),scale .42s cubic-bezier(.3,1.5,.5,1),opacity .22s}
+.sp[data-x=surprise] .br{scale:.985 1.022;rotate:-.7deg}.sp[data-x=laugh] .br{rotate:1.2deg;scale:1.01}.sp[data-x=shy] .br{rotate:-1.7deg;translate:-1.2% 1%}.sp[data-x=sad] .br{translate:0 1.8%;rotate:-.8deg}.sp[data-x=cry] .br{translate:0 1.4%;rotate:.9deg}.sp[data-x=trouble] .br{rotate:1.3deg;translate:1% .4%}.sp[data-x=smirk] .br{rotate:-1.6deg;scale:1.025}.sp[data-x=cool] .br{rotate:.9deg}.sp[data-x=tender] .br{scale:1.02;translate:0 .5%}.sp[data-x=close] .br{scale:1.02;translate:0 1.1%;rotate:-.6deg}
+.sp[data-x=surprise] .hd{translate:0 -.7%}.sp[data-x=laugh] .hd{rotate:-2deg}.sp[data-x=shy] .hd{rotate:-2.6deg;translate:-.3% .5%}.sp[data-x=sad] .hd{rotate:-2deg;translate:0 .7%}.sp[data-x=cry] .hd{rotate:1.6deg;translate:0 .4%}.sp[data-x=trouble] .hd{rotate:2.2deg}.sp[data-x=smirk] .hd{rotate:2.4deg}.sp[data-x=tender] .hd{rotate:-1.4deg}.sp[data-x=close] .hd{rotate:-1.2deg;translate:0 .4%}
+.sp .hd{position:absolute;inset:0;transform-origin:50% 40%;animation:hdm 6.4s ease-in-out infinite}@keyframes hdm{50%{transform:rotate(.45deg) translateY(1px)}}
 .hd img:first-child{left:25.845%;top:0;width:48.31%;height:42.143%}.hd .ey{left:39.577%;top:21%;width:18.873%;height:9.286%;opacity:0;animation:bk 5.4s linear infinite}.hd .mo{left:44.366%;top:30.286%;width:10.563%;height:6.286%;opacity:0}
 @keyframes bk{0%,95.4%{opacity:0}96%,97.8%{opacity:1}98.4%,100%{opacity:0}}
 .tk .mo{animation:mo 1.06s infinite}@keyframes mo{0%,9%{opacity:0}13%,24%{opacity:1}29%,38%{opacity:0}42%,50%{opacity:1}55%,60%{opacity:0}64%,80%{opacity:1}86%,100%{opacity:0}}
 .sp.in{opacity:0;translate:-50% 3%}.sp.dm{filter:brightness(.5) saturate(.75)}.sp.hop{animation:hop .34s ease-out}@keyframes hop{40%{transform:translateY(-8px)}}
-.n2 .sp{width:min(144%,68dvh)}.n3 .sp{width:min(136%,64dvh)}.ttl .n3 .sp,.endc .n3 .sp{width:min(122%,57dvh)}
+.n2 .sp{width:calc(min(144%,68dvh)*var(--h,1))}.n3 .sp{width:calc(min(136%,64dvh)*var(--h,1))}.ttl .n3 .sp,.endc .n3 .sp{width:calc(min(122%,57dvh)*var(--h,1))}
+.sp[data-w=ritsu]{--h:.92}.sp[data-w=rei]{--h:1.03}
 .near .sp{scale:1.36;translate:-50% 9%}
 .nt .sp .br{filter:brightness(.92) saturate(.95) contrast(1.03)}.rn .sp .br{filter:brightness(.88) saturate(.88) contrast(1.04)}.ev .sp .br{filter:brightness(.97) sepia(.12) saturate(1.08)}
 .vg{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 80% at 50% 38%,#0000 52%,#05040899),linear-gradient(#0a090f77,#0000 16%,#0000 58%,#0a090fd9 94%)}
@@ -121,6 +125,9 @@ h1,h2,h3{margin:0;line-height:1.4;font-weight:600}
 .jd .cks{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;grid-auto-rows:max-content;align-content:start;padding-bottom:8px}
 @media(max-height:640px){.pn i{height:24px}.lv.hot .pn i{height:28px}.ly{top:calc(84% + 34px)}.jq p{font-size:16px;line-height:1.6}.jq{padding-block:8px}.jd{padding-top:calc(var(--st) + 50px)}}
 @media(max-width:350px){.sm button,.thr button,.thr a{font-size:13px;padding-inline:2px;letter-spacing:0}}
+.gd *{pointer-events:none!important}
+.tbc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:#07060bdb;animation:nfd .5s both}.tbc h2{margin:16px 0 0;font-size:clamp(27px,8.4vw,40px);font-weight:500;font-style:italic;letter-spacing:.06em;color:var(--gold);animation:lyi .9s .35s both}.tbc p{margin:12px 0 0;font-size:17px;line-height:1.9;color:#f0e9f5}.tbc .rb{width:min(70%,300px)}.tbc small{margin-top:16px;color:var(--dim);font-size:13px;letter-spacing:.1em;opacity:0;transition:opacity .4s}.tbc.on small{opacity:1}
+.tbf{position:relative}.tbf .fc{display:block;width:132px;height:132px;border-radius:50%;border:2px solid var(--c);box-shadow:0 0 34px color-mix(in srgb,var(--c) 55%,#0000)}.tbf b{position:absolute;right:-22px;top:-16px;width:62px;height:62px;display:grid;place-items:center;font-size:33px;border-radius:50%;background:#14111d;border:1.5px solid var(--c);animation:tbe 1.5s cubic-bezier(.3,1.7,.5,1) both,tbf 2.6s 1.5s ease-in-out infinite}@keyframes tbe{from{scale:0;rotate:-40deg}}@keyframes tbf{50%{translate:0 -7px;rotate:7deg}}
 /* 線画・登場の札 */
 .ic{width:38px;height:38px;fill:none;stroke:var(--gold);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;grid-row:1/3;justify-self:center;filter:drop-shadow(0 0 5px #d9b87755)}.fd .ic{width:104px;height:104px;stroke-width:1.2;margin:14px 0}.ct .ic{width:74px;height:74px;stroke:#fff}
 .bx p s{text-decoration:none;visibility:hidden}.bx p,.jq p,.fd p{word-break:auto-phrase;text-wrap:pretty}
