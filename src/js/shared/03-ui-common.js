@@ -51,8 +51,8 @@ const textHit = (c, w) =>
 /* カード1枚の情報を「閉じる」だけのダイアログで見せる */
 const cardDlg = c => openDlg(`${cardInfo(c)}<button value="x">閉じる</button>`);
 /* ログ1行の HTML。カード名（01-core.js の cnLinks が控えた所）は水色のボタンにして、タップでそのカードを見せる
-   控えはオンライン対戦で相手からも届くので、形を確かめてから使う。tr：文字の訳（まべるーむ） */
-function logTx(l, tr = x => x) {
+   控えはオンライン対戦で相手からも届くので、形を確かめてから使う */
+function logTx(l) {
   const t = String(l.t);
   let h = '',
     at = 0;
@@ -60,10 +60,10 @@ function logTx(l, tr = x => x) {
     if (!Array.isArray(x)) continue;
     const [a, n, id] = x;
     if (!Number.isInteger(a) || !Number.isInteger(n) || n < 1 || a < at || a + n > t.length || typeof id !== 'string') continue;
-    h += `${esc(tr(t.slice(at, a)))}<button type="button" class="lgc" data-lgc="${esc(id)}">${esc(tr(t.slice(a, a + n)))}</button>`;
+    h += `${esc(t.slice(at, a))}<button type="button" class="lgc" data-lgc="${esc(id)}">${esc(t.slice(a, a + n))}</button>`;
     at = a + n;
   }
-  return h + esc(tr(t.slice(at)));
+  return h + esc(t.slice(at));
 }
 /* ログのカード名をタップ：ログやメニューは開いたまま、その上にカードを重ねて出す */
 document.addEventListener(

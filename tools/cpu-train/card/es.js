@@ -12,5 +12,5 @@ const test=async(a,b,n)=>{const R=await Promise.all(ws.map(w=>call(w,{L:Array.fr
 (async()=>{const T0=Date.now(),end=T0+sec*1000;let nx=T0+sec*250;while(Date.now()<end){const E=[];const R=(await Promise.all(ws.map(async w=>{const L=Array.from({length:NP},()=>{const e=K.map(nrm);return{e,a:W.map((x,i)=>x+SG[i]*e[i]),b:W.map((x,i)=>x-SG[i]*e[i])};});const r=await call(w,{L:L.map(({a,b})=>({a,b})),n:NG});return L.map((l,i)=>[l.e,r[i]]);}))).flat();
  const gr=K.map(()=>0);for(const [e,[s,n]] of R){const q=(s/n-.5);for(let i=0;i<e.length;i++)gr[i]+=q*e[i]/R.length;}t++;const lr=LR*(1-.7*(Date.now()-T0)/(sec*1000));
  for(let i=0;i<K.length;i++){m[i]=.9*m[i]+.1*gr[i];v[i]=.98*v[i]+.02*gr[i]**2;W[i]+=lr*SG[i]*(m[i]/(1-.9**t))/(Math.sqrt(v[i]/(1-.98**t))+1e-6)*.25;avg[i]+=(W[i]-avg[i])*.03;}
- if(Date.now()>nx){nx+=sec*250;const [p,c]=await test(avg,B,g==='marvel'?10:60);console.log(g,'世代',t,'はじめの値に',(100*p).toFixed(1)+'%','n='+c);}}
- const [p,c]=await test(avg,B,g==='marvel'?20:150);console.log(g,'★最後',(100*p).toFixed(1)+'% ±'+(98/Math.sqrt(c)).toFixed(1),'n='+c,'世代',t);fs.writeFileSync(out,JSON.stringify(Object.fromEntries(K.map((k,i)=>[k,+avg[i].toFixed(3)]))));process.exit();})();
+ if(Date.now()>nx){nx+=sec*250;const [p,c]=await test(avg,B,60);console.log(g,'世代',t,'はじめの値に',(100*p).toFixed(1)+'%','n='+c);}}
+ const [p,c]=await test(avg,B,150);console.log(g,'★最後',(100*p).toFixed(1)+'% ±'+(98/Math.sqrt(c)).toFixed(1),'n='+c,'世代',t);fs.writeFileSync(out,JSON.stringify(Object.fromEntries(K.map((k,i)=>[k,+avg[i].toFixed(3)]))));process.exit();})();
