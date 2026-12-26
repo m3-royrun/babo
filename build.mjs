@@ -197,11 +197,12 @@ function putManifest(dir, { title, short, bg, theme, portrait, scope = './' }, f
   files.push('manifest.webmanifest');
 }
 // service worker：中身が変わるとキャッシュ名（版）も変わる。版を返す
-function putSw(dir, ns, files) {
+function putSw(dir, ns, files, lazy = []) {
   const h = createHash('sha256');
   for (const f of files.filter(f => f !== './')) h.update(f).update(readFileSync(join(dir, f)));
+  for (const f of lazy) h.update(f); // 名前に中身の印が入っている
   const ver = h.digest('hex').slice(0, 12);
-  const sw = readFileSync(join(SRC, 'sw.js'), 'utf8').replace('%VERSION%', `${ns}${ver}`).replace('%FILES%', JSON.stringify(files));
+  const sw = readFileSync(join(SRC, 'sw.js'), 'utf8').replace('%VERSION%', `${ns}${ver}`).replace('%FILES%', JSON.stringify(files)).replace('%LAZY%', JSON.stringify(lazy));
   writeFileSync(join(dir, 'sw.js'), sw);
   return ver;
 }
@@ -352,7 +353,7 @@ function buildNyankoAdmin(env) {
 const PLAIN_GAMES = [
   { id: 'hyoten', ver: '0.3.0', lead: '一人用カードゲーム', short: '氷点', bg: '#07182c', css: ['base', 'dialog', 'utils', 'auth'], js: ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'shared/03b-dialog.js', 'data.js', 'engine.js', 'art.js', 'fx.js', 'save.js', 'boot/00-auth.js', 'app.js'] },
   { id: 'rokkoku', ver: '1.5.0', lead: '2人用カードゲーム', short: '六刻', bg: '#0c0911', img: true, css: ['auth'], js: ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'fx.js', 'game.js', 'boot/00-auth.js', 'app.js'] },
-  { id: 'biel', ver: '3.4.2', lead: '恋愛シミュレーション', short: '嘘つきのリボン', bg: '#0a090f', img: true, imgv: true, css: ['auth'], js: ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'data.js', 'main1.js', 'main2.js', 'side.js', 'ura.js', 'engine.js', 'scene.js', 'live.js', 'boot/00-auth.js', 'app.js'] },
+  { id: 'biel', ver: '3.5.0', lead: '恋愛シミュレーション', short: '嘘つきのリボン', bg: '#0a090f', img: true, imgv: true, css: ['auth'], js: ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'data.js', 'main1.js', 'main2.js', 'side.js', 'ura.js', 'engine.js', 'scene.js', 'live.js', 'boot/00-auth.js', 'app.js'] },
 ];
 function buildPlain(g, env) {
   const conf = ENVS[env];
@@ -361,7 +362,7 @@ function buildPlain(g, env) {
   const at = `${g.id}/`;
   const dir = join(OUT, env === 'prod' ? '' : 'dev', at);
   const ns = `babo:${env}:${g.id}:`;
-  const files = [];
+  const files = []; const lazy = [];
   const { name } = SOLO_GAMES.find(a => a.id === g.id);
   const cfg = configJs({ env, app: 'app', url: conf.url, key: conf.key, ns, title: g.lead, sub: name, maker: '', ver: g.ver, ...site(env, at, g.id, false) });
   const js = f => 'js/' + f.split('/').pop();
@@ -381,7 +382,7 @@ function buildPlain(g, env) {
     mkdirSync(join(dir, 'img'), { recursive: true });
     for (const [f, to] of imgs) {
       cpSync(join(N, 'img', f), join(dir, 'img', to));
-      files.push(`img/${to}`);
+      (g.imgv && /^cg-/.test(f) ? lazy : files).push(`img/${to}`); // 1枚絵は大きいので、見る時に取って控える
     }
   }
   putIcons(dir, env, join(N, 'icons'), files);
@@ -397,7 +398,7 @@ function buildPlain(g, env) {
   putHtml(dir, env, html);
   files.push('./', 'index.html');
   putManifest(dir, { title, short, bg: g.bg, theme: g.bg, portrait: true, scope: '../' }, files);
-  putSw(dir, ns, files);
+  putSw(dir, ns, files, lazy);
   console.log(`${env}/${at}: ${files.length} files, ${R}`);
 }
 // カードゲーム（ほろるーむ など）。それぞれユーザー用と管理者用を作る

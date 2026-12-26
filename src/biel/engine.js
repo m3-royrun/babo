@@ -15,7 +15,7 @@ const B = (() => {
     if ((m = s.match(/^g (\w+)$/))) return { g: m[1] };
     if ((m = s.match(/^j (.+)\|([\w,]+)\|(.+)$/))) return { j: m[1], ok: m[2].split(','), h: m[3] };
     if ((m = s.match(/^l ([rakx]) (.+)$/))) return { l: m[1] };
-    if ((m = s.match(/^w ([1-4])$/))) return { fit: +m[1] };
+    if ((m = s.match(/^w ([1-6])$/))) return { fit: +m[1] };
     if ((m = s.match(/^a (\w+)$/))) return { air: m[1] };
     if ((m = s.match(/^([nmexzu]) (.+)$/))) return m[1] === 'z' ? { z: +m[2] } : { [m[1]]: m[2] };
     throw new Error('読めない行：' + s);
@@ -70,7 +70,7 @@ const B = (() => {
   function emote(S, i, e) { const c = BCAST[i], k = c.like.includes(e) ? 0 : c.no === e ? 2 : 1, n = [3, 1, -1][k]; add(S, i, n); return { k, n }; }
   const face = (i, e) => { const f = BFACE[i]; return f.has.split(' ').includes(e) ? e : f.as[e] || f.has.split(' ')[0]; };
   /* しおりが、いまの物語に合っているか（物語が直って行数が変わっていたら、場面のはじめから） */
-  const okAt = S => { const a = S.at, L = SC[S.cur]?.L; return a && L && a.n === L.length && Number.isInteger(a.i) && a.i >= 0 && a.i < L.length && Array.isArray(a.b) && Object.hasOwn(BPLACE, a.b[0]) && Object.hasOwn(BTIME, a.b[1]) && Array.isArray(a.s) && a.s.every(i => ids.includes(i)) && a.f && typeof a.f === 'object' && /^\w*$/.test(a.u) && /^\w*$/.test(a.c) && [0, 1, 2, 3, 4].includes(a.w) ? a : null; };
+  const okAt = S => { const a = S.at, L = SC[S.cur]?.L; return a && L && a.n === L.length && Number.isInteger(a.i) && a.i >= 0 && a.i < L.length && Array.isArray(a.b) && Object.hasOwn(BPLACE, a.b[0]) && Object.hasOwn(BTIME, a.b[1]) && Array.isArray(a.s) && a.s.every(i => ids.includes(i)) && a.f && typeof a.f === 'object' && /^\w*$/.test(a.u) && /^\w*$/.test(a.c) && [0, 1, 2, 3, 4, 5, 6].includes(a.w) ? a : null; };
   const okS = o => !!o && o.v === 3 && Array.isArray(o.cl) && o.cl.every(c => Object.hasOwn(BCLUE, c)) && !!o.lv && typeof o.name === 'string' && ids.every(i => [o.aff, o.ep, o.chat, o.msg].every(x => Number.isInteger(x?.[i]))) && Array.isArray(o.box) && o.box.every(m => Object.hasOwn(BMSG, m.i) && BMSG[m.i][m.k] && (m.r < 0 || BMSG[m.i][m.k][m.r + 1])) && Number.isInteger(o.free) && ['', 'r', 'a', 'k', 'x'].includes(o.rt) && [o.cur, o.next].every(k => k === '' || Object.hasOwn(SC, k)) && !!(o.cur || o.next || o.done);
   return { SC, ids, ENDS, AFTER, URAS, LAST, clue, rank, RB, RT, FREE, NEED, BEST, GOOD, ALL, fresh, add, can, isEnd, isSide, around, side, visit, after, go, ending, emote, face, okS, okAt };
 })();

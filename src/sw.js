@@ -3,6 +3,8 @@
  * （マスタは 02-data.js が端末に保存している） */
 const VERSION = '%VERSION%';
 const FILES = %FILES%;
+/* はじめには取らず、使った時に控える大きい絵（1枚絵など。名前に中身の印が付いたもの） */
+const LAZY = %LAZY%;
 const FONT_CACHE = 'babo-fonts';
 
 self.addEventListener('install', e => {
@@ -12,6 +14,7 @@ self.addEventListener('install', e => {
     caches
       .open(VERSION)
       .then(c => Promise.all(FILES.map(f => kept(f).then(hit => (hit ? c.put(f, hit) : c.add(new Request(f, { cache: 'reload' })))))))
+      .then(() => Promise.all(LAZY.map(f => caches.match(f).then(hit => hit && caches.open(VERSION).then(c => c.put(f, hit))))))
       .then(() => self.skipWaiting()),
   );
 });
@@ -54,5 +57,17 @@ self.addEventListener('fetch', e => {
     e.respondWith(fetch(r.url, { cache: 'no-cache', credentials: 'same-origin' }).catch(() => caches.match('index.html', { ignoreSearch: true }).then(x => x || caches.match('./'))));
     return;
   }
-  e.respondWith(caches.match(r, { ignoreSearch: true }).then(hit => hit || fetch(r)));
+  e.respondWith(
+    caches.match(r, { ignoreSearch: true }).then(
+      hit =>
+        hit ||
+        fetch(r).then(res => {
+          if (res.ok && LAZY.some(f => u.pathname.endsWith('/' + f))) {
+            const c2 = res.clone();
+            e.waitUntil(caches.open(VERSION).then(c => c.put(r, c2)).catch(() => {}));
+          }
+          return res;
+        }),
+    ),
+  );
 });
