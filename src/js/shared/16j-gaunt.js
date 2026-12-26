@@ -66,11 +66,18 @@ function gtSetup() {
     if (box.dataset.h !== h) box.innerHTML = box.dataset.h = h;
   }
   /* とちゅうの勝ち抜きバトル（休憩中） */
-  $('#gtres')?.remove();
-  const s = gtRest();
-  const go = $('#sgo');
-  if (s && ptab === 'solo')
-    (on ? go : $('#resume')).insertAdjacentHTML(on ? 'beforebegin' : 'beforeend', `<button type="button" id="gtres"${on ? ' class="hot"' : ''}>続きから遊ぶ<small>勝ち抜きバトル ${gtNo(s)}${s.i ? `・いま${s.i}人抜き` : ''}</small></button>`);
+  const s = ptab === 'solo' && gtRest(),
+    go = $('#sgo');
+  let hold = $('#gthold'); /* ボタンの入れ物。描きなおしのたびにボタンを作り直すと、押している間に消えて、押したことにならないので、変わった時だけ書きかえる */
+  if (!hold) {
+    go.insertAdjacentHTML('beforebegin', '<div id="gthold"></div>');
+    hold = $('#gthold');
+  }
+  const h = s ? `<button type="button" id="gtres"${on ? ' class="hot"' : ''}>続きから遊ぶ<small>勝ち抜きバトル ${gtNo(s)}${s.i ? `・いま${s.i}人抜き` : ''}</small></button>` : '';
+  if (hold.dataset.h !== h) hold.innerHTML = hold.dataset.h = h;
+  hold.hidden = !h;
+  const spot = on ? go : $('#resume');
+  if (hold.nextElementSibling !== spot) spot.before(hold);
   go.textContent = on && s ? 'はじめから試合開始' : '試合開始';
   go.classList.toggle('hot', !(on && s));
   gtLogRender(on);
@@ -84,7 +91,12 @@ $('#gtbox')?.addEventListener('change', e => {
 document.addEventListener('click', e => {
   if (!e.target.closest('#gtres')) return;
   const s = gtSaved();
-  if (s && gtPlay(s)) show('game');
+  try {
+    if (s && gtPlay(s)) show('game');
+  } catch (x) {
+    ERRLOG.push('勝ち抜きの続き：' + (x?.message || x));
+    gtStop(x?.message || String(x));
+  }
 });
 /* 休憩中（いま続きから遊べる）の勝ち抜きバトル。試合の途中のものは「対戦中の試合に戻る」のほうで出る */
 const gtRest = () => {
@@ -137,13 +149,23 @@ function gtRun(gt, say) {
   return '';
 }
 function gtPlay(gt) {
+  const pool = gtPool(gt.me),
+    opp = gt.opp.slice();
+  /* 相手のデッキが消えた・組みかえで使えなくなった時は、ほかのデッキに代える */
+  if (!pool.includes(opp[gt.i]) && pool.length) {
+    opp[gt.i] = gtDraw(pool, 1, opp[gt.i - 1])[0];
+    gt = { ...gt, opp };
+  }
   const err = gtRun(gt);
   if (!err) return true;
-  gtSig = '';
-  store.set('gaunt', null); /* デッキを消した・組みかえたなど */
-  toast('続きを始められませんでした：' + err);
-  renderSetup();
+  gtStop(err);
   return false;
+}
+/* 続きを始められなかった。記録は消さずに残し、わけを出す（デッキを直せば、また続けられる） */
+function gtStop(why) {
+  show('play');
+  $('#serr').textContent = `続きを始められませんでした。記録は残っています（${why}）`;
+  toast('続きを始められませんでした：' + why);
 }
 
 /* ========== 勝ち抜きバトル：決着のあと ========== */
