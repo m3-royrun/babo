@@ -28,7 +28,6 @@ const ansPure = a => { if (!a || typeof a !== 'object') return null; const o = {
 
 const CUTS = ['turn', 'atk', 'awaken']; // 子にも出す大きな表示：ターンの始まり・直接攻撃・覚醒
 const ONG = {
-  min: 40, score: P => P.life, why: '残りのライフが多い',
   mine(err) { const v = $('#sd0').value; return v === RANDOM || ENT[v]?.t === 'M' ? { kishi: v } : void err('機士を選んでください'); },
   hello: S => ({ k: S.kishi }),
   accept(m, S) {
@@ -36,7 +35,7 @@ const ONG = {
     if (m.k !== RANDOM && m.k === S.kishi) return `相手も ${ENT[m.k].n} を選んでいます。機士カードは1枚ずつなので、別の機士で参加してください`;
     return names => startGame({ mode: 'online', lv: '1', seed: newSeed(), kishi: pickKishi(S.kishi, m.k), names, cards: ENT });
   },
-  auto: r => Cpu.pick(M.G, r, 1), pure: ansPure, read: (r, i) => { const v = ansPure(i); return v && M.G.valid(r, v) ? v : null; }, reqEnc: r => r,
+  pure: ansPure, read: (r, i) => { const v = ansPure(i); return v && M.G.valid(r, v) ? v : null; }, reqEnc: r => r,
   cutEnc: (k, d) => CUTS.includes(k) && { p: d.p, n: d.n },
   cutShow(m) { if (CUTS.includes(m.k) && (m.p === 0 || m.p === 1)) banner(m.k, { p: m.p, n: m.k === 'atk' ? Math.max(0, Math.min(99, +m.n || 0)) : onStr(m.n, 30) }); },
   clear: () => clearSel(), say: t => M.G.say(-1, t),

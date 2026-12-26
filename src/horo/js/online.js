@@ -34,7 +34,7 @@ function reqDec(r, X) {
 }
 
 const ONG = {
-  ...ONG_DECK, reqEnc, min: 25, score: P => P.hearts.reduce((t, h) => t + (h.down ? 1 : 2), 0), why: '残りのハートが多い', // ダウンは半分
+  ...ONG_DECK, reqEnc,
   cutEnc: (k, d) => ({ p: d.p, l: d.l, w: d.w, n: d.n, dbl: d.dbl, tr: d.tr, m: d.m }),
   cutShow(m) {
     const n = v => Number.isInteger(v) && v >= 0 && v <= 60; if (m.k === 'note') return toast(onStr(m.m, 120));

@@ -543,8 +543,8 @@ function pick(who, title, items, min, max, mode) {
   const mode0 = mode;
   if (typeof mode === 'object') mode = mode.uniq ? 'uniq' : mode.mode || 'best';
   return new Promise(res => {
-    /* オンライン対戦：1手の時間のうちに選ばなければ、CPUと同じ考え方で自動で選ぶ */
-    let stopClock = null;
+    /* オンライン対戦：選んでいる間に対戦が終わったら、自動で選んで閉じる */
+    let closed = null;
     const sel = new Set();
     /* 同じカードは1つにまとめ（×枚数）、グループ分けがなければキャラ→イベント・名前順に並べる（ドロップエリアの確認と同じ） */
     let ents = items.map((x, n) => ({ idx: [n] }));
@@ -570,7 +570,7 @@ function pick(who, title, items, min, max, mode) {
       if (view === 'game') renderGame();
     }
     const done = v => {
-      if (stopClock) stopClock();
+      if (closed) closed();
       if (lrn && v !== BACK) learnPickEnd(lrn, v);
       G.picking = false;
       window.peeking = false;
@@ -595,7 +595,7 @@ function pick(who, title, items, min, max, mode) {
         };
         return;
       }
-      dlgf.innerHTML = `${stopClock ? clockPickHTML : ''}<h3>${modeOf(G.mode).named ? esc(G.p[who].name) + '：' : ''}${esc(title)}</h3>${min === 1 && max === 1 ? '' : `<p class="mute m0">${min === max ? max + 'つ' : min + '〜' + max + 'つ'}選んでください（${sel.size}）</p>`}<div class="pick">${ents
+      dlgf.innerHTML = `<h3>${modeOf(G.mode).named ? esc(G.p[who].name) + '：' : ''}${esc(title)}</h3>${min === 1 && max === 1 ? '' : `<p class="mute m0">${min === max ? max + 'つ' : min + '〜' + max + 'つ'}選んでください（${sel.size}）</p>`}<div class="pick">${ents
         .map((E, e) => {
           const n = E.idx[0],
             x = items[n],
@@ -650,10 +650,7 @@ function pick(who, title, items, min, max, mode) {
     dlgf.onsubmit = e => e.preventDefault();
     dlg.classList.toggle('flip', flipFor(who));
     if (G.online && !G.over)
-      stopClock = Online.pickClock(() => {
-        if (Online.active()) toast('時間切れ：自動で選びました');
-        done(cpuPickVals(items, min, max, mode0));
-      });
+      closed = Online.pickOpen(() => done(cpuPickVals(items, min, max, mode0)));
     draw();
     handSoon();
     showDlg(dlg);

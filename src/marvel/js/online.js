@@ -32,7 +32,7 @@ function reqDec(r, X) {
   return { p: 1, act: onStr(r.act, 20), text: onStr(r.text), sel: (Array.isArray(r.sel) ? r.sel : []).slice(0, 60).map(n), opts: r.opts.map(o => { const x = { k: onStr(o?.k, 8), u: n(o?.u), l: n(o?.l), l2: n(o?.l2), p: n(o?.p), i: n(o?.i), air: o?.air === 1 ? 1 : 0, label: onStr(o?.label, 120), c: c(o?.c) }; if (!x.c && ['skill', 'hand', 'card'].includes(x.k)) x.k = 'btn'; return x; }) };
 }
 const ONG = {
-  ...ONG_DECK, reqEnc, min: 30, score: P => P.tl, why: 'ラッシュポイントが多い',
+  ...ONG_DECK, reqEnc,
   cutEnc: (k, d) => ({ p: d.p, l: d.l, a: d.a, b: d.b, n: d.n, v: d.v, m: d.m }),
   cutShow(m) {
     const n = v => Number.isSafeInteger(v) && v >= 0, p = m.p === 0 || m.p === 1; if (m.k === 'note') return toast(trN(onStr(m.m, 120)));

@@ -36,7 +36,7 @@ function reqDec(r, X) {
 }
 
 const ONG = {
-  ...ONG_DECK, reqEnc, min: 25, score: P => 7 - P.niji.length, why: 'にじエリアのカラーカードが少ない',
+  ...ONG_DECK, reqEnc,
   cutEnc: (k, d) => ({ p: d.p, l: d.l, a: d.a, b: d.b, c: d.c, ok: d.ok, n: d.n, m: d.m }),
   cutShow(m) {
     const n = v => Number.isSafeInteger(v) && v >= 0, p = m.p === 0 || m.p === 1; if (m.k === 'note') return toast(onStr(m.m, 120));
