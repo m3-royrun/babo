@@ -16,7 +16,7 @@ const ONG_DECK = {
     const cs = {}; let ok = !!m.cards && typeof m.cards === 'object'; for (const [id, k] of Object.entries(ok ? m.cards : {}).slice(0, 60)) if (card(id) && Number.isInteger(k) && k > 0 && k <= 4) cs[id] = k; else ok = false;
     const d = { id: '', name: onStr(m.dn, 40), cards: cs }; return !ok || deckCheck(d).errs.length ? '構築条件を満たしていないデッキです' : names => startGame(makeCfg('online', S.deck, d, names, ''));
   },
-  auto: r => r.opts[Cpu.pick(M.G, r, 1)], pure: i => i, read: (r, i) => (Number.isInteger(i) && r.opts[i] ? i : null),
+  pure: i => i, read: (r, i) => (Number.isInteger(i) && r.opts[i] ? i : null),
   clear() { M.sel = null; }, say: t => M.G.say(t),
 };
 const ON_WHAT = 'デッキ', onLock = S => deckLock(S); // shared/16b-deck-lock.js

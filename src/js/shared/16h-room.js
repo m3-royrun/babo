@@ -241,6 +241,6 @@ function netBarPaint(o) {
   const left = Math.max(0, Math.ceil(o.left / 1000)),
     tx = o.re ? '通信が切れました。つなぎ直しています…' : `${o.peer || '相手'} さんの通信が切れました。戻るのを待っています…`;
   const put = (n, v) => n.textContent !== v && (n.textContent = v);
-  put(el.firstChild, `${tx}（あと ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}・持ち時間は止まっています）`);
+  put(el.firstChild, `${tx}（あと ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}）`);
   put(el.lastChild, Date.now() - nbAsk < 4000 ? '本当に退出する' : '退出する');
 }

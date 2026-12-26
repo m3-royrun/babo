@@ -90,7 +90,7 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | 画面の土台（HTML）・見た目の同じところ | `src/html/deck-game.html`・`src/css/deck-game.css`（言葉は `build.mjs` の `GAMES` の `page`） | ほろ・にじ |
 | ログイン（全部のゲームで共通の控え）・ログアウト・上のユーザー名 | `boot/00-sb.js`（`C.ses`・`C.old`）・`boot/00-auth.js`（`renderWho`・`logoutDlg`） | 全部とホーム |
 | オンライン対戦の通信・ルームを作る／入る画面 | `shared/16h-room.js`（`RT`・`onlineSetup`） | 全部 |
-| オンライン対戦の残り時間（1手の時間は `ON_TURN_MS`）と「〇〇が1手戻った」の表示 | `shared/16i-clock.js`（見た目は `game.css` の `.tclk`・`#tbig`・`#undocut`） | 全部 |
+| オンライン対戦の「あなたの番／相手の番」の帯と「〇〇が1手戻った」の表示（時間制限はない） | `shared/16i-clock.js`（見た目は `game.css` の `.tclk`・`#undocut`） | 全部 |
 | プレイ履歴 | `shared/16g-playhist.js` | 全部 |
 | 対戦の派手な演出のしくみ（時間・場所・かけらの動き・決着。`KEEP` … 消えきる前に次へ進む割合） | `shared/16k-fx.js`（`Fx`。見た目の共通部分は `css/fx.css`）。**絵はゲームごと**：ばぼ＝バレー（`shared/14b-fx.js`・`css/fx-ball.css`）、ほろ＝和風（`horo/js/fx.js`・`horo.css`）、にじ＝虹とクリスタル（`niji/js/fx.js`・`niji.css`）、まべ＝アメコミ（`marvel/js/fx.js`・`marvel.css`）。いつ出すかは各 `cutin.js` の `CUTFX`（ばぼは `FXK`） | ばぼ・ほろ・にじ・まべ |
 | 対戦の準備の「演出を表示しない」 | `shared/16l-nofx.js`（`NOFX.on()`。端末の中だけに控える） | 全部 |

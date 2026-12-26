@@ -3,7 +3,7 @@
  *   ・ゲームを進めるのは親の端末だけ（シャッフルも親）。子は自分の手を親に送り、親から届いた盤面を表示する
  *   ・子に送る盤面では、親の手札・デッキ・セットカードと、子自身のデッキ・セットカードを裏向き（枚数だけ）にする
  *   ・スキルの途中で子が選ぶ時は、親が子の端末に選ぶ画面を出してもらう（pick → remotePick）
- *   ・通信が切れたら自動でつなぎ直し、つながったら親がいまの盤面を送り直す（その間、持ち時間は止まる）。
+ *   ・通信が切れたら自動でつなぎ直し、つながったら親がいまの盤面を送り直す。
  *     3分たっても戻らない／相手が退出した時は、その対戦は終わり
  *   ・アプリを開き直した時も同じ対戦に戻る：どちらの端末もルームの情報を、親の端末は盤面も、その端末の中にだけ控えておく
  *   ・「1手戻る」：どちらも、自分の番の間だけ、選んだばかりの1手を戻せる。続けては戻せず、相手の番になったら戻せない（子は親にたのむ）。戻すと2人の画面に「〇〇が1手戻った」と出す（16i-clock.js の undoCut）
@@ -124,9 +124,7 @@ function onDecode(s) {
 }
 
 /* ========== オンライン対戦 ========== */
-const ON_VER = 7; /* やりとりの形の版（親と子でちがえばつながない） */
-/* 持ち時間：試合全体25分（1手の時間は 16i-clock.js の ON_TURN_MS。親の端末の時計で数え、時間切れの手はCPUと同じ考え方で自動で選ぶ） */
-const ON_GAME_MS = 25 * 60 * 1000;
+const ON_VER = 8; /* やりとりの形の版（親と子でちがえばつながない） */
 /* 切断：ON_QUIET_MS なにも届かなければ「相手の通信が切れた」とみなし、ON_BACK_MS まで戻るのを待つ */
 const ON_QUIET_MS = 8 * 1000,
   ON_BACK_MS = 3 * 60 * 1000;
@@ -168,7 +166,7 @@ const Online = (() => {
     return RT.open(topic, { msg: m => S === s && onMsg(m), down: () => S === s && relink() });
   };
   const played = () => !!G && !!G.online && !G.over && !G.online.ended;
-  /* 対戦中にどちらかの通信が切れているか（この間は持ち時間を止める） */
+  /* 対戦中にどちらかの通信が切れているか */
   const paused = () => !!S && S.phase === 'play' && (S.net === 're' || S.away) && (!G || !G.online || played());
   let wake = null; /* つなぎ直しの待ち時間を切り上げる */
   /* 自分の通信が切れた：つながるまで繰り返す */
@@ -270,8 +268,7 @@ const Online = (() => {
     if (!S || S.role !== 'host' || S.phase !== 'play' || !played() || !G.wait || G.busy || G.picking || waits.size) return;
     let o;
     try {
-      const now = Date.now();
-      o = structuredClone({ topic: S.topic, g: { ...G, online: null, sel: [] }, uidc, gl: gameEnd - now, tl: turnEnd - now });
+      o = structuredClone({ topic: S.topic, g: { ...G, online: null, sel: [] }, uidc });
     } catch (e) {
       return;
     }
@@ -323,7 +320,7 @@ const Online = (() => {
     if (md) md.checked = true;
     if (m.phase === 'play') {
       lastN = 0;
-      /* 相手の様子がわかるまでは、持ち時間を止めておく */
+      /* 相手の様子がわかるまでは、待っている扱い */
       S.away = true;
       PLAY = typeof m.play === 'string' ? { id: m.play, mode: 'online', done: false } : null;
     }
@@ -333,8 +330,6 @@ const Online = (() => {
       G.busy = G.picking = false;
       uidc = sv.uidc;
       HIST = [];
-      gameEnd = Date.now() + sv.gl;
-      turnEnd = Date.now() + Math.max(5000, sv.tl);
       turnSig = waitSig();
     }
     startTimer();
@@ -344,81 +339,28 @@ const Online = (() => {
       toast('とちゅうの対戦に戻りました');
     } else renderSetup();
   }
-  /* ---- 持ち時間 ----
-   * 親：gameEnd（試合の終わる時刻）と turnAt（いまの手が始まった時刻）を持ち、時間切れを判定する
-   * 子：親から届いた「残り」を自分の時計に置きかえて表示する */
-  let gameEnd = 0,
-    turnEnd = 0,
-    turnSig = '',
+  /* ---- 手がかわった時に、子へ盤面を送る（親。1秒ごと。時間制限はない） ---- */
+  let turnSig = '',
     tick = 0;
-  function clockReset() {
-    gameEnd = Date.now() + ON_GAME_MS;
-    turnEnd = Date.now() + ON_TURN_MS;
-    turnSig = '';
-  }
   const waitSig = () => (G.wait ? `${G.wait.who}|${G.wait.kind}|${G.wait.area || ''}|${G.log.length}` : '');
-  function hostClock() {
+  function hostSync() {
     if (!G || !G.online || G.online.role !== 'host' || G.over || G.online.ended || paused()) return;
-    const now = Date.now();
-    if (now >= gameEnd) return timeUp();
-    const w = G.wait;
-    /* スキルの処理中・選ぶ画面の間は、手の時計を止める（選ぶ画面にはそれぞれ時計がある） */
-    if (!w || G.busy || G.picking) {
-      turnSig = '';
-      turnEnd = now + ON_TURN_MS;
-      return;
-    }
-    const sig = waitSig();
-    if (sig !== turnSig) {
-      turnSig = sig;
-      turnEnd = now + ON_TURN_MS;
-      sendState();
-      return;
-    }
-    if (now < turnEnd) return;
-    /* 時間切れ：CPUならこうする、という手で進める */
-    const m = cpuWould();
-    log(`時間切れ：${G.p[w.who].name} の手を自動で選びました`, 1);
-    if (m) act(m[0], m[1]);
-    turnSig = '';
-    turnEnd = Date.now() + ON_TURN_MS;
-    if (view === 'game') renderGame();
-    sendState();
+    const sig = G.busy || G.picking ? '' : waitSig();
+    if (sig && sig !== turnSig) sendState();
+    turnSig = sig;
   }
-  /* 25分たった：取った点が多い方の勝ち。同じなら、セットに残っているカードが多い方。それも同じなら引き分け */
-  function timeUp() {
-    const [a, b] = G.p,
-      sc = p => p.taken * 1000 + (p.set ? p.set.length : 0);
-    const d = sc(a) - sc(b);
-    G.wait = null;
-    if (d === 0) {
-      log('25分たちました。引き分けです', 1);
-      G.online.ended = '時間切れ（25分）：引き分け';
-      G.over = null;
-    } else {
-      const win = d > 0 ? 0 : 1;
-      G.over = { winner: win, why: '時間切れ（25分）' };
-      log(`25分たちました。${G.p[win].name} の勝ち（取った点 ${a.taken}−${b.taken}）`, 1);
-    }
-    if (view === 'game') renderGame();
-    sendState();
-    if (G.online.ended) send({ t: 'draw' });
-  }
-  /* ---- 選ぶ画面の持ち時間（通信が切れている間は止まる）。時間切れで cb を呼ぶ。返り値は時計を止める関数 ---- */
+  /* ---- 開いている選ぶ画面。cb … 対戦が終わった時に、自動で選んで閉じる。返り値は、選び終わった時に呼ぶ関数 ---- */
   let pk = null;
-  function pickClock(cb) {
-    const me = (pk = { left: ON_TURN_MS, cb });
+  function pickOpen(cb) {
+    pk = cb;
     return () => {
-      if (pk === me) pk = null;
+      if (pk === cb) pk = null;
     };
   }
-  /* 画面の時計（0.25秒ごと。描くのは 16i-clock.js） */
+  /* 「あなたの番／相手の番」（0.25秒ごと。描くのは 16i-clock.js） */
   function paint() {
-    const now = Date.now(),
-      stop = paused(),
-      busy = !G || G.busy || G.picking || !G.wait;
-    clockPaint({ stop, busy, mine: !busy && !!G.online && G.wait.who === G.online.me, turn: turnEnd - now, game: gameEnd - now });
-    if (pk) clockPick(pk.left, stop);
+    const busy = !G || G.busy || G.picking || !G.wait;
+    clockPaint({ stop: paused(), busy, mine: !busy && !!G.online && G.wait.who === G.online.me });
   }
   let lastTick = Date.now();
   setInterval(() => {
@@ -428,18 +370,6 @@ const Online = (() => {
     lastTick = now;
     if (S && S.phase === 'play') {
       if (slept) recheck();
-      if (slept || paused()) {
-        gameEnd += dt;
-        turnEnd += dt;
-      } else {
-        for (const [id, w] of waits)
-          if (!w.view && (w.left -= dt) <= 0) {
-            waits.delete(id);
-            log(`時間切れ：${G.p[w.who].name} の選択を自動で決めました`, 1);
-            send({ t: 'pickoff', id });
-            w.res(null);
-          }
-      }
       if (!slept) {
         S.quiet += dt;
         if (!S.away && S.quiet > ON_QUIET_MS) S.away = true;
@@ -453,11 +383,6 @@ const Online = (() => {
       }
       netBar();
     }
-    if (pk && !slept && !paused() && (pk.left -= dt) <= 0) {
-      const cb = pk.cb;
-      pk = null;
-      cb();
-    }
     paint();
   }, 250);
 
@@ -465,7 +390,7 @@ const Online = (() => {
     clearInterval(timer);
     timer = setInterval(() => {
       if (!S || S.phase === 'end') return;
-      if (S.phase === 'play' && S.role === 'host') hostClock();
+      if (S.phase === 'play' && S.role === 'host') hostSync();
       if (++tick % 2) return;
       if (S.phase === 'play') send({ t: 'ping' });
       save();
@@ -492,7 +417,7 @@ const Online = (() => {
     netBar();
     /* 選ぶ画面を開いたままなら閉じる */
     if (pk) {
-      const cb = pk.cb;
+      const cb = pk;
       pk = null;
       cb();
     }
@@ -660,7 +585,7 @@ const Online = (() => {
       startGame(S.deck, d, 'online', [S.name, S.peer]);
       G.online = { role: 'host', me: 0 };
       playStart('online');
-      clockReset();
+      turnSig = '';
       send({ t: 'start' });
       show('game');
       sendState();
@@ -758,7 +683,6 @@ const Online = (() => {
     G.log.push({ t: `— ${nm} が1手戻しました —`, s: false });
     undoN = ++seq;
     turnSig = '';
-    turnEnd = Date.now() + ON_TURN_MS;
     send({ t: 'undid', p: who });
     if (view === 'game') renderGame();
     undoCut(nm);
@@ -777,7 +701,6 @@ const Online = (() => {
     if (!S || S.role !== 'host' || S.phase !== 'play' || !G || !G.online) return;
     sendState();
     for (const w of waits.values()) send(w.msg);
-    if (G.online.ended) send({ t: 'draw' });
   }
   /* 盤面を送る（描きなおしのたびに呼ばれるので、少しまとめて送る） */
   function queueState() {
@@ -789,8 +712,7 @@ const Online = (() => {
     sendT = null;
     if (!S || S.role !== 'host' || S.phase !== 'play' || !G || !G.online) return;
     try {
-      const now = Date.now();
-      send({ t: 'state', n: ++seq, s: onEncode(), un: +(undoAt(1) >= 0), ck: { g: Math.max(0, gameEnd - now), t: Math.max(0, turnEnd - now) } });
+      send({ t: 'state', n: ++seq, s: onEncode(), un: +(undoAt(1) >= 0) });
       if (played()) saveG();
       else forget();
     } catch (e) {
@@ -809,8 +731,8 @@ const Online = (() => {
       const mo = typeof mode === 'object' && mode ? mode : {};
       const lite = { uniq: mode === 'uniq' || !!mo.uniq, back: !!mo.back, order: !!mo.order, sort: !!mo.sort };
       const msg = { t: 'pick', id, title: String(title).slice(0, 300), min, max, mode: lite, items: items.map(serItem) };
-      /* 相手が選ばないまま時間が過ぎたら、CPUと同じ考え方で選ぶ（相手の端末も時間切れで自動で選ぶので、少し長めに待つ） */
-      waits.set(id, { who, msg, left: ON_TURN_MS + 3000, items, min, max, back: lite.back, res: v => res(v == null ? cpuPickVals(items, min, max, mode) : v) });
+      /* 届いた答えの形がおかしい時は、CPUと同じ考え方で選ぶ（gotPick） */
+      waits.set(id, { who, msg, items, min, max, back: lite.back, res: v => res(v == null ? cpuPickVals(items, min, max, mode) : v) });
       sendState();
       send(msg);
     });
@@ -874,11 +796,6 @@ const Online = (() => {
       }
       if (m.t === 'state') {
         gotState(m);
-        /* 親から届いた残り時間を、この端末の時計に置きかえる */
-        if (m.ck && Number.isFinite(m.ck.g) && Number.isFinite(m.ck.t)) {
-          gameEnd = Date.now() + Math.min(ON_GAME_MS, Math.max(0, m.ck.g));
-          turnEnd = Date.now() + Math.min(ON_TURN_MS, Math.max(0, m.ck.t));
-        }
       }
       return;
     }
@@ -888,22 +805,7 @@ const Online = (() => {
       return;
     }
     if (m.t === 'toast' && typeof m.m === 'string') return toast(m.m.slice(0, 200));
-    if (m.t === 'draw' && G && G.online) {
-      G.online.ended = '時間切れ（25分）：引き分け';
-      if (view === 'game') renderGame();
-      return;
-    }
     if (m.t === 'fx') return recvFx(m);
-    if (m.t === 'pickoff') {
-      /* 時間切れで親が決めた：開いている選ぶ画面を閉じる */
-      if (done.get(m.id) === null) done.set(m.id, { t: 'ping' });
-      if (picking && picking === m.id && pk) {
-        const cb = pk.cb;
-        pk = null;
-        cb();
-      }
-      return;
-    }
     const isPick = m.t === 'pick' && Array.isArray(m.items);
     if (Number.isInteger(m.id) && (isPick || (m.t === 'view' && Array.isArray(m.cards)))) {
       if (done.has(m.id)) return void (done.get(m.id) && send(done.get(m.id)));
@@ -1001,6 +903,7 @@ const Online = (() => {
     create,
     join,
     leave,
+    pickOpen,
     queueState,
     fwdToast,
     remotePick,
@@ -1008,7 +911,6 @@ const Online = (() => {
     pendSel: null,
     resume,
     paint,
-    pickClock,
     /* 画面用 */
     get state() {
       return S;
