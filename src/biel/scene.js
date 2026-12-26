@@ -1,71 +1,256 @@
-/* びえるーむ — scene.js：背景（コードで描く）と、音楽・効果音（その場で鳴らす。オリジナル） */
+/* びえるーむ — scene.js：背景（img/bg-場所-時間.webp）と、音楽・環境音・効果音（環境音と効果音は、その場で鳴らす）
+ * 曲は snd/ のファイル（全部オリジナル。人の歌や録音は使っていない）。ライブの曲だけ、たたく所を決めるために旋律をここにも書く
+ * 旋律の書き方：k … 主音（MIDI） ／ s … 音階（M 長調・m 短調） ／ b … 1分の拍数
+ *   m … 1小節8つ。1〜7 は度数、' は1オクターブ上、, は下、- はのばす、. は休み */
 const BScene = (() => {
-  /* ---- 背景。画面は 400×800（たて長）。時間帯で空と明かりを変える ---- */
-  const SKY = { day: ['#8fc7f0', '#dff1fb', '#fff6e6'], eve: ['#6a5a9e', '#f08a7a', '#ffd08a'], night: ['#0e1230', '#27285a', '#4a3a70'], rain: ['#5d6b80', '#8593a5', '#a9b4c0'], snow: ['#a9b9cf', '#d5dfea', '#f3f6fa'] };
-  const TINT = { day: '', eve: '<rect width="400" height="800" fill="#ff8a5a" opacity=".16"/>', night: '<rect width="400" height="800" fill="#101440" opacity=".34"/>', rain: '<rect width="400" height="800" fill="#3a4a66" opacity=".26"/>', snow: '<rect width="400" height="800" fill="#c8d8f0" opacity=".16"/>' };
-  const rep = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join(''), rnd = i => ((Math.sin(i * 127.1) * 43758.5) % 1 + 1) % 1;
-  const sky = (t, h = 800) => `<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1">${SKY[t].map((c, i) => `<stop offset="${i / 2}" stop-color="${c}"/>`).join('')}</linearGradient></defs><rect width="400" height="${h}" fill="url(#sk)"/>${t === 'night' ? rep(46, i => `<circle cx="${(rnd(i) * 400).toFixed()}" cy="${(rnd(i + 90) * h * .7).toFixed()}" r="${(.7 + rnd(i + 5) * 1.4).toFixed(1)}" fill="#fff" opacity="${(.4 + rnd(i + 7) * .6).toFixed(2)}"/>`) + '<circle cx="314" cy="110" r="30" fill="#fff6d8"/><circle cx="302" cy="102" r="28" fill="#27285a" opacity=".55"/>' : t === 'eve' ? '<circle cx="200" cy="420" r="60" fill="#ffe6b0" opacity=".85"/>' : t === 'day' ? '<g fill="#fff" opacity=".85"><ellipse cx="90" cy="130" rx="60" ry="17"/><ellipse cx="118" cy="116" rx="36" ry="19"/><ellipse cx="310" cy="210" rx="66" ry="16"/><ellipse cx="288" cy="196" rx="34" ry="18"/></g>' : ''}`;
-  const city = (y, col, lit, s = 0) => rep(13, i => { const h = 60 + rnd(i + s) * 170, x = i * 33 - 8; return `<rect x="${x}" y="${(y - h).toFixed()}" width="31" height="${(h + 60).toFixed()}" fill="${col}"/>${lit ? rep(9, j => (rnd(i * 9 + j + s) > .45 ? `<rect x="${x + 5 + (j % 3) * 8}" y="${(y - h + 10 + ((j / 3) | 0) * 17).toFixed()}" width="5" height="8" fill="#ffd98a" opacity=".85"/>` : '')) : ''}`; });
-  const lit = t => t === 'night' || t === 'eve';
-  const win = (x, y, w, h, t) => `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 120 400 ${Math.round(400 * h / w)}" preserveAspectRatio="xMidYMid slice">${sky(t)}${city(470, t === 'night' ? '#141838' : t === 'eve' ? '#5a4470' : '#9fb4c8', lit(t))}</svg><path d="M${x} ${y}h${w}v${h}h-${w}zM${x + w / 2} ${y}v${h}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="7"/>`;
-  const lamp = (x, y, r = 90) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#lp)"/>`, LP = '<defs><radialGradient id="lp"><stop offset="0" stop-color="#ffe9b0" stop-opacity=".75"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient></defs>';
-  const floor = (y, a, b) => `<rect y="${y}" width="400" height="${800 - y}" fill="${a}"/>${rep(9, i => `<path d="M${i * 50} ${y}L${(i - 4) * 110 + 200} 800" stroke="${b}" stroke-width="2"/>`)}`;
-  const tree = (x, y, s, c) => `<path d="M${x - 5 * s} ${y}l${2 * s} -${70 * s}h${6 * s}l${2 * s} ${70 * s}z" fill="#5a4436"/><g fill="${c}"><circle cx="${x}" cy="${y - 100 * s}" r="${42 * s}"/><circle cx="${x - 32 * s}" cy="${y - 78 * s}" r="${30 * s}"/><circle cx="${x + 32 * s}" cy="${y - 78 * s}" r="${30 * s}"/></g>`;
-  const P = {
-    office: t => `<rect width="400" height="800" fill="#efe6e4"/>${win(30, 120, 340, 250, t)}<rect y="500" width="400" height="300" fill="#cdb9b4"/><rect x="0" y="470" width="400" height="34" fill="#a8776c"/><g><rect x="28" y="400" width="86" height="58" rx="5" fill="#3b3540"/><rect x="34" y="406" width="74" height="44" fill="#8fb4d8"/><rect x="64" y="458" width="14" height="14" fill="#3b3540"/><rect x="286" y="420" width="70" height="50" fill="#fff"/><rect x="292" y="410" width="70" height="50" fill="#f4d9d9"/></g><path d="M372 470q-22-60 4-110q26 50 6 110z" fill="#5f9a72"/>${lit(t) ? LP + lamp(200, 60, 200) : ''}`,
-    dressing: t => `<rect width="400" height="800" fill="#e9d3d6"/><rect x="40" y="150" width="320" height="300" rx="10" fill="#fdf7f2"/><rect x="56" y="166" width="288" height="268" fill="#c9d8e4"/><path d="M70 430L190 170h50L120 430z" fill="#fff" opacity=".35"/>${LP}${rep(7, i => `<circle cx="${62 + i * 46}" cy="150" r="10" fill="#fff6d0"/>`)}${rep(5, i => `<circle cx="40" cy="${200 + i * 52}" r="10" fill="#fff6d0"/><circle cx="360" cy="${200 + i * 52}" r="10" fill="#fff6d0"/>`)}${lamp(200, 300, 240)}<rect y="478" width="400" height="26" fill="#8d5a63"/><rect y="504" width="400" height="296" fill="#b57f88"/><g><rect x="70" y="446" width="16" height="32" rx="4" fill="#d6596f"/><rect x="94" y="436" width="14" height="42" rx="4" fill="#8f7be8"/><rect x="300" y="450" width="40" height="28" rx="4" fill="#f4c95d"/></g>`,
-    studio: t => `<rect width="400" height="800" fill="#d8cfe0"/><rect x="0" y="120" width="400" height="390" fill="#b9c6d6"/>${rep(4, i => `<path d="M${i * 100} 120v390" stroke="#fff" stroke-width="5" opacity=".7"/>`)}<path d="M40 510L170 120h60L100 510zM250 510L380 120h20v60L290 510z" fill="#fff" opacity=".28"/><rect y="372" width="400" height="8" fill="#8a6a54"/>${floor(510, '#c89a6c', '#a87c50')}<rect x="318" y="430" width="58" height="80" rx="6" fill="#3a3442"/><circle cx="347" cy="456" r="13" fill="#6a6276"/><circle cx="347" cy="488" r="16" fill="#6a6276"/>${lit(t) ? LP + lamp(200, 90, 220) : ''}`,
-    roof: t => `${sky(t)}${city(540, t === 'night' ? '#171a3c' : t === 'eve' ? '#6a4a72' : t === 'rain' ? '#76849a' : '#a8bccf', lit(t))}<rect y="560" width="400" height="240" fill="#b7b0ae"/><g stroke="#f4f0ec" stroke-width="6"><path d="M0 470H400M0 520H400"/>${rep(11, i => `<path d="M${i * 40} 462V570"/>`)}</g><rect y="562" width="400" height="14" fill="#8f8785"/>`,
-    cafe: t => `<rect width="400" height="800" fill="#f3e2cd"/>${win(50, 140, 300, 230, t)}<path d="M30 118h340l14 44H16z" fill="#c9646f"/>${rep(6, i => `<path d="M${44 + i * 58} 118h29l2 44h-31z" fill="#fff4ea"/>`)}<rect y="500" width="400" height="300" fill="#a9764f"/><ellipse cx="200" cy="500" rx="190" ry="26" fill="#7c5236"/><g><path d="M66 470h44q-2 24-22 24t-22-24z" fill="#fff"/><path d="M110 474q14 2 0 14" stroke="#fff" stroke-width="4" fill="none"/><path d="M290 486l12-40h34l12 40z" fill="#f7d5df"/><circle cx="319" cy="440" r="9" fill="#d8344e"/></g>${LP}${lamp(90, 90, 100)}${lamp(310, 90, 100)}`,
-    bar: () => `<rect width="400" height="800" fill="#2a1a2c"/><rect y="150" width="400" height="250" fill="#3c2434"/>${rep(3, r => `<rect y="${220 + r * 66}" width="400" height="8" fill="#6f4434"/>` + rep(14, i => { const h = 26 + rnd(i + r * 20) * 26; return `<rect x="${8 + i * 28}" y="${(220 + r * 66 - h).toFixed()}" width="14" height="${h.toFixed()}" rx="4" fill="${['#c98a3a', '#8a3a4a', '#4a7a6a', '#d8b878', '#5a5a9a'][(i + r) % 5]}" opacity=".85"/>`; }))}${LP}${lamp(90, 130, 130)}${lamp(310, 130, 130)}<path d="M90 0v96M310 0v96" stroke="#1a0f1c" stroke-width="4"/><path d="M66 120q24-40 48 0zM286 120q24-40 48 0z" fill="#e8b45a"/><rect y="500" width="400" height="300" fill="#5a3426"/><rect y="488" width="400" height="18" fill="#8d5a3c"/><g opacity=".9"><path d="M60 446h34l-6 40H66z" fill="#ffd98a" opacity=".6"/><path d="M58 440h38l-7 48H65z" fill="none" stroke="#fff" stroke-width="2"/></g>`,
-    stage: t => `<rect width="400" height="800" fill="#171030"/>${rep(5, i => `<path d="M${i * 100} 0L${i * 70 - 40} 560h${150}z" fill="${['#ff6fa8', '#8f7be8', '#5ac8ff', '#ffd86b', '#ff8a6a'][i]}" opacity="${t === 'day' ? .2 : .3}"/>`)}${rep(40, i => `<circle cx="${(rnd(i) * 400).toFixed()}" cy="${(rnd(i + 33) * 520).toFixed()}" r="${(1 + rnd(i + 3) * 3).toFixed(1)}" fill="#fff" opacity=".6"/>`)}<path d="M0 540Q200 500 400 540V800H0z" fill="#2d1f52"/><path d="M0 540Q200 500 400 540" stroke="#ff9fd0" stroke-width="5" fill="none"/>${rep(26, i => `<path d="M${i * 16} ${(690 + rnd(i) * 50).toFixed()}v110" stroke="${['#ff6fa8', '#8fe0ff', '#ffe07a', '#c6a0ff'][i % 4]}" stroke-width="5" stroke-linecap="round"/>`)}`,
-    set: t => `<rect width="400" height="800" fill="#e4e2ea"/><path d="M50 110h300v380Q200 520 50 490z" fill="#f8f6fb"/><path d="M50 490Q200 520 350 490L400 800H0z" fill="#d6d2de"/>${LP}${lamp(70, 190, 150)}${lamp(330, 190, 150)}<g fill="#2e2a36"><rect x="30" y="160" width="64" height="48" rx="5" transform="rotate(14 62 184)"/><rect x="306" y="160" width="64" height="48" rx="5" transform="rotate(-14 338 184)"/><path d="M58 206h6v320h-6zM336 206h6v320h-6zM34 540l26-50 26 50h-7l-19-38-19 38zM312 540l26-50 26 50h-7l-19-38-19 38z"/></g><g fill="#fff6d8"><rect x="38" y="168" width="48" height="32" transform="rotate(14 62 184)"/><rect x="314" y="168" width="48" height="32" transform="rotate(-14 338 184)"/></g>${t === 'night' ? '<rect width="400" height="800" fill="#101440" opacity=".2"/>' : ''}`,
-    room: t => `<rect width="400" height="800" fill="#f2e7de"/>${win(110, 140, 180, 220, t)}<path d="M96 126q30 130 0 250h34q8-130-10-250zM304 126q-30 130 0 250h-34q-8-130 10-250z" fill="#e6a9b2"/><rect x="88" y="118" width="224" height="10" rx="5" fill="#a8776c"/><g><rect x="8" y="250" width="70" height="250" fill="#b98a66"/>${rep(3, r => rep(6, i => `<rect x="${14 + i * 10}" y="${264 + r * 78 + (i % 3) * 5}" width="8" height="${58 - (i % 3) * 5}" fill="${['#c9646f', '#6a8fb8', '#e8c060', '#7aa88a'][(i + r) % 4]}"/>`))}</g><rect y="500" width="400" height="300" fill="#caa384"/><path d="M230 420q0-24 24-24h110q24 0 24 24v90H230z" fill="#8fa6c4"/><rect x="246" y="440" width="126" height="40" rx="12" fill="#a9bdd6"/>${lit(t) ? LP + lamp(330, 330, 150) + '<path d="M312 330h36l10 34h-56z" fill="#ffe2a0"/><path d="M328 364h4v40h-4z" fill="#8a6a54"/>' : ''}`,
-    street: t => `${sky(t)}${city(480, t === 'night' ? '#1c1f46' : t === 'eve' ? '#7a5478' : '#b3c0cd', lit(t), 40)}<g>${rep(2, s => `<g transform="${s ? 'translate(400 0) scale(-1 1)' : ''}"><path d="M0 220L120 330V560L0 640z" fill="${t === 'night' ? '#3a3560' : '#d9b9a4'}"/><path d="M0 360L120 420V450L0 410z" fill="${s ? '#5a9a8a' : '#d6596f'}"/><path d="M20 440L100 470V550L20 600z" fill="${lit(t) ? '#ffe2a0' : '#a9c6d8'}"/></g>`)}</g><path d="M120 560H280L400 800H0z" fill="${t === 'night' ? '#2c2a48' : '#a39da4'}"/><path d="M196 580h8l6 60h-20zM186 680h28l10 120h-48z" fill="#fff" opacity=".6"/>${lit(t) ? LP + lamp(60, 400, 110) + lamp(340, 400, 110) : ''}`,
-    park: t => { const c = t === 'snow' ? '#e8f0f8' : t === 'night' ? '#2c5a4c' : t === 'eve' ? '#8a8a4a' : '#6fb27a', g = t === 'snow' ? '#f4f8fc' : t === 'night' ? '#234a3e' : t === 'eve' ? '#8f9a52' : '#8ccb84'; return `${sky(t)}<ellipse cx="80" cy="540" rx="220" ry="80" fill="${c}"/><ellipse cx="340" cy="550" rx="200" ry="70" fill="${c}"/><rect y="540" width="400" height="260" fill="${g}"/><path d="M170 540h60l120 260H50z" fill="${t === 'snow' ? '#dfe8f2' : '#d9c7a4'}"/>${tree(50, 560, 1.5, c)}${tree(352, 570, 1.7, c)}<g fill="#8a5a3c"><rect x="254" y="560" width="110" height="9"/><rect x="254" y="536" width="110" height="9"/><rect x="264" y="536" width="7" height="58"/><rect x="346" y="536" width="7" height="58"/></g>${lit(t) ? `${LP}${lamp(130, 380, 120)}<path d="M127 390h6v190h-6z" fill="#3a3a4a"/><circle cx="130" cy="380" r="14" fill="#fff2c8"/>` : ''}`; },
-    garden: t => { const c = t === 'night' ? '#3a5a5a' : t === 'eve' ? '#c06a4a' : '#7aa86a'; return `${sky(t)}<rect y="380" width="400" height="180" fill="${t === 'night' ? '#4a4468' : '#efe4d0'}"/><path d="M-10 384h420l-14-26H4z" fill="#4a4550"/><rect y="560" width="400" height="240" fill="${t === 'night' ? '#4a5268' : '#d8d0be'}"/>${rep(6, i => `<path d="M0 ${600 + i * 34}Q100 ${588 + i * 34} 200 ${600 + i * 34}T400 ${600 + i * 34}" stroke="#fff" stroke-width="3" fill="none" opacity=".45"/>`)}${tree(60, 570, 1.9, c)}${tree(364, 580, 1.5, c)}<g fill="#8a8a90"><path d="M286 590h50l-8-22h-34z"/><rect x="300" y="526" width="22" height="42"/><path d="M280 528h62l-14-18h-34z"/><rect x="304" y="536" width="14" height="18" fill="${lit(t) ? '#ffe2a0' : '#d8d4c8'}"/></g>${rep(16, i => `<circle cx="${(rnd(i) * 400).toFixed()}" cy="${(590 + rnd(i + 8) * 190).toFixed()}" r="4" fill="${t === 'eve' ? '#d0583a' : '#b48ad0'}" opacity=".8"/>`)}${lit(t) ? LP + lamp(311, 545, 90) : ''}`; },
-    sea: t => `${sky(t, 480)}<rect y="470" width="400" height="180" fill="${t === 'night' ? '#1b2458' : t === 'eve' ? '#8a5a8a' : '#4f9ac8'}"/>${rep(22, i => `<path d="M${(rnd(i) * 380).toFixed()} ${(484 + rnd(i + 3) * 150).toFixed()}h${(14 + rnd(i + 9) * 40).toFixed()}" stroke="#fff" stroke-width="2.5" opacity="${(.25 + rnd(i) * .5).toFixed(2)}" stroke-linecap="round"/>`)}<path d="M0 640Q100 620 200 640T400 636V800H0z" fill="${t === 'night' ? '#4a4468' : '#ecd9b4'}"/><path d="M0 640Q100 620 200 640T400 636" stroke="#fff" stroke-width="7" fill="none" opacity=".8"/>`,
-    car: t => `<rect width="400" height="800" fill="#1c1a24"/><svg x="0" y="120" width="400" height="330" viewBox="0 130 400 330">${sky(t)}${city(430, t === 'night' ? '#181b40' : '#8fa4ba', lit(t), 70)}${t === 'night' ? rep(16, i => `<circle cx="${(rnd(i) * 400).toFixed()}" cy="${(380 + rnd(i + 4) * 70).toFixed()}" r="${(5 + rnd(i) * 10).toFixed()}" fill="${['#ffd27a', '#ff8a7a', '#8fd0ff'][i % 3]}" opacity=".5"/>`) : ''}</svg><path d="M0 120L60 90H340L400 120V60H0z" fill="#2c2936"/><path d="M0 450Q200 420 400 450V800H0z" fill="#2c2936"/><path d="M0 120v330M400 120v330M200 100V440" stroke="#2c2936" stroke-width="22"/><rect x="150" y="470" width="100" height="54" rx="8" fill="#14121a"/><rect x="158" y="478" width="84" height="38" fill="#3a6a8a"/>`,
-    airport: t => `<rect width="400" height="800" fill="#dfe6ee"/><svg x="0" y="110" width="400" height="360" viewBox="0 100 400 360">${sky(t)}<path d="M60 330l90-30 130-46q26-6 30 6t-16 20l-104 46-60 60-20 4 18-54-40 14z" fill="#fff" stroke="#b9c6d6" stroke-width="3"/></svg>${rep(5, i => `<path d="M${i * 100} 110V470" stroke="#fff" stroke-width="9"/>`)}<rect y="466" width="400" height="16" fill="#a9b6c6"/><rect y="482" width="400" height="318" fill="#c3ccd8"/><path d="M0 482L400 800M400 482L0 800" stroke="#fff" stroke-width="2" opacity=".4"/><rect x="110" y="66" width="180" height="58" rx="6" fill="#26324a"/><path d="M126 86h90M126 104h120M250 86h24" stroke="#ffd86b" stroke-width="6"/>`,
+  const url = n => `img/${n}.${IMGV[n]}.webp`; // IMGV … 絵の中身の印（build.mjs が入れる）。絵を差しかえると、アドレスも変わる
+  const bg = (pl, t = 'day') => `<i style="background-image:url(${url(`bg-${pl}-${t}`)})"></i>`;
+  const mg = v => (v <= .5 ? v * 1.1 : .55 + (v - .5) * .9); // 曲の大きさ（環境音に負けず、最大でも割れないように）
+  let ac = null, out = null, mus = null, wet = null, amb = null, timer = 0, mood = '', vol = .5, seV = .8, on = false, nz = null, live = null;
+  const hz = m => 440 * 2 ** ((m - 69) / 12), SC = { M: [0, 2, 4, 5, 7, 9, 11], m: [0, 2, 3, 5, 7, 8, 10] };
+  /* ライブの曲：本番で歌う曲。旋律がそのまま、たたく所になる */
+  /* w … 歌詞（オリジナル。2小節に1行） */
+  const LIVE = {
+    r: { n: 'まけるな', w: ['泣き虫の朝は　卵をひとつ割って', 'へたくそな文字で　きみの名を書く', 'うまく笑えない日も　歌ならここにある', 'ひとりぶんの声が　ふたりぶんになる', 'まけるな　まけるな　涙のままでいい', 'ぬれた空に　いちばん星がつく', 'まけるな　いっしょに　手のひらに書いて', 'ほら　きみのほうが　先に泣いてる'], k: 65, s: 'M', b: 104, m: `3-3-4-5-|5-2---..|1-2-3-5-|5-3---..|4-4-5-6-|5-3-1-3-|2-3-4-6-|5---..56|1'-7-1'-2'-|7-5---56|1'-7-6-5-|3'-2'---1'2'|3'-2'-1'-6-|7-1'-2'-7-|1'-------|1'---....` },
+    a: { n: '夢の中から', w: ['王冠は紙でできてる　雨の日は留守番', '鏡のぼくが　さきに笑った', '夢の中から　会いに来たよって', '嘘つきの声で　何度も言った', 'ほんとの名前を　呼んでくれたら', '魔法はとけて　それでも朝が来る', '夢の外まで　会いに行くよ', '寝ぐせのままの　ぼくで'], k: 62, s: 'm', b: 124, m: `1.1.3.4.|5-4-3-1-|2.2.4.5.|7-5---..|1'.7.5.4.|3-4-6---|2.4.5.7.|#7---..5.|1'.1'.7.1'.|3'-1'---5.|7.7.5.7.|2'-7---..|1'.7.6.5.|3-5-1'---|2'.1'.7.2'.|1'-------` },
+    k: { n: '行くな', w: ['玄関の靴を　ずっと見ていた', '三文字だけが　のどで凍る', '冷めたコーヒー　飲みほすまでに', '帰らぬ足音　かぞえていた', '行くなと言えた　あの夜から', '氷はしずかに　水になる', '行くな　ここにいろ　それだけのことを', '言うのに俺は　十八年かかった'], k: 57, s: 'm', b: 92, m: `1---2-3-|3-1-----|5---4-3-|2-------|1-2-3-5-|6-5-3---|4-3-2-1-|#7,---2---|3-4-5-1'-|7-5-----|1'-7-5-3-|5---3---|4-5-6-1'-|7-5-3---|2-3-2-#7,-|1-------` },
+    x: { n: '三本のリボン', w: ['ほどけたままで　三つゆれてた', '似てない色を　わらいあった', '嘘と涙と　言えない言葉', 'よりあわせたら　強くなるって', 'むすんで　ほどけて　またむすんで', 'ひとりも欠けない　朝へ行こう', 'きみの手拍子が　合図になる', '四本目のリボンは　きみ'], k: 64, s: 'M', b: 132, m: `1'.7.1'.5.|6-5-2---|3.5.7.2'.|1'-6---..|1'.1'.2'.3'.|2'-7-5-7-|1'-----5.|1'---..56|4'.3'.2'.1'.|2'-7---5.|3'.2'.1'.7.|1'-6-3---|4.6.1'.2'.|3'-2'-7-2'-|1'---3'---|1'-------` },
   };
-  const bg = (pl, t = 'day') => `<svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${(P[pl] || P.office)(SKY[t] ? t : 'day')}${['roof', 'park', 'garden', 'street', 'sea'].includes(pl) && t !== 'rain' ? '' : TINT[t] || ''}</svg>`;
-
-  /* ---- 音 ---- */
-  let ac = null, out = null, wet = null, timer = 0, next = 0, step = 0, mood = '', vol = .5, on = false;
-  const hz = m => 440 * 2 ** ((m - 69) / 12);
-  /* 曲：[1拍の秒, 和音（低い音, 3つの音）…, 旋律（1小節に4つ。0 は休み）…] */
-  const SONG = {
-    calm: { b: .52, c: [[41, 57, 60, 64], [43, 59, 62, 65], [40, 55, 59, 64], [45, 57, 60, 64]], m: [[76, 0, 72, 74], [74, 0, 71, 0], [71, 72, 74, 0], [72, 0, 0, 69]] },
-    sweet: { b: .6, c: [[36, 55, 60, 64], [45, 57, 60, 64], [41, 57, 60, 65], [43, 55, 59, 65]], m: [[79, 0, 76, 74], [76, 0, 72, 0], [77, 76, 74, 72], [74, 0, 71, 0]] },
-    sad: { b: .72, c: [[45, 57, 60, 64], [41, 57, 60, 65], [36, 55, 60, 64], [43, 55, 59, 62]], m: [[72, 0, 71, 69], [69, 0, 0, 72], [76, 0, 74, 72], [71, 0, 0, 0]] },
-    bright: { b: .38, c: [[36, 60, 64, 67], [43, 59, 62, 67], [45, 60, 64, 69], [41, 60, 65, 69]], m: [[72, 76, 79, 0], [74, 0, 79, 78], [76, 0, 72, 74], [77, 76, 74, 0]] },
-    love: { b: .66, c: [[41, 57, 60, 64], [43, 59, 62, 67], [45, 60, 64, 67], [36, 55, 60, 64]], m: [[81, 0, 79, 76], [79, 0, 74, 0], [76, 79, 81, 84], [83, 0, 79, 0]] },
-  };
+  /* 旋律の文字を、[何番目の刻み, 音の高さ, 長さ] にほどく */
+  function parse(o) {
+    if (o.N) return o; const per = o.t === 3 ? 6 : 8, B = o.m.split('|'), N = [];
+    B.forEach((bar, bi) => {
+      const T = bar.match(/#?[1-7]['’,]*|[-.]/g) || [];
+      T.forEach((t, i) => {
+        const at = bi * per + i;
+        if (t === '-') {
+          const l = N.at(-1);
+          if (l) l[2]++;
+        } else if (t !== '.') {
+          const sh = t[0] === '#', d = +t.replace('#', '')[0] - 1;
+          let n = o.k + SC[o.s][d] + (sh ? 1 : 0);
+          for (const ch of t) if (ch === "'") n += 12; else if (ch === ',') n -= 12;
+          N.push([at, n, 1]);
+        }
+      });
+    });
+    o.per = per; o.bars = B.length; o.N = N; o.st = 60 / o.b / 2; return o;
+  }
   function init() {
     if (ac) return true; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
-    ac = new AC(); out = ac.createGain(); out.gain.value = vol; out.connect(ac.destination);
-    const n = ac.sampleRate * 2.2 | 0, ir = ac.createBuffer(2, n, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3; }
-    const rv = ac.createConvolver(); rv.buffer = ir; wet = ac.createGain(); wet.gain.value = .35; wet.connect(rv); rv.connect(out); return true;
+    ac = new AC();
+    out = ac.createDynamicsCompressor();
+    out.threshold.value = -8;
+    out.ratio.value = 4;
+    out.connect(ac.destination);
+    mus = ac.createGain();
+    mus.gain.value = mg(vol);
+    mus.connect(out);
+    amb = ac.createGain();
+    amb.gain.value = 0;
+    amb.connect(out);
+    const n = ac.sampleRate * 2.6 | 0, ir = ac.createBuffer(2, n, ac.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const d = ir.getChannelData(c);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3.2;
+    }
+    const rv = ac.createConvolver(); rv.buffer = ir; wet = ac.createGain(); wet.gain.value = .3; wet.connect(rv); rv.connect(mus);
+    nz = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate);
+    const d = nz.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return true;
   }
-  function key(t, m, d, v, type = 'triangle') { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = hz(m); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .015); g.gain.exponentialRampToValueAtTime(.0004, t + d); o.connect(g); g.connect(out); g.connect(wet); o.start(t); o.stop(t + d + .05); }
+  /* 1つの音。a … 立ち上がり、r … 余韻のびる分、f … 高い音をけずる所 */
+  function tone(t, m, d, v, { type = 'triangle', a = .012, f = 0, dt = 0, to = mus, w = 1, hold = 0 } = {}) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type;
+    o.frequency.value = hz(m);
+    if (dt) o.detune.value = dt;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(v, t + a);
+    if (hold) g.gain.setValueAtTime(v, t + Math.max(a, d * hold));
+    g.gain.exponentialRampToValueAtTime(.0004, t + d);
+    let e = o;
+    if (f) {
+      const q = ac.createBiquadFilter();
+      q.type = 'lowpass';
+      q.frequency.value = f;
+      o.connect(q);
+      e = q;
+    }
+    e.connect(g);
+    g.connect(to);
+    if (w) {
+      const s = ac.createGain();
+      s.gain.value = w;
+      g.connect(s);
+      s.connect(wet);
+    }
+    o.start(t);
+    o.stop(t + d + .05);
+  }
+  function hiss(t, d, v, f, q = 1, type = 'bandpass', to = mus) {
+    const s = ac.createBufferSource(), g = ac.createGain(), b = ac.createBiquadFilter();
+    s.buffer = nz;
+    b.type = type;
+    b.frequency.value = f;
+    b.Q.value = q;
+    g.gain.setValueAtTime(v, t);
+    g.gain.exponentialRampToValueAtTime(.0004, t + d);
+    s.connect(b);
+    b.connect(g);
+    g.connect(to);
+    s.start(t, Math.random() * 2);
+    s.stop(t + d + .02);
+  }
+  /* 音楽：snd/曲.mp3 を流す（src は同じ場所のファイルだけ）。2つの口を交代で使い、曲がかわる時と、くり返しの時は、前の曲の余韻に重ねてつなぐ
+   * 曲のくり返しの長さ・ライブの前奏の長さは data.js の BSONG */
+  const surl = n => `snd/${n}.${SNDV[n]}.mp3`;
+  const P = []; let cur = -1;
+  function player() {
+    const el = new Audio(), g = ac.createGain();
+    el.preload = 'auto';
+    g.gain.value = 0;
+    ac.createMediaElementSource(el).connect(g);
+    g.connect(mus);
+    return { el, g, n: '' };
+  }
+  const fade = (p, v, s) => { const g = p.g.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(v, t, s); };
+  function song(n, { cut = .35, from = 0 } = {}) {
+    const old = P[cur]; cur = (cur + 1) % P.length; const p = P[cur];
+    if (old && old !== p) { fade(old, 0, cut); clearTimeout(old.tm); old.tm = setTimeout(() => old.el.pause(), cut * 6000); }
+    clearTimeout(p.tm);
+    if (p.n !== n) { p.n = n; p.el.src = surl(n); }
+    p.el.currentTime = from;
+    fade(p, 1, from ? .3 : .02);
+    p.el.play().catch(() => {});
+    return p;
+  }
+  /* 終わりが近づいたら、もう1つの口で、はじめから重ねる */
   function tick() {
-    if (!ac || !on || !mood) return;
-    const s = SONG[mood]; if (next < ac.currentTime) next = ac.currentTime + .05;
-    while (next < ac.currentTime + .5) {
-      const bar = (step / 8 | 0), ch = s.c[bar % 4], k = step % 8, h = s.b / 2;
-      if (k === 0) { key(next, ch[0], s.b * 4.4, .16, 'sine'); for (const m of ch.slice(1)) key(next, m, s.b * 4.2, .022, 'sine'); }
-      key(next, ch[1 + [0, 1, 2, 1, 2, 1, 0, 1][k]] + (k === 4 ? 12 : 0), h * 3.4, .05);
-      if (k % 2 === 0) { const m = s.m[(bar % 4 + (bar >> 2) % 2 * 2) % 4][k / 2]; if (m && (bar >> 2) % 3 !== 2) { key(next, m, s.b * 2.4, .075); key(next, m + 12, s.b * 1.2, .012, 'sine'); } }
-      next += h; step++;
+    if (!on || live || !mood) return;
+    const p = P[cur];
+    if (!p || p.n !== mood) return void song(mood);
+    if (p.el.paused && !document.hidden) p.el.play().catch(() => {});
+    if (p.el.currentTime >= BSONG[mood] - .03) {
+      const q = p; song(mood, { cut: 1.6 }); clearTimeout(q.tm); q.tm = setTimeout(() => q.el.pause(), 4000);
     }
   }
+  function start() {
+    if (on || !init()) return;
+    on = true;
+    ac.resume();
+    P.push(player(), player());
+    /* スマホは、さわった時に一度鳴らした口だけが、あとから自由に鳴らせる */
+    for (const p of P) { p.n = mood || 'dark'; p.el.src = surl(p.n); p.el.play().then(() => { if (P[cur] !== p) p.el.pause(); }).catch(() => {}); }
+    if (mood) song(mood);
+    clearInterval(timer);
+    timer = setInterval(tick, 60);
+    air.play(air.now, 1);
+  }
   const music = {
-    play(m) { if (m === mood) return; mood = m; step = 0; if (ac) next = ac.currentTime + .25; },
-    set(v) { vol = v; if (v > 0 && !on && init()) { on = true; ac.resume(); clearInterval(timer); timer = setInterval(tick, 180); } else if (!v) on = false; if (out) out.gain.setTargetAtTime(v, ac.currentTime, .1); },
-    wake() { if (vol > 0) { if (!on) this.set(vol); else ac?.resume(); } }, get on() { return on; },
+    play(m) { if (m === mood) return; mood = m; if (on && !live) song(m, { cut: .45 }); },
+    set(v) {
+      vol = v;
+      if (v > 0) start();
+      if (mus) mus.gain.setTargetAtTime(mg(v), ac.currentTime, .1);
+    },
+    se(v) { seV = v; if (amb) amb.gain.setTargetAtTime(air.now ? v * .5 : 0, ac.currentTime, .2); },
+    wake() { if (vol > 0 || seV > 0) { if (on) ac.resume(); else start(); } },
+    get on() { return on; },
   };
-  document.addEventListener('visibilitychange', () => { if (!ac) return; if (document.hidden) ac.suspend(); else if (on) ac.resume(); });
-  const SFX = { tap: () => key(ac.currentTime, 84, .09, .05, 'sine'), pick: () => [76, 83].forEach((m, i) => key(ac.currentTime + i * .07, m, .35, .1)), up: () => [79, 83, 86, 91].forEach((m, i) => key(ac.currentTime + i * .07, m, .6, .09)), down: () => [64, 60].forEach((m, i) => key(ac.currentTime + i * .13, m, .5, .1)), beat: () => [0, .22, .9, 1.12].forEach((d, i) => key(ac.currentTime + d, i % 2 ? 33 : 36, .25, .5, 'sine')), msg: () => [88, 93].forEach((m, i) => key(ac.currentTime + i * .09, m, .3, .08, 'sine')), end: () => [60, 64, 67, 72, 76, 79, 84].forEach((m, i) => key(ac.currentTime + i * .11, m, 2.2, .09)) };
-  const sfx = k => { if (on && ac) try { SFX[k]?.(); } catch (e) {} };
-  return { bg, music, sfx, places: Object.keys(P) };
+  /* 環境音：雨・歓声・火・海・街 */
+  const AIR = { rain: [[1400, .5, .16, .0], [5200, .4, .05, .0]], crowd: [[700, .6, .16, .35], [1500, .7, .08, .5]], fire: [[260, .5, .3, .4], [3800, .6, .05, .9]], sea: [[420, .4, .3, .12], [1800, .5, .07, .12]], town: [[180, .5, .16, .1]] };
+  const air = {
+    now: '', L: [], play(n, force) {
+      if (n === this.now && !force) return;
+      this.now = n;
+      if (!ac || !on) return;
+      const t = ac.currentTime;
+      for (const [s, g, l] of this.L) {
+        g.gain.setTargetAtTime(0, t, .4);
+        try { s.stop(t + 2.5); l?.stop(t + 2.5); } catch (e) {}
+      }
+      this.L = [];
+      amb.gain.setTargetAtTime(n ? seV * .5 : 0, t, .5);
+      for (const [f, q, v, lf] of AIR[n] || []) {
+        const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain();
+        s.buffer = nz;
+        s.loop = true;
+        b.type = 'bandpass';
+        b.frequency.value = f;
+        b.Q.value = q;
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(v, t + 1.2);
+        s.connect(b);
+        b.connect(g);
+        g.connect(amb);
+        s.start(t, Math.random() * 2);
+        let l = null;
+        if (lf) {
+          l = ac.createOscillator();
+          const lg = ac.createGain();
+          l.frequency.value = lf;
+          lg.gain.value = v * .6;
+          l.connect(lg);
+          lg.connect(g.gain);
+          l.start(t);
+        }
+        this.L.push([s, g, l]);
+      }
+    },
+  };
+  /* ライブ：曲を鳴らして、時計を返す。now() … 歌いだしからの秒（前奏の間はマイナス）。音が出せない時は、ふつうの時計
+   * 曲の再生位置はとびとびにしか進まないので、ふつうの時計で進めて、ずれた分だけ少しずつ合わせる */
+  function startLive(id) {
+    const o = parse(LIVE[id]), lead = BSONG['live-' + id], clock = () => performance.now() / 1000; let t0 = clock() + lead, p = null;
+    if (on) { live = id; p = song('live-' + id, { cut: .3 }); }
+    const now = () => {
+      const c = clock();
+      if (p) {
+        const at = p.el.currentTime - lead;
+        if (p.el.paused || !p.el.currentTime) t0 = c - at; // まだ鳴りはじめていない
+        else { const d = c - t0 - at; t0 += Math.abs(d) > .12 ? d : d * .04; }
+      }
+      return c - t0;
+    };
+    return { o, end: o.per * o.bars * o.st, now, stop() {
+      live = null;
+      if (p) fade(p, 0, .5);
+      if (on && mood) setTimeout(() => { if (!live) song(mood, { cut: .8 }); }, 700);
+    } };
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!ac) return;
+    if (document.hidden) { P.forEach(p => p.el.pause()); ac.suspend(); } else if (on) { ac.resume(); if (live) P[cur].el.play().catch(() => {});
+  } });
+  const K = (d, m, l, v, o) => tone(ac.currentTime + d, m, l, v * seV * 1.2, { to: out, w: .25, ...o });
+  const SFX = {
+    tap: () => K(0, 84, .08, .05, { type: 'sine' }), pick: () => [76, 83].forEach((m, i) => K(i * .06, m, .35, .1)), up: () => [79, 83, 86, 91].forEach((m, i) => K(i * .07, m, .6, .08)), down: () => [58, 53].forEach((m, i) => K(i * .13, m, .5, .12)),
+    beat: () => [0, .22, .9, 1.12].forEach((d, i) => K(d, i % 2 ? 33 : 36, .25, .5, { type: 'sine' })), msg: () => [88, 93].forEach((m, i) => K(i * .09, m, .3, .08, { type: 'sine' })), end: () => [60, 64, 67, 72, 76, 79, 84].forEach((m, i) => K(i * .11, m, 2.2, .08)),
+    clue: () => {
+      [69, 76, 81, 88].forEach((m, i) => K(i * .09, m, .9, .07, { type: 'sine' }));
+      hiss(ac.currentTime, .3, .04 * seV, 5200, .8, 'highpass', out);
+    }, page: () => hiss(ac.currentTime, .16, .11 * seV, 2600, .6, 'bandpass', out),
+    slam: () => {
+      K(0, 31, .7, .7, { type: 'sine' });
+      K(0, 43, .25, .25, { type: 'sawtooth', f: 900 });
+      hiss(ac.currentTime, .5, .3 * seV, 900, .5, 'lowpass', out);
+      [72, 79, 84].forEach((m, i) => K(.08 + i * .05, m, 1.1, .07));
+    }, wrong: () => {
+      K(0, 46, .4, .14, { type: 'sawtooth', f: 700 });
+      K(.02, 45, .4, .14, { type: 'sawtooth', f: 700 });
+    },
+    hit: () => {
+      K(0, 96, .07, .07, { type: 'sine' });
+      hiss(ac.currentTime, .05, .1 * seV, 4200, 1, 'bandpass', out);
+    }, good: () => K(0, 89, .06, .05, { type: 'sine' }), cheer: () => {
+      hiss(ac.currentTime, 2.4, .22 * seV, 1100, .5, 'bandpass', out);
+      hiss(ac.currentTime + .1, 2, .1 * seV, 2600, .6, 'bandpass', out);
+    }, thunder: () => { hiss(ac.currentTime + .2, 2.6, .5 * seV, 140, .5, 'lowpass', out); },
+  };
+  const sfx = k => { if (on && ac && seV > 0) try {
+    SFX[k]?.(); } catch (e) {} };
+    return { bg, music, sfx, url, air, startLive, LIVE, get live() { return live;
+  } };
 })();

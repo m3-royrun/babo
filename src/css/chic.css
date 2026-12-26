@@ -1,0 +1,106 @@
+/* 対戦ゲーム全部で共用：見た目の仕上げ（ななめの切り口・光の線・宝石のかけら）。
+ * 絵のファイルは使わず、色はゲームごとの変数（--court・--accent-rgb）のまま。この1つを外せば、もとの見た目に戻る */
+:root {
+  --sk: -7deg;
+}
+/* 画面のうしろ：ななめの光と、ゆっくり流れるかけら（対戦中は出さない） */
+body:not(.ingame)::before {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(108deg, transparent 9%, rgba(var(--accent-rgb), 0.16) 9.2%, rgba(var(--accent-rgb), 0.03) 15%, transparent 15.2%),
+    linear-gradient(108deg, transparent 68%, rgba(var(--accent-rgb), 0.04) 68.2%, rgba(var(--accent-rgb), 0.13) 79%, transparent 79.2%),
+    linear-gradient(108deg, transparent 83%, rgba(var(--accent-rgb), 0.3) 83.1%, rgba(var(--accent-rgb), 0.3) 83.4%, transparent 83.5%);
+}
+body:not(.ingame)::after {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  inset: -420px 0 0;
+  pointer-events: none;
+  background: linear-gradient(160deg, var(--court), rgba(var(--accent-rgb), 0.35));
+  opacity: 0.42;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='420'%3E%3Cpath d='M34 40l7-13 6 11-8 15zM214 24l12-5 3 8-13 6zM120 128l5-10 5 8-5 12zM268 150l6-15 7 10-5 17zM58 226l13-4 2 8-12 5zM186 246l6-12 6 9-6 14zM18 344l5-9 5 7-5 11zM244 330l12-6 4 8-13 7zM132 384l7-13 6 10-7 15z'/%3E%3C/svg%3E")
+    0 0/300px 420px;
+  animation: chic-fall 46s linear infinite;
+}
+@keyframes chic-fall {
+  to {
+    transform: translateY(420px);
+  }
+}
+/* 見出し：斜体と、右へ消えていく線 */
+.vtitle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transform: skewX(var(--sk));
+}
+.vtitle::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 0.95em;
+  background: var(--court);
+  box-shadow: 11px 0 0 -2px rgba(var(--accent-rgb), 0.45);
+  margin-right: 5px;
+}
+.vtitle::after {
+  content: '';
+  flex: 1;
+  min-width: 20px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--court), transparent);
+}
+/* 上のタブ・切りかえ・主役のボタン：ななめの切り口 */
+#nav button,
+#apps a,
+.rtabs,
+button.pri,
+button.hot {
+  border-radius: 4px;
+  transform: skewX(var(--sk));
+}
+#nav button > *,
+#apps a > * {
+  transform: skewX(calc(var(--sk) * -1));
+}
+#nav button.on,
+.rtabs button.on,
+button.pri,
+button.hot {
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.22);
+}
+.rtabs button {
+  border-radius: 3px;
+}
+button.pri,
+button.hot {
+  letter-spacing: 0.04em;
+}
+/* 遊び方をえらぶ札・操作欄：角をななめに互いちがい */
+.mode label {
+  border-radius: 3px 16px;
+}
+.mode label:has(input:checked) {
+  background-image: linear-gradient(115deg, rgba(var(--accent-rgb), 0.2), transparent 55%);
+}
+.actbar {
+  border-radius: 3px 14px 3px 14px;
+}
+/* 対戦中の帯の札 */
+.net > .pill {
+  border-radius: 4px;
+  transform: skewX(var(--sk));
+}
+.sb .mid b {
+  transform: skewX(var(--sk));
+}
+@media (prefers-reduced-motion: reduce) {
+  body:not(.ingame)::after {
+    animation: none;
+  }
+}
