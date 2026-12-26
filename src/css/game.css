@@ -1924,3 +1924,19 @@ dialog.byhand::backdrop {
   background: var(--court);
   color: var(--on-accent);
 }
+/* 対戦の準備：「演出を表示しない」 */
+.nofx {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 8px;
+  font-weight: 700;
+}
+.nofx input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--court);
+}

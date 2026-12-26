@@ -1,4 +1,11 @@
 /* デッキを組むカードゲームの共通部分 — d-online.js：オンライン対戦のうち、デッキを使う部分（c-online.js の ONG の一部） */
+/* 届いた盤面・選ぶ場面のカードを、形を確かめてから使う（各ゲームの online.js の onDecode・reqDec） */
+const onCard = a => { if (!Array.isArray(a) || !card(a[1])) throw 0; return { u: onInt(a[0], 1, 9999), id: a[1] }; };
+const onCardS = a => { const o = onCard(a); if (a[2]) o.sil = onInt(+a[2], 0, 999); return o; }; // sil … 効果が消えている
+const onDb = () => new Proxy({}, { get: (_, id) => (id === '?' ? HID : card(id) || HID) });
+const reqOk = r => !!r && r.p === 1 && Array.isArray(r.opts) && r.opts.length > 0 && r.opts.length <= 400;
+/* 選ぶ場面のカード。L … 盤面にあるカード（同じものがあればそれを使う）／more … ほかの項目 */
+const reqCard = (L, more) => { const all = new Map(L.map(c => [c.u, c])); return a => { if (!Array.isArray(a) || !card(a[1]) || !Number.isInteger(a[0])) return undefined; if (!all.has(a[0])) all.set(a[0], { u: a[0], id: a[1], ...more?.(a) }); return all.get(a[0]); }; };
 const ONG_DECK = {
   mine(err) {
     const d = pickDeck($('#sd0').value); if (!d) return void err('50枚そろったデッキを選んでください');

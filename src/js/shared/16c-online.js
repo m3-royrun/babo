@@ -124,7 +124,7 @@ function onDecode(s) {
 }
 
 /* ========== オンライン対戦 ========== */
-const ON_VER = 6; /* やりとりの形の版（親と子でちがえばつながない） */
+const ON_VER = 7; /* やりとりの形の版（親と子でちがえばつながない） */
 /* 持ち時間：試合全体25分（1手の時間は 16i-clock.js の ON_TURN_MS。親の端末の時計で数え、時間切れの手はCPUと同じ考え方で自動で選ぶ） */
 const ON_GAME_MS = 25 * 60 * 1000;
 /* 切断：ON_QUIET_MS なにも届かなければ「相手の通信が切れた」とみなし、ON_BACK_MS まで戻るのを待つ */
@@ -893,7 +893,7 @@ const Online = (() => {
       if (view === 'game') renderGame();
       return;
     }
-    if (m.t === 'fx' && m.k === 'lost' && (m.ix === 0 || m.ix === 1)) return void lostFlash(m.ix);
+    if (m.t === 'fx') return recvFx(m);
     if (m.t === 'pickoff') {
       /* 時間切れで親が決めた：開いている選ぶ画面を閉じる */
       if (done.get(m.id) === null) done.set(m.id, { t: 'ping' });

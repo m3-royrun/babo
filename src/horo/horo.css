@@ -27,7 +27,7 @@ input,select,textarea{background:#1c1329}
 .enadraw .cband{min-height:clamp(168px,46vw,250px)}.enadraw .ctxt b{font-size:clamp(30px,9vw,52px)}.cdr{display:grid;grid-template-columns:minmax(0,auto) auto;gap:0 18px;align-items:baseline;font-size:clamp(17px,4.8vw,26px);line-height:1.35}.cdr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cdr i{font-style:normal;color:#b3203f;font-size:1.35em;text-align:right}.cdr small{font-size:.6em;margin-left:.15em}
 .cband em{position:absolute;right:9%;bottom:12%;width:clamp(38px,11vw,62px);aspect-ratio:1;display:grid;place-items:center;font:400 clamp(24px,7.4vw,42px)/1 "Yuji Boku",serif;color:var(--csi,#fff3ea);background:var(--cs,#c02a3c);border-radius:7px 9px 6px 10px;box-shadow:inset 0 0 0 2px var(--cs,#c02a3c),inset 0 0 0 4px var(--csi,#fff3eacc);rotate:-7deg;animation:cutseal calc(var(--ms)*.16) calc(var(--ms)*.34) cubic-bezier(.3,1.5,.5,1) both}
 .enadraw .cband em{right:8%;bottom:auto;top:16%}
-@keyframes cutout{0%,82%{opacity:1}100%{opacity:0}}@keyframes cutbrush{from{clip-path:inset(-20% 100% -20% -5%)}to{clip-path:inset(-20% -5% -20% -5%)}}@keyframes cuttxt{from{opacity:0;transform:translateX(-26px)}}@keyframes cutseal{from{opacity:0;transform:scale(2.4)}}
+@keyframes cutbrush{from{clip-path:inset(-20% 100% -20% -5%)}to{clip-path:inset(-20% -5% -20% -5%)}}@keyframes cuttxt{from{opacity:0;transform:translateX(-26px)}}@keyframes cutseal{from{opacity:0;transform:scale(2.4)}}
 /* オーバービート＝紅、トリガー＝藍、ラストオーバートリガー＝金（光の筋と火花つき） */
 .cutin.overbeat{--cb:#8c1533;--cg:#ffd58a;--cs:#fff3ea;--csi:#a51a38}.cutin.trigger{--cb:#1b2f6b;--cg:#9fd8ff}.cutin.lasttr{--cb:#f3c64b;--ci:#3a0d18;--cg:#8c1533}
 .overbeat .ctxt b,.lasttr .ctxt b{font-size:clamp(28px,9.2vw,60px);letter-spacing:.03em}.ct0{font-size:clamp(18px,5.4vw,30px);letter-spacing:.4em;margin-right:-.4em;color:var(--cg);line-height:1.1}
@@ -47,3 +47,379 @@ input,select,textarea{background:#1c1329}
 .splist{display:grid;gap:8px;overflow-y:auto}.splist button{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 12px;text-align:left;font-size:16px;background:#44335f;color:#fff}.splist b{flex:none}.spim{display:flex;gap:3px;flex:none;font-style:normal}.spim .cd,.spim em{width:44px;flex:none}.spim em{aspect-ratio:5/7;border:2px dashed #ffffff55;border-radius:5px}.splist span{min-width:0;line-height:1.3}
 /* 出すラインを選ぶボタン */
 .tb .actbar .btns small{display:block;font-size:11px;font-weight:700}.tb .actbar .btns .lnb{flex:1 1 0;min-width:56px;padding:4px 2px}
+/* ==== 演出（和風。js/fx.js） ==== */
+/* バトル：和紙の上に、墨と刀の一閃 */
+.wclash .fxdim {
+  background: radial-gradient(circle at 20% 30%, #fff6 0 2px, #0000 3px) 0 0 / 34px 41px, radial-gradient(circle at 70% 60%, #b89b6a40 0 1px, #0000 2px) 0 0 / 23px 29px, #efe4cb;
+  opacity: 0.94;
+}
+.wblot {
+  animation: wblot var(--ms) cubic-bezier(0.1, 0.9, 0.3, 1) both;
+}
+.wblot.late {
+  animation-delay: calc(var(--ms) * 0.3);
+  animation-duration: calc(var(--ms) * 0.7);
+}
+@keyframes wblot {
+  0% {
+    transform: scale(0.1);
+    opacity: 1;
+  }
+  22%,
+  60% {
+    transform: none;
+    opacity: 0.92;
+  }
+  100% {
+    transform: scale(1.08);
+    opacity: 0;
+  }
+}
+.wsla {
+  fill: #fff;
+  stroke: var(--c);
+  stroke-width: 5;
+  paint-order: stroke;
+  filter: drop-shadow(0 0 7px var(--c)) drop-shadow(0 2px 1px #0009);
+  animation: wsla calc(var(--ms) * 0.55) calc(var(--ms) * var(--t)) cubic-bezier(0.1, 0.9, 0.2, 1) both;
+}
+@keyframes wsla {
+  0% {
+    clip-path: inset(-30px 100% -30px -10px);
+  }
+  30% {
+    clip-path: inset(-30px -10px -30px -10px);
+    opacity: 1;
+    transform: none;
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(-30px -10px -30px -10px);
+    opacity: 0;
+    transform: scaleY(0.1);
+  }
+}
+.wenso {
+  stroke-dasharray: 0.93 1;
+  animation: wenso var(--ms) ease-out both;
+}
+.wenso.e2 {
+  stroke-dasharray: 0.8 1;
+  animation-delay: 0.05s;
+}
+@keyframes wenso {
+  0% {
+    stroke-dashoffset: 0.94;
+    opacity: 1;
+  }
+  45% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+.wzan {
+  position: absolute;
+  translate: -50% -50%;
+  font: 400 min(38vw, 34vh) / 1 'Yuji Boku', 'Hiragino Mincho ProN', serif;
+  color: #b3203f;
+  animation: wzan var(--ms) both;
+}
+@keyframes wzan {
+  0%,
+  36% {
+    opacity: 0;
+    transform: scale(2.2) rotate(-10deg);
+  }
+  46%,
+  84% {
+    opacity: 0.9;
+    transform: rotate(-6deg);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(-6deg);
+  }
+}
+/* 数の札：筆の字と朱印 */
+.fxnum b {
+  padding: 2px 14px;
+  font: 400 clamp(26px, 8vw, 46px) / 1.1 'Yuji Boku', 'Hiragino Mincho ProN', serif;
+  color: #17121c;
+  background: #fbf5e6f2;
+  border: 0;
+  border-block: 3px solid #17121c;
+  border-radius: 2px;
+  box-shadow: 0 3px 9px #0006;
+  transform: none;
+}
+.fxnum span {
+  width: 1.5em;
+  height: 1.5em;
+  margin: -8px -62% 0 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font: 400 clamp(20px, 6vw, 32px) / 1 'Yuji Boku', 'Hiragino Mincho ProN', serif;
+  color: #fff3ea;
+  background: #c02a3c;
+  border-radius: 6px 8px 5px 9px;
+  transform: rotate(-7deg);
+}
+.fxnum.win span {
+  background: #c02a3c;
+}
+.fxnum.lose span {
+  background: #3a3444;
+}
+/* 召喚：金のふすまが開いて、びょうぶにカードの絵 */
+.wbyo {
+  position: relative;
+  overflow: hidden;
+  border: 7px solid #17121c;
+  outline: 3px solid #e2b84d;
+  box-shadow: 0 14px 40px #000b;
+  animation: fxinout var(--ms) both;
+}
+.wbyo .scr {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.wbyo .scr::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #0000 24.8%, #0006 25% 25.4%, #0000 25.8% 49.8%, #0006 50% 50.4%, #0000 50.8% 74.8%, #0006 75% 75.4%, #0000 75.8%);
+}
+.wbyo .fus {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 50.2%;
+  background:
+    radial-gradient(circle at 86% 50%, #17121c 0 9px, #8a6a2a 9.5px 11px, #0000 11.5px),
+    radial-gradient(circle at 50% 100%, #0000 9px, #b88a2f 9.5px 10.5px, #0000 11px 14px, #b88a2f 14.5px 15.5px, #0000 16px) 0 0 / 34px 17px,
+    linear-gradient(100deg, #e8c665, #f7e3a1 40%, #d8ab45);
+  box-shadow: inset 0 0 0 4px #3a1c12;
+  animation: wfus var(--ms) cubic-bezier(0.6, 0, 0.2, 1) both;
+}
+.wbyo .f2 {
+  left: auto;
+  right: 0;
+  --k: -1;
+  background-position: -72px 0, 0 0, 0 0;
+  background:
+    radial-gradient(circle at 14% 50%, #17121c 0 9px, #8a6a2a 9.5px 11px, #0000 11.5px),
+    radial-gradient(circle at 50% 100%, #0000 9px, #b88a2f 9.5px 10.5px, #0000 11px 14px, #b88a2f 14.5px 15.5px, #0000 16px) 0 0 / 34px 17px,
+    linear-gradient(260deg, #e8c665, #f7e3a1 40%, #d8ab45);
+}
+@keyframes wfus {
+  0%,
+  14% {
+    transform: none;
+  }
+  40%,
+  100% {
+    transform: translateX(calc(var(--k, 1) * -101%));
+  }
+}
+/* 掛け軸（たて書き） */
+.wkake {
+  position: relative;
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 4px;
+  writing-mode: vertical-rl;
+  color: #17121c;
+  background: #fbf5e6;
+  box-shadow: 0 6px 18px #0009;
+}
+.wkake.flip,
+.wlab.flip {
+  rotate: 180deg;
+}
+.wkake b {
+  font: 400 1em / 1.1 'Yuji Boku', 'Hiragino Mincho ProN', serif;
+  white-space: nowrap;
+}
+.wbyo .wkake {
+  position: absolute;
+  right: 5%;
+  top: 6%;
+  bottom: 6%;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 5px;
+  border-block: 9px solid #8c1533;
+  font-size: min(9vw, 44px, calc(min(86vw, 620px, 78vh) * 0.52 / var(--n)));
+  animation: wkake var(--ms) both;
+}
+@keyframes wkake {
+  0%,
+  34% {
+    clip-path: inset(0 0 100%);
+  }
+  54%,
+  100% {
+    clip-path: inset(0 -20px -20px);
+  }
+}
+.wlab {
+  margin-top: 10px;
+  padding: 3px 22px 5px;
+  font: 400 clamp(17px, 5vw, 28px) / 1.3 'Yuji Boku', 'Hiragino Mincho ProN', serif;
+  color: #fff7f0;
+  background: #17121c;
+  border-inline: 6px solid #c02a3c;
+  animation: fxinout var(--ms) both;
+}
+/* 筆の帯 */
+.wwipe svg {
+  position: absolute;
+  left: -15%;
+  top: calc(var(--i) * 20% - 4%);
+  width: 130%;
+  height: 28%;
+  animation: wwipe calc(var(--ms) * 0.8) calc(var(--ms) * 0.05 * var(--i)) cubic-bezier(0.5, 0, 0.3, 1) both;
+}
+@keyframes wwipe {
+  0% {
+    clip-path: inset(0 100% 0 0);
+  }
+  45%,
+  60% {
+    clip-path: inset(0);
+  }
+  100% {
+    clip-path: inset(0 0 0 100%);
+  }
+}
+/* 決着：日の出 */
+.wend .washi {
+  inset: 0;
+  background: linear-gradient(#f3cfa0, #f9ecd2 55%, #f6ecd6);
+  animation: wfade var(--ms) both;
+}
+.wend .fuji {
+  position: absolute;
+  left: 0;
+  bottom: 14%;
+  width: 100%;
+  height: 38%;
+  animation: wfade var(--ms) both;
+}
+/* 青海波 */
+.wend .nami {
+  inset: auto 0 0;
+  height: 15%;
+  background: radial-gradient(circle at 50% 100%, #fbf7ee 0 4px, #2f6f9f 4.5px 10px, #fbf7ee 10.5px 12.5px, #2f6f9f 13px 18px, #fbf7ee 18.5px 20.5px, #0000 21px) 0 0 / 42px 21px, #24557d;
+  border-top: 3px solid #fbf7ee;
+  animation: wfade var(--ms) both;
+}
+.wend .sun {
+  left: 50%;
+  top: 36%;
+  width: min(70vw, 52vh);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #e2364a 60%, #c01f36);
+  animation: wsun var(--ms) cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+@keyframes wfade {
+  0%,
+  56%,
+  100% {
+    opacity: 0;
+  }
+  8%,
+  42% {
+    opacity: 0.96;
+  }
+}
+@keyframes wsun {
+  0% {
+    transform: translateY(80vh);
+    opacity: 1;
+  }
+  20%,
+  42% {
+    transform: none;
+    opacity: 1;
+  }
+  56%,
+  100% {
+    transform: none;
+    opacity: 0;
+  }
+}
+/* 金の雲 */
+.wend .kumo {
+  left: -8%;
+  top: 14%;
+  width: 62%;
+  height: 26px;
+  border-radius: 20px;
+  background: #e2b84d;
+  box-shadow: 46px 26px 0 -1px #e2b84d, -30px 52px 0 -2px #edcb70;
+  animation: wfade var(--ms) both;
+}
+.wend .k2 {
+  left: auto;
+  right: -8%;
+  top: 74%;
+}
+.wend .wkake {
+  place-self: center;
+  padding: 26px 12px;
+  border-block: 14px solid #8c1533;
+  font-size: min(24vw, 17vh, 150px);
+  animation: wtitle calc(var(--ms) * 0.54) both;
+}
+.wend.lose .wkake {
+  border-color: #3a3444;
+  background: #d9d2c4;
+  animation-duration: var(--ms);
+}
+.wend .wkake span {
+  align-self: end;
+  max-height: 2.2em;
+  font: 400 clamp(14px, 0.17em, 24px) / 1.2 'Yuji Boku', serif;
+}
+.wend .wkake em {
+  position: absolute;
+  left: -0.18em;
+  bottom: 0.1em;
+  writing-mode: horizontal-tb;
+  padding: 0.12em;
+  font: 400 0.3em / 1 'Yuji Boku', serif;
+  color: #fff3ea;
+  background: #c02a3c;
+  border-radius: 6px 8px 5px 9px;
+  rotate: -7deg;
+}
+@keyframes wtitle {
+  0%,
+  16% {
+    opacity: 0;
+    clip-path: inset(0 -40px 100% -40px);
+  }
+  20% {
+    opacity: 1;
+  }
+  46%,
+  84% {
+    opacity: 1;
+    clip-path: inset(-40px);
+  }
+  100% {
+    opacity: 0;
+    clip-path: inset(-40px);
+  }
+}

@@ -151,3 +151,5 @@ function cnLinks(t) {
   }
   return L.length ? L.sort((a, b) => a[0] - b[0]) : null;
 }
+/* 「1台で対戦」（向かい合って2人で遊ぶ）か。G … いまの対戦 */
+const isDuo = () => !!G && G.mode === 'duo';

@@ -1,0 +1,293 @@
+/* 対戦の派手な演出の、共通の見た目。動かすのは shared/16k-fx.js の Fx
+ * ゲームごとの絵は、ばぼるーむ＝fx-ball.css、ほか＝各ゲームの css の「演出」
+ * 動かすのは transform・opacity・clip-path だけ（スマホでも重くならないように） */
+.fxl {
+  position: fixed;
+  inset: 0;
+  z-index: 58;
+  overflow: hidden;
+  pointer-events: none;
+}
+.fxl.fxbits {
+  z-index: 59;
+  width: 100%;
+  height: 100%;
+}
+body:not(.ingame) .fxl {
+  display: none;
+}
+.fxl i {
+  position: absolute;
+}
+/* まわりを暗くする（照らす所は JS が mask で抜く） */
+.fxl .fxdim {
+  inset: 0;
+  background: #070812d9;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  animation: fxinout var(--ms) both;
+}
+.fxl .fxdim.all {
+  background: #070812b8;
+}
+@keyframes fxinout {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  12%,
+  82% {
+    opacity: 1;
+  }
+}
+.fxl .fxcone {
+  top: 0;
+  background: linear-gradient(#ffffff80, var(--c));
+  clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
+  opacity: 0;
+  mix-blend-mode: screen;
+  animation: fxcone var(--ms) both;
+}
+@keyframes fxcone {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  14%,
+  70% {
+    opacity: 0.34;
+  }
+}
+.fxnum {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  translate: -50% -50%;
+  animation: fxnum var(--ms) both;
+}
+.fxnum b {
+  padding: 1px 14px 3px;
+  font: 900 clamp(22px, 6.6vw, 40px) / 1.15 'M PLUS Rounded 1c', sans-serif;
+  color: #fff;
+  background: #0d0f1af2;
+  border: 3px solid var(--c);
+  border-radius: 6px;
+  box-shadow: 0 0 16px var(--c);
+  transform: skewX(-8deg);
+  white-space: nowrap;
+}
+.fxnum span {
+  margin-top: -3px;
+  padding: 0 12px;
+  font: italic 900 clamp(13px, 3.8vw, 20px) / 1.4 'M PLUS Rounded 1c', sans-serif;
+  color: #0d0f1a;
+  background: #fff;
+  transform: skewX(-8deg);
+  animation: fxres var(--ms) both;
+}
+.fxnum.win span {
+  background: #ffd84a;
+}
+.fxnum.lose span {
+  color: #fff;
+  background: #4a5165;
+}
+@keyframes fxnum {
+  0%,
+  8% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+  20%,
+  86% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.fxnum.win {
+  z-index: 1;
+  animation-name: fxnumwin;
+}
+@keyframes fxnumwin {
+  0%,
+  8% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+  20%,
+  40% {
+    opacity: 1;
+    transform: none;
+  }
+  50%,
+  88% {
+    opacity: 1;
+    transform: scale(1.22);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.22);
+  }
+}
+@keyframes fxres {
+  0%,
+  40% {
+    opacity: 0;
+  }
+  48%,
+  100% {
+    opacity: 1;
+  }
+}
+#game.fxshake {
+  animation: fxshake 0.4s linear;
+}
+@keyframes fxshake {
+  15% {
+    transform: translate(-7px, 4px);
+  }
+  30% {
+    transform: translate(6px, -5px);
+  }
+  50% {
+    transform: translate(-4px, -3px);
+  }
+  70% {
+    transform: translate(3px, 2px);
+  }
+}
+/* ---- ななめの黒い札 ---- */
+.fxslab {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  max-width: 94vw;
+  padding: 8px 34px 12px;
+  color: #fff;
+  background: #0d0f1a;
+  transform: skewX(-12deg);
+  text-align: center;
+}
+.fxslab.flip {
+  rotate: 180deg;
+}
+.fxslab > * {
+  transform: skewX(6deg);
+}
+.fxslab b {
+  font: italic 900 clamp(26px, 8.6vw, 58px) / 1.2 'M PLUS Rounded 1c', sans-serif;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+}
+.fxslab span {
+  font: 800 clamp(14px, 4.2vw, 24px) / 1.35 'M PLUS Rounded 1c', sans-serif;
+}
+.fxword {
+  display: grid;
+  place-items: center;
+}
+.fxword .fxslab {
+  box-shadow: 0 0 0 3px var(--c), 0 0 30px var(--c);
+  animation: fxslab var(--ms) cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+@keyframes fxslab {
+  0% {
+    clip-path: inset(-40px 100% -40px 0);
+    translate: -40px 0;
+  }
+  22% {
+    clip-path: inset(-40px -40px -40px -40px);
+    translate: 0 0;
+  }
+  82% {
+    clip-path: inset(-40px -40px -40px -40px);
+    translate: 8px 0;
+  }
+  100% {
+    clip-path: inset(-40px -40px -40px 104%);
+    translate: 60px 0;
+  }
+}
+/* ---- カードの絵を大きく映す ---- */
+.fxshow {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+}
+.fxshow .scr {
+  position: relative;
+  width: min(86vw, 620px, 78vh);
+  aspect-ratio: 1.42;
+  overflow: hidden;
+  border: 3px solid var(--c);
+  border-radius: 10px;
+  background: #0d0f1a;
+  box-shadow: 0 0 34px var(--c);
+  animation: fxscr var(--ms) both;
+}
+.fxshow .scr i {
+  inset: 0;
+  background: center 16% / cover no-repeat;
+  animation: fxzoom var(--ms) ease-out both;
+}
+@keyframes fxzoom {
+  from {
+    transform: scale(1.35);
+  }
+  to {
+    transform: scale(1.04);
+  }
+}
+.fxshow .fxslab {
+  margin-top: -30px;
+  animation: fxslab var(--ms) cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.fxshow .fxslab b {
+  font-size: clamp(22px, 6.4vw, 44px);
+}
+/* ---- 決着 ---- */
+.fxend {
+  display: grid;
+  place-items: center;
+}
+.fxend .fxslab {
+  animation: fxtitle calc(var(--ms) * 0.44) both;
+}
+.fxend .fxslab b {
+  font-size: clamp(38px, 12.5vw, 96px);
+}
+.fxend.lose .fxslab {
+  animation-duration: var(--ms);
+}
+.fxsvg {
+  position: absolute;
+  inset: 0;
+}
+/* 勝ち負けの数の札だけの層（いちばん上） */
+.fxl.fxtags {
+  z-index: 60;
+}
+@keyframes fxtitle {
+  0%,
+  8% {
+    opacity: 0;
+    scale: 2.4;
+  }
+  24%,
+  80% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 1.12;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fxl {
+    display: none;
+  }
+}

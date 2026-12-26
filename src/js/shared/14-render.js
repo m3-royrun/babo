@@ -468,7 +468,8 @@ function renderGame() {
   if (isDuo()) {
     renderDuo(el);
     scrollFix(el);
-    return markHand(el);
+    markHand(el);
+    return winFx();
   }
   const me = meIx(),
     op = me ^ 1,
@@ -493,6 +494,7 @@ ${clockHTML()}<div class="actbar">${actBarInner()}</div>${winHTML()}`;
   const lp = $('#logp');
   if (lp) lp.scrollTop = lp.scrollHeight;
   if (G.tut) Coach.draw();
+  winFx();
 }
 /* 相手（CPU・オンラインの相手）が新しく場に出したカードを光らせる。
    オンライン対戦では、相手の番から自分の番にかわった時に操作欄も光らせる */
@@ -623,19 +625,6 @@ function winHTML() {
     who = winLabel(w),
     msg = `<span class="wt">試合終了</span><b>${esc(who)}の勝利！</b><span class="ws">${W.taken} − ${L.taken}</span>${gtMsg()}`;
   return `<div class="winov" role="dialog" aria-label="${esc(who)}の勝利"><div class="wincard">${isDuo() ? `<div class="wflip">${msg}</div>` : ''}${msg}<div class="btns">${againH()}<button data-g="exit"${G.online ? ' class="hot"' : ''}>${exitN()}</button><button data-g="seeboard">盤面を見る</button>${canUndo() ? '<button data-g="undo" class="undo">↶ 一手戻る</button>' : ''}</div></div></div>`;
-}
-/* ロストした時に「LOST！」を大きく出す（試合画面を見ている時だけ。先読み中は出さない） */
-function lostFlash(ix) {
-  if (G && G.online && G.online.role === 'host') Online.send({ t: 'fx', k: 'lost', ix });
-  if (SIM || view !== 'game' || window.selfTestBusy) return Promise.resolve();
-  document.querySelector('.lostfx')?.remove();
-  const d = document.createElement('div');
-  d.className = 'lostfx' + (isDuo() && ix === 1 ? ' flip' : '');
-  d.setAttribute('aria-live', 'assertive');
-  d.innerHTML = `<div><b>LOST！</b><span>${esc(winLabel(ix).replace(/（.*）$/, ''))}</span></div>`;
-  d.addEventListener('animationend', () => d.remove());
-  document.body.appendChild(d);
-  return new Promise(r => setTimeout(r, 1100));
 }
 /* 「P2（青葉城西_14）」。名前が「P2」以外なら「P2 たなか（青葉城西_14）」 */
 function winLabel(ix) {

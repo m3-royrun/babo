@@ -440,7 +440,7 @@ class Game extends GameBase {
   uniOk(p, c) { return !this.hkw(c, 'UNIQUE') && !FLD.some(l => { const s = this.ch(p, l); return s && this.d(s.c).n === this.d(c).n && this.hkw(s.c, 'UNIQUE'); }) || !FLD.some(l => { const s = this.ch(p, l); return s && this.d(s.c).n === this.d(c).n; }); }
   async spot(p, c, z = '') { const L = this.spots(p, z), o = await this.ask(p, 'spot', `${this.nm(c)}を置く場所を選んでください`, L.map(l => ({ k: 'slot', p, l, label: locN(l) })), { ent: c.id }); return o.l; }
   async put(p, c, l, call, how = {}) {
-    this.P[p].line[l] = { c, set: false, in: this.round, un: [], tmp: {} }; this.fresh = c.u; this.say(`${this.names[p]}：${this.nm(c)}を${locN(l)}に${call ? 'コール' : '置いた'}`, p); await this.ev('place', { p, l });
+    this.P[p].line[l] = { c, set: false, in: this.round, un: [], tmp: {} }; this.fresh = c.u; this.say(`${this.names[p]}：${this.nm(c)}を${locN(l)}に${call ? 'コール' : '置いた'}`, p); await this.ev('place', { p, l, n: 1 });
     const more = { cost: call?.cost || 0 }, at = { p, l }; await this.fire('enter', p, c, more, l); if (call) await this.fire('call', p, c, more, l);
     if (how.from === 'sumre') await this.fire('frre', p, c, more, l); if (how.self) await this.fire('ownfx', p, c, more, l); await this.fireAll('enter', p, c, at); if (call) await this.fireAll('call', p, c, at); if (how.fx) await this.fireAll('enterfx', p, c, at); await this.sweep();
   }

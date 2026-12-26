@@ -116,3 +116,5 @@ body{font-family:"Zen Kaku Gothic New","Hiragino Sans",sans-serif;font-weight:50
 @media(max-height:520px){.pkgrid>div{width:88px}.pktx{height:3em}.pkcard{width:min(100%,860px);gap:6px;padding:8px 12px}}
 /* カットインの置き場所（中身は各ゲームの .css） */
 .cutin{position:fixed;inset:0;z-index:60;display:grid;place-items:center;pointer-events:none;animation:cutout var(--ms) linear forwards}
+/* カットイン（cutBand）の動き。cutin … 帯が左から走る（にじ・まべ） */
+@keyframes cutout{0%,82%{opacity:1}100%{opacity:0}}@keyframes cutin{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}

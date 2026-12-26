@@ -1,5 +1,5 @@
 /* にじるーむ — online.js：オンライン対戦のうち、このゲームだけの部分（本体は src/js/card/c-online.js）
- *   ・子に送る盤面では、親の手札・お互いの山札とハートの中身は送らない（枚数だけ）
+ *   ・子に送る盤面では、親の手札・親のセット・お互いの山札・裏のカラーカードの中身は送らない（枚数だけ）
  * 相手から届いたものは「データ」：番号や数字の形を確かめ、文字は esc() を通す */
 /* ========== 盤面を送る形にする（親）・もどす（子） ========== */
 const HID = { id: '?', n: '？', k: 'E', c: 'S', cost: 0, pow: 0, cl: '', tg: '', lim: '', io: 0, fx: '' };
@@ -13,10 +13,10 @@ function onEncode(X) { // 1（子）の手札とセットは送る。0（親）�
 function onDecode(s) { // 形がおかしければ null
   try {
     const int = onInt, arr = onArr;
-    const c = a => { if (!Array.isArray(a) || !card(a[1])) throw 0; return { u: int(a[0], 1, 9999), id: a[1] }; }, cs = a => { const o = c(a); if (a[2]) o.sil = int(+a[2], 0, 999); return o; };
+    const cs = onCardS;
     let hu = -1; const hid = n => Array.from({ length: int(n, 0, 60) }, () => ({ u: hu--, id: '?' })), un = a => arr(a, 60).map(cs), zo = a => a && { c: cs(a[0]), un: un(a[1]) };
     const X = Object.create(Game.prototype);
-    X.db = new Proxy({}, { get: (_, id) => (id === '?' ? HID : card(id) || HID) });
+    X.db = onDb();
     X.P = arr(s.P, 2).map((p, k) => ({
       deck: hid(p.dk), hand: k === 1 ? arr(p.h, 60).map(cs) : hid(p.h), grave: arr(p.g, 60).map(cs), niji: [...onStr(p.nj, 7)].filter(c => COLS7.includes(c)), ch: zo(p.ch), stage: zo(p.st), set: p.se ? (k === 1 ? cs(p.se) : { u: hu--, id: '?' }) : null,
       col: arr(p.co, 7).map(v => (v === '' ? null : v === '?' ? { c: '?', up: false } : COLN[v] ? { c: v, up: true } : null)),
@@ -30,17 +30,16 @@ function onDecode(s) { // 形がおかしければ null
 /* 選ぶ場面を送る形に（カードは番号だけ） */
 const reqEnc = r => ({ p: r.p, act: r.act, text: r.text, opts: r.opts.map(o => ({ ...o, c: o.c && [o.c.u, o.c.id] })), show: (r.show || []).map(c => [c.u, c.id]), sel: r.sel || [] });
 function reqDec(r, X) {
-  if (!r || r.p !== 1 || !Array.isArray(r.opts) || !r.opts.length || r.opts.length > 400) return null;
-  const all = new Map(X.P.flatMap(P => [...P.hand, ...P.grave, ...(P.set ? [P.set] : []), ...(P.ch ? [P.ch.c] : []), ...(P.stage ? [P.stage.c] : []), ...P.line.flatMap(s => (s ? [s.c] : []))]).map(c => [c.u, c])), n = v => (Number.isInteger(v) ? v : undefined);
-  const c = a => { if (!Array.isArray(a) || !card(a[1]) || !Number.isInteger(a[0])) return undefined; if (!all.has(a[0])) all.set(a[0], { u: a[0], id: a[1] }); return all.get(a[0]); };
+  if (!reqOk(r)) return null;
+  const c = reqCard(X.P.flatMap(P => [...P.hand, ...P.grave, ...(P.set ? [P.set] : []), ...(P.ch ? [P.ch.c] : []), ...(P.stage ? [P.stage.c] : []), ...P.line.flatMap(s => (s ? [s.c] : []))])), n = v => (Number.isInteger(v) ? v : undefined);
   return { p: 1, act: onStr(r.act, 20), text: onStr(r.text), show: (Array.isArray(r.show) ? r.show : []).slice(0, 20).map(c).filter(Boolean), sel: (Array.isArray(r.sel) ? r.sel : []).slice(0, 20).map(n), opts: r.opts.map(o => ({ k: onStr(o?.k, 8), u: n(o?.u), l: n(o?.l), l2: n(o?.l2), p: n(o?.p), i: n(o?.i), v: COLN[o?.v] ? o.v : '', up: o?.up === 1 ? 1 : 0, pay: n(o?.pay), label: onStr(o?.label, 80), c: c(o?.c) })) };
 }
 
 const ONG = {
   ...ONG_DECK, reqEnc, min: 25, score: P => 7 - P.niji.length, why: 'にじエリアのカラーカードが少ない',
-  cutEnc: (k, d) => ({ p: d.p, a: d.a, b: d.b, c: d.c, ok: d.ok, n: d.n, m: d.m }),
+  cutEnc: (k, d) => ({ p: d.p, l: d.l, a: d.a, b: d.b, c: d.c, ok: d.ok, n: d.n, m: d.m }),
   cutShow(m) {
     const n = v => Number.isSafeInteger(v) && v >= 0, p = m.p === 0 || m.p === 1; if (m.k === 'note') return toast(onStr(m.m, 120));
-    if ((m.k === 'turn' && p) || (m.k === 'battle' && n(m.a) && n(m.b)) || (m.k === 'color' && COLN[m.c] && n(m.n) && m.n <= 7)) cutin(m.k, { p: m.p, a: m.a, b: m.b, c: m.c, ok: m.ok === true, n: m.n });
+    if ((m.k === 'turn' && p) || (['place', 'destroy'].includes(m.k) && p && n(m.l) && m.l < 5) || (m.k === 'battle' && n(m.a) && n(m.b)) || (m.k === 'color' && p && COLN[m.c] && n(m.n) && m.n <= 7)) cutin(m.k, { p: m.p, l: m.l, a: m.a, b: m.b, c: m.c, ok: m.ok === true, n: m.n });
   },
 };

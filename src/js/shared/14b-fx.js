@@ -1,0 +1,216 @@
+/* バボカ!!BREAK 対戦シミュレーター — 14b-fx.js
+ * ばぼるーむの対戦の演出：バレーボール。ボールが弧を描いて飛び、床ではずみ、ネットがゆれる
+ *   登場・サーブ・アタック・ドシャット・ジャッジ・ロスト・セット開始・決着。しくみは 16k-fx.js の Fx、見た目は css/fx-ball.css
+ * ほかのファイルとは、トップレベルの変数・関数で共有しています（index.html に書いた順で読み込みます） */
+
+const FXP = ['#ff5a4d', '#39a0ff']; /* P1・P2 の色 */
+const slotEl = (ix, zone) => $(`#game .slot[data-p="${ix}"][data-zone="${zone}"]`);
+const VB = (() => {
+  const { rnd, layer, add, bit, spray, pos, dim, cone, svg, slab, scr, shake } = Fx.kit;
+  const FLOOR = '#f0a050';
+  /* ---- ボールの通り道（u：0→1） ---- */
+  const arc = (p, q, h) => u => ({ x: p.x + (q.x - p.x) * u, y: p.y + (q.y - p.y) * u - 4 * h * u * (1 - u), s: 1 + 1.1 * u * (1 - u) * (h > 60 ? 2 : 0) });
+  const smash = (p, q) => u => ({ x: p.x + (q.x - p.x) * u, y: p.y + (q.y - p.y) * u, s: 3.4 - 2.4 * u });
+  /* 床ではずみながら転がる */
+  const drop = (q, dir, w = 130) => u => ({ x: q.x + dir * w * u, y: q.y + 26 - 78 * (1 - u) ** 1.5 * Math.abs(Math.sin(u * Math.PI * 3)), s: 1 });
+  /* ボールを1つ飛ばす。t0〜t1 … 全体の長さ ms のうちの割合。いくつかに分けて残像をつける */
+  function fly(e, path, ms, t0, t1, { spin = 540, ghosts = 3 } = {}) {
+    for (let g = ghosts; g >= 0; g--) {
+      const b = document.createElement('div');
+      b.className = 'vball';
+      b.innerHTML = BALL;
+      e.append(b);
+      const N = 22;
+      b.animate(
+        Array.from({ length: N + 1 }, (_, i) => {
+          const u = i / N,
+            p = path(u);
+          return { transform: `translate(${p.x}px,${p.y}px) scale(${p.s}) rotate(${spin * u}deg)`, opacity: g ? 0.34 - g * 0.09 : 1 };
+        }),
+        { duration: (t1 - t0) * ms, delay: t0 * ms + g * 26 },
+      );
+    }
+  }
+  /* 床に当たった時の、ひしゃげた輪とほこり */
+  const thud = (p, t) => `<i class="vthud" style="${pos(p)};--t:${t}"></i><i class="vthud v2" style="${pos(p)};--t:${t}"></i>`;
+  const dust = (p, c, wait, n = 24) => spray(p, [FLOOR, '#ffd9a8', c], n, 0.75, wait);
+  /* 漫画の集中線 */
+  const lines = (p, c = '#ffffff') => `<i class="vline" style="--x:${Math.round(p.x)}px;--y:${Math.round(p.y)}px;--c:${c}"></i>`;
+  /* ボールの軌道の線 */
+  const trail = (p, q, h, c) => svg(`<path pathLength="1" d="M${p.x} ${p.y}Q${(p.x + q.x) / 2} ${(p.y + q.y) / 2 - 2 * h} ${q.x} ${q.y}" stroke="${c}"/>`, 'vtrail');
+  /* ネット（真ん中の帯の所）。t … ゆれる時 */
+  const net = t => {
+    const r = $('#game .net')?.getBoundingClientRect();
+    return r ? `<i class="vnet" style="top:${Math.round(r.top + r.height / 2)}px;left:${Math.round(r.left)}px;width:${Math.round(r.width)}px;--t:${t}"></i>` : '';
+  };
+  const word = (t, y, c, t0 = 0) => `<b class="vword" style="top:${Math.round(y)}px;--c:${c};--t:${t0}">${esc(t)}</b>`;
+  /* 紙テープ */
+  const tapes = (n, sec) => add(Array.from({ length: n }, (_, i) => bit({ k: 'tape', x: rnd(0, innerWidth), y: -40, vx: rnd(-30, 30), vy: rnd(110, 260), vr: rnd(-1.5, 1.5), r: rnd(-0.6, 0.6), flip: rnd(1, 3), g: 40, drag: 0.2, s: rnd(12, 22), c: ['#e0242b', '#ffd23a', '#1f6fe0', '#ffffff', '#ff7a1a'][i % 5], t: -rnd(0, sec), life: 6 })));
+  const look = {
+    words: ['成功', '失敗', ''],
+    /* かけら：床のほこり（丸）と、紙テープ */
+    shape(cx, { k, s, c }) {
+      cx.beginPath();
+      if (k === 'tape') {
+        cx.strokeStyle = c;
+        cx.lineWidth = s * 0.42;
+        cx.moveTo(-s * 0.4, -s * 2.4);
+        cx.bezierCurveTo(s * 1.4, -s * 1.2, -s * 1.6, s * 0.2, s * 0.4, s * 2.4);
+        return cx.stroke();
+      }
+      cx.fillStyle = c;
+      cx.arc(0, 0, s * 0.55, 0, 7);
+      cx.fill();
+    },
+    /* 登場：ふみこんで、床がキュッと鳴る */
+    land(ms, p, c) {
+      layer('vland', ms, `${lines(p, c)}${thud({ x: p.x, y: p.y + p.h * 0.4 }, 0)}`);
+      dust({ x: p.x, y: p.y + p.h * 0.4 }, c, 0, 14);
+    },
+    burst(ms, p, c, n) {
+      layer('vland', ms, thud(p, 0));
+      dust(p, c, 0, n);
+    },
+    clash: () => {},
+    show: (ms, o) => layer('fxshow vshow', ms, `<i class="fxdim all"></i>${lines({ x: innerWidth / 2, y: innerHeight * 0.42 }, o.c)}${scr(o)}${slab(o.name, o.label, o.flip)}`, { c: o.c }),
+    /* コートの床が横切る */
+    wipe: ms => layer('vcourt', ms, '<svg viewBox="0 0 180 90" preserveAspectRatio="none"><path d="M0 0H180V90H0Z" fill="#e88b3a"/><path d="M12 12H168V78H12ZM90 12V78M60 12V78M120 12V78" fill="none" stroke="#fff" stroke-width="1.6"/></svg>'),
+    end(me, sub) {
+      const W = innerWidth,
+        H = innerHeight;
+      if (me === false) {
+        const e = layer('fxend lose', 2000, `<i class="fxdim all"></i>${slab('敗北…', sub)}`);
+        return fly(e, drop({ x: W * 0.2, y: H * 0.72 }, 1, W * 0.6), 2000, 0.05, 0.9, { ghosts: 0, spin: 900 });
+      }
+      const top = x => ({ x: W * x, y: H * 0.5, w: W * 0.42, h: 0 }),
+        e = layer('fxend vend', 3800, `<i class="fxdim all"></i>${cone(top(0.2), '#ffd23a')}${cone(top(0.5), '#ffffff')}${cone(top(0.8), '#ffd23a')}${slab(me ? '勝利！' : '試合終了！', sub)}`);
+      for (let i = 0; i < 7; i++) fly(e, arc({ x: W * rnd(-0.1, 1.1), y: H + 40 }, { x: W * rnd(0, 1), y: H + 60 }, H * rnd(0.4, 0.8)), 3800, 0.03 + i * 0.07, 0.4 + i * 0.07, { ghosts: 0, spin: 900 });
+      tapes(80, 2.2);
+    },
+  };
+  /* サーブ：山なりにネットを越える */
+  const serve = (from, to, c, n, flip) =>
+    Fx.act([from, to], 800, (ms, p, q) => {
+      const h = innerHeight * 0.22,
+        e = layer('vshot', ms, `${trail(p, q, h, c)}${net(0.36)}${thud(q, 0.62)}`);
+      fly(e, arc(p, q, h), ms, 0, 0.62);
+      dust(q, c, ms * 0.62);
+      layer('fxword', ms, slab(`サーブ ${n}`, '', flip), { c });
+    });
+  /* アタック：カードの絵 → 画面の手前から、相手のコートへたたきこむ */
+  let seen = new Set(); // もう大きく映したカード。2回目からは、文だけにして短くする
+  const spike = (to, c, n, card, flip) => {
+    const first = !seen.has(card.name),
+      k = first ? 0.6 : 0.2,
+      end = first ? 0.8 : 0.52;
+    seen.add(card.name);
+    return Fx.act([to], first ? 1250 : 800, (ms, q) => {
+      if (first) Fx.show({ img: card.img, name: `スパイク！ ${n}`, label: card.name, c, flip, ms: 880 });
+      else layer('fxword', ms, slab(`スパイク！ ${n}`, card.name, flip), { c });
+      const p = { x: innerWidth * (q.x > innerWidth / 2 ? 0.2 : 0.8), y: innerHeight * 0.45 },
+        e = layer('vshot vhit', ms, `${lines(q)}${net(end - 0.06)}${thud(q, end)}`);
+      fly(e, smash(p, q), ms, k, end, { spin: 360, ghosts: 5 });
+      dust(q, c, ms * end, 44);
+      setTimeout(shake, ms * end);
+    });
+  };
+  /* ドシャット：ネットぎわで、まっすぐたたき落とす */
+  const roof = (from, to, c, n) =>
+    Fx.act([from, to], 950, (ms, p, q) => {
+      const e = layer('vshot vhit', ms, `${lines(q)}${net(0.12)}${thud(q, 0.42)}${word(`ドシャット！ ${n}`, innerHeight * 0.36, c, 0.1)}`);
+      fly(e, smash(p, q), ms, 0.14, 0.42, { ghosts: 5 });
+      fly(e, drop(q, 1), ms, 0.42, 1, { ghosts: 0 });
+      dust(q, c, ms * 0.42, 44);
+      setTimeout(shake, ms * 0.42);
+    });
+  /* ジャッジ：打たれたボールを受ける。成功なら上がり（ブロックは打ち返し）、失敗なら床に落ちる */
+  const judge = (el, src, d) =>
+    Fx.act([el, src], 1200, (ms, p, q) => {
+      const c = FXP[d.ix],
+        block = d.area === 'center',
+        e = layer('vjudge', ms, `${dim([p, q])}${trail(q, p, 14, FXP[d.ix ^ 1])}${net(block ? 0.32 : 0.2)}${thud(p, d.ok ? 0.34 : 0.4)}${d.ok ? word(block ? 'ナイスブロック！' : 'ナイスレシーブ！', innerHeight * 0.5, c, 0.4) : ''}`);
+      fly(e, arc(q, p, 14), ms, 0.04, 0.34);
+      if (!d.ok) fly(e, drop(p, p.x < innerWidth / 2 ? 1 : -1), ms, 0.34, 0.95, { ghosts: 0, spin: 700 });
+      else if (block) fly(e, smash(p, { x: q.x, y: q.y }), ms, 0.34, 0.62);
+      else fly(e, arc(p, { x: innerWidth / 2, y: p.y }, innerHeight * 0.3), ms, 0.34, 0.9, { ghosts: 1 });
+      dust(p, c, ms * 0.34, 26);
+    }) && Fx.clash({ a: { el, c: FXP[d.ix], t: String(d.n), win: d.ok }, b: { el: src, c: FXP[d.ix ^ 1], t: String(d.m), win: null, w: '攻撃' } });
+  /* ロスト：ボールが床に落ちて、笛が鳴る */
+  const whistle = el =>
+    Fx.act([el], 1500, (ms, p) => {
+      const e = layer('vshot', ms, `${thud(p, 0.02)}${word('ピーッ！', innerHeight * 0.24, '#e0242b', 0)}`);
+      fly(e, drop(p, p.x < innerWidth / 2 ? 1 : -1, 170), ms, 0, 0.95, { ghosts: 0, spin: 800 });
+      dust(p, '#e0242b', 0, 34);
+      setTimeout(shake, 30);
+    });
+  /* セット開始：コートが横切って、得点板 */
+  const setOn = (t, w) =>
+    Fx.wipe() &&
+    Fx.act([], 1050, ms => {
+      layer('fxword', ms, slab(t, w), { c: '#ffffff' });
+    });
+  return { look, serve, spike, roof, judge, whistle, setOn, reset: () => (seen = new Set()) };
+})();
+Fx.set({ sp: () => (NOFX.on() ? 0 : G && G.fast ? 0.6 : 1), look: VB.look });
+/* 演出が終わる時刻。CPU の次の手（08-engine.js の cpuDelay）と「LOST！」は、これを待つ */
+let fxEnd = 0;
+const fxLeft = () => Math.max(0, fxEnd - Date.now());
+const FXK = {
+  /* キャラの登場。area … エリア */
+  in: d => Fx.land(slotEl(d.ix, d.area), FXP[d.ix]),
+  /* サーブ・アタック・ドシャット。area … 打ったエリア／n … オフェンス／id … 打ったカード */
+  shot(d) {
+    const c = FXP[d.ix],
+      flip = isDuo() && d.ix === 1,
+      from = slotEl(d.ix, d.area),
+      to = slotEl(d.ix ^ 1, 'receive'),
+      i = card(d.id);
+    if (d.area === 'serve') return VB.serve(from, to, c, d.n, flip);
+    if (d.area === 'center') return VB.roof(from, to, c, d.n);
+    return VB.spike(to, c, d.n, { name: i ? i.name : '', img: i && okImg(IMG[i.id]) ? IMG[i.id] : '' }, flip);
+  },
+  /* ブロック・レシーブのジャッジ。area … 受けたエリア／src … 打ったエリア／n … ディフェンス／m … オフェンス */
+  judge: d => VB.judge(slotEl(d.ix, d.area), slotEl(d.ix ^ 1, d.src), d),
+  /* セット開始 */
+  set: d => (d.n === 1 && VB.reset(), VB.setOn(`第${d.n}セット`, `サーブ：${winLabel(d.ix).replace(/（.*）$/, '')}`)),
+};
+const fxHide = () => SIM || CPU_DRY || window.selfTestBusy; /* 先読み・自己テストの間は出さない */
+function playFx(k, d) {
+  if (fxHide()) return;
+  if (G && G.online && G.online.role === 'host') Online.send({ t: 'fx', k, ...d });
+  fxEnd = Date.now() + (FXK[k](d) || 0) * 0.85; /* 消えきる前に次へ進む */
+}
+/* オンライン対戦の子：親から届いた演出（外からの値なので、形を確かめてから出す） */
+function recvFx(m) {
+  const num = v => Number.isInteger(v) && v >= -999 && v <= 9999,
+    area = v => ALLA.includes(v);
+  if (!G || (m.ix !== 0 && m.ix !== 1)) return;
+  if (m.k === 'lost') return void lostFlash(m.ix);
+  const ok = { in: () => area(m.area), shot: () => area(m.area) && num(m.n), judge: () => area(m.area) && area(m.src) && num(m.n) && num(m.m), set: () => num(m.n) };
+  if (Object.hasOwn(ok, m.k) && ok[m.k]()) playFx(m.k, { ix: m.ix, area: m.area, src: m.src, n: m.n, m: m.m, ok: m.ok === true, id: typeof m.id === 'string' ? m.id : '' });
+}
+/* ロストした時に「LOST！」を大きく出す（試合画面を見ている時だけ。先読み中は出さない）。
+   「演出を表示しない」の時も、点が入ったことがわかるように、これだけは短く出す */
+async function lostFlash(ix) {
+  if (G && G.online && G.online.role === 'host') Online.send({ t: 'fx', k: 'lost', ix });
+  if (fxHide() || view !== 'game') return;
+  const w = fxLeft(),
+    g0 = G,
+    off = NOFX.on();
+  if (w) await new Promise(r => setTimeout(r, w)); /* ジャッジの演出を見せてから */
+  if (!G || !sameGame(g0) || view !== 'game') return;
+  document.querySelector('.lostfx')?.remove();
+  const d = document.createElement('div');
+  d.className = 'lostfx' + (off ? ' still' : '') + (isDuo() && ix === 1 ? ' flip' : '');
+  d.setAttribute('aria-live', 'assertive');
+  d.innerHTML = `<div><b>LOST！</b><span>${esc(winLabel(ix).replace(/（.*）$/, ''))}</span></div>`;
+  d.addEventListener('animationend', e => e.target === d && d.remove());
+  document.body.appendChild(d);
+  VB.whistle(slotEl(ix, 'receive'));
+  return new Promise(r => setTimeout(r, off ? 600 : 1100));
+}
+/* 決着の演出。renderGame の最後に呼ぶ */
+const winFx = () => {
+  if (fxHide()) return;
+  Fx.ending(!!G.over, () => ({ name: G.p[G.over.winner].name, me: G.online ? G.over.winner === G.online.me : G.mode === 'cpu' ? G.over.winner === 0 : null }));
+};

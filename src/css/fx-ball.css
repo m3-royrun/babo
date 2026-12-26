@@ -1,0 +1,243 @@
+/* ばぼるーむの演出（バレーボール）。動かすのは shared/14b-fx.js。--t は、全体の長さ --ms のうち、始まる時の割合 */
+.vball {
+  position: absolute;
+  left: -17px;
+  top: -17px;
+  width: 34px;
+  height: 34px;
+  opacity: 0;
+  filter: drop-shadow(0 4px 5px #0007);
+}
+.vball svg {
+  display: block;
+  width: 100%;
+}
+.vtrail path {
+  fill: none;
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  opacity: 0.55;
+  animation: vtrail var(--ms) ease-in both;
+}
+@keyframes vtrail {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  45% {
+    stroke-dashoffset: 0;
+    opacity: 0.55;
+  }
+  75%,
+  100% {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+/* 床に当たった輪 */
+.vthud {
+  width: 96px;
+  height: 34px;
+  translate: -50% -50%;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #f0a050, inset 0 0 12px #f0a050;
+  opacity: 0;
+  animation: vthud 0.5s calc(var(--ms) * var(--t)) ease-out;
+}
+.vthud.v2 {
+  animation-delay: calc(var(--ms) * var(--t) + 90ms);
+}
+@keyframes vthud {
+  from {
+    transform: scale(0.2);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+/* 集中線 */
+.vline {
+  inset: 0;
+  background: repeating-conic-gradient(from 3deg at var(--x) var(--y), var(--c) 0 0.7deg, #0000 0.9deg 5deg, var(--c) 5.2deg 6.6deg, #0000 6.8deg 9deg, #111 9.1deg 9.6deg, #0000 9.8deg 14deg);
+  -webkit-mask: radial-gradient(circle at var(--x) var(--y), #0000 90px, #000 300px);
+  mask: radial-gradient(circle at var(--x) var(--y), #0000 90px, #000 300px);
+  transform-origin: var(--x) var(--y);
+  opacity: 0;
+  animation: vline var(--ms) both;
+}
+@keyframes vline {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.75;
+    transform: scale(1.25);
+  }
+  60% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+}
+.vland .vline {
+  -webkit-mask: radial-gradient(circle at var(--x) var(--y), #0000 34px, #000 44px 74px, #0000 110px);
+  mask: radial-gradient(circle at var(--x) var(--y), #0000 34px, #000 44px 74px, #0000 110px);
+}
+.vhit .vline {
+  animation-name: vlinehit;
+}
+@keyframes vlinehit {
+  0%,
+  30%,
+  100% {
+    opacity: 0;
+  }
+  44%,
+  80% {
+    opacity: 0.8;
+  }
+}
+/* ネット：白い帯と編み目。ボールが通るとゆれる */
+.vnet {
+  height: 44px;
+  margin-top: -14px;
+  border-top: 7px solid #fff;
+  border-bottom: 3px solid #fff;
+  background:
+    repeating-linear-gradient(90deg, #111 0 2px, #0000 2px 12px),
+    repeating-linear-gradient(#111 0 2px, #0000 2px 12px);
+  box-shadow: 0 -1px 0 #111, 0 3px 8px #0006;
+  animation: vnetin var(--ms) both, vnet 0.5s calc(var(--ms) * var(--t)) ease-out;
+}
+@keyframes vnetin {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  10%,
+  80% {
+    opacity: 0.92;
+  }
+}
+@keyframes vnet {
+  20% {
+    transform: translateY(12px) scaleY(1.35) skewX(4deg);
+  }
+  45% {
+    transform: translateY(-8px) scaleY(0.8) skewX(-3deg);
+  }
+  70% {
+    transform: translateY(4px) scaleY(1.1);
+  }
+}
+/* 書き文字 */
+.vword {
+  position: absolute;
+  left: 0;
+  right: 0;
+  translate: 0 -50%;
+  text-align: center;
+  font: italic 900 clamp(30px, 9vw, 76px) / 1.1 'M PLUS Rounded 1c', sans-serif;
+  color: #fff;
+  -webkit-text-stroke: 9px #111;
+  paint-order: stroke fill;
+  text-shadow: 5px 6px 0 var(--c);
+  opacity: 0;
+  animation: vword calc(var(--ms) * 0.55) calc(var(--ms) * var(--t)) cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+@keyframes vword {
+  0% {
+    opacity: 0;
+    transform: rotate(-7deg) scale(2.2);
+  }
+  24%,
+  82% {
+    opacity: 1;
+    transform: rotate(-7deg);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(-7deg) scale(1.06);
+  }
+}
+/* 得点板 */
+.fxslab {
+  padding: 10px 30px 12px;
+  background: linear-gradient(#0000 49.4%, #000 49.4% 51%, #0000 51%), #1c1f26;
+  border: 4px solid #fff;
+  border-radius: 10px;
+  transform: none;
+}
+.fxslab > * {
+  transform: none;
+}
+.fxslab b {
+  color: #ffd23a;
+  font-style: normal;
+}
+/* アタックするカード：ななめに切った、漫画のコマ */
+.vshow .scr {
+  border: 0;
+  border-radius: 0;
+  background: #111;
+  clip-path: polygon(9% 0, 100% 5%, 91% 100%, 0 95%);
+  box-shadow: none;
+  animation: vscr var(--ms) cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+.vshow .scr i {
+  inset: 7px;
+  clip-path: polygon(9% 0, 100% 5%, 91% 100%, 0 95%);
+}
+@keyframes vscr {
+  0% {
+    transform: translateX(-110vw);
+  }
+  20%,
+  78% {
+    transform: none;
+  }
+  100% {
+    transform: translateX(110vw);
+  }
+}
+/* セット開始：コートの床が横切る */
+.vcourt svg {
+  position: absolute;
+  inset: -4% -20%;
+  width: 140%;
+  height: 108%;
+  transform: translateX(-130%) skewX(-14deg);
+  animation: vcourt var(--ms) cubic-bezier(0.5, 0, 0.5, 1) both;
+}
+@keyframes vcourt {
+  0% {
+    transform: translateX(-130%) skewX(-14deg);
+  }
+  42%,
+  58% {
+    transform: skewX(-14deg);
+  }
+  100% {
+    transform: translateX(130%) skewX(-14deg);
+  }
+}
+.vend .fxdim.all,
+.vend .fxcone {
+  animation-duration: calc(var(--ms) * 0.5);
+}
+/* 「演出を表示しない」の時の LOST！（動かさず、短く） */
+.lostfx.still {
+  animation: lostfx-still 0.7s linear forwards;
+}
+@keyframes lostfx-still {
+  0%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
