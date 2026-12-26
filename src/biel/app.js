@@ -143,7 +143,9 @@ ${tabs([['t', 'gal', 'ギャラリー', Object.keys(META.gn).length || ''], ['t'
 
   /* ---------- 自由時間 ---------- */
   let talkN = 0, talkT = 0;
-  const guard = () => { app.classList.add('gd'); setTimeout(() => app.classList.remove('gd'), 600); }; // 画面が変わった直後の、押しまちがいを防ぐ
+  /* 画面が変わった直後の、押しまちがいを防ぐ（ms のあいだ、ボタンをきかなくする） */
+  let gdT = 0;
+  const guard = (ms = 600) => { app.classList.add('gd'); clearTimeout(gdT); gdT = setTimeout(() => app.classList.remove('gd'), ms); };
   function home(msg) {
     guard();
     scr = 'home'; bPlaying = false; stop(); put(); const L = B.around(S); if (!L.includes(sel)) sel = L[0];
@@ -591,7 +593,9 @@ ${row('ライブのタイミング（音とずれる時）', 'off', [['はやめ
       const ok = replay ? !o.to : B.can(S, o), sp = o.nd || o.rt === 'x';
       return `<button data-o="${i}" style="--i:${i}" class="${sp ? 'sp1' : ''}" ${ok ? '' : 'disabled'}>${sp ? `<small>${ok ? '★ 絆の選択肢' : o.rt ? '★ 3人みんなと仲よくなると選べる' : '★ もっと仲よくなると選べる'}</small>` : ''}<span>${tx(o.t)}</span></button>`;
     }).join(''));
-    c.classList.add('on');
+    /* お話を続けてタップしていても選んでしまわないように、ひと呼吸おいて出し、出そろうまでは押せない */
+    guard(1350);
+    setTimeout(() => nowQ === s && c.isConnected && c.classList.add('on'), 450);
   }
   function pick(i) {
     const o = nowQ.o[i]; $('#cho').classList.remove('on'); H($('#cho'), ''); snd('pick'); LOG.push([nm(), '▶ ' + o.t]);
@@ -646,7 +650,7 @@ ${row('ライブのタイミング（音とずれる時）', 'off', [['はやめ
       LOG.push(['', '「' + s.j + '」']);
       return step();
     }
-    const o = $('#ov'); BScene.music.play('tense'); snd('beat'); let miss = 0; const has = s.ok.some(c => S.cl.includes(c));
+    const o = $('#ov'); BScene.music.play('tense'); snd('beat'); let miss = 0; const has = s.ok.some(c => S.cl.includes(c)); guard(1000);
     const draw = () => H(o, `<div class="jd"><div class="jq"><small>相手の言い分</small><p>${tx(s.j)}</p></div><p class="jh">${miss ? esc(s.h) : 'この嘘をほどく手がかりは、どれ？'}</p><div class="cks">${S.cl.map(c => card(c, 1).replace('class="ck"', `class="ck${miss > 1 && s.ok.includes(c) ? ' hot' : ''}"`)).join('')}</div>${has ? '' : '<button class="wide" data-none>手がかりがない……言葉だけで、食い下がる</button>'}</div>`);
     draw(); o.onclick = e => {
       e.stopPropagation();
@@ -698,6 +702,7 @@ ${row('ライブのタイミング（音とずれる時）', 'off', [['はやめ
     skip = false;
     auto = false;
     const who = B.RT[id], sn = BScene.LIVE[id];
+    guard(900);
     H(o, `<div class="lv in"><div class="li"><small>LIVE</small><h2>${esc(sn.n)}</h2><p>${who ? esc(BCAST[who].n) : '律・アレン・怜'}</p>${ribbon}<p class="mut">光が下の輪に重なったら、<br>その列をタップしてね。<br>あなたの手拍子が、歌を支えます。</p><button class="pri wide" data-go>手拍子を送る</button><button class="wide" data-auto>見守る（自動）</button></div></div>`);
     o.onclick = e => {
       e.stopPropagation();
@@ -925,7 +930,7 @@ ${S?.cl ? `<p class="rc">手がかり ${S.cl.length} / ${Object.keys(BCLUE).leng
     if ($('#gv').classList.contains('on')) return view.key(e);
     if (scr !== 'play' || sheet.classList.contains('on')) return;
     if ((e.key === 'Enter' || e.key === ' ') && !e.target.closest('button')) { e.preventDefault(); tap({ target: app }); }
-    if (/^[1-4]$/.test(e.key)) app.querySelector(`[data-o="${+e.key - 1}"]:not(:disabled)`)?.click();
+    if (/^[1-4]$/.test(e.key) && !app.classList.contains('gd')) app.querySelector(`[data-o="${+e.key - 1}"]:not(:disabled)`)?.click();
   });
   document.addEventListener('pointerup', () => {
     BScene.music.set(OPT.bgm);
