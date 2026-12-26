@@ -34,7 +34,7 @@ const brushPath = (() => {
   const line = Array.from({ length: 7 }, () => { const y = 18 + r() * 64, a = 20 + r() * 210; return `M${a.toFixed(0)} ${y.toFixed(1)}h${(50 + r() * 120).toFixed(0)}`; }).join('');
   return { body: 'M' + [...up, ...side(386, 1), ...dn, ...side(14, -1).reverse()].join('L') + 'Z', line };
 })();
-const cutin = (k, d) => CUTFX[k]?.(d, M.G) || (FX_ONLY.includes(k) ? 0 : cutBand(k, X => {
+const cutin = (k, d) => (Snd.se(k, d), CUTFX[k]?.(d, M.G)) || (FX_ONLY.includes(k) ? 0 : cutBand(k, X => {
   const ct = (b, sub, top = '') => `${top && `<span class="ct0">${top}</span>`}<b>${b}</b>${sub && `<span class="ct2">${sub}</span>`}`;
   const [txt, seal] = {
     battle: () => [ct(`第${'一二三四五'[d.l]}ライン`, 'バトル'), '戦'],

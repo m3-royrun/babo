@@ -18,7 +18,7 @@ const CUTFX = {
   destroy: (d, X) => Fx.burst(lineEl(d.p, d.l), colH(X.P[d.p].grave.length && X.d(X.P[d.p].grave.at(-1)))),
 };
 function cutin(k, d) {
-  const t = CUTFX[k](d, M.G); if (t || FX_ONLY.includes(k)) return t;
+  Snd.se(k, d); const t = CUTFX[k](d, M.G); if (t || FX_ONLY.includes(k)) return t;
   const e = cutBand(k, X => {
     const txt = {
       turn: () => `<span class="ct2">ターン${X.round}</span><b>${esc(X.names[d.p])}の番</b>`,
