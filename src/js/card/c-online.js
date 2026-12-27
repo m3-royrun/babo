@@ -5,7 +5,7 @@
  *   ・通信が切れたら自動でつなぎ直し、つながったら親がいまの盤面を送り直す。3分たっても戻らない時・相手が退出した時は、その対戦は終わり
  *   ・途中で消えた通信は送り直す：盤面には番号を付け、子は抜けに気づいたら親にたのむ（need）。子の答えは、親が受け取るまで送り直す
  *   ・アプリを開き直した時も同じ対戦に戻る：どちらの端末もルームの情報を、親の端末は試合の設定と手の記録も、その端末の中にだけ控えておく（盤面は記録から作り直す）
- *   ・「1手戻る」：どちらも、自分の最後の手の前まで戻せる（子は親にたのむ）。戻すと2人の画面に「〇〇が1手戻った」と出す（16i-clock.js の undoCut）
+ *   ・「1手戻る」：どちらも、自分の番の間だけ、自分の手を続けて6回まで戻せる（UNDO_MAX。子は親にたのむ）。戻すと2人の画面に「〇〇が1手戻った」と出す（16i-clock.js の undoCut）
  *   ・やりとりは Supabase Realtime の非公開チャンネル（そのルームの2人だけ）で、サーバーには残さない
  * 相手から届いたものは「データ」：番号や数字の形を確かめ、文字は esc() を通す
  * ゲームごとの部分（各ゲームの online.js）：盤面を送る形 onEncode・onDecode、選ぶ場面を読む reqDec、固定する onLock、下の ONG
@@ -56,7 +56,7 @@ const Online = (() => {
     if (S?.phase === 'play' && G?.online && !played()) return forget();
     if (!S || !(S.phase === 'wait' && S.role === 'host') && !(S.phase === 'play' && (!G?.online || played()))) return;
     const { rt, pend, ...keep } = S, now = Date.now(), o = { uid: SB.session?.uid || '', at: now, closed: !!closed, mv: MA.version, S: keep, play: typeof PLAY !== 'undefined' && PLAY?.mode === 'online' && !PLAY.done ? PLAY.id : null };
-    if (S.phase === 'play' && S.role === 'host') { if (!M.cfg || !G?.online) return; const k = S.topic + M.id + ':' + M.log.length; if (k !== savedL) { store.set(SK + 'g', { t: S.topic, cfg: M.cfg, log: M.log }); savedL = k; } o.lo = undoLo; }
+    if (S.phase === 'play' && S.role === 'host') { if (!M.cfg || !G?.online) return; const k = S.topic + M.id + ':' + M.log.length; if (k !== savedL) { store.set(SK + 'g', { t: S.topic, cfg: M.cfg, log: M.log }); savedL = k; } Object.assign(o, { lo: back.at, ln: back.cfg === M.cfg ? back.n : 0 }); }
     store.set(SK, o);
   }
   /* アプリを開いた時：とちゅうの対戦（待っているルーム）があれば戻る */
@@ -70,7 +70,7 @@ const Online = (() => {
     S = { ...k, net: 'ok', quiet: 0, out: 0, away: k.phase === 'play' }; lastN = 0; // 相手の様子がわかるまでは、待っている扱い
     const md = document.querySelector('[name=mode][value=online]'); if (md) md.checked = true;
     if (k.phase === 'play' && typeof m.play === 'string') PLAY = { id: m.play, mode: 'online', done: false };
-    if (k.phase === 'play' && k.role === 'host') { undoLo = onInt(m.lo, 0, 1e6); startGame(g.cfg, g.log); show('game'); toast('とちゅうの対戦に戻りました'); }
+    if (k.phase === 'play' && k.role === 'host') { back = { cfg: g.cfg, at: onInt(m.lo, 0, 1e6), n: onInt(m.ln ?? 0, 0, UNDO_MAX) }; startGame(g.cfg, g.log); show('game'); toast('とちゅうの対戦に戻りました'); }
     startTimer(); relink(); if (view !== 'game') renderSetup();
   }
   function startTimer() {
@@ -142,7 +142,7 @@ const Online = (() => {
       if (m.v !== ON_VER) return no('アプリの版がちがいます。2人ともアプリを開き直してください');
       if (m.mv !== MA.version) return no('カード情報の版がちがいます。2人ともアプリを開き直してください');
       const go = ONG.accept(m, S); if (typeof go === 'string') return no(go);
-      S.peer = clean(m.name, '相手'); S.phase = 'play'; undoLo = 0; toast(`${S.peer} さんが参加しました`);
+      S.peer = clean(m.name, '相手'); S.phase = 'play'; toast(`${S.peer} さんが参加しました`);
       go([S.name, S.peer]); playStart('online'); show('game'); sendState(); save(); return;
     }
     if (S.phase !== 'play' || !G?.online || G.over) return;
@@ -159,19 +159,20 @@ const Online = (() => {
     sentN = ++seq; send({ t: 'state', n: sentN, s: onEncode(M.G), un: +(undoAt(1) >= 0), f0: M.first0, ask: ask && { id: ask.id, r: ONG.reqEnc(ask.r) } });
   }
   /* ---- 1手戻る：p（0 親・1 子）が選んだばかりの1手の前まで、2人とも戻す ---- */
-  /* 戻せるのは1手だけ：いまも自分の番で、同じターンの中で、あとに相手が何も選んでいない時。戻したら、次の手を選ぶまで戻せない（undoLo） */
-  let undoLo = 0; // これより前の手には戻せない
+  /* 戻せるのは、いまも自分の番で、同じターンの中で、あとに相手が何も選んでいない時。続けて UNDO_MAX 回まで（次の手を選ぶと、また最初から数える） */
+  let back = { cfg: null, at: 0, n: 0 }; // 続けて戻した回数 n と、戻した所 at（それより後に手があれば、次の手を選んだということ）。cfg … どの試合か
+  const backs = i => (back.cfg === M.cfg && i < back.at ? back.n : 0);
   const askNow = () => (ask ? 1 : M.req ? 0 : -1); // いま選んでいる人
   const undoAt = p => {
     if (!G?.online || G.over || G.online.ended || M.G?.winner !== null || askNow() !== p) return -1;
     const i = M.log.findLastIndex(x => x[1] === 1), x = M.log[i];
-    return i >= undoLo && x[3] === M.G.turn && M.log.slice(i).every(y => y[2] === p) ? i : -1;
+    return i >= 0 && backs(i) < UNDO_MAX && x[3] === M.G.turn && M.log.slice(i).every(y => y[2] === p) ? i : -1;
   };
   const canUndo = () => !!S && S.phase === 'play' && !!G?.online && !G.over && !G.online.ended && (S.role === 'host' ? undoAt(0) >= 0 : !!G.online.un);
   function undo(p) {
     if (S?.role !== 'host' || S.phase !== 'play') return;
     const i = undoAt(p); if (i < 0) return;
-    const nm = M.G.names[p]; ask = null; undoN = ++seq; undoLo = i; startGame(M.cfg, M.log.slice(0, i));
+    const nm = M.G.names[p]; ask = null; undoN = ++seq; back = { cfg: M.cfg, at: i, n: backs(i) + 1 }; startGame(M.cfg, M.log.slice(0, i));
     send({ t: 'undid', p }); undoCut(nm); queueState();
   }
   /* 押した時。子は、返事が来るまで続けて押せない */
