@@ -1,5 +1,5 @@
 /* デッキを組むカードゲームの共通部分 — d-play.js：対戦の準備・決着・メニュー */
-const OPT = Object.assign({ lv: '1', fst: '', sp: '1', face: 0 }, store.get('opt', {}));
+const OPT = Object.assign({ fst: '', sp: '1', face: 0 }, store.get('opt', {}));
 function renderSetup() {
   const L = sortedDecks(), any = DECKS.length > 1, opts = (any ? `<option value="${RANDOM}">ランダム（登録してあるデッキから）</option>` : '') + L.map(d => `<option value="${esc(d.id)}">${esc(d.name)}${deckCheck(d).errs.length ? '（未完成）' : ''}</option>`).join('');
   const last = store.get('lastDecks', []), m = modeNow(), X = MODES[m], nm = store.get('vbsim.pnames', ['', '']);
@@ -8,12 +8,12 @@ function renderSetup() {
     $(`#sd${k}l`).textContent = X.label[k] + 'のデッキ';
     const n = $('#sn' + k); n.placeholder = k === 0 && ['cpu', 'gaunt', 'online'].includes(m) ? myName0() : X.names[k]; if (document.activeElement !== n) n.value = nm[k] || '';
   });
-  $('#lvw').hidden = m !== 'cpu'; $('#fsw').hidden = m === 'online'; lvInit(); $('#slv').value = OPT.lv; $('#ssp').value = OPT.sp;
+  $('#fsw').hidden = m === 'online'; $('#ssp').value = OPT.sp;
   $('#sfst').innerHTML = `<option value="">ランダム</option><option value="0">${X.names[0]}</option><option value="1">${X.names[1]}</option>`; $('#sfst').value = OPT.fst;
   $('#resume').innerHTML = G && !G.over && !G.online?.ended ? '<button data-view="game">対戦中の試合に戻る</button>' : store.get('game', null) ? '<button id="regame">途中の試合を再開</button>' : '';
   onlineSetup();
 }
-for (const [id, k] of [['#slv', 'lv'], ['#sfst', 'fst'], ['#ssp', 'sp']]) $(id).addEventListener('change', e => { OPT[k] = e.target.value; store.set('opt', OPT); });
+for (const [id, k] of [['#sfst', 'fst'], ['#ssp', 'sp']]) $(id).addEventListener('change', e => { OPT[k] = e.target.value; store.set('opt', OPT); });
 function pickDeck(v) {
   if (v !== RANDOM) return DECKS.find(d => d.id === v) || null;
   const pool = DECKS.filter(d => !deckCheck(d).errs.length); return pool.length ? pool[(Math.random() * pool.length) | 0] : null;
@@ -21,13 +21,13 @@ function pickDeck(v) {
 const newSeed = () => (Math.random() * 2 ** 32) >>> 0, newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8), pickFirst = f => (f === '' ? (Math.random() < 0.5 ? 0 : 1) : +f);
 function makeCfg(mode, d0, d1, names, first) {
   const ids = [...new Set([...Object.keys(d0.cards), ...Object.keys(d1.cards)])];
-  return { v: 4, gid: newGid(), mode, lv: OPT.lv, seed: newSeed(), first: pickFirst(first), decks: [{ ...d0.cards }, { ...d1.cards }], did: [d0.id, d1.id], dn: [d0.name, d1.name], names, cards: ids.map(i => cardLine(card(i))) };
+  return { v: 4, gid: newGid(), mode, lv: LV_TOP, seed: newSeed(), first: pickFirst(first), decks: [{ ...d0.cards }, { ...d1.cards }], did: [d0.id, d1.id], dn: [d0.name, d1.name], names, cards: ids.map(i => cardLine(card(i))) };
 }
 function startFrom(sel, mode, nm, gt) { // gt … 勝ち抜きバトルの状態（16j-gaunt.js）。 うまくいかない理由（文）を返す
   const d = sel.map(pickDeck);
   if (!d[0] || !d[1]) return sel.includes(RANDOM) ? 'ランダムで選べる、50枚そろったデッキがありません' : 'デッキを選んでください';
   for (const x of d) { const k = deckCheck(x); if (k.errs.length) return `「${x.name}」は構築条件を満たしていません：${k.errs.join('、')}`; }
-  startGame({ ...makeCfg(mode, d[0], d[1], [0, 1].map(k => nm[k] || (k === 0 && mode === 'cpu' ? myName0() : MODES[mode].names[k])), OPT.fst), ...(gt ? { gt, lv: LV_TOP } : {}), from: { sel, nm } }); playStart(mode);
+  startGame({ ...makeCfg(mode, d[0], d[1], [0, 1].map(k => nm[k] || (k === 0 && mode === 'cpu' ? myName0() : MODES[mode].names[k])), OPT.fst), ...(gt ? { gt } : {}), from: { sel, nm } }); playStart(mode);
   if (sel[0] === RANDOM && mode === 'cpu') toast(`あなたのデッキ：${d[0].name}`);
   return '';
 }
@@ -56,7 +56,7 @@ function fitHand() {
 /* メニューの真ん中に出すもの（c-play.js の menuDlg） */
 const menuMid = () => `\n<b>ログ</b><div class="hlog hlb" id="glog">${logH(400) || '<div>まだありません</div>'}</div>`;
 /* プレイ履歴（16g-playhist.js）に出す値 */
-const playInfo = () => M.G && { lv: M.cfg && G.mode === 'cpu' ? LVN[M.cfg.lv] || '' : '', names: M.G.names, decks: G.online ? [0, 1].map(k => (k === G.online.me ? Online.deckName() : '')) : M.cfg.dn, score: M.G.P.map(PL.score), round: M.G.round ? `${M.G.round}${PL.turn}` : '', first: M.first0, why: M.G.reason };
+const playInfo = () => M.G && { names: M.G.names, decks: G.online ? [0, 1].map(k => (k === G.online.me ? Online.deckName() : '')) : M.cfg.dn, score: M.G.P.map(PL.score), round: M.G.round ? `${M.G.round}${PL.turn}` : '', first: M.first0, why: M.G.reason };
 /* カードの詳細に出す形。いまのマスタにないカード（試合を始めたあとに消えた・トークン）は、試合が持っている情報から作る */
 const gameCard = id => { const e = M.G?.db[id]; return card(id) || (e && e.id === id ? { ...e, no: noOf(id), name: e.n, rar: '', set: [], grade: '', aff: '', sum: true, text: descFx(e).map(x => '・' + x).join('\n'), ...PL.gc(e) } : null); };
 /* 場所の中のカードの一覧。L … [カード, 下に出す文（なければ出さない）] */

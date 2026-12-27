@@ -96,7 +96,7 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | マスタの受け取り・画像のキャッシュ・アカウントへの保存 | `card/c-base.js` | ほろ・にじ・おと |
 | オンライン対戦の本体（ゲームごとの部分は各 `online.js` の `ONG`） | `card/c-online.js` | ほろ・にじ・おと |
 | 対戦モード・一手戻す・ログ・メニュー・画面切り替え・長押しで詳細・ボタンの動き（`GACT`）／起動 | `card/c-play.js`／`card/c-main.js` | ほろ・にじ・おと |
-| CPUの先読み（強さ「つよい」。候補の手ごとに、盤面を写し（エンジンの `fork`・`resume`・`pt`）、見えていないカードを配り直して試す）と、強さの選択肢 | `card/c-look.js`（ゲームごとの部分は `cpu.js` の `Cpu.look`）・`card/c-play.js` の `lvInit`・`cpuAnswer` | ほろ・にじ・おと |
+| CPUの先読み（CPUはいつもこれで考える。強さの選択はない。候補の手ごとに、盤面を写し（エンジンの `fork`・`resume`・`pt`）、見えていないカードを配り直して試す） | `card/c-look.js`（ゲームごとの部分は `cpu.js` の `Cpu.look`）・`card/c-play.js` の `cpuAnswer` | ほろ・にじ・おと |
 | CPUの見きわめ（数ターン先で止めた盤面が、勝ちそうかを出す） | 計算は `card/c-look.js` の `netGuess`、入れる数は各ゲームの `cpu.js` の `Cpu.look.feat`、覚えた値は各ゲームの `net.js`（手で直さない。`feat` を変えたら `tools/cpu-train/card/` で学習し直す） | ほろ・にじ |
 | お知らせ（`toast`）・ダイアログ／配列をまぜる（`shuffle`）・対戦モードの名前（`MODE_NAME`） | `shared/03b-dialog.js`／`shared/01-core.js` | 全部とホーム |
 | デッキ画面の本体（一覧・編集・保存・並べ方・デッキ画像の書き出し） | `shared/05b-deck-common.js`。ゲームごとの決まりと言葉は `DV`（ばぼは `shared/05-deck.js`、ほろ・にじは `card/d-deck.js` と各ゲームの `deck.js` の `DG`） | ばぼ・ほろ・にじ |
