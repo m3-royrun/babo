@@ -15,6 +15,8 @@ function clockPaint({ stop, busy, mine }) {
   if (tl.textContent !== t) tl.textContent = t;
 }
 
+/* 続けて戻せる回数（どのゲームも同じ）。次の手を選ぶと、また最初から数える */
+const UNDO_MAX = 6;
 /* 「〇〇が1手戻った」：オンライン対戦の2人の画面に、帯で大きく出す（盤面が急に変わった理由なので、「演出なし」でも出す） */
 function undoCut(who) {
   if (view !== 'game') return toast(`${who}が1手戻った`);
