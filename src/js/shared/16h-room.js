@@ -146,6 +146,29 @@ const onCodeNorm = v =>
     .replace(/[^A-Z0-9]/g, '')
     .slice(0, 6);
 
+/* ルームIDをコピーする。コピーの機能が使えない時は、文字を選んでコピーする前からの方法で行う */
+async function copyCode(code) {
+  if (!code) return;
+  let ok = true;
+  try {
+    await navigator.clipboard.writeText(code);
+  } catch (e) {
+    const t = document.createElement('textarea');
+    t.value = code;
+    t.readOnly = true;
+    t.style.cssText = 'position:fixed;top:0;opacity:0;font-size:16px';
+    document.body.appendChild(t);
+    t.select();
+    try {
+      ok = document.execCommand('copy');
+    } catch (x) {
+      ok = false;
+    }
+    t.remove();
+  }
+  toast(ok ? 'ルームIDをコピーしました' : 'コピーできませんでした。ルームIDを長押ししてコピーしてください');
+}
+
 /* ========== 対戦準備の画面（オンライン対戦を選んだ時） ========== */
 function onlineSetup() {
   const box = $('#onl');
@@ -169,7 +192,7 @@ function onlineSetup() {
   } else if (S.phase === 'creating') {
     h = `<p class="m0">${S.role === 'host' ? 'ルームを作っています…' : 'ルームに参加しています…'}</p><div class="onrow"><button type="button" id="oncancel">やめる</button></div>`;
   } else if (S.phase === 'wait') {
-    h = `<p class="m0">ルームID</p><p class="oncode" aria-label="ルームID">${esc(S.code)}</p><p class="mute m0">このIDを相手に伝えてください。相手が参加すると対戦が始まります。${ON_NOTE}</p><div class="onrow"><button type="button" id="oncancel">ルームを閉じる</button></div>`;
+    h = `<p class="m0">ルームID</p><p class="oncode" aria-label="ルームID">${esc(S.code)}</p><div class="onrow"><button type="button" class="pri" id="oncopy">ルームIDをコピー</button></div><p class="mute m0">このIDを相手に伝えてください。相手が参加すると対戦が始まります。${ON_NOTE}</p><div class="onrow"><button type="button" id="oncancel">ルームを閉じる</button></div>`;
   } else if (S.phase === 'join') {
     h = `<p class="m0">ルーム ${esc(S.code)} の親を待っています…</p><div class="onrow"><button type="button" id="oncancel">やめる</button></div>`;
   } else if (!G || !G.online) {
@@ -187,6 +210,7 @@ function onlineSetup() {
   if ($('#oncode') && keep) $('#oncode').value = keep;
   const b = id => $('#' + id);
   if (b('oncreate')) b('oncreate').onclick = () => Online.create();
+  if (b('oncopy')) b('oncopy').onclick = () => copyCode(Online.state?.code);
   if (b('onjoin')) b('onjoin').onclick = () => Online.join();
   if (b('oncode')) {
     /* 日本語キーボードで打っている途中（変換中）は書きかえない。全角の英数字は半角にする */
