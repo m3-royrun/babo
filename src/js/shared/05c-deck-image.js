@@ -1,6 +1,7 @@
 /* 05c-deck-image.js：デッキ画像（全部のゲームで共通）
  * ゲームごとの色と内訳は、それぞれのデッキのファイルの DIMG に書く
  *   { main 帯の色, rgb 同じ色の「r,g,b」, gold キーカード, bg 地, line 上の線の右はし, font 書体,
+ *     tally(k) → [[枚数, 色, 名前]…] 色ごとの枚数（書くと、segs の内訳バーのかわりに出る）, side(c)・sideCol(c) 別に出すカード（DV.side）の説明と色,
  *     stats(k) → [[数, 英語]…], segs(d, k, list) → [[枚数, 色, 名前, 文字色?]…], cols(c, d) → カードの下の帯の色（1〜2色）, sub(c) → 絵がないカードの説明 } */
 /* all=false（まとめて表示）：同じカードは1枚にまとめて「×枚数」を付ける。all=true（通常表示）：全部並べる
  * 見た目：黒っぽい地にスピード線と斜めの帯。上にデッキ名・枚数・内訳バー・キーカード */
@@ -10,10 +11,12 @@ const DIMG_SCALE = 3.4,
   DIMG_MAX = 14e6;
 async function deckImage(d, noImg, all = false) {
   const V = DIMG;
-  const list = deckCards(d);
+  const isSide = c => !!DV.side?.is(c),
+    sides = deckCards(d).filter(isSide), /* 上に分けて出すカード（にじるーむのチャンネル） */
+    list = deckCards(d).filter(c => !isSide(c));
   const uniq = all ? list.flatMap(c => Array(d.cards[c.id]).fill(c)) : list;
   const k = deckCheck(d),
-    kk = keyCard(d);
+    kk = isSide(keyCard(d) || {}) ? keyCard({ ...d, key: '', cards: Object.fromEntries(list.map(c => [c.id, d.cards[c.id]])) }) : keyCard(d);
   const n = uniq.length;
   const W = 1200,
     pad = 40,
@@ -22,7 +25,10 @@ async function deckImage(d, noImg, all = false) {
   const cw = (W - pad * 2 - gap * (cols - 1)) / cols,
     chh = (cw * 88) / 63;
   const rows = Math.max(1, Math.ceil(n / cols)),
-    head = 268,
+    tally = V.tally?.(k) || [], /* 色ごとの枚数 */
+    top = 268, /* 見出しの下の端 */
+    sideH = sides.length ? 262 : 0,
+    head = top + sideH,
     foot = 70;
   const H = Math.round(head + rows * chh + (rows - 1) * gap + foot);
   const RED = V.main,
@@ -44,7 +50,7 @@ async function deckImage(d, noImg, all = false) {
   const imgs = new Map();
   if (!noImg)
     await Promise.all(
-      list.map(async c => imgs.set(c.id, IMG[c.id] ? await loadImgEl(IMG[c.id]) : null)),
+      [...sides, ...list].map(async c => imgs.set(c.id, IMG[c.id] ? await loadImgEl(IMG[c.id]) : null)),
     );
   const poly = pts => {
     x.beginPath();
@@ -78,9 +84,9 @@ async function deckImage(d, noImg, all = false) {
   x.restore();
   /* 網点（右上ほど大きく） */
   x.fillStyle = 'rgba(255,255,255,.09)';
-  for (let gy = 8; gy < head; gy += 16)
+  for (let gy = 8; gy < top; gy += 16)
     for (let gx = W - 520; gx < W; gx += 16) {
-      const r = 3.6 * ((gx - (W - 520)) / 520) * (1 - gy / head);
+      const r = 3.6 * ((gx - (W - 520)) / 520) * (1 - gy / top);
       if (r < 0.4) continue;
       x.beginPath();
       x.arc(gx + ((gy / 16) % 2) * 8, gy, r, 0, Math.PI * 2);
@@ -95,8 +101,8 @@ async function deckImage(d, noImg, all = false) {
     poly([
       [x0, 0],
       [x0 + w, 0],
-      [x0 + w - head * sl, head],
-      [x0 - head * sl, head],
+      [x0 + w - top * sl, top],
+      [x0 - top * sl, top],
     ]);
     x.fill();
     x.restore();
@@ -171,7 +177,7 @@ async function deckImage(d, noImg, all = false) {
     }
   });
   /* 内訳バー（役割・色など） */
-  const segs = V.segs(d, k, list);
+  const segs = V.segs?.(d, k, list) || [];
   const tot = segs.reduce((a, s) => a + s[0], 0) || 1;
   const bx = pad,
     by = 220,
@@ -181,7 +187,7 @@ async function deckImage(d, noImg, all = false) {
   rrect(x, bx, by, bw, bh, 6);
   x.clip();
   x.fillStyle = 'rgba(255,255,255,.08)';
-  x.fillRect(bx, by, bw, bh);
+  if (segs.length || !tally.length) x.fillRect(bx, by, bw, bh);
   let px = bx;
   x.font = `700 14px 'Noto Sans JP', sans-serif`;
   x.textBaseline = 'middle';
@@ -247,6 +253,96 @@ async function deckImage(d, noImg, all = false) {
     x.fillText('★ KEY', -kw / 2 - 6, kh / 2 - 7);
     x.restore();
   }
+
+  /* ── 色ごとの枚数（内訳バーのかわりに、同じ場所へ） ── */
+  tally.forEach(([v, col, nm], i) => {
+    const w = (bw - 8 * (tally.length - 1)) / tally.length,
+      tx = pad + i * (w + 8),
+      ty = by - 6;
+    x.save();
+    x.globalAlpha = v ? 1 : 0.4;
+    rrect(x, tx, ty, w, 40, 8);
+    x.fillStyle = 'rgba(255,255,255,.1)';
+    x.fill();
+    x.fillStyle = col;
+    x.beginPath();
+    x.arc(tx + 20, ty + 20, 10, 0, 7);
+    x.fill();
+    x.strokeStyle = 'rgba(255,255,255,.7)';
+    x.lineWidth = 1.5;
+    x.stroke();
+    x.textBaseline = 'middle';
+    x.textAlign = 'left';
+    x.fillStyle = '#fff';
+    x.font = `700 17px ${F}`;
+    x.fillText(nm, tx + 36, ty + 21);
+    x.textAlign = 'right';
+    x.font = `800 23px ${F}`;
+    x.fillText(String(v), tx + w - 14, ty + 21);
+    x.restore();
+  });
+  /* ── 別に出すカード（チャンネル） ── */
+  sides.slice(0, 1).forEach(c => {
+    const sy0 = head - sideH + 4,
+      sh = sideH - 26,
+      ch1 = sh - 28,
+      im = imgs.get(c.id),
+      cw1 = im ? Math.min((ch1 * im.width) / im.height, 420) : (ch1 * 88) / 63, /* 絵のもとの向きのまま（チャンネルは横長） */
+      cx = pad + 16,
+      cy = sy0 + 14,
+      tx = cx + cw1 + 28,
+      tw = W - pad - 24 - tx,
+      col = V.sideCol(c);
+    rrect(x, pad, sy0, W - pad * 2, sh, 14);
+    x.fillStyle = 'rgba(255,255,255,.08)';
+    x.fill();
+    x.lineWidth = 2.5;
+    x.strokeStyle = col;
+    x.stroke();
+    x.save();
+    shadow('rgba(0,0,0,.6)', 16, 6);
+    rrect(x, cx, cy, cw1, ch1, 9);
+    x.fillStyle = '#1c1c21';
+    x.fill();
+    x.restore();
+    x.save();
+    rrect(x, cx, cy, cw1, ch1, 9);
+    x.clip();
+    if (im) {
+      const s = Math.max(cw1 / im.width, ch1 / im.height);
+      x.drawImage(im, cx + (cw1 - im.width * s) / 2, cy + (ch1 - im.height * s) / 2, im.width * s, im.height * s);
+    } else {
+      x.fillStyle = col;
+      x.fillRect(cx, cy, cw1, ch1);
+    }
+    x.restore();
+    x.textAlign = 'left';
+    x.textBaseline = 'alphabetic';
+    x.font = `800 17px ${F}`;
+    const t = DV.side.n,
+      w1 = x.measureText(t).width + 26;
+    x.fillStyle = col;
+    poly([
+      [tx + 7, cy],
+      [tx + w1 + 7, cy],
+      [tx + w1, cy + 28],
+      [tx, cy + 28],
+    ]);
+    x.fill();
+    x.fillStyle = '#fff';
+    x.fillText(t, tx + 15, cy + 20);
+    x.fillStyle = '#d4d4dc';
+    x.font = `700 17px ${F}`;
+    x.fillText(V.side(c), tx + w1 + 20, cy + 20);
+    let ns = 36;
+    x.font = `800 ${ns}px ${F}`;
+    while (ns > 22 && x.measureText(c.name).width > tw) x.font = `800 ${(ns -= 2)}px ${F}`;
+    x.fillStyle = '#fff';
+    wrapText(x, c.name, tx, cy + 74, tw, ns, 1);
+    x.fillStyle = '#d4d4dc';
+    x.font = `500 17px ${F}`;
+    wrapText(x, String(c.text || '').replace(/\s*\n\s*/g, ' '), tx, cy + 108, tw, 25, 4);
+  });
 
   /* ── カード ── */
   const seenKey = { v: false };

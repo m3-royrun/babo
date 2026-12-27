@@ -3,6 +3,7 @@
  * ゲームごとの決まりと言葉は、ばぼるーむは 05-deck.js、ほかは card/d-deck.js と各ゲームの deck.js：
  *   DECK_N・deckCheck・canAdd・madeAt・DIMG（デッキ画像の色）・deckCardSort（いまの並べ方）
  *   DV … keyPt（キーカードの選ばれやすさ）・stat・chips（枚数の内訳）・curve（枚数のグラフ）・sorts（カードの並べ方 { 名前: [言葉, 並べる関数] }）・pool（探す画面のカード [一覧, 件数の文]）
+ *        side（デッキの枚数とは別に、上に分けて出すカード { n 呼び名, is(カード) }。にじるーむのチャンネル。なければ書かない）
  *        row（リスト1行の中身）・st（画像がない時の文）・tile（画像表示の枠の色と足すもの）・init（描く前に）・dlg / act（カード1種類の画面に足すもの・そのボタン）
  * ほかのファイルとは、トップレベルの変数・関数で共有しています（index.html に書いた順で読み込みます） */
 
@@ -13,7 +14,8 @@ let draft = null,
   draftDirty = false;
 let deckMode = 'list',
   deckTab = 'pool',
-  poolMax = 60;
+  poolMax = 60,
+  poolSide = null; /* 「カードを探す」で DV.side のカードを出すか。null … まだ選んでいなければ出す */
 let deckView = store.get('vbsim.deckView', 'grid'),
   deckListSort = store.get('vbsim.deckSort2', 'manual');
 const edDeck = () => (deckMode === 'edit' ? draft : null);
@@ -22,6 +24,7 @@ function openDeck(d, dirty = false) {
   curDeck = d.id;
   draftDirty = dirty;
   deckMode = 'edit';
+  poolSide = null;
 }
 /* 「デッキを保存」ボタン：変更があれば押せる、なければ「保存済み」 */
 function saveBtn() {
@@ -189,6 +192,13 @@ window.addEventListener('beforeunload', e => {
 let poolView = store.get('vbsim.poolView', 'grid'),
   poolCols = store.get('vbsim.poolCols', 4);
 $('#dctl').addEventListener('click', e => {
+  const s = e.target.closest('[data-side]');
+  if (s) {
+    poolSide = s.dataset.side === '1';
+    poolMax = 60;
+    deckTab = 'pool';
+    return renderDecksKeep();
+  }
   const v = e.target.closest('[data-dv]');
   if (v) {
     deckView = v.dataset.dv;
@@ -342,6 +352,19 @@ function deckCards(d) {
     .filter(Boolean);
   return (DV.sorts[deckCardSort] || Object.values(DV.sorts)[0])[1](cs, d);
 }
+/* 別に出すカード（DV.side）の欄 */
+const sideOf = d => Object.keys(d.cards).map(id => card(id)).filter(c => c && DV.side?.is(c));
+function sideHTML(d) {
+  if (!DV.side) return '';
+  const L = sideOf(d),
+    n = esc(DV.side.n);
+  return `<section class="dside" aria-label="${n}"><h4>${n}</h4>${
+    L.map(c => {
+      const [rc] = DV.tile(c, d);
+      return `<div class="dsc"><button class="tile${IMG[c.id] ? ' pic' : ''}" data-tile="${esc(c.id)}" style="${rc}" aria-label="${esc(c.name)}">${IMG[c.id] ? `<img src="${IMG[c.id]}" alt="">` : esc(c.name)}</button><div>${DV.row(c, d)}</div></div>`; /* 絵は切らずに、もとの向き（チャンネルは横長）で出す */
+    }).join('') || `<p class="bad m0">まだ選んでいません</p>`
+  }<button type="button" data-side="1">${L.length ? n + 'を変える' : n + 'を選ぶ'}</button></section>`;
+}
 /* どのゲームにもある並べ方 */
 const DSORT = {
   no: ['番号順', cs => cs.sort((a, b) => byKind(a, b) || byNo(a, b))],
@@ -351,10 +374,10 @@ const DSORT = {
 function deckTabHTML(d, k) {
   if (!DV.sorts[deckCardSort]) deckCardSort = Object.keys(DV.sorts)[0];
   $('#dctl').innerHTML =
-    `<div class="rchips">${DV.chips(k, d)}<span class="rchip out${k.n !== DECK_N ? ' bad' : ''}">デッキ ${k.n}/${DECK_N}</span></div>${DV.curve?.(d) || ''}
+    `${sideHTML(d)}${DV.side ? `<h4 class="dmain">デッキ</h4>` : ''}<div class="rchips">${DV.chips(k, d)}<span class="rchip out${k.n !== DECK_N ? ' bad' : ''}">デッキ ${k.n}/${DECK_N}</span></div>${DV.curve?.(d) || ''}
 <div class="dtool"><span class="seg2"><button data-dv="grid" class="${deckView === 'grid' ? 'on' : ''}">画像</button><button data-dv="list" class="${deckView === 'list' ? 'on' : ''}">リスト</button></span><select id="dcs" aria-label="カードの並び順">${Object.entries(DV.sorts).map(([v, [t]]) => `<option value="${v}">${t}</option>`).join('')}</select></div>`;
   $('#dcs').value = deckCardSort;
-  const cs = deckCards(d),
+  const cs = deckCards(d).filter(c => !DV.side?.is(c)),
     kk = keyCard(d),
     miss = Object.keys(d.cards).filter(id => !card(id));
   const missHTML = miss.length ? `<p class="bad">未登録のカード：${esc(miss.join('、'))}</p>` : '';
@@ -417,16 +440,20 @@ function renderDecks() {
   $('#dcols').innerHTML = colSelHTML(poolCols);
   if (deckTab === 'deck') {
     $('#dres').textContent = '';
-    $('#pool').classList.remove('cgrid');
+    $('#pool').classList.remove('cgrid', 'wide');
     $('#pool').innerHTML = deckTabHTML(d, k);
     return;
   }
-  $('#dctl').innerHTML = '';
-  const [list, found] = DV.pool(k);
+  const side = !!DV.side && (poolSide ?? !sideOf(d).length);
+  $('#dctl').innerHTML = DV.side ? `<div class="seg2 dsw">${[[1, DV.side.n], [0, 'デッキのカード']].map(([v, t]) => `<button type="button" data-side="${v}" class="${side === !!v ? 'on' : ''}" aria-pressed="${side === !!v}">${esc(t)}</button>`).join('')}</div>` : '';
+  const [list, found] = DV.pool(k, side);
   $('#dres').textContent = found;
   const grid = poolView === 'grid';
   $('#pool').classList.toggle('cgrid', grid);
-  setCols($('#pool'), poolCols);
+  /* 別に出すカード（チャンネル）は横長なので、いつも2列 */
+  $('#pool').classList.toggle('wide', grid && side);
+  if (side) $('#dcols').hidden = true;
+  setCols($('#pool'), side ? 2 : poolCols);
   endless($('#pool'), list, poolMax, 60, c => (grid ? poolTile(c, d) : poolRow(c, d)), n => (poolMax = n), '<p class="mute">条件に合うカードがありません。</p>');
 }
 /* ---------- 操作 ---------- */
@@ -454,6 +481,7 @@ $('#pool').addEventListener('click', e => {
     return;
   }
   if (p && !canAdd(d, p.dataset.dp)) return;
+  if (p && DV.side?.is(card(p.dataset.dp))) poolSide = null; /* 選んだら、デッキのカードを探す画面へ */
   if (p) d.cards[p.dataset.dp] = (d.cards[p.dataset.dp] || 0) + 1;
   if (m) {
     const id = m.dataset.dm;

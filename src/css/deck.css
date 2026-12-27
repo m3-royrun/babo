@@ -471,6 +471,9 @@
 .cti.pic {
   padding: 0;
 }
+.wide .cti {
+  aspect-ratio: 88 / 63;
+}
 .cti b {
   font-size: 13px;
   word-break: break-all;
@@ -609,4 +612,63 @@ html.sorting * {
     translate 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
     scale 0.2s ease-out,
     box-shadow 0.2s ease-out;
+}
+/* デッキと別に出すカード（にじるーむのチャンネル。05b-deck-common.js の DV.side） */
+.dside {
+  display: grid;
+  gap: 10px;
+  margin: 4px 0 18px;
+  padding: 12px;
+  border: 2px solid var(--court);
+  border-radius: 12px;
+}
+.dside h4,
+.dmain {
+  margin: 0;
+  font-size: 16px;
+}
+.dsc {
+  display: grid;
+  grid-template-columns: minmax(96px, 42%) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.dsc img {
+  display: block;
+  width: 100%;
+}
+.dsc .tile {
+  aspect-ratio: 88/63;
+  width: 100%;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.dsw {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 10px;
+}
+/* 色ごとの枚数 */
+.dcl {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 9px;
+}
+.dcl > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.dcl > .z {
+  opacity: 0.5;
+}
+.dcl i {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1px solid #fff9;
+}
+.dsc .tile.pic {
+  aspect-ratio: auto;
 }
