@@ -4,6 +4,7 @@
  *   Snd.se(名前, d)         … 効果音。d … 演出の中身（大きさなど）。w(秒) は、演出に合わせて待つ時間（「演出を表示しない」の時は 0）
  * 楽器の部品（K）：tone 音の高さがある音／noise ざらざらした音／kick・snare・hat・clap・pluck・bell など
  * BGMは、はじめに1回だけ裏で1周分を作り、あとはそれをくり返す（スマホで重くならないように）
+ * ほかのアプリの音楽を止めない決まりは、アプリを開いた時に 00-config.js（build.mjs の AMBIENT）で伝えてある
  * 大きさ（0〜100）は、この端末の中だけに控える。iPhone などは、画面に1回さわるまで音を出せない決まりなので、さわった時に始める */
 const Snd = (() => {
   const off = CFG.app === 'admin' || !(window.AudioContext || window.webkitAudioContext);
@@ -150,9 +151,6 @@ const Snd = (() => {
     bgV = () => (vol.bgm / 100) ** 1.5;
   function open() {
     if (off || cx || (!vol.bgm && !vol.se)) return;
-    try {
-      if (navigator.audioSession) navigator.audioSession.type = 'ambient'; /* ほかのアプリの音楽を止めない。マナーモードなら鳴らさない */
-    } catch (e) {}
     cx = new (window.AudioContext || window.webkitAudioContext)();
     main = cx.createDynamicsCompressor(); /* 音が重なっても割れないように */
     main.connect(cx.destination);
