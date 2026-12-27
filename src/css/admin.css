@@ -103,6 +103,56 @@ dialog .cimg {
   width: min(240px, 70vw);
   justify-self: center;
 }
+/* 横長のカード（にじるーむのチャンネル） */
+.cimg.yoko {
+  aspect-ratio: 88/63;
+}
+dialog .cimg.yoko {
+  width: min(320px, 78vw);
+}
+/* カードの詳細を画面1枚に収める（03b-dialog.js の fitCard） */
+.dlg.fitc {
+  max-height: 94vh;
+  max-height: 94dvh;
+}
+/* 絵を左上に置いて、文を横と下に回りこませる */
+.dlg.cside > .ci {
+  display: flow-root;
+}
+.dlg.cside > .ci.hasimg > .cimg,
+.dlg.cside > .ci > .aimgs {
+  float: left;
+  margin: 0 10px 6px 0;
+}
+.dlg.cside > .ci > * {
+  margin-bottom: 4px;
+}
+.dlg.cside > .ci .cimg {
+  width: min(240px, 38vw);
+}
+@media (max-height: 480px) {
+  dialog:has(> .fitc) {
+    max-width: 94vw;
+  }
+}
+.dlg.csmall {
+  gap: 6px;
+  padding: 10px;
+}
+.dlg.csmall > .ci {
+  padding: 8px;
+}
+.dlg.csmall > .ci .ctext,
+.dlg.csmall > .ci .ef p {
+  font-size: 12px;
+  line-height: 1.4;
+}
+.dlg.csmall > .ci .fs13 {
+  font-size: 11px;
+}
+.dlg.csmall > .ci .ef {
+  margin: 3px 0;
+}
 .prl {
   display: flex;
   gap: 8px;

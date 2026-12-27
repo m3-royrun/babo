@@ -10,7 +10,7 @@
 .alist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:8px}
 .arow{display:grid;grid-template-columns:62px 1fr;gap:12px;align-items:center;text-align:left;padding:10px;border:1.5px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);font-weight:500}.arow .cd{width:62px}
 .atx{display:grid;gap:2px;font-size:13px;line-height:1.45}.atx b{font-size:16px}.atx small{color:var(--mute);font-size:12px}.atx i,.cd .fx i{display:inline-grid;place-items:center;min-width:1.45em;height:1.45em;border-radius:4px;background:#d81f6b;color:#fff;font-style:normal;font-weight:900;font-size:.9em;margin-right:4px}.atx em{font-style:normal;font-size:12px;font-weight:700;color:var(--ng)}
-.aci .aimgs{display:flex;gap:8px;justify-content:center}.aci .aimgs .cimg{width:min(44%,190px);aspect-ratio:.6;background-size:contain;background-position:center;background-repeat:no-repeat;height:auto;margin:0}
+.aci .aimgs{display:flex;gap:8px;justify-content:center;align-items:flex-start}.aci .aimgs .cimg{width:min(44%,190px);aspect-ratio:.6;background-size:contain;background-position:center;background-repeat:no-repeat;height:auto;margin:0}
 .ef{border-left:4px solid var(--line);padding:2px 0 2px 10px;margin:8px 0}.ef p{margin:2px 0 0;line-height:1.6}.ef.aw{border-color:var(--gold)}.chk{font-size:13px;color:var(--ng);font-weight:700;margin:8px 0}
 /* 対戦の準備 */
 .hopt{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:8px}.khint{display:grid;gap:6px;margin-top:8px}.kh{display:grid;gap:2px;text-align:left;padding:10px 12px;background:var(--panel);border:1.5px solid var(--line);color:var(--ink);font-size:13px;line-height:1.5}.kh span{font-weight:500}

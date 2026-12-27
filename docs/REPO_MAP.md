@@ -129,7 +129,7 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | ドロップエリア・墓地などの並べ方 | `shared/03-ui-common.js` の `zoneOrd`（ばぼ：`14-render.js` の `zoneDlg`、カードゲーム：`card/d-play.js` の `zoneBox`、おとるーむ：`auto/js/play.js`） |
 | カードのデータ・マスタのキャッシュ | `shared/02-data.js` |
 | カード表示の部品・タブの切替 | `shared/03-ui-common.js` |
-| ダイアログ | `shared/03b-dialog.js` |
+| ダイアログ（カードの詳細を画面1枚に収めるのは `fitCard`） | `shared/03b-dialog.js` |
 | デッキの決まり・絞り込み・役割ラベル（ばぼるーむだけの部分） | `shared/05-deck.js`（`deckCheck`・`deckFilter`・`DV`。枚数は `DECK_N`）・デッキ画像は `shared/05c-deck-image.js` |
 | デッキ画面の本体（ほろるーむ・にじるーむと共用） | `shared/05b-deck-common.js`（`renderDecks`・`renderDeckList`・`deckTabHTML`・`tileDlg`・`saveDraft`・`showDeckImage` など） |
 | 一覧の並べ替え（つかんで動かす。ほろるーむと共用） | `shared/05a-sortable.js`（`makeSortable`。見た目は `deck.css` の `.sorting`） |
