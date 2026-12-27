@@ -118,6 +118,8 @@ const Cpu = {
       }
     },
     key: (X, r, o) => (o.k === 'no' ? 'no' : r.act === 'main' ? [o.k, noOf(o.c.id), o.i, o.pay, X.P[r.p].line[o.l] ? o.l : ''].join() : r.act === 'set' ? noOf(o.c.id) : [o.k, o.l, o.l2].join()),
+    /* 自分だけがログに置かれて相手が残る攻撃と、自分より強い相手への、倒せない攻撃はしない（先読みは、たまたま勝てた回数に引っぱられて選ぶことがあるため） */
+    waste: { on: o => o.k === 'atk', bad: (X, g, p, o) => { const t = X.P[1 - p].line[o.l2].c.u, on = (q, u) => g.P[q].line.some(s => s && s.c.u === u); return g.winner !== p && on(1 - p, t) && (!on(p, o.c.u) || X.pw(p, o.l) < X.pw(1 - p, o.l2)); } },
     /* 盤面の見きわめ（net.js）に入れる数。p の側だけを見たもの。項目や並びを変えたら、学習し直す */
     side: 1, // 手番も見る
     feat(G, p) {
