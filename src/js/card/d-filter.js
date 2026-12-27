@@ -9,16 +9,17 @@ FROWS.push(
   ['set', '収録', c => c.set, () => uniqOf(c => c.set).sort().map(s => [s, s])],
 );
 /* 絞り込みの項目は、見出しを押すと開くアコーディオン。はじめは全部閉じていて、開いた項目は端末が覚える（どの絞り込みでも共通） */
-function makeFilter(key, onChange) {
+/* skip(項目, 値) … 出さない（きかない）条件。同じ場所に2つの絞り込みを入れかえて出せる（デッキのチャンネルと、それ以外） */
+function makeFilter(key, onChange, skip = () => false) {
   const zero = () => ({ q: '', s: {}, p0: '', p1: '', so: 'no', d: 1 });
   let F = { ...zero(), ...store.get('flt.' + key, {}) }, T, open = false;
   if (!FSORT[F.so]) F.so = 'no';
-  const on = (k, v) => (F.s[k] || []).includes(v), cnt = () => Object.values(F.s).filter(a => a.length).length + (F.p0 || F.p1 ? 1 : 0);
+  const now = k => (F.s[k] || []).filter(v => !skip(k, v)), on = (k, v) => now(k).includes(v), cnt = () => Object.keys(F.s).filter(k => now(k).length).length + (F.p0 || F.p1 ? 1 : 0);
   const shown = k => store.get('flt.open', {})?.[k] === true;
   const chg = () => { store.set('flt.' + key, F); onChange(); };
   function draw(el) {
-    const pows = uniqOf(c => [c.pow]).sort((a, b) => a - b).filter(n => n % 1000 === 0), rows = FROWS.map(([k, l, , o]) => [k, l, o()]).filter(r => r[2].length > 1 || r[0] === 'set' && r[2].length);
-    const sig = JSON.stringify([rows, pows]);
+    const pows = uniqOf(c => [c.pow]).sort((a, b) => a - b).filter(n => n % 1000 === 0), rows = FROWS.map(([k, l, , o]) => [k, l, o().filter(([v]) => !skip(k, v))]).filter(r => r[2].length > 1 || r[0] === 'set' && r[2].length);
+    const sig = JSON.stringify([key, rows, pows]);
     if (el.dataset.sig !== sig) { // 選べる項目が変わったときだけ作り直す（入力中のキーボードが閉じないように）
       el.dataset.sig = sig;
       const ps = (id, l) => `<select data-fp="${id}" aria-label="パワー${l}"><option value="">${l}なし</option>${pows.map(n => `<option value="${n}">${n}${l}</option>`).join('')}</select>`;
@@ -52,8 +53,8 @@ function makeFilter(key, onChange) {
     el.querySelector('.fnow').innerHTML = rows.flatMap(([k, l, o]) => o.filter(([v]) => on(k, v)).map(([v, t]) => `<button type="button" class="fchip on" data-fk="${k}" data-fv="${esc(v)}" aria-label="${esc(t)}を外す">${FPRE[k] || ''}${esc(t)} ×</button>`)).join('');
   }
   function apply(list) {
-    const w = normK(F.q).split(/\s+/).filter(Boolean), act = FROWS.filter(([k]) => F.s[k]?.length), f = FSORT[F.so][1];
-    return list.filter(c => act.every(([k, , g]) => g(c).some(v => F.s[k].includes(v))) && (!F.p0 || c.pow >= +F.p0) && (!F.p1 || c.pow <= +F.p1) && (!w.length || (h => w.every(t => h.includes(t)))((c._h ??= normK([c.name, c.no, c.pos, c.aff, c.rar, c.grade, c.text].join(' '))))))
+    const w = normK(F.q).split(/\s+/).filter(Boolean), act = FROWS.filter(([k]) => now(k).length), f = FSORT[F.so][1];
+    return list.filter(c => act.every(([k, , g]) => g(c).some(v => on(k, v))) && (!F.p0 || c.pow >= +F.p0) && (!F.p1 || c.pow <= +F.p1) && (!w.length || (h => w.every(t => h.includes(t)))((c._h ??= normK([c.name, c.no, c.pos, c.aff, c.rar, c.grade, c.text].join(' '))))))
       .sort((a, b) => f(a, b) * F.d || byNo(a, b));
   }
   return { draw, apply };

@@ -610,3 +610,54 @@ html.sorting * {
     scale 0.2s ease-out,
     box-shadow 0.2s ease-out;
 }
+/* デッキと別に出すカード（にじるーむのチャンネル。05b-deck-common.js の DV.side） */
+.dside {
+  display: grid;
+  gap: 10px;
+  margin: 4px 0 18px;
+  padding: 12px;
+  border: 2px solid var(--court);
+  border-radius: 12px;
+}
+.dside h4,
+.dmain {
+  margin: 0;
+  font-size: 16px;
+}
+.dsc {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.dsc .tile {
+  width: 100%;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.dsw {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 10px;
+}
+/* 色ごとの枚数 */
+.dcl {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 9px;
+}
+.dcl > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.dcl > .z {
+  opacity: 0.5;
+}
+.dcl i {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1px solid #fff9;
+}
