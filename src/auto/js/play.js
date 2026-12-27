@@ -1,7 +1,7 @@
 /* おとるーむ — play.js：対戦の準備と対戦画面
  * 試合の状態は「種（seed）＋答えの並び」で持つ（engine.js）。一手戻す・途中から再開は、これを入れ直して再現する
  *   M … この端末で動いている試合（M.sel … 選んでいるカード：手札は u の集まり / M.at … 舞台のカード u か 'k'＝機士） */
-const OPT = Object.assign({ lv: '1', sp: '1', face: 0 }, store.get('opt', {}));
+const OPT = Object.assign({ sp: '1', face: 0 }, store.get('opt', {}));
 const cleanName = s => String(s || '').replace(/[\u0000-\u001f\u007f<>"`]/g, '').trim().slice(0, 12);
 function renderSetup() {
   const m = modeNow(), X = MODES[m], nm = store.get('vbsim.pnames', ['', '']), last = store.get('lastDecks', ['alberio', 'richelle']), opts = `<option value="${RANDOM}">ランダム</option>` + DECKS.map(d => `<option value="${esc(d.id)}">${esc(d.name)}（難易度${'✦'.repeat(Math.min(5, ENT[d.id].lv || 1))}）</option>`).join('');
@@ -9,7 +9,7 @@ function renderSetup() {
     const e = $('#sd' + k), v = (e.options.length > 1 && e.value) || last[k]; e.innerHTML = opts; e.value = DECKS.some(d => d.id === v) ? v : RANDOM; $(`#sd${k}l`).textContent = X.label[k] + 'の機士';
     const n = $('#sn' + k); n.placeholder = k === 0 && ['cpu', 'gaunt', 'online'].includes(m) ? myName0() : X.names[k]; if (document.activeElement !== n) n.value = nm[k] || '';
   });
-  $('#lvw').hidden = m !== 'cpu'; lvInit(); $('#slv').value = OPT.lv; $('#ssp').value = OPT.sp;
+  $('#ssp').value = OPT.sp;
   $('#resume').innerHTML = G && !G.over && !G.online?.ended ? '<button data-view="game">対戦中の試合に戻る</button>' : store.get('game', null) ? '<button id="regame">途中の試合を再開</button>' : '';
   setupHint(); onlineSetup();
 }
@@ -17,7 +17,7 @@ function setupHint() { // 選んだ機士の効果と、先攻
   const ks = [0, 1].map(k => ENT[$('#sd' + k).value]), on = ['online', 'gaunt'].includes(modeNow());
   $('#khint').innerHTML = ks.slice(0, on ? 1 : 2).map((e, k) => (e ? `<button type="button" class="kh" data-kh="${k}"><b>${esc(e.n)}</b><span>${esc(e.x1 || descFx(e.f1) || '効果を確認中')}</span></button>` : '')).join('') + (!on && ks[0] && ks[1] && ks[0] !== ks[1] ? `<p class="mute m0 fs13">先攻：${esc(ks[firstOf(ks, [0, 1])].n)}（速度の高い機士が先攻です）</p>` : '');
 }
-for (const [id, k] of [['#slv', 'lv'], ['#ssp', 'sp']]) $(id).addEventListener('change', e => { OPT[k] = e.target.value; store.set('opt', OPT); });
+for (const [id, k] of [['#ssp', 'sp']]) $(id).addEventListener('change', e => { OPT[k] = e.target.value; store.set('opt', OPT); });
 ['#sd0', '#sd1'].forEach(s => $(s).addEventListener('change', setupHint));
 $('#khint').addEventListener('click', e => { const b = e.target.closest('[data-kh]'), c = b && card($('#sd' + b.dataset.kh).value); if (c) cardDlg(c); });
 const newSeed = () => (Math.random() * 2 ** 32) >>> 0;
@@ -25,7 +25,7 @@ const newSeed = () => (Math.random() * 2 ** 32) >>> 0;
 function pickKishi(a, b) { const L = DECKS.map(d => d.id), rnd = no => { const R = L.filter(x => x !== no); return R[(Math.random() * R.length) | 0]; }; if (a === RANDOM && b === RANDOM) a = rnd(); if (a === RANDOM) a = rnd(b); if (b === RANDOM) b = rnd(a); return [a, b]; }
 function startFrom(sel, mode, nm, gt) { // gt … 勝ち抜きバトルの状態（16j-gaunt.js）。 うまくいかない理由（文）を返す
   if (DECKS.length < 2) return 'カード情報がまだ届いていません'; const k = pickKishi(...sel); if (!k.every(x => ENT[x]?.t === 'M')) return '機士を選んでください'; if (k[0] === k[1]) return '機士カードは1枚ずつなので、2人が同じ機士は選べません';
-  startGame({ mode, lv: gt ? LV_TOP : OPT.lv, ...(gt ? { gt } : {}), seed: newSeed(), kishi: k, names: [0, 1].map(i => nm[i] || (i === 0 && mode === 'cpu' ? myName0() : MODES[mode].names[i])), cards: ENT, from: { sel, nm } }); playStart(mode); return '';
+  startGame({ mode, lv: LV_TOP, ...(gt ? { gt } : {}), seed: newSeed(), kishi: k, names: [0, 1].map(i => nm[i] || (i === 0 && mode === 'cpu' ? myName0() : MODES[mode].names[i])), cards: ENT, from: { sel, nm } }); playStart(mode); return '';
 }
 $('#sgo').addEventListener('click', () => {
   if (Online.active()) return; if (gtOn()) return gtGo(); const nm = [0, 1].map(k => cleanName($('#sn' + k).value)), sel = [$('#sd0').value, $('#sd1').value]; store.set('vbsim.pnames', nm); store.set('lastDecks', sel);
@@ -33,7 +33,7 @@ $('#sgo').addEventListener('click', () => {
 });
 /* プレイ履歴（16g-playhist.js）に出す値 */
 const PLH_UNIT = { name: '残りライフ', label: '残りライフ' };
-const playInfo = () => M.G && { lv: M.cfg && G.mode === 'cpu' ? LVN[M.cfg.lv] || '' : '', names: M.G.names, decks: M.G.P.map(p => M.G.db[p.k]?.n || ''), score: M.G.P.map(p => p.life), round: M.G.round ? `${M.G.round}ターン` : '', first: M.G.first, why: M.G.reason };
+const playInfo = () => M.G && { names: M.G.names, decks: M.G.P.map(p => M.G.db[p.k]?.n || ''), score: M.G.P.map(p => p.life), round: M.G.round ? `${M.G.round}ターン` : '', first: M.G.first, why: M.G.reason };
 const PL = { turn: 'ターン', sub: X => X.phase }; // 上の帯（card/c-play.js の sbH）
 if (OPT.sp === '0') { OPT.sp = '1'; NOFX.set(true); store.set('opt', OPT); } // 前の「演出なし」を引きつぐ
 const wait = ms => new Promise(r => setTimeout(r, ms * +OPT.sp));
