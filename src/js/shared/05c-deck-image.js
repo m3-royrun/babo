@@ -286,7 +286,8 @@ async function deckImage(d, noImg, all = false) {
     const sy0 = head - sideH + 4,
       sh = sideH - 26,
       ch1 = sh - 28,
-      cw1 = (ch1 * 63) / 88,
+      im = imgs.get(c.id),
+      cw1 = im ? Math.min((ch1 * im.width) / im.height, 420) : (ch1 * 88) / 63, /* 絵のもとの向きのまま（チャンネルは横長） */
       cx = pad + 16,
       cy = sy0 + 14,
       tx = cx + cw1 + 28,
@@ -307,7 +308,6 @@ async function deckImage(d, noImg, all = false) {
     x.save();
     rrect(x, cx, cy, cw1, ch1, 9);
     x.clip();
-    const im = imgs.get(c.id);
     if (im) {
       const s = Math.max(cw1 / im.width, ch1 / im.height);
       x.drawImage(im, cx + (cw1 - im.width * s) / 2, cy + (ch1 - im.height * s) / 2, im.width * s, im.height * s);

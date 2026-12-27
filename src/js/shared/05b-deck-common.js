@@ -361,7 +361,7 @@ function sideHTML(d) {
   return `<section class="dside" aria-label="${n}"><h4>${n}</h4>${
     L.map(c => {
       const [rc] = DV.tile(c, d);
-      return `<div class="dsc"><button class="tile" data-tile="${esc(c.id)}" style="${IMG[c.id] ? imgCss(c.id) + ';' : ''}${rc}" aria-label="${esc(c.name)}">${IMG[c.id] ? '' : esc(c.name)}</button><div>${DV.row(c, d)}</div></div>`;
+      return `<div class="dsc"><button class="tile${IMG[c.id] ? ' pic' : ''}" data-tile="${esc(c.id)}" style="${rc}" aria-label="${esc(c.name)}">${IMG[c.id] ? `<img src="${IMG[c.id]}" alt="">` : esc(c.name)}</button><div>${DV.row(c, d)}</div></div>`; /* 絵は切らずに、もとの向き（チャンネルは横長）で出す */
     }).join('') || `<p class="bad m0">まだ選んでいません</p>`
   }<button type="button" data-side="1">${L.length ? n + 'を変える' : n + 'を選ぶ'}</button></section>`;
 }
@@ -440,7 +440,7 @@ function renderDecks() {
   $('#dcols').innerHTML = colSelHTML(poolCols);
   if (deckTab === 'deck') {
     $('#dres').textContent = '';
-    $('#pool').classList.remove('cgrid');
+    $('#pool').classList.remove('cgrid', 'wide');
     $('#pool').innerHTML = deckTabHTML(d, k);
     return;
   }
@@ -450,7 +450,10 @@ function renderDecks() {
   $('#dres').textContent = found;
   const grid = poolView === 'grid';
   $('#pool').classList.toggle('cgrid', grid);
-  setCols($('#pool'), poolCols);
+  /* 別に出すカード（チャンネル）は横長なので、いつも2列 */
+  $('#pool').classList.toggle('wide', grid && side);
+  if (side) $('#dcols').hidden = true;
+  setCols($('#pool'), side ? 2 : poolCols);
   endless($('#pool'), list, poolMax, 60, c => (grid ? poolTile(c, d) : poolRow(c, d)), n => (poolMax = n), '<p class="mute">条件に合うカードがありません。</p>');
 }
 /* ---------- 操作 ---------- */

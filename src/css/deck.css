@@ -471,6 +471,9 @@
 .cti.pic {
   padding: 0;
 }
+.wide .cti {
+  aspect-ratio: 88 / 63;
+}
 .cti b {
   font-size: 13px;
   word-break: break-all;
@@ -626,11 +629,16 @@ html.sorting * {
 }
 .dsc {
   display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
+  grid-template-columns: minmax(96px, 42%) minmax(0, 1fr);
   gap: 12px;
   align-items: start;
 }
+.dsc img {
+  display: block;
+  width: 100%;
+}
 .dsc .tile {
+  aspect-ratio: 88/63;
   width: 100%;
   border-radius: 8px;
   font-size: 13px;
@@ -660,4 +668,7 @@ html.sorting * {
   height: 13px;
   border-radius: 50%;
   border: 1px solid #fff9;
+}
+.dsc .tile.pic {
+  aspect-ratio: auto;
 }
