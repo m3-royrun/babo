@@ -23,7 +23,32 @@ function showDlg(D) {
   if (!D.open) D.showModal();
   D.tabIndex = -1;
   D.focus({ preventScroll: true });
+  fitCard(D);
 }
+/* カードの詳細を、スクロールなしで画面1枚に収める。
+   絵を小さくする → 絵の横と下に文を回りこませる → 文字を少し小さくする、の順に、入るまでためす */
+function fitCard(D) {
+  const F = D.querySelector('form'),
+    ims = F ? [...F.querySelectorAll(':scope > .ci .cimg')] : [];
+  F?.classList.toggle('fitc', !!F.querySelector(':scope > .ci'));
+  F?.classList.remove('cside', 'csmall');
+  const over = () => F.scrollHeight - F.clientHeight,
+    shrink = min => {
+      ims.forEach(e => (e.style.width = ''));
+      for (let i = 0; i < 6 && over() > 0; i++)
+        for (const e of ims) {
+          const w = e.offsetWidth, h = e.offsetHeight;
+          if (h > min) e.style.width = Math.floor((w * Math.max(min, h - over())) / h) + 'px';
+        }
+      return over() <= 0;
+    };
+  if (!F?.classList.contains('fitc') || shrink(190)) return;
+  if (ims.length) F.classList.add('cside');
+  if (shrink(130)) return;
+  F.classList.add('csmall');
+  shrink(80);
+}
+addEventListener('resize', () => document.querySelectorAll('dialog[open]').forEach(fitCard));
 /* 短いお知らせ */
 let toastT;
 function toast(m) {

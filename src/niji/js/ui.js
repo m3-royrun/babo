@@ -5,7 +5,7 @@ const subLine = c => [KINDN[c.k], clsN(c.c), c.k === 'C' ? '' : `Lv${c.cost}`, c
 const dots = cl => `<span class="cdots" aria-label="色：${[...cl].map(x => COLN[x]).join('・') || 'なし'}">${[...cl].map(x => `<i class="k${x}"></i>`).join('')}</span>`;
 function cardInfo(c) {
   const m = [['限定', c.lim], ['収録', c.set.join('、')], ['イラスト', c.grade]].filter(x => x[1]);
-  return `${ciTop(c)}
+  return `${ciTop(c, c.k === 'C' ? ' yoko' : '')}
 <div>${[...c.c].map(x => `<span class="tag hc-${x}">${CLSN[x]}</span>`).join('')}<span class="tag">${KINDN[c.k]}</span>${c.k === 'C' ? '' : `<span class="tag">Lv ${c.cost}</span>`}${c.k === 'L' ? `<span class="tag">パワー ${c.pow}</span>` : ''}${c.cl ? dots(c.cl) : ''}${c.io ? '<span class="tag kw">IRIS ONE</span>' : ''}${c.tags.map(t => `<span class="tag">#${esc(t)}</span>`).join('')}</div>
 ${ciText(c)}${ENT[c.id]?.miss?.length ? '<div class="bad fs13">自動で処理できない効果があります。対戦では「手動で動かす」で補ってください</div>' : ''}${ciMeta(m)}</div>`;
 }
