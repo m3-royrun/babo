@@ -1,6 +1,7 @@
 /* 全部のゲームで共用（ユーザー用だけ）— 16n-friend.js
  * フレンド：アカウントのある人は、はじめから全員フレンド（「フレンド」タブ）
  *   ・いまオンラインか・対戦中か ／ 対戦に誘う（ルームIDを打たずに参加できる） ／ デッキを送る・受け取る ／ オンライン対戦の戦績
+ *   ・「誘う」は、アプリ内のお知らせ（friend_invite）か、SNS（共有シート。ルームに入れるリンク #room=ルームID を送る）。リンクを開くと、使うデッキを選んで参加できる。入れるのはアカウントのある人だけ
  *   ・開いている間、20秒ごとに friend_tick を呼ぶ（いることを知らせて、届いた誘いとデッキの数を受け取る）
  *   ・「オンライン状態を隠す」（設定の中）：サーバーが状態を残さず、だれにも教えない
  * サーバーから届く名前・デッキは、ほかの人が書いた「データ」：esc() を通し、形を確かめてから使う（supabase/migrations の friends） */
@@ -8,7 +9,7 @@ const Friend = (() => {
   const TICK = 20 * 1000, HAS_DECK = !!document.getElementById('v-decks'); // おとるーむは、デッキを組まない
   const uuid = v => typeof v === 'string' && /^[0-9a-f-]{36}$/.test(v);
   const game = CFG.game || 'app', txt = (v, n, d = '') => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, n) || d, num = v => (Number.isInteger(v) && v > 0 ? v : 0);
-  let L = null, decks = [], inv = [], nDeck = 0, hide = !!store.get('friend.hide', false), err = '', busy = false, last = 0, joining = null; // joining … 参加しようとしている誘い（断られた時は、選び直してもう一度参加できるように残す）
+  let L = null, decks = [], inv = [], nDeck = 0, hide = !!store.get('friend.hide', false), err = '', busy = false, last = 0, joining = null, link = null, linkN = 0; // link … リンク（#room=）で届いた誘い、linkN … デッキの用意ができるのを待った秒数 ／ joining … 参加しようとしている誘い（断られた時は、選び直してもう一度参加できるように残す）
   const gone = new Set(), sent = new Set(), over = new WeakSet(); // ことわった誘い・いまのルームに誘った人・結果を送った試合
   const appOf = id => CFG.apps.find(a => a.id === id), ready = () => typeof ME !== 'undefined' && !!ME && !!SB.session && navigator.onLine;
   const why = e => (e?.code === 'offline' ? '通信できません。電波のよいところでもう一度試してください' : /could not find/i.test(e?.message || '') ? 'フレンド機能はまだ準備中です' : '');
@@ -50,23 +51,23 @@ ${!L ? (err ? '' : '<p class="mute m0">読み込み中…</p>') : rows.length ? 
     if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; }
   }
   /* 新着の数（タブ）と、誘いのお知らせ（画面の上。対戦中・ルームにいる間は出さない） */
-  const live = () => inv.filter(x => !gone.has(x.from + x.code));
+  const live = () => (link ? [link] : []).concat(inv.filter(x => !gone.has(x.from + x.code) && x.code !== link?.code));
   function paint() {
     const b = document.querySelector('#nav [data-view="friend"]'), n = live().length + (HAS_DECK ? nDeck : 0); let s = b?.querySelector('.nbdg');
     if (b && n) { if (!s) { s = document.createElement('span'); s.className = 'nbdg'; b.appendChild(s); } s.textContent = n > 99 ? '99+' : n; s.setAttribute('aria-label', `新着${n}件`); } else s?.remove();
     let el = $('#frbar'); const x = inMatch() || Online.active() || G?.tut ? null : live()[0]; if (!x) return void el?.remove();
     if (!el) { el = document.createElement('div'); el.id = 'frbar'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
-    const here = x.game === game, h = `${Avatar.html(x.from, x.name)}<div>${esc(x.name)} さんが${here ? '' : `「${esc(appOf(x.game).sub)}」で`}対戦に誘っています</div><button type="button" class="pri" data-fr="${here ? 'join' : 'go'}">${here ? '参加する' : '開く'}</button><button type="button" data-fr="no">ことわる</button>`;
+    const here = x.game === game, h = `${x === link ? `<div>対戦に誘われています（ルーム ${esc(x.code)}）</div>` : `${Avatar.html(x.from, x.name)}<div>${esc(x.name)} さんが${here ? '' : `「${esc(appOf(x.game).sub)}」で`}対戦に誘っています</div>`}<button type="button" class="pri" data-fr="${here ? 'join' : 'go'}">${here ? '参加する' : '開く'}</button><button type="button" data-fr="no">ことわる</button>`;
     if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; } el.dataset.k = x.from + x.code;
   }
 
   /* ---------- 対戦に誘う・参加する ---------- */
   /* オンライン対戦の準備の画面にして、使うデッキ（機士）を選んでもらう */
-  function choose(msg, label, go) {
+  function choose(msg, btns, go) {
     const m = document.querySelector('[name=mode][value=online]'); if (!m) return; m.checked = true; Online.clearErr(); show('play');
     const s = $('#sd0'); if (!s.options.length) return toast(`先に${ON_WHAT}を用意してください`);
-    openDlg(`<h3>${esc(msg)}</h3><label>使う${esc(ON_WHAT)}<select id="frdk">${s.innerHTML}</select></label><div class="row"><button value="ok" class="pri">${label}</button><button value="no">やめる</button></div>`, v => {
-      if (v !== 'ok') return; s.value = $('#frdk').value; s.dispatchEvent(new Event('change', { bubbles: true })); go();
+    openDlg(`<h3>${esc(msg)}</h3><label>使う${esc(ON_WHAT)}<select id="frdk">${s.innerHTML}</select></label><div class="row wrapb">${btns}<button value="no">やめる</button></div>`, v => {
+      if (v !== 'ok' && v !== 'sns') return; s.value = $('#frdk').value; s.dispatchEvent(new Event('change', { bubbles: true })); go(v);
     });
     $('#frdk').value = s.value;
   }
@@ -74,16 +75,26 @@ ${!L ? (err ? '' : '<p class="mute m0">読み込み中…</p>') : rows.length ? 
     try { await SB.rpc('friend_invite', { p_game: game, p_to: f.id, p_code: Online.state.code }); sent.add(f.id); toast(`${f.name} さんを誘いました`); } catch (e) { toast(why(e) || '誘えませんでした。もう一度試してください'); }
     render();
   }
+  const BTNS = '<button value="ok" class="pri">アプリ内で誘う</button><button value="sns" class="pri">SNSで誘う</button>';
+  /* SNSで誘う：共有シートは、押した直後でないと開けないので、ルームができてから「送る」を押してもらう */
+  function sns() {
+    const c = Online.state?.phase === 'wait' && Online.state.role === 'host' && Online.state.code; if (!c) return;
+    const t = `「${appOf(game)?.sub || CFG.name || 'ばぼるーむ'}」で対戦しよう！\nルームID：${c}（ルームを作ってから30分以内）\n${new URL('.', location.href).href.split('#')[0]}#room=${c}`;
+    openDlg(`<h3>SNSで誘う</h3><p class="frmsg">${esc(t)}</p><p class="mute m0">相手がリンクを開くと、対戦に参加できます（アカウントを持っている人だけ）</p><div class="row wrapb"><button type="button" class="pri" id="frsend">${navigator.share ? 'アプリを選んで送る' : '文章をコピー'}</button>${navigator.share ? '<button type="button" id="frcopy">文章をコピー</button>' : ''}<button value="no">閉じる</button></div>`);
+    const copy = () => copyCode(t, '文章');
+    $('#frsend').onclick = async () => { if (!navigator.share) return copy(); try { await navigator.share({ text: t }); } catch (e) { if (e?.name !== 'AbortError') copy(); } };
+    if ($('#frcopy')) $('#frcopy').onclick = copy;
+  }
   function invite(f) {
     const S = Online.state;
-    if (Online.active()) return S.phase === 'wait' && S.role === 'host' ? sendInv(f) : toast('いまは誘えません（ルームに入っています）');
+    if (Online.active()) return S.phase === 'wait' && S.role === 'host' ? openDlg(`<h3>${esc(f.name)} さんを対戦に誘う</h3><p class="m0">ルーム ${esc(S.code)}</p><div class="row wrapb">${BTNS}<button value="no">やめる</button></div>`, v => { if (v === 'ok') sendInv(f); else if (v === 'sns') setTimeout(sns); }) : toast('いまは誘えません（ルームに入っています）');
     if (G && !G.over && !G.online?.ended) return toast('途中の試合があります。「対戦終了」してから誘ってください');
-    choose(`${f.name} さんを対戦に誘う`, '誘う', async () => { sent.clear(); await Online.create(); if (Online.state?.phase === 'wait') sendInv(f); });
+    choose(`${f.name} さんを対戦に誘う`, BTNS, async v => { sent.clear(); await Online.create(); if (Online.state?.phase === 'wait') v === 'sns' ? sns() : sendInv(f); });
   }
-  const drop = x => { gone.add(x.from + x.code); paint(); SB.rpc('friend_invite_del', { p_from: x.from }).catch(() => {}); };
+  const drop = x => { if (x === link) { link = null; return paint(); } gone.add(x.from + x.code); paint(); SB.rpc('friend_invite_del', { p_from: x.from }).catch(() => {}); };
   function join(x) {
     if (G && !G.over && !G.online?.ended) return toast('途中の試合があります。「対戦終了」してから参加してください');
-    choose(`${x.name} さんとの対戦に参加`, '参加する', async () => { const c = $('#oncode'); if (!c) return; c.value = x.code; joining = x; await Online.join(); });
+    choose(x === link ? `対戦に参加（ルーム ${x.code}）` : `${x.name} さんとの対戦に参加`, '<button value="ok" class="pri">参加する</button>', async () => { const c = $('#oncode'); if (!c) return; c.value = x.code; joining = x; await Online.join(); });
   }
 
   /* ---------- デッキを送る・受け取る ---------- */
@@ -120,8 +131,17 @@ ${!L ? (err ? '' : '<p class="mute m0">読み込み中…</p>') : rows.length ? 
     if (k === 'take' || k === 'drop') { const x = decks.find(d => d.id === id); return x && void (k === 'take' ? deckDone(x, true) : confirmDlg(`「${x.name}」を受け取らずに消しますか？`, () => deckDone(x))); }
     const f = L?.find(x => x.id === id); if (f) k === 'deck' ? deckDlg(f) : invite(f);
   });
+  /* SNS のリンク（#room=ルームID）で開いた時。ログインの画面をはさんでも、住所に残っているので読める */
+  const hashIn = () => { const m = /^#room=([A-HJ-NP-Z2-9]{6})$/.exec(location.hash); if (m) { link = { from: '', name: '', game, code: m[1] }; linkN = 0; } }; // 画面に出すのは linkTick から（読み込み中は、まだ Online がない）
+  function linkTick() {
+    if (!link || !ready()) return; if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    if (Online.state?.code === link.code && Online.active() && Online.state.role === 'host') { link = null; return paint(); } // 自分のルーム
+    if (linkN < 0 || inMatch() || Online.active() || G?.tut || document.querySelector('dialog[open]')) return;
+    if (view === 'play' && $('#sd0')?.options.length) { linkN = -1; join(link); } else if (++linkN > 30) linkN = -1; // 開かなくても、画面の上のお知らせから参加できる
+  }
+  hashIn(); window.addEventListener('hashchange', hashIn);
   setInterval(tick, TICK); const first = setInterval(() => { if (ready()) { clearInterval(first); tick(); } }, 1000);
-  setInterval(() => { if (joining && Online.state?.phase === 'play') { drop(joining); joining = null; } if (inv.length) paint(); }, 1000); // 対戦を始めた・終えた時に、お知らせを出し直す
+  setInterval(() => { linkTick(); if (joining && Online.state?.phase === 'play') { drop(joining); joining = null; } if (inv.length || link) paint(); }, 1000); // 対戦を始めた・終えた時に、お知らせを出し直す
   document.addEventListener('visibilitychange', tick);
-  return { open() { render(); load(); }, result, get hide() { return hide; } };
+  return { open() { render(); load(); }, sns, result, get hide() { return hide; } };
 })();

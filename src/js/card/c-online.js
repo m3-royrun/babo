@@ -79,7 +79,7 @@ const Online = (() => {
       if (!active()) return; tick++;
       if (tick % 2) return; save();
       if (S.phase === 'play') { send(S.role === 'host' ? { t: 'ping', n: sentN } : { t: 'ping' }); if (S.pend) send(S.pend); }
-      if (S.phase === 'join') { if (Date.now() - S.since > 20000) { leave(); return setErr('ルームの相手が見つかりませんでした。ルームIDを確かめてください'); } hello(); }
+      if (S.phase === 'join') { if (Date.now() - S.since > ON_BACK_MS) { leave(); return setErr('ルームの相手が見つかりませんでした。ルームIDを確かめてください'); } hello(); }
     }, 1000);
   }
   let lastTick = Date.now();
