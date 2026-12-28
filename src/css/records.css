@@ -573,6 +573,7 @@
   color: var(--ink);
 }
 .plh .ri .wl.stop,
+.plh .ri .wl.quit,
 .plh .ri .wl.play {
   font-size: 14px;
 }

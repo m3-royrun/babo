@@ -105,7 +105,7 @@ const Online = (() => {
     else if (G?.online && !G.over) { G.online.ended = why; M.req = null; M.hideWin = false; M.id++; playTick(); if (view === 'game') renderGame(); else toast(why); }
     bar(); onlineSetup();
   }
-  function leave() { if (!S) return; if (S.phase !== 'end') { send({ t: 'bye' }); S.phase = 'end'; cleanup(); } S = null; bar(); onlineSetup(); }
+  function leave(fin) { if (!S) return; if (S.phase !== 'end') { send({ t: 'bye', ...(fin ? { fin: 1 } : {}) }); /* fin …「対戦終了」 */ S.phase = 'end'; cleanup(); } S = null; bar(); onlineSetup(); }
   /* アプリを閉じた・読み込み直した：対戦の途中なら、開き直して戻れるようにしておく */
   addEventListener('pagehide', () => { if (!active()) return; if ((S.phase === 'wait' && S.role === 'host') || (S.phase === 'play' && (!G?.online || played()))) { save(true); send({ t: 'away' }); } else send({ t: 'bye' }); });
   async function open(role, code, rpc) {
@@ -131,7 +131,7 @@ const Online = (() => {
     if (S.away) { S.away = false; S.out = 0; bar(); if (m.t !== 'bye') { if (S.role === 'host') sendState(); if (played()) toast('通信が戻りました'); } }
     if (m.t === 'ping') { if (S.role === 'child' && S.phase === 'play' && Number.isInteger(m.n) && m.n > lastN) send({ t: 'need' }); return; } // 届いていない盤面がある
     if (m.t === 'back' || m.t === 'need') return S.role === 'host' ? sendState() : undefined;
-    if (m.t === 'bye') return S.role === 'host' && S.phase === 'wait' ? undefined : end(S.phase !== 'play' ? '相手がルームを閉じました' : m.lost ? '通信が戻らなかったため、対戦は終わりました' : '相手が退出しました');
+    if (m.t === 'bye') return S.role === 'host' && S.phase === 'wait' ? undefined : end(S.phase !== 'play' ? '相手がルームを閉じました' : m.lost ? '通信が戻らなかったため、対戦は終わりました' : m.fin ? '相手が対戦を終了しました' : '相手が退出しました');
     return S.role === 'host' ? hostMsg(m) : childMsg(m);
   }
   /* 親 */

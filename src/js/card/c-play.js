@@ -64,10 +64,11 @@ function switchH() {
 function logDlg() { FLIPNEXT = isDuo() && !!OPT.face && viewer() === 1; openDlg('<h3>対戦ログ</h3><div class="hlog hlb hlv" id="hlogv"></div><button value="x" class="pri">閉じる</button>'); logFill(true); }
 function menuDlg() {
   openDlg(`<h3>メニュー</h3>${G.mode === 'hot' ? `<label class="ckl"><input type="checkbox" id="ghide"${M.hide ? ' checked' : ''}>操作していない側の手札を隠す</label>` : G.mode === 'cpu' ? `<label class="ckl"><input type="checkbox" id="gpeek"${M.peek ? ' checked' : ''}>CPUの手札を見る</label>` : isDuo() ? `<label class="ckl"><input type="checkbox" id="gface"${OPT.face ? ' checked' : ''}>向かい合って座る（P2の番は画面を上下逆にする）</label>` : ''}${PL.menu?.() || ''}${menuMid()}
-${Snd.checks()}<div class="row"><button value="x" class="pri">閉じる</button>${canUndo() ? '<button type="button" id="gundo">↶ 一手戻る</button>' : ''}<button type="button" id="gexit">ホームへ戻る</button>${G.over || G.online?.ended || G.tut ? '' : '<button type="button" class="ng" id="gresign">投了</button>'}</div>`);
+${Snd.checks()}<div class="row"><button value="x" class="pri">閉じる</button>${canUndo() ? '<button type="button" id="gundo">↶ 一手戻る</button>' : ''}<button type="button" id="gexit">${matchOn() ? '一時中断' : 'ホームへ戻る'}</button>${matchOn() ? '<button type="button" id="gquit">対戦終了</button>' : ''}${G.over || G.online?.ended || G.tut ? '' : '<button type="button" class="ng" id="gresign">投了</button>'}</div>`);
   const l = $('#glog'), on = (id, f) => { if ($(id)) $(id).onclick = f; }; if (l) l.scrollTop = l.scrollHeight;
   on('#ghide', e => { M.hide = e.target.checked; renderGame(); }); on('#gface', e => { OPT.face = e.target.checked ? 1 : 0; store.set('opt', OPT); renderGame(); }); on('#gpeek', e => { M.peek = e.target.checked; renderGame(); });
   on('#gundo', () => { dlg.close(); undo(); }); on('#gexit', () => { dlg.close(); show('play'); if (G?.tut) { M.id++; M.G = G = null; } });
+  on('#gquit', () => quitDlg(() => { if (G.online) Online.leave(true); else store.set('game', null); M.id++; M.req = null; M.G = G = null; }));
   on('#gresign', () => confirmDlg('投了しますか？', () => { if (!G || G.over) return; if (G.online?.role === 'child') return Online.send({ t: 'resign' }); resign(G.mode === 'cpu' || G.online ? 0 : M.req ? M.req.r.p : M.G.turn); }));
 }
 /* 対戦画面のボタン（data-g）。ゲームごとのものは play.js・d-play.js で足す */

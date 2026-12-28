@@ -456,7 +456,7 @@ function actBarInner() {
 }
 function renderGame() {
   const el = $('#game');
-  if (!G) {
+  if (!G || G.quit) {
     el.innerHTML = '<p>試合がありません。</p><button data-view="play">ホームへ戻る</button>';
     return;
   }
@@ -688,7 +688,7 @@ ${free ? `<div><b>手動調整</b>（自動処理されないスキル用）<div
           .join('')}</div></div>` : ''}
 <div class="row">${G.mode === 'hot' ? `<label class="row"><input type="checkbox" id="ghide"${G.hide ? ' checked' : ''}>相手側の手札を隠す</label>` : G.mode !== 'cpu' ? '' : `<label class="row"><input type="checkbox" id="gpeek"${G.peek ? ' checked' : ''}>CPUの手札を見る</label>`}</div>
 <b>ログ</b><div class="log" id="glog">${logHTML(250)}</div>
-${Snd.checks()}<div class="row"><button value="x" class="pri">閉じる</button><button type="button" id="gexit">ホームへ戻る</button>${G.over || G.mode === 'cvc' || lock ? '' : '<button type="button" class="ng" id="gresign">投了</button>'}</div>`);
+${Snd.checks()}<div class="row"><button value="x" class="pri">閉じる</button><button type="button" id="gexit">${matchOn() ? '一時中断' : 'ホームへ戻る'}</button>${matchOn() ? '<button type="button" id="gquit">対戦終了</button>' : ''}${G.over || G.mode === 'cvc' || lock ? '' : '<button type="button" class="ng" id="gresign">投了</button>'}</div>`);
   const lg = $('#glog');
   if (lg) lg.scrollTop = lg.scrollHeight;
   dlgf.querySelectorAll('[data-m]').forEach(
@@ -721,6 +721,16 @@ ${Snd.checks()}<div class="row"><button value="x" class="pri">閉じる</button>
     dlg.close();
     show('play');
   };
+  const qt = $('#gquit');
+  if (qt)
+    qt.onclick = () =>
+      quitDlg(() => {
+        /* 途中の処理（演出待ち・CPUの手番）が残っていても止まるように、決着と同じ扱いにする。画面には出さない（renderGame の G.quit） */
+        clearTimeout(cpuT);
+        G.over = { winner: null, why: '' };
+        G.wait = null;
+        if (G.online) Online.leave(true);
+      });
   const rs = $('#gresign');
   if (rs)
     rs.onclick = () => {
