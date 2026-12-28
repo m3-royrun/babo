@@ -21,18 +21,19 @@ const imgWant = () => Object.entries(ENT).flatMap(([id, e]) => [[id, e.img], [id
 function showImg(k, key, blob) { if (imgOf[k] === key && IMG[k]) return; if (IMG[k]) URL.revokeObjectURL(IMG[k]); IMG[k] = URL.createObjectURL(blob); imgOf[k] = key; if (k === '@board' && typeof drawBoard === 'function') drawBoard(); if (!imgT) imgT = setTimeout(() => { imgT = 0; calm(); if (view === 'game') renderGame(); }, 900); }
 const canSync = () => !ADMIN;
 let RECAT = store.get('recAt', {}), DEAD = store.get('dead', {});
-const packAll = () => ({ v: 1, recs: RECS, dead: DEAD, recAt: RECAT });
+const packAll = () => ({ v: 1, recs: RECS, dead: DEAD, recAt: RECAT, ...(typeof Own === 'undefined' ? {} : { own: Own.pack() }) });
 function keepLocal() { store.set('vbsim.recs', RECS); store.set('dead', DEAD); store.set('recAt', RECAT); }
 function mergeIn(j) { // サーバーのものもデータとして形を確かめる
   if (!j || typeof j !== 'object') return;
   for (const [k, v] of Object.entries(j.dead && typeof j.dead === 'object' ? j.dead : {}).slice(0, 5000)) DEAD[k.slice(0, 80)] = Math.max(DEAD[k] || 0, +v || 1);
   const m = new Map(RECS.map(r => [r.id, r])), ra = j.recAt && typeof j.recAt === 'object' ? j.recAt : {};
   for (const o of (Array.isArray(j.recs) ? j.recs : []).slice(0, 20000)) { const r = normRecIn(o); if (r && (!m.has(r.id) || (+ra[r.id] || 0) > (RECAT[r.id] || 0))) { m.set(r.id, r); if (+ra[r.id]) RECAT[r.id] = +ra[r.id]; } }
+  if (typeof Own !== 'undefined') Own.merge(j.own);
   RECS = [...m.values()].filter(r => !DEAD[r.id]); keepLocal();
 }
 /* 1台を2人で使うとき：ログインした人が変わったら、前の人の分をしまって入れかえる */
 function ownerCheck() {
   const uid = SB.session?.uid, was = store.get('owner', null); if (!uid) return;
-  if (was && was !== uid) { store.set('keep:' + was, packAll()); const k = store.get('keep:' + uid, null); RECS = []; DEAD = {}; RECAT = {}; if (k) mergeIn(k); keepLocal(); store.set('game', null); }
+  if (was && was !== uid) { store.set('keep:' + was, packAll()); const k = store.get('keep:' + uid, null); RECS = []; DEAD = {}; RECAT = {}; if (typeof Own !== 'undefined') Own.reset(); if (k) mergeIn(k); keepLocal(); store.set('game', null); }
   store.set('owner', uid);
 }

@@ -8,6 +8,7 @@ FROWS.push(
   ['rar', 'レアリティ', c => c.rars, () => RARS.filter(r => DB.some(c => c.rars.includes(r))).map(r => [r, r])],
   ['set', '収録', c => c.set, () => uniqOf(c => c.set).sort().map(s => [s, s])],
 );
+if (CFG.app !== 'admin') FROWS.push(['own', '持っているカード', c => [Own.num(c.id) ? '1' : '0'], () => [['1', '持っている'], ['0', '持っていない']]]); // 16p-own.js
 /* 絞り込みの項目は、見出しを押すと開くアコーディオン。はじめは全部閉じていて、開いた項目は端末が覚える（どの絞り込みでも共通） */
 /* skip(項目, 値) … 出さない（きかない）条件。同じ場所に2つの絞り込みを入れかえて出せる（デッキのチャンネルと、それ以外） */
 function makeFilter(key, onChange, skip = () => false) {

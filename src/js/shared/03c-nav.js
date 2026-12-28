@@ -27,7 +27,7 @@ const NAV_NAME = { play: CFG.app === 'admin' ? 'テスト' : '対戦', clist: '�
 const navOf = v => (v === 'game' ? 'play' : v === 'log' || v === 'guide' ? 'set' : v);
 {
   const has = v => document.getElementById('v-' + v);
-  $('#nav').innerHTML = (CFG.app === 'admin' ? ['cards', 'play', 'decks', 'set'] : ['play', 'clist', 'decks', 'friend', 'recs', 'set'])
+  $('#nav').innerHTML = (CFG.app === 'admin' ? ['cards', 'play', 'decks', 'set'] : ['play', 'clist', 'decks', 'recs', 'friend', 'set'])
     .filter(has)
     .map((v, i) => `<button type="button" data-view="${v}" class="${i ? '' : 'on'}" aria-label="${NAV_NAME[v]}">${icon(v)}<span class="nn">${NAV_NAME[v]}</span></button>`)
     .join('');

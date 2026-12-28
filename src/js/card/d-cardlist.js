@@ -5,8 +5,8 @@ const cardTile = (c, attr, cols, extra = '') => `<div class="ct"><button class="
 function renderCardList() {
   clF.draw($('#clf'));
   const list = clF.apply(DB), g = $('#clgrid');
-  $('#clcnt').textContent = `${list.length}種類`; setCols(g, clCols);
-  endless(g, list, clMax, 120, c => cardTile(c, 'data-cl', clCols), n => (clMax = n), '<p class="mute span-all">条件に合うカードがありません。</p>');
+  typeof Own === 'undefined' ? ($('#clcnt').textContent = `${list.length}種類`) : Own.count(`${list.length}種類`); setCols(g, clCols);
+  endless(g, list, clMax, 120, c => cardTile(c, 'data-cl', clCols, typeof Own === 'undefined' ? '' : Own.badge(c.id)), n => (clMax = n), '<p class="mute span-all">条件に合うカードがありません。</p>');
   $('#clcols').innerHTML = colSelHTML(clCols);
 }
 $('#clgrid').addEventListener('click', e => { const c = card(e.target.closest('[data-cl]')?.dataset.cl); if (c) cardDlg(c); });

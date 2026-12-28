@@ -49,7 +49,7 @@ const textHit = (c, w) =>
   w.every(t => [c.name, c.no, c.rar, c.aff, c.pos, c.grade, c.text].join(' ').toLowerCase().includes(t));
 
 /* カード1枚の情報を「閉じる」だけのダイアログで見せる */
-const cardDlg = c => openDlg(`${cardInfo(c)}<button value="x">閉じる</button>`);
+const cardDlg = c => openDlg(`${cardInfo(c)}${typeof Own === 'undefined' ? '' : Own.row(c)}<button value="x">閉じる</button>`); // Own.row … 持っている枚数（16p-own.js）
 /* ログ1行の HTML。カード名（01-core.js の cnLinks が控えた所）は水色のボタンにして、タップでそのカードを見せる
    控えはオンライン対戦で相手からも届くので、形を確かめてから使う */
 function logTx(l) {

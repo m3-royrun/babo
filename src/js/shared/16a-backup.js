@@ -47,6 +47,7 @@ function mergeLocal(j) {
   const ri = new Map(RECS.map((r, i) => [r.id, i]));
   for (const r of recs) ri.has(r.id) ? (RECS[ri.get(r.id)] = r) : RECS.push(r);
   saveRecs();
+  if (typeof Own !== 'undefined') Own.merge(j && j.own);
   rerender();
   return { decks: decks.length, recs: recs.length };
 }
@@ -56,7 +57,7 @@ async function backupInfo() {
   return Array.isArray(r) && r[0] ? r[0] : null;
 }
 async function backupSave(source) {
-  const o = { v: LOCAL_V, at: new Date().toISOString(), decks: DECKS, recs: RECS };
+  const o = { v: LOCAL_V, at: new Date().toISOString(), decks: DECKS, recs: RECS, ...(typeof Own === 'undefined' ? {} : { own: Own.pack() }) }; /* own … 持っている枚数（16p-own.js） */
   if (new Blob([JSON.stringify(o)]).size > MAX_BACKUP) throw new Error('too large');
   return SB.rpc('save_backup', { p_data: o, p_source: source });
 }
@@ -68,7 +69,7 @@ async function backupLoad() {
 /* バックアップの画面（ユーザー用アプリのヘッダーから。管理者用アプリは「データ」の中に同じものを出す） */
 function backupBox() {
   return `<div class="box mt6"><h3 class="mb6">サーバーのバックアップ</h3>
-<p class="mute fs14">デッキと対戦記録を、サーバーに1つだけ保存できます。もう一度保存すると、前のバックアップは上書きされます。${CFG.app === 'admin' ? '保存すると、同じアカウントでユーザー用アプリを開いたときに取り込めます。' : ''}</p>
+<p class="mute fs14">デッキ・対戦記録${typeof Own === 'undefined' ? '' : '・持っている枚数'}を、サーバーに1つだけ保存できます。もう一度保存すると、前のバックアップは上書きされます。${CFG.app === 'admin' ? '保存すると、同じアカウントでユーザー用アプリを開いたときに取り込めます。' : ''}</p>
 <p id="bkinfo" class="mute fs14">確認中…</p>
 <div class="row"><button type="button" id="bksave" class="pri">${CFG.app === 'admin' ? 'ユーザー用アプリへ送る（保存）' : 'バックアップする'}</button><button type="button" id="bkload">バックアップから戻す</button></div>
 <p id="bkmsg" class="mute"></p></div>`;

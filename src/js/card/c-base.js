@@ -94,10 +94,10 @@ async function sync() {
   if (!canSync()) return;
   if (syBusy) { syAgain = true; return; } syBusy = true; setSY('保存中…');
   try {
-    const got = await SB.rpc(CFG.game + '_load', {}), before = canon([DECKS, RECS]);
+    const got = await SB.rpc(CFG.game + '_load', {}), own = () => (typeof Own === 'undefined' ? 0 : Own.pack()), before = canon([DECKS, RECS, own()]);
     mergeIn(got);
     const now = packAll(); if (!got || canon(got) !== canon(now)) await SB.rpc(CFG.game + '_save', { p_data: now });
-    setSY(`アカウントに保存ずみ（${fmtDate(Date.now())}）`); if (canon([DECKS, RECS]) !== before) calm();
+    setSY(`アカウントに保存ずみ（${fmtDate(Date.now())}）`); if (canon([DECKS, RECS, own()]) !== before) calm();
   } catch (e) {
     if (e?.status === 401) return location.reload();
     if (e?.code === 'offline') { setSY('このあと自動で保存します'); clearTimeout(syT); syT = setTimeout(sync, 15000); }

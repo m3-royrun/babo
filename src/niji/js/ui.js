@@ -2,7 +2,7 @@
 const stStr = c => (c.k === 'C' ? 'チャンネル' : `Lv${c.cost}${c.k === 'L' ? '・' + c.pow : ''}`);
 const subLine = c => [KINDN[c.k], clsN(c.c), c.k === 'C' ? '' : `Lv${c.cost}`, c.k === 'L' ? `パワー${c.pow}` : '', [...c.cl].map(x => COLN[x]).join(''), c.aff].filter(Boolean).join('・');
 /* カードの持つ色を、丸で並べる */
-const dots = cl => `<span class="cdots" aria-label="色：${[...cl].map(x => COLN[x]).join('・') || 'なし'}">${[...cl].map(x => `<i class="k${x}"></i>`).join('')}</span>`;
+const dots = cl => `<span class="cdots" aria-label="色：${[...cl].map(x => COLJ[x]).join('・') || 'なし'}">${[...cl].map(x => `<i class="k${x}"></i>`).join('')}</span>`;
 function cardInfo(c) {
   const m = [['限定', c.lim], ['収録', c.set.join('、')], ['イラスト', c.grade]].filter(x => x[1]);
   return `${ciTop(c, c.k === 'C' ? ' yoko' : '')}

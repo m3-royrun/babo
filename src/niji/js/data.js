@@ -7,7 +7,8 @@ const CLSN = { S: '太陽', L: '月', C: '彗星', T: '星' };
 const clsOk = v => /^(?=.{1,2}$)S?L?C?T?$/.test(v), clsN = v => [...v].map(x => CLSN[x]).join('・'), clsHit = (a, b) => [...a.c].some(x => b.c.includes(x));
 const CLS_ALL = [...'SLCT'].flatMap((a, i, L) => [a, ...L.slice(i + 1).map(b => a + b)]).sort((a, b) => a.length - b.length);
 const COLS7 = 'ROYGBIV';
-const COLN = { R: '赤', O: '橙', Y: '黄', G: '緑', B: '青', I: '藍', V: '紫' };
+const COLN = { R: 'R', O: 'O', Y: 'Y', G: 'G', B: 'B', I: 'I', V: 'V' }; // 画面に出す色の記号（漢字ではなく英字で出す）
+const COLJ = { R: '赤', O: '橙', Y: '黄', G: '緑', B: '青', I: '藍', V: '紫' }; // 色の名前（読み上げと、カードの取り込みに使う）
 const COLH = { R: '#e5383b', O: '#f77f00', Y: '#f2c200', G: '#2b9f4b', B: '#1e88e5', I: '#3b46b5', V: '#8e3fc2' };
 const CARD_KEYS = ['id', 'n', 'k', 'c', 'cost', 'pow', 'cl', 'tg', 'lim', 'io', 'fx'];
 function parseCardLine(line) {
