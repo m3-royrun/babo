@@ -199,3 +199,31 @@ body.locked > #mbar {
     display: none;
   }
 }
+/* もっと細いスマホ：題名を小さくして、画像と名前の場所を空ける */
+@media (max-width: 370px) {
+  #who .who-name > span:last-child {
+    max-width: 4em;
+  }
+  header .logo .l2 {
+    font-size: 21px;
+  }
+  #nav button {
+    gap: 4px;
+    font-size: 13px;
+  }
+}
+/* 背の低い画面：画像を合わせる丸と、メニューのログを小さくして、ボタンまで見えるようにする */
+@media (max-height: 640px) {
+  #avcv {
+    width: min(56vw, 34dvh);
+    height: min(56vw, 34dvh);
+  }
+  .avedit .av {
+    width: 84px;
+    height: 84px;
+    font-size: 36px;
+  }
+  #dlg .hlb {
+    max-height: 26dvh;
+  }
+}
