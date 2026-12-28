@@ -144,11 +144,11 @@ async function authCheck(fresh) {
     backupOffer();
   }
 }
-/* 上のバーに出すのはユーザー名だけ（タップで表示名を変える）。ログアウトは「設定」の中（03c-nav.js） */
+/* 上のバーに出すのはユーザー名だけとプロフィール画像（タップで変える。16o-avatar.js）。ログアウトは「設定」の中（03c-nav.js） */
 function renderWho() {
   const el = document.getElementById('who');
   if (!el || !ME) return;
-  el.innerHTML = `${CFG.env !== 'prod' ? '<span class="envtag">開発用</span>' : ''}<button type="button" id="rnopen" class="who-name" title="表示名を変える">${esc(ME.display_name || ME.login_id)}</button>`;
+  el.innerHTML = `${CFG.env !== 'prod' ? '<span class="envtag">開発用</span>' : ''}<button type="button" id="rnopen" class="who-name" title="プロフィールを変える">${typeof Avatar === 'undefined' ? '' : Avatar.mine()}<span>${esc(ME.display_name || ME.login_id)}</span></button>`;
 }
 /* ログインは全部のゲームで共通（00-sb.js）。どこかでログアウトすると、全部のゲームからログアウトする */
 function logoutDlg() {

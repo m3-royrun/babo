@@ -517,28 +517,32 @@ ul.fanmade li + li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  padding: 12px 14px;
+  gap: 8px 10px;
+  padding: 12px;
 }
 .fr + .fr {
   border-top: 1px solid var(--line);
 }
-.fr > i {
-  flex: none;
+.fr .av::after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: var(--line);
+  background: #8b8b93;
+  border: 2px solid var(--panel);
 }
-.fr.on > i {
+.fr.on .av::after {
   background: #2bb673;
 }
-.fr.pl > i {
+.fr.pl .av::after {
   background: #f5a524;
 }
 .fi {
   display: grid;
-  flex: 1 1 84px;
+  flex: 1 1 64px;
   min-width: 0;
 }
 .fi b {
@@ -556,8 +560,8 @@ ul.fanmade li + li {
 }
 .fb button {
   min-height: 44px;
-  padding: 6px 10px;
-  font-size: 14px;
+  padding: 6px 8px;
+  font-size: 13px;
   white-space: nowrap;
 }
 #frbar {
@@ -582,7 +586,7 @@ ul.fanmade li + li {
   font-weight: 700;
 }
 #frbar div {
-  flex: 1 1 100%;
+  flex: 1 1 70%;
   overflow-wrap: anywhere;
 }
 #frbar button {

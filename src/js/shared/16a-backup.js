@@ -137,15 +137,17 @@ async function backupOffer() {
   } catch (e) {}
 }
 
-/* 表示名を自分で変える */
+/* プロフィール：画像（16o-avatar.js）と表示名を自分で変える */
 function renameDlg() {
   openDlg(
-    `<h3>表示名を変える</h3>
+    `<h3>プロフィール</h3>
+${Avatar.editH()}
 <label>表示名（1〜20文字）<input id="rnname" maxlength="20" autocomplete="nickname"></label>
 <p id="rnmsg" class="mute"></p>
-<div class="row"><button type="button" id="rnok" class="pri">変える</button><button value="close">やめる</button></div>`,
+<div class="row"><button type="button" id="rnok" class="pri">名前を変える</button><button value="close">閉じる</button></div>`,
     () => {},
   );
+  Avatar.bind(renameDlg);
   $('#rnname').value = (ME && ME.display_name) || '';
   $('#rnok').onclick = async () => {
     const v = $('#rnname').value.replace(/[\u0000-\u001f\u007f<>]/g, '').trim();
@@ -165,5 +167,5 @@ function renameDlg() {
   };
 }
 document.addEventListener('click', e => {
-  if (e.target.id === 'rnopen') renameDlg();
+  if (e.target.closest('#rnopen')) renameDlg();
 });
