@@ -5,11 +5,12 @@
  *     stats(k) → [[数, 英語]…], segs(d, k, list) → [[枚数, 色, 名前, 文字色?]…], cols(c, d) → カードの下の帯の色（1〜2色）, sub(c) → 絵がないカードの説明 } */
 /* all=false（まとめて表示）：同じカードは1枚にまとめて「×枚数」を付ける。all=true（通常表示）：全部並べる
  * 見た目：黒っぽい地にスピード線と斜めの帯。上にデッキ名・枚数・内訳バー・キーカード */
+/* own=true：持っている枚数（16p-own.js）を、カードの右上に「所持 n」（足りていれば緑、足りなければ橙）、下に合計で出す */
 /* 画像の細かさ：下の寸法（横1200）の何倍で描くか。カードの絵の元の大きさ（横480）を生かせるところまで大きくする
  * スマホで作れなくならないように、全体の大きさには上限をつける */
 const DIMG_SCALE = 3.4,
   DIMG_MAX = 14e6;
-async function deckImage(d, noImg, all = false) {
+async function deckImage(d, noImg, all = false, own = false) {
   const V = DIMG;
   const isSide = c => !!DV.side?.is(c),
     sides = deckCards(d).filter(isSide), /* 上に分けて出すカード（にじるーむのチャンネル） */
@@ -117,6 +118,28 @@ async function deckImage(d, noImg, all = false) {
   g.addColorStop(1, V.line);
   x.fillStyle = g;
   x.fillRect(0, 0, W, 6);
+
+  /* 持っている枚数の札（右上の角 rx, ry に、高さ h で） */
+  const ownTag = (c, rx, ry, h) => {
+    const v = Own.num(c.id),
+      t = `所持 ${v}`;
+    x.save();
+    x.font = `800 ${Math.round(h * 0.66)}px ${F}`;
+    const w = x.measureText(t).width + h * 0.6;
+    shadow('rgba(0,0,0,.6)', 8, 2);
+    rrect(x, rx - w, ry, w, h, h / 2);
+    x.fillStyle = v >= d.cards[c.id] ? '#15803d' : '#b45309';
+    x.fill();
+    x.shadowColor = 'transparent';
+    x.lineWidth = 2;
+    x.strokeStyle = '#fff';
+    x.stroke();
+    x.fillStyle = '#fff';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.fillText(t, rx - w / 2, ry + h / 2 + 1);
+    x.restore();
+  };
 
   /* ── 見出し ── */
   x.textBaseline = 'alphabetic';
@@ -316,6 +339,7 @@ async function deckImage(d, noImg, all = false) {
       x.fillRect(cx, cy, cw1, ch1);
     }
     x.restore();
+    if (own) ownTag(c, cx + cw1 - 6, cy + 6, 30);
     x.textAlign = 'left';
     x.textBaseline = 'alphabetic';
     x.font = `800 17px ${F}`;
@@ -419,6 +443,8 @@ async function deckImage(d, noImg, all = false) {
       x.textAlign = 'left';
       x.fillText('★', cx + 5, cy + 10 + (ts * 1.25) / 2 + 1);
     }
+    /* 持っている枚数（通常表示では、同じカードの1枚目だけ） */
+    if (own && (!all || uniq[j - 1] !== c)) ownTag(c, cx + cw - 4, cy + 5, Math.min(32, Math.max(22, cw * 0.2)));
     /* 枚数タグ（右下・斜め。まとめて表示の時だけ） */
     if (all) return;
     const num = '×' + d.cards[c.id],
@@ -462,6 +488,14 @@ async function deckImage(d, noImg, all = false) {
   x.textAlign = 'right';
   x.fillText(ds, W - pad, fy);
   x.textAlign = 'left';
+  if (own) {
+    const L = [...sides, ...list],
+      need = L.reduce((a, c) => a + d.cards[c.id], 0),
+      have = L.reduce((a, c) => a + Math.min(Own.num(c.id), d.cards[c.id]), 0);
+    x.font = `700 20px ${F}`;
+    x.fillStyle = '#e4e4e7';
+    x.fillText(`持っているカード ${have} / ${need}枚${have < need ? `（あと${need - have}枚）` : ''}`, pad, fy);
+  }
   x.textBaseline = 'top';
   g = x.createLinearGradient(0, 0, W, 0);
   g.addColorStop(0, `rgba(${V.rgb},0)`);
