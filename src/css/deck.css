@@ -501,6 +501,70 @@
   text-align: center;
   box-shadow: 0 0 0 2px #fff;
 }
+/* デッキ画面：持っている枚数の札と、見せる・見せないのボタン（16p-own.js） */
+.ownt {
+  display: inline-block;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: #4b5563;
+  color: #fff !important;
+  opacity: 1 !important;
+  font-size: 11px !important;
+  font-weight: 800;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.ownt.ok {
+  background: #15803d;
+}
+.ownt.ng {
+  background: #b45309;
+}
+.cti .ownt,
+.tgrid .ownt {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  box-shadow: 0 0 0 1.5px #fff;
+}
+.tgrid .ownt {
+  left: 2px;
+  top: 2px;
+  padding: 0 4px;
+  line-height: 14px;
+  box-shadow: 0 0 0 1px #fff;
+}
+#dpv {
+  flex: none;
+}
+#dpv[hidden] {
+  display: none;
+}
+.row:has(> #dpv) {
+  flex-wrap: nowrap;
+}
+.row > #dres {
+  min-width: 0;
+}
+.ownsw {
+  flex: none;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 12px;
+  font-size: 14px;
+  color: var(--mute);
+}
+.ownsw.on {
+  border-color: var(--ink);
+  color: var(--ink);
+  font-weight: 700;
+}
+.ownsw::before {
+  content: '□ ';
+}
+.ownsw.on::before {
+  content: '✓ ';
+}
 .ctl {
   display: grid;
   font-size: 13px;

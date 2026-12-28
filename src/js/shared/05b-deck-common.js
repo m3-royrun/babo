@@ -314,17 +314,19 @@ async function showDeckImage() {
 }
 
 /* ---------- カードの1行・1枚 ---------- */
+/* 持っている枚数の札（16p-own.js。ユーザー用だけ） */
+const ownTagOf = (c, d, min) => (typeof Own === 'undefined' ? '' : Own.tag(c, d.cards[c.id] || 0, min));
 /* −・枚数・＋ のボタン */
 const cntH = (id, n, cls = '') => `<div class="cnt${cls}"><button data-dm="${esc(id)}" aria-label="減らす"${n ? '' : ' disabled'}>−</button><b>${n}</b><button data-dp="${esc(id)}" aria-label="増やす">＋</button></div>`;
 function poolRow(c, d) {
   const n = d.cards[c.id] || 0,
     isK = keyCard(d)?.id === c.id;
-  return `<div class="pr${n ? ' in' : ''}">${deckTab === 'deck' ? `<button class="kbtn${isK ? ' on' : ''}" data-key="${esc(c.id)}" aria-label="キーカードにする" title="キーカードにする">${isK ? '★' : '☆'}</button>` : ''}<div class="prl pi" data-ci="${esc(c.id)}">${IMG[c.id] ? `<span class="pth big" style="${imgCss(c.id)}"></span>` : ''}<div>${DV.row(c, d)}</div></div>
+  return `<div class="pr${n ? ' in' : ''}">${deckTab === 'deck' ? `<button class="kbtn${isK ? ' on' : ''}" data-key="${esc(c.id)}" aria-label="キーカードにする" title="キーカードにする">${isK ? '★' : '☆'}</button>` : ''}<div class="prl pi" data-ci="${esc(c.id)}">${IMG[c.id] ? `<span class="pth big" style="${imgCss(c.id)}"></span>` : ''}<div>${DV.row(c, d)}${ownTagOf(c, d)}</div></div>
 ${cntH(c.id, n)}</div>`;
 }
 function poolTile(c, d) {
   const n = d.cards[c.id] || 0;
-  return `<div class="ct${n ? ' in' : ''}"><button class="cti${IMG[c.id] ? ' pic' : ''}" data-ci="${esc(c.id)}" style="${imgCss(c.id)}" aria-label="${esc(c.name)}">${IMG[c.id] ? '' : `<b>${esc(c.name)}</b><span>${esc(DV.st(c))}</span>`}${n ? `<span class="ctn">${n}</span>` : ''}</button>${cntH(c.id, n, ' sm')}</div>`;
+  return `<div class="ct${n ? ' in' : ''}"><button class="cti${IMG[c.id] ? ' pic' : ''}" data-ci="${esc(c.id)}" style="${imgCss(c.id)}" aria-label="${esc(c.name)}">${IMG[c.id] ? '' : `<b>${esc(c.name)}</b><span>${esc(DV.st(c))}</span>`}${n ? `<span class="ctn">${n}</span>` : ''}${ownTagOf(c, d)}</button>${cntH(c.id, n, ' sm')}</div>`;
 }
 /* カード1種類の設定（枚数・キーカード） */
 function tileDlg(id) {
@@ -333,7 +335,7 @@ function tileDlg(id) {
   if (!d || !c) return;
   const n = d.cards[id] || 0;
   openDlg(`${cardInfo(c)}
-${DV.dlg ? DV.dlg(d, c) + '\n' : ''}<div class="row"><span class="mute">枚数</span><div class="cnt"><button type="button" data-tn="-1" aria-label="減らす"${n ? '' : ' disabled'}>−</button><b>${n}</b><button type="button" data-tn="1" aria-label="増やす">＋</button></div><button type="button" data-tk="1">${keyCard(d)?.id === id ? '★ キーカード' : '☆ キーカードにする'}</button></div>
+${DV.dlg ? DV.dlg(d, c) + '\n' : ''}${typeof Own === 'undefined' ? '' : Own.row(c)}<div class="row"><span class="mute">デッキの枚数</span><div class="cnt"><button type="button" data-tn="-1" aria-label="減らす"${n ? '' : ' disabled'}>−</button><b>${n}</b><button type="button" data-tn="1" aria-label="増やす">＋</button></div><button type="button" data-tk="1">${keyCard(d)?.id === id ? '★ キーカード' : '☆ キーカードにする'}</button></div>
 <button value="x" class="pri">閉じる</button>`);
   dlgf.onclick = e => {
     const b = e.target.closest('[data-setr],[data-prim],[data-tn],[data-tk]');
@@ -368,7 +370,7 @@ function sideHTML(d) {
   return `<section class="dside" aria-label="${n}"><h4>${n}</h4>${
     L.map(c => {
       const [rc] = DV.tile(c, d);
-      return `<div class="dsc"><button class="tile${IMG[c.id] ? ' pic' : ''}" data-tile="${esc(c.id)}" style="${rc}" aria-label="${esc(c.name)}">${IMG[c.id] ? `<img src="${IMG[c.id]}" alt="">` : esc(c.name)}</button><div>${DV.row(c, d)}</div></div>`; /* 絵は切らずに、もとの向き（チャンネルは横長）で出す */
+      return `<div class="dsc"><button class="tile${IMG[c.id] ? ' pic' : ''}" data-tile="${esc(c.id)}" style="${rc}" aria-label="${esc(c.name)}">${IMG[c.id] ? `<img src="${IMG[c.id]}" alt="">` : esc(c.name)}</button><div>${DV.row(c, d)}${ownTagOf(c, d)}</div></div>`; /* 絵は切らずに、もとの向き（チャンネルは横長）で出す */
     }).join('') || `<p class="bad m0">まだ選んでいません</p>`
   }<button type="button" data-side="1">${L.length ? n + 'を変える' : n + 'を選ぶ'}</button></section>`;
 }
@@ -398,10 +400,11 @@ function deckTabHTML(d, k) {
     `<div class="tgrid">${cs
       .flatMap(c => Array(d.cards[c.id]).fill(c))
       .map(c => {
-        const star = kk && kk.id === c.id && !first.has(c.id);
+        const top1 = !first.has(c.id), /* 同じカードは、1枚目にだけ★と持っている枚数を付ける */
+          star = kk && kk.id === c.id && top1;
         first.add(c.id);
         const [rc, more] = DV.tile(c, d);
-        return `<button class="tile${c.type === 'event' ? ' ev' : ''}" data-tile="${esc(c.id)}" style="${IMG[c.id] ? imgCss(c.id) + ';' : ''}${rc}" aria-label="${esc(c.name)}">${IMG[c.id] ? '' : esc(c.name)}${star ? '<span class="tk">★</span>' : ''}${more}</button>`;
+        return `<button class="tile${c.type === 'event' ? ' ev' : ''}" data-tile="${esc(c.id)}" style="${IMG[c.id] ? imgCss(c.id) + ';' : ''}${rc}" aria-label="${esc(c.name)}">${IMG[c.id] ? '' : esc(c.name)}${star ? '<span class="tk">★</span>' : ''}${more}${top1 ? ownTagOf(c, d, true) : ''}</button>`;
       })
       .join('')}</div>` + missHTML
   );
