@@ -593,3 +593,38 @@ ul.fanmade li + li {
   min-height: 44px;
   font-size: 14px;
 }
+/* 持っている枚数（16p-own.js） */
+.ownr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px auto 48px;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.ownr .ownl {
+  display: grid;
+  font-size: 15px;
+  font-weight: 700;
+}
+.ownr small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--mute);
+}
+.ownr > b {
+  min-width: 2.4em;
+  text-align: center;
+  font-size: 24px;
+  line-height: 1;
+}
+.ownr button {
+  min-height: 46px;
+  padding: 0;
+  font-size: 22px;
+  line-height: 1;
+}
+.arow {
+  position: relative;
+}

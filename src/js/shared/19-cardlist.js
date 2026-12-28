@@ -15,14 +15,17 @@ function renderCardList() {
   const w = wordsOf($('#clq').value),
     t = $('#clt').value,
     af = $('#cla').value,
-    so = $('#cls').value;
+    so = $('#cls').value,
+    ow = $('#clo')?.value || ''; /* 持っている・持っていない（16p-own.js） */
   const list = DB.filter(c => {
+    if (ow && (Own.num(c.id) ? '1' : '0') !== ow) return false;
     if (t && c.type !== t) return false;
     if (af && !affsOf(c).includes(af)) return false;
     return textHit(c, w);
   });
   sortCards(list, so);
-  $('#clcnt').textContent = `${list.length}枚`;
+  if (typeof Own === 'undefined') $('#clcnt').textContent = `${list.length}種類`;
+  else Own.count(`${list.length}種類`);
   const g = $('#clgrid');
   setCols(g, clCols);
   endless(
@@ -31,15 +34,15 @@ function renderCardList() {
     clMax,
     120,
     c =>
-      `<div class="ct"><button class="cti${IMG[c.id] ? ' pic' : ''}" data-cl="${esc(c.id)}" style="${imgCss(c.id)}" aria-label="${esc(c.name)}">${IMG[c.id] ? '' : `<b>${esc(c.name)}</b><span>${esc(c.type === 'event' ? 'イベント' : stStr(c))}</span>`}</button>${clCols >= 4 ? '' : `<div class="ctl">${esc(c.name)}<span class="mute">${esc(c.no)}${c.rar ? ' ' + esc(c.rar) : ''}</span></div>`}</div>`,
+      `<div class="ct"><button class="cti${IMG[c.id] ? ' pic' : ''}" data-cl="${esc(c.id)}" style="${imgCss(c.id)}" aria-label="${esc(c.name)}">${IMG[c.id] ? '' : `<b>${esc(c.name)}</b><span>${esc(c.type === 'event' ? 'イベント' : stStr(c))}</span>`}${typeof Own === 'undefined' ? '' : Own.badge(c.id)}</button>${clCols >= 4 ? '' : `<div class="ctl">${esc(c.name)}<span class="mute">${esc(c.no)}${c.rar ? ' ' + esc(c.rar) : ''}</span></div>`}</div>`,
     n => (clMax = n),
     '<p class="mute span-all">条件に合うカードがありません。</p>',
   );
   $('#clcols').innerHTML = colSelHTML(clCols);
 }
 let clT;
-['#clq', '#clt', '#cla', '#cls'].forEach(s =>
-  $(s).addEventListener(s === '#clq' ? 'input' : 'change', () => {
+['#clq', '#clt', '#cla', '#cls', '#clo'].forEach(s =>
+  $(s)?.addEventListener(s === '#clq' ? 'input' : 'change', () => {
     clMax = 80;
     clearTimeout(clT);
     clT = setTimeout(renderCardList, 150);

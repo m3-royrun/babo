@@ -560,6 +560,9 @@
   gap: 6px;
   margin-bottom: 12px;
 }
+.cltool #clo {
+  grid-column: 1 / -1;
+}
 .cltool input {
   grid-column: 1 / -1;
 }

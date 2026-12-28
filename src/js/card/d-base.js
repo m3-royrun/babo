@@ -80,7 +80,7 @@ function noteOrder() { const m = Object.fromEntries(DECKS.filter(d => d.order !=
 /* 共用の 06-records.js から呼ばれる（登録・編集／削除） */
 function recPut(r) { RECAT[r.id] = Date.now(); store.set('recAt', RECAT); saveSoon(); }
 function recDel(id) { markDead(id); }
-const packAll = () => ({ v: 2, decks: DECKS, recs: RECS, dead: DEAD, recAt: RECAT, ord: ORD, got: store.get('distGot', []) });
+const packAll = () => ({ v: 2, decks: DECKS, recs: RECS, dead: DEAD, recAt: RECAT, ord: ORD, got: store.get('distGot', []), ...(typeof Own === 'undefined' ? {} : { own: Own.pack() }) });
 function mergeIn(j) { // サーバーの内容をこの端末に合わせる。サーバーのものもデータとして形を確かめる
   if (!j || typeof j !== 'object') return;
   for (const [k, v] of Object.entries(convDead(j.dead))) DEAD[k] = Math.max(DEAD[k] || 0, v);
@@ -91,6 +91,7 @@ function mergeIn(j) { // サーバーの内容をこの端末に合わせる。�
   const rm = new Map(RECS.map(r => [r.id, r])), ra = j.recAt && typeof j.recAt === 'object' ? j.recAt : {};
   for (const o of (Array.isArray(j.recs) ? j.recs : []).slice(0, 50000)) { const r = normRecIn(convRec(o)); if (r && (!rm.has(r.id) || (+ra[r.id] || 0) > (RECAT[r.id] || 0))) { rm.set(r.id, r); if (+ra[r.id]) RECAT[r.id] = +ra[r.id]; } }
   RECS = [...rm.values()].filter(r => !DEAD[r.id]);
+  if (typeof Own !== 'undefined') Own.merge(j.own);
   store.set('distGot', [...new Set([...store.get('distGot', []), ...strs(j.got, 2000)])]);
   keepLocal();
 }
@@ -101,7 +102,7 @@ function ownerCheck() {
   const old = store.get('data:' + uid, null); // v1.1 までの保存
   if (was && was !== uid) {
     store.set('keep:' + was, packAll()); const k = store.get('keep:' + uid, null);
-    DECKS = []; RECS = []; DEAD = {}; RECAT = {}; ORD = { at: 0, m: {} }; store.set('distGot', []); if (k) mergeIn(k); keepLocal();
+    DECKS = []; RECS = []; DEAD = {}; RECAT = {}; ORD = { at: 0, m: {} }; store.set('distGot', []); if (typeof Own !== 'undefined') Own.reset(); if (k) mergeIn(k); keepLocal();
   }
   if (old) { mergeIn(old); store.set('data:' + uid, null); }
   store.set('owner', uid);
