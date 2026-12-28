@@ -1,7 +1,8 @@
 /* ばぼるーむ — 16a-backup.js（ユーザー用・管理者用の両方）
  * サーバーへのバックアップ：デッキと対戦記録を、1人1つだけサーバーに保存する（2回目からは上書き）。
  *   ・保存先は Supabase の backups 表。表は直接さわれず、本人確認つきの関数（save_backup / load_backup / backup_info）だけを通る
- *   ・管理者用アプリの「データ」から保存したものは、同じアカウントでユーザー用アプリを開いたときに取り込むか聞く
+ *   ・ユーザー用は自動で保存する（16q-sync.js・16r-merge.js）。ここの画面とボタンは、管理者用アプリの「データ」で使う
+ *   ・管理者用から保存したものは、同じアカウントのユーザー用アプリに自動で足される
  *   ・表示名の変更（set_display_name）もここに置く */
 
 const LOCAL_V = 'babo-local-1';
@@ -56,8 +57,12 @@ async function backupInfo() {
   const r = await SB.rpc('backup_info', {});
   return Array.isArray(r) && r[0] ? r[0] : null;
 }
+/* 管理者用から送る：サーバーにあるもの（ユーザー用の自動保存）は消さずに、管理者用の分を足す。同じデッキは新しいほうを残す */
 async function backupSave(source) {
-  const o = { v: LOCAL_V, at: new Date().toISOString(), decks: DECKS, recs: RECS, ...(typeof Own === 'undefined' ? {} : { own: Own.pack() }) }; /* own … 持っている枚数（16p-own.js） */
+  const got = await SB.rpc('load_backup', {}),
+    j = got && typeof got === 'object' ? got : {},
+    add = (a, b, win) => { const m = new Map((Array.isArray(a) ? a : []).filter(x => x && x.id).map(x => [x.id, x])); for (const x of b) if (!m.has(x.id) || win(x, m.get(x.id))) m.set(x.id, x); return [...m.values()]; };
+  const o = { ...j, v: LOCAL_V, at: new Date().toISOString(), decks: add(j.decks, DECKS, (x, y) => (x.updated || 0) > (y.updated || 0)), recs: add(j.recs, RECS, () => false) };
   if (new Blob([JSON.stringify(o)]).size > MAX_BACKUP) throw new Error('too large');
   return SB.rpc('save_backup', { p_data: o, p_source: source });
 }
@@ -69,7 +74,7 @@ async function backupLoad() {
 /* バックアップの画面（ユーザー用アプリのヘッダーから。管理者用アプリは「データ」の中に同じものを出す） */
 function backupBox() {
   return `<div class="box mt6"><h3 class="mb6">サーバーのバックアップ</h3>
-<p class="mute fs14">デッキ・対戦記録${typeof Own === 'undefined' ? '' : '・持っている枚数'}を、サーバーに1つだけ保存できます。もう一度保存すると、前のバックアップは上書きされます。${CFG.app === 'admin' ? '保存すると、同じアカウントでユーザー用アプリを開いたときに取り込めます。' : ''}</p>
+<p class="mute fs14">デッキ・対戦記録${typeof Own === 'undefined' ? '' : '・持っている枚数'}を、サーバーに1つだけ保存できます。もう一度保存すると、前のバックアップは上書きされます。${CFG.app === 'admin' ? 'ユーザー用アプリのデッキと記録は消さずに、この端末の分を足します。ユーザー用アプリを開くと、自動で入ります。' : ''}</p>
 <p id="bkinfo" class="mute fs14">確認中…</p>
 <div class="row"><button type="button" id="bksave" class="pri">${CFG.app === 'admin' ? 'ユーザー用アプリへ送る（保存）' : 'バックアップする'}</button><button type="button" id="bkload">バックアップから戻す</button></div>
 <p id="bkmsg" class="mute"></p></div>`;
@@ -113,30 +118,12 @@ async function backupBind() {
   };
 }
 function backupDlg() {
+  if (typeof syncDlg === 'function') return syncDlg(); /* 自動で保存するアプリ（16r-merge.js） */
   openDlg(`<h3>バックアップ</h3>${backupBox()}<div class="row mt6"><button value="close">閉じる</button></div>`, () => {});
   backupBind();
 }
-/* もう一方のアプリ（ユーザー用⇔管理者用）から保存したバックアップがあれば、取り込むか聞く（1回だけ）
-   同じアカウントで両方のアプリを使う人（管理者）が、デッキを行き来させられるように */
-async function backupOffer() {
-  if (!navigator.onLine) return;
-  try {
-    const i = await backupInfo();
-    const mine = CFG.app === 'admin' ? 'admin' : 'app';
-    if (!i || i.source === mine) return;
-    const j = await backupLoad();
-    if (!j.at || store.get('vbsim.bkSeen', '') === j.at) return;
-    store.set('vbsim.bkSeen', j.at);
-    const nd = Array.isArray(j.decks) ? j.decks.length : 0,
-      nr = Array.isArray(j.recs) ? j.recs.length : 0;
-    const from = i.source === 'admin' ? '管理者用アプリ' : 'ユーザー用アプリ';
-    confirmDlg(`${from}で保存したデッキ${nd}個・対戦記録${nr}件があります（${fmtDate(i.updated_at)}）。このアプリに取り込みますか？`, () => {
-      const n = mergeLocal(j);
-      toast(`デッキ${n.decks}個・対戦記録${n.recs}件を取り込みました`);
-      rerender();
-    });
-  } catch (e) {}
-}
+/* ユーザー用は自動で合わさり（16q-sync.js）、管理者用は「バックアップから戻す」を押した時だけなので、開いた時に聞くことはない */
+function backupOffer() {}
 
 /* プロフィール：画像（16o-avatar.js）と表示名を自分で変える */
 function renameDlg() {

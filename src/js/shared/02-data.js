@@ -2,7 +2,7 @@
  * カード・デッキ・画像（端末内）と、マスタ（Supabase）のキャッシュ
  *   ・マスタ（カードの一覧と画像）は Supabase の master 置き場にあり、版番号（master_meta.version）が上がったときだけ取り直す
  *   ・取ってきたマスタは端末に保存（キャッシュ）するので、通信できなくても遊べる
- *   ・デッキと対戦記録は端末だけに保存する（サーバーには送らない）
+ *   ・デッキと対戦記録は端末に保存し、ユーザー用はアカウントにも自動で保存する（16q-sync.js・16r-merge.js）
  * ほかのファイルとは、トップレベルの変数・関数で共有しています（index.html に書いた順で読み込みます） */
 
 /* ========== データ（カード・デッキ） ========== */
@@ -22,6 +22,7 @@ const saveDB = () => store.set('vbsim.cards', DB),
     const mine = new Set(DECKS.map(d => d.id));
     for (const d of loadDecks()) if (!mine.has(d.id) && !deckGone.has(d.id)) DECKS.push(d);
     store.set('vbsim.decks', DECKS);
+    if (typeof noteOrder === 'function') { noteOrder(); saveSoon(); } /* ユーザー用だけ：アカウントにも保存 */
   };
 const card = id => DB.find(c => c.id === id);
 const docId = id =>
@@ -309,7 +310,7 @@ window.addEventListener('online', () => appStarted && initMaster());
 function rerender() {
   if (view === 'recs') renderRecs();
   if (view === 'cards') adminTab === 'check' ? renderCheck() : adminTab === 'cards' ? renderCards() : 0;
-  if (view === 'decks') renderDecks();
+  if (view === 'decks') renderDecksKeep();
   if (view === 'play') renderSetup();
   if (view === 'clist') renderCardList();
   const el = $('#mstat');

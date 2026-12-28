@@ -5,6 +5,8 @@
 const DIST_PREFIX = '（配布）';
 async function receiveDist() {
   if (CFG.app === 'admin' || !SB.session || !navigator.onLine) return;
+  /* アカウントの内容と合わせる前に受け取ると、ほかの端末で直した同じデッキを上書きしてしまう */
+  if (typeof sync === 'function' && !syOnce) return;
   let rows;
   try {
     rows = await SB.select('dist_decks', 'select=id,name,data,created_at&active=is.true&order=created_at');

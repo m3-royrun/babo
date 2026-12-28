@@ -3,6 +3,8 @@
  * ほかのファイルとは、トップレベルの変数・関数で共有しています（index.html に書いた順で読み込みます） */
 
 function startApp() {
+  const auto = typeof sync === 'function'; /* ユーザー用：デッキと記録をアカウントに自動で保存（16q-sync.js） */
+  if (auto) ownerCheck();
   renderSetup();
   /* 管理者用アプリは「管理者用」の画面から始める */
   if (CFG.app === 'admin') show('cards');
@@ -16,6 +18,13 @@ function startApp() {
       }
       return initMaster();
     });
+  if (auto) {
+    let last = Date.now();
+    const fresh = async () => { await sync(); receiveDist(); };
+    fresh();
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - last > 5000) { last = Date.now(); fresh(); } });
+    addEventListener('online', fresh);
+  }
   /* とちゅうのオンライン対戦があれば戻る（16c-online.js） */
   Online.resume();
 }

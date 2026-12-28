@@ -96,7 +96,9 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | 対戦のBGMと効果音のしくみ（鳴らす・止める・大きさ・BGMの1周分を作る） | `shared/16m-snd.js`（`Snd`。音声ファイルは使わず、全部計算で作る）。**曲と音はゲームごと**：ばぼ＝`shared/14d-snd.js`（`sndFx`）、ほろ・にじ・おと＝各 `js/snd.js`。大きさのつまみは「設定」、入れる・切るは対戦の準備とメニュー。管理者用では鳴らさない。ほかのアプリの音楽を止めない決まり（iPhone）は、全アプリ共通で `build.mjs` の `AMBIENT` | ばぼ・ほろ・にじ・おと |
 | 対戦の準備の「演出を表示しない」 | `shared/16l-nofx.js`（`NOFX.on()`。端末の中だけに控える） | 全部 |
 | 対戦の画面のタブ（ソロ・マルチ・履歴）と「勝ち抜きバトル」（エンドレス・休憩・過去の成績） | `shared/16j-gaunt.js`（試合の中身は「自分 vs CPU」と同じで、状態は `G.gt`。始めるのは各ゲームの `startFrom` の最後の引数） | 全部 |
-| マスタの受け取り・画像のキャッシュ・アカウントへの保存 | `card/c-base.js` | ほろ・にじ・おと |
+| マスタの受け取り・画像のキャッシュ | `card/c-base.js` | ほろ・にじ・おと |
+| アカウントへの自動保存（いつ・どこへ送るか＝`sync`・`saveSoon`・`SYNC`） | `shared/16q-sync.js`（ユーザー用。カードゲームは管理者用にも入る） | 全部 |
+| 自動保存の中身と、端末どうしの合わせ方（`packAll`・`mergeIn`・`markDead`・`recPut`・`ownerCheck`）・バックアップの画面（`syncDlg`） | `shared/16r-merge.js`（おとるーむは `auto/js/base.js`・`ui.js`） | ばぼ・ほろ・にじ |
 | オンライン対戦の本体（ゲームごとの部分は各 `online.js` の `ONG`） | `card/c-online.js` | ほろ・にじ・おと |
 | 対戦モード・一手戻す・ログ・メニュー・画面切り替え・長押しで詳細・ボタンの動き（`GACT`）／起動 | `card/c-play.js`／`card/c-main.js` | ほろ・にじ・おと |
 | CPUの先読み（CPUはいつもこれで考える。強さの選択はない。候補の手ごとに、盤面を写し（エンジンの `fork`・`resume`・`pt`）、見えていないカードを配り直して試す） | `card/c-look.js`（ゲームごとの部分は `cpu.js` の `Cpu.look`）・`card/c-play.js` の `cpuAnswer` | ほろ・にじ・おと |
@@ -144,7 +146,7 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | CPU の判断 | `shared/13-cpu.js`（ふだんの考え方・裏で進める部品）・`13b-cpu-deep.js`（候補の手・学習した判断・先読み）・`13c-cpu-net.js`（学習した値。手で直さない） |
 | 対戦の演出（登場・サーブ・アタック・ジャッジ・「LOST！」・決着） | `shared/14b-fx.js`（バレーの絵 `VB`・`playFx`・`FXK`・`lostFlash`。同じカードの大写しは1試合に1回。特別なカード（S・SPのイベント、頂・頂Pのスキル）は `VB.rare`＝対象は `rareOf`、出すのは `rareFx`。**カードごとの専用の演出**は `shared/14c-fx-cards.js`（`CARDFX`。番号の表 `SCENE`）と `css/fx-card.css`。先読みと自己テストの間は出さない） |
 | 対戦画面 | `shared/14-render.js`（描画。手札が変わった時の描きなおし＝`handSoon`・光らせる＝`markHand`・選ぶ画面を手札によけて出す＝`placePick`）・`15-input.js`（操作） |
-| サーバーへのバックアップ | `shared/16a-backup.js` |
+| サーバーへのバックアップ（管理者用のボタン。ユーザー用の自動保存は `16q-sync.js`・`16r-merge.js`） | `shared/16a-backup.js` |
 | 端末データの書き出し・読み込み | `shared/16b-localdata.js`（管理者用だけに入る） |
 | オンライン対戦 | `shared/16c-online.js` |
 | オンライン対戦の「デッキ確定」（デッキ・名前・モードの固定。ほろるーむと共用） | `shared/16b-deck-lock.js`（`deckLock`。見た目は `records.css` の `.sdlock`） |
@@ -184,7 +186,7 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | 種族の表・カード1行の読み書き | `data.js` | 両方 |
 | ルール・進行・効果コード | `engine.js`（書き方の表は `TIMING`・`CONDN`・`STATN`・`ACTN`） | 両方 |
 | CPU の判断 | `cpu.js`（点の付け方 `W` は自己対戦で決めた値。ルールや効果を変えたら、前の版と対戦させて強さを確かめる） | 両方 |
-| マスタの受け取り・画像のキャッシュ・デッキの保存・アカウントへの自動保存・はじめのデッキ（1回だけ追加）・前の版からの引っ越し | `base.js`（`initMaster`・`loadImgs`・`sync`・`mergeIn`・`addStarters`） | 両方 |
+| マスタの受け取り・画像のキャッシュ・デッキの保存・アカウントへの自動保存・はじめのデッキ（1回だけ追加）・前の版からの引っ越し | `base.js`（`initMaster`・`loadImgs`・`addStarters`。保存は `shared/16q-sync.js`・`16r-merge.js`） | 両方 |
 | カードの絞り込み・並べ替え | `filter.js`（項目は `FROWS`、並べ替えは `FSORT`） | 両方 |
 | デッキの編集・デッキ画像 | `deck.js`（`deckCheck`・`canAdd`）・画面は `shared/05b-deck-common.js`（値は `card/d-deck.js`）・並べ替えは `shared/05a-sortable.js` | 両方 |
 | カードリスト | `cardlist.js` | 両方 |
