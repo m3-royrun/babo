@@ -126,7 +126,7 @@ function onDecode(s) {
 /* ========== オンライン対戦 ========== */
 const ON_VER = 10; /* やりとりの形の版（親と子でちがえばつながない） */
 /* 切断：ON_QUIET_MS なにも届かなければ「相手の通信が切れた」とみなし、ON_BACK_MS まで戻るのを待つ */
-const ON_QUIET_MS = 8 * 1000,
+const ON_QUIET_MS = 12 * 1000, /* 合図（ping）は4秒ごと。2回続けて届かなくても、まだ待つ */
   ON_BACK_MS = 3 * 60 * 1000;
 const ON_ACTS = new Set(['servechoice', 'mull', 'choose', 'appear', 'noappear', 'event', 'hskill', 'tskill', 'pass', 'lost']);
 const ON_MANUAL = new Set(['off+', 'off-', 'def+', 'def-', 'inc+', 'inc-', 'draw', 'salv']);
@@ -392,7 +392,7 @@ const Online = (() => {
       if (!S || S.phase === 'end') return;
       if (S.phase === 'play' && S.role === 'host') hostSync();
       if (++tick % 2) return;
-      if (S.phase === 'play') send({ t: 'ping' });
+      if (S.phase === 'play' && tick % 4 === 0) send({ t: 'ping' }); /* 合図は4秒ごと（Realtime の通信の回数をへらす） */
       save();
       if (S.phase === 'join' && Date.now() - S.since > ON_BACK_MS) {
         leave();
