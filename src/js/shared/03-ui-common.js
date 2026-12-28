@@ -168,6 +168,7 @@ function show(v) {
     renderDecks();
   }
   if (v === 'recs') renderRecs();
+  if (v === 'friend') Friend.open();
   if (v === 'set') renderSettings();
   if (v === 'play') renderSetup();
   if (v === 'game') renderGame();

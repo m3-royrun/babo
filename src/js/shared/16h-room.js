@@ -192,7 +192,7 @@ function onlineSetup() {
   } else if (S.phase === 'creating') {
     h = `<p class="m0">${S.role === 'host' ? 'ルームを作っています…' : 'ルームに参加しています…'}</p><div class="onrow"><button type="button" id="oncancel">やめる</button></div>`;
   } else if (S.phase === 'wait') {
-    h = `<p class="m0">ルームID</p><p class="oncode" aria-label="ルームID">${esc(S.code)}</p><div class="onrow"><button type="button" class="pri" id="oncopy">ルームIDをコピー</button></div><p class="mute m0">このIDを相手に伝えてください。相手が参加すると対戦が始まります。${ON_NOTE}</p><div class="onrow"><button type="button" id="oncancel">ルームを閉じる</button></div>`;
+    h = `<p class="m0">ルームID</p><p class="oncode" aria-label="ルームID">${esc(S.code)}</p><div class="onrow"><button type="button" class="pri" id="oncopy">ルームIDをコピー</button><button type="button" data-view="friend">フレンドを誘う</button></div><p class="mute m0">このIDを相手に伝えてください。相手が参加すると対戦が始まります。${ON_NOTE}</p><div class="onrow"><button type="button" id="oncancel">ルームを閉じる</button></div>`;
   } else if (S.phase === 'join') {
     h = `<p class="m0">ルーム ${esc(S.code)} の親を待っています…</p><div class="onrow"><button type="button" id="oncancel">やめる</button></div>`;
   } else if (!G || !G.online) {

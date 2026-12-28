@@ -29,6 +29,7 @@ function playResult() {
 /* 画面を描くたびに呼ばれる（軽い）：決着がついたら1回だけ送る */
 function playTick() {
   plhTick();
+  if (typeof Friend !== 'undefined') Friend.result(); /* フレンドとの戦績（16n-friend.js） */
   gtTick(); /* 勝ち抜きバトルの続き（16j-gaunt.js） */
   if (!PLAY || PLAY.done || !PLAY.id || !G) return;
   const r = playResult();
