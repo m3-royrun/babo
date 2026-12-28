@@ -190,3 +190,12 @@ body.locked > #mbar {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* スマホの幅：題名と重ならないように（「開発用」は、画面の上の札にも出ている） */
+@media (max-width: 480px) {
+  #who .who-name > span:last-child {
+    max-width: 5em;
+  }
+  #who .envtag {
+    display: none;
+  }
+}
