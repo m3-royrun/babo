@@ -494,3 +494,98 @@ ul.fanmade li + li {
 .sndg b {
   text-align: right;
 }
+/* フレンド（16n-friend.js） */
+#nav button {
+  padding-inline: 3px;
+}
+#friends {
+  display: grid;
+  gap: 12px;
+  max-width: 720px;
+}
+#friends h3 {
+  margin: 6px 0 0;
+}
+.frl {
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.fr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 14px;
+}
+.fr + .fr {
+  border-top: 1px solid var(--line);
+}
+.fr > i {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.fr.on > i {
+  background: #2bb673;
+}
+.fr.pl > i {
+  background: #f5a524;
+}
+.fi {
+  display: grid;
+  flex: 1 1 84px;
+  min-width: 0;
+}
+.fi b {
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.fi small {
+  color: var(--mute);
+  font-size: 13px;
+}
+.fb {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+.fb button {
+  min-height: 44px;
+  padding: 6px 10px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+#frbar {
+  position: fixed;
+  z-index: 55;
+  top: calc(env(safe-area-inset-top) + 8px);
+  left: 50%;
+  translate: -50% 0;
+  width: min(94vw, 520px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #1b1b1f;
+  color: #fff;
+  border: 2px solid #2bb673;
+  box-shadow: 0 6px 24px #0008;
+  font-size: 15px;
+  font-weight: 700;
+}
+#frbar div {
+  flex: 1 1 100%;
+  overflow-wrap: anywhere;
+}
+#frbar button {
+  min-height: 44px;
+  font-size: 14px;
+}

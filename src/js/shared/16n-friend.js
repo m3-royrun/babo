@@ -1,0 +1,127 @@
+/* 全部のゲームで共用（ユーザー用だけ）— 16n-friend.js
+ * フレンド：アカウントのある人は、はじめから全員フレンド（「フレンド」タブ）
+ *   ・いまオンラインか・対戦中か ／ 対戦に誘う（ルームIDを打たずに参加できる） ／ デッキを送る・受け取る ／ オンライン対戦の戦績
+ *   ・開いている間、20秒ごとに friend_tick を呼ぶ（いることを知らせて、届いた誘いとデッキの数を受け取る）
+ *   ・「オンライン状態を隠す」（設定の中）：サーバーが状態を残さず、だれにも教えない
+ * サーバーから届く名前・デッキは、ほかの人が書いた「データ」：esc() を通し、形を確かめてから使う（supabase/migrations の friends） */
+const Friend = (() => {
+  const TICK = 20 * 1000, HAS_DECK = !!document.getElementById('v-decks'); // おとるーむは、デッキを組まない
+  const uuid = v => typeof v === 'string' && /^[0-9a-f-]{36}$/.test(v);
+  const game = CFG.game || 'app', txt = (v, n, d = '') => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, n) || d, num = v => (Number.isInteger(v) && v > 0 ? v : 0);
+  let L = null, decks = [], inv = [], nDeck = 0, hide = !!store.get('friend.hide', false), err = '', busy = false, last = 0, joining = null; // joining … 参加しようとしている誘い（断られた時は、選び直してもう一度参加できるように残す）
+  const gone = new Set(), sent = new Set(), over = new WeakSet(); // ことわった誘い・いまのルームに誘った人・結果を送った試合
+  const appOf = id => CFG.apps.find(a => a.id === id), ready = () => typeof ME !== 'undefined' && !!ME && !!SB.session && navigator.onLine;
+  const why = e => (e?.code === 'offline' ? '通信できません。電波のよいところでもう一度試してください' : /could not find/i.test(e?.message || '') ? 'フレンド機能はまだ準備中です' : '');
+  const inMatch = () => view === 'game' && !!G && !G.over && !G.online?.ended;
+  const setHide = v => { if (hide !== !!v) { hide = !!v; store.set('friend.hide', hide); if (view === 'set') renderSettings(); } };
+
+  async function tick() {
+    if (!ready() || document.visibilityState !== 'visible' || Date.now() - last < 1500) return; last = Date.now();
+    try {
+      const r = await SB.rpc('friend_tick', { p_game: game, p_playing: inMatch() }); if (!r || typeof r !== 'object') return;
+      setHide(r.hide === true); nDeck = num(r.decks);
+      inv = (Array.isArray(r.inv) ? r.inv : []).slice(0, 20).filter(x => x && uuid(x.from) && /^[A-HJ-NP-Z2-9]{6}$/.test(x.code) && appOf(x.game)).map(x => ({ from: x.from, name: txt(x.name, 20, 'フレンド'), game: x.game, code: x.code }));
+      paint();
+    } catch (e) {}
+    if (view === 'friend') load();
+  }
+  async function load() {
+    if (busy || !ready()) return; busy = true;
+    try {
+      const r = await SB.rpc('friend_list', { p_game: game }); err = '';
+      L = (Array.isArray(r?.list) ? r.list : []).slice(0, 500).filter(x => x && uuid(x.id)).map(x => ({ id: x.id, name: txt(x.name, 20, '名前なし'), on: x.on === true, playing: x.playing === true, game: appOf(x.game) ? x.game : '', w: num(x.w), l: num(x.l), d: num(x.d) }));
+      decks = HAS_DECK ? (Array.isArray(r?.decks) ? r.decks : []).slice(0, 50).filter(x => x && uuid(x.id) && x.data && typeof x.data === 'object').map(x => ({ id: x.id, from: txt(x.from, 20, 'フレンド'), name: txt(x.name, 40, '無題'), data: x.data })) : [];
+      nDeck = decks.length; setHide(r?.hide === true);
+    } catch (e) { err = why(e) || 'フレンドを読み込めませんでした'; }
+    busy = false; render(); paint();
+  }
+
+  /* ---------- 「フレンド」タブ ---------- */
+  const stOf = f => (!f.on ? 'オフライン' : (f.playing ? '対戦中' : 'オンライン') + (f.game && f.game !== game ? `（${appOf(f.game).sub}）` : ''));
+  const recOf = f => (f.w + f.l + f.d ? `戦績 ${f.w}勝${f.l}敗${f.d ? f.d + '分' : ''}` : '対戦はまだありません');
+  function render() {
+    const el = $('#friends'); if (!el || view !== 'friend') return;
+    const S = Online.state, wait = S?.phase === 'wait' && S.role === 'host'; if (!wait) sent.clear();
+    const rows = (L || []).slice().sort((a, b) => b.on - a.on || a.playing - b.playing);
+    const h = `${err ? `<p class="bad m0">${esc(err)}</p>` : ''}${hide ? '<p class="mute m0">あなたのオンライン状態は、いま隠れています（「設定」で変えられます）</p>' : ''}
+${wait ? `<p class="m0">ルーム ${esc(S.code)} で待っています。「誘う」を押すと、相手にお知らせが届きます</p>` : ''}
+${decks.length ? `<h3>届いたデッキ</h3><div class="frl">${decks.map(d => `<div class="fr"><div class="fi"><b>${esc(d.name)}</b><small>${esc(d.from)} さんから</small></div><div class="fb"><button type="button" class="pri" data-fr="take" data-id="${d.id}">受け取る</button><button type="button" data-fr="drop" data-id="${d.id}">いらない</button></div></div>`).join('')}</div><h3>フレンド</h3>` : ''}
+${!L ? (err ? '' : '<p class="mute m0">読み込み中…</p>') : rows.length ? `<div class="frl">${rows.map(f => `<div class="fr${f.on ? ' on' : ''}${f.playing ? ' pl' : ''}"><i aria-hidden="true"></i><div class="fi"><b>${esc(f.name)}</b><small>${esc(stOf(f))}</small><small>${esc(recOf(f))}</small></div><div class="fb"><button type="button" class="pri" data-fr="invite" data-id="${f.id}"${sent.has(f.id) ? ' disabled' : ''}>${sent.has(f.id) ? '誘いました' : '誘う'}</button>${HAS_DECK ? `<button type="button" data-fr="deck" data-id="${f.id}">デッキを送る</button>` : ''}</div></div>`).join('')}</div>` : '<p class="mute m0">まだほかの人がいません</p>'}`;
+    if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; }
+  }
+  /* 新着の数（タブ）と、誘いのお知らせ（画面の上。対戦中・ルームにいる間は出さない） */
+  const live = () => inv.filter(x => !gone.has(x.from + x.code));
+  function paint() {
+    const b = document.querySelector('#nav [data-view="friend"]'), n = live().length + (HAS_DECK ? nDeck : 0); let s = b?.querySelector('.nbdg');
+    if (b && n) { if (!s) { s = document.createElement('span'); s.className = 'nbdg'; b.appendChild(s); } s.textContent = n > 99 ? '99+' : n; s.setAttribute('aria-label', `新着${n}件`); } else s?.remove();
+    let el = $('#frbar'); const x = inMatch() || Online.active() || G?.tut ? null : live()[0]; if (!x) return void el?.remove();
+    if (!el) { el = document.createElement('div'); el.id = 'frbar'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+    const here = x.game === game, h = `<div>${esc(x.name)} さんが${here ? '' : `「${esc(appOf(x.game).sub)}」で`}対戦に誘っています</div><button type="button" class="pri" data-fr="${here ? 'join' : 'go'}">${here ? '参加する' : '開く'}</button><button type="button" data-fr="no">ことわる</button>`;
+    if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; } el.dataset.k = x.from + x.code;
+  }
+
+  /* ---------- 対戦に誘う・参加する ---------- */
+  /* オンライン対戦の準備の画面にして、使うデッキ（機士）を選んでもらう */
+  function choose(msg, label, go) {
+    const m = document.querySelector('[name=mode][value=online]'); if (!m) return; m.checked = true; Online.clearErr(); show('play');
+    const s = $('#sd0'); if (!s.options.length) return toast(`先に${ON_WHAT}を用意してください`);
+    openDlg(`<h3>${esc(msg)}</h3><label>使う${esc(ON_WHAT)}<select id="frdk">${s.innerHTML}</select></label><div class="row"><button value="ok" class="pri">${label}</button><button value="no">やめる</button></div>`, v => {
+      if (v !== 'ok') return; s.value = $('#frdk').value; s.dispatchEvent(new Event('change', { bubbles: true })); go();
+    });
+    $('#frdk').value = s.value;
+  }
+  async function sendInv(f) {
+    try { await SB.rpc('friend_invite', { p_game: game, p_to: f.id, p_code: Online.state.code }); sent.add(f.id); toast(`${f.name} さんを誘いました`); } catch (e) { toast(why(e) || '誘えませんでした。もう一度試してください'); }
+    render();
+  }
+  function invite(f) {
+    const S = Online.state;
+    if (Online.active()) return S.phase === 'wait' && S.role === 'host' ? sendInv(f) : toast('いまは誘えません（ルームに入っています）');
+    if (G && !G.over && !G.online?.ended) return toast('途中の試合があります。「対戦終了」してから誘ってください');
+    choose(`${f.name} さんを対戦に誘う`, '誘う', async () => { sent.clear(); await Online.create(); if (Online.state?.phase === 'wait') sendInv(f); });
+  }
+  const drop = x => { gone.add(x.from + x.code); paint(); SB.rpc('friend_invite_del', { p_from: x.from }).catch(() => {}); };
+  function join(x) {
+    if (G && !G.over && !G.online?.ended) return toast('途中の試合があります。「対戦終了」してから参加してください');
+    choose(`${x.name} さんとの対戦に参加`, '参加する', async () => { const c = $('#oncode'); if (!c) return; c.value = x.code; joining = x; await Online.join(); });
+  }
+
+  /* ---------- デッキを送る・受け取る ---------- */
+  function deckDlg(f) {
+    const D = DECKS.filter(d => Object.keys(d.cards || {}).length); if (!D.length) return toast('送れるデッキがありません');
+    openDlg(`<h3>${esc(f.name)} さんにデッキを送る</h3><label>デッキ<select id="frdk">${D.map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</select></label><div class="row"><button value="ok" class="pri">送る</button><button value="no">やめる</button></div>`, async v => {
+      if (v !== 'ok') return; const d = normDeckIn(D.find(x => x.id === $('#frdk').value)); if (!d) return;
+      try { await SB.rpc('friend_deck_send', { p_game: game, p_to: f.id, p_name: txt(d.name, 40, '無題'), p_data: { cards: d.cards, ...(d.key ? { key: d.key } : {}), ...(d.roles ? { roles: d.roles } : {}) } }); toast(`${f.name} さんに「${d.name}」を送りました`); } catch (e) { toast(why(e) || (/full/.test(e?.message || '') ? '相手がまだ受け取っていないデッキが多いので、送れませんでした' : '送れませんでした')); }
+    });
+  }
+  async function deckDone(x, take) {
+    if (take && !DECKS.some(d => d.id === 'fr-' + x.id)) {
+      const d = normDeckIn({ ...x.data, id: 'fr-' + x.id, name: `（${x.from.slice(0, 12)}）${x.name}`, updated: Date.now(), order: undefined }); if (!d || !Object.keys(d.cards).length) return toast('このデッキは読み込めませんでした');
+      DECKS.push(d); saveDecks(); noteNewDecks([d.id]); toast(`デッキ「${d.name}」を受け取りました`);
+    }
+    decks = decks.filter(y => y !== x); nDeck = decks.length; render(); paint();
+    try { await SB.rpc('friend_deck_done', { p_id: x.id }); } catch (e) {}
+  }
+
+  /* ---------- 戦績：オンライン対戦の決着がついたら、自分の結果を1回だけ送る（playTick から） ---------- */
+  function result() {
+    if (!G?.online || !G.over || G.quit || over.has(G)) return; const t = Online.state?.topic, w = G.over.winner; if (!t) return; over.add(G);
+    const p = { p_game: game, p_topic: t, p_res: w === 2 ? 'draw' : w === G.online.me ? 'win' : 'lose' }; SB.rpc('friend_result', p).catch(() => setTimeout(() => SB.rpc('friend_result', p).catch(() => {}), 4000));
+  }
+  async function toggleHide() {
+    const v = !hide;
+    try { await SB.rpc('friend_set_hide', { p_hide: v }); setHide(v); toast(v ? 'オンライン状態を隠しました' : 'オンライン状態が見えるようになりました'); if (!v) { last = 0; tick(); } } catch (e) { toast(why(e) || '変えられませんでした。もう一度試してください'); }
+  }
+
+  document.addEventListener('click', e => {
+    if (e.target.closest('#sethide')) return void toggleHide();
+    const b = e.target.closest('[data-fr]'); if (!b) return; const k = b.dataset.fr, id = b.dataset.id;
+    if (['join', 'go', 'no'].includes(k)) { const x = live().find(y => y.from + y.code === $('#frbar')?.dataset.k); if (!x) return paint(); return k === 'no' ? drop(x) : k === 'go' ? goApp(appOf(x.game).url) : join(x); }
+    if (k === 'take' || k === 'drop') { const x = decks.find(d => d.id === id); return x && void (k === 'take' ? deckDone(x, true) : confirmDlg(`「${x.name}」を受け取らずに消しますか？`, () => deckDone(x))); }
+    const f = L?.find(x => x.id === id); if (f) k === 'deck' ? deckDlg(f) : invite(f);
+  });
+  setInterval(tick, TICK); const first = setInterval(() => { if (ready()) { clearInterval(first); tick(); } }, 1000);
+  setInterval(() => { if (joining && Online.state?.phase === 'play') { drop(joining); joining = null; } if (inv.length) paint(); }, 1000); // 対戦を始めた・終えた時に、お知らせを出し直す
+  document.addEventListener('visibilitychange', tick);
+  return { open() { render(); load(); }, result, get hide() { return hide; } };
+})();
