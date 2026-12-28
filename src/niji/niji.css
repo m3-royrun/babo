@@ -11,7 +11,7 @@ input,select,textarea{background:#0b132c}
 .hlog .rd{margin-top:6px;font-weight:900;color:var(--court);text-align:center}.sb .lgb{min-height:36px;margin:0;padding:0 12px;font-size:14px;font-weight:900;background:#2c3d74;color:#fff;box-shadow:inset 0 0 0 1.5px var(--court)}
 .cd .m{position:absolute;inset:16cqw 0 auto;height:92cqw;display:grid;place-items:center;font:400 62cqw/1 "Mochiy Pop One",serif;color:#ffffffe0;padding-bottom:12cqw}
 .zn{position:relative;border:1.5px solid var(--zl);border-radius:9px;background:#0b132c}
-.sl{position:relative;display:grid;place-items:center;width:var(--cw);height:calc(var(--cw)/.716);padding:0;border-radius:calc(var(--cw)*.06);box-shadow:inset 0 0 0 1px #ffffff38;font-size:12px;line-height:1.3;color:#b9c4e6;text-align:center;cursor:pointer}
+.sl{position:relative;display:grid;place-items:center;width:var(--lw);height:calc(var(--cw)/.716);padding:0;border-radius:calc(var(--cw)*.06);box-shadow:inset 0 0 0 1px #ffffff38;font-size:12px;line-height:1.3;color:#b9c4e6;text-align:center;cursor:pointer}
 .sl .pv{inset:auto 0 0;background:#0b132c;font-size:max(13px,calc(var(--cw)*.23));border-radius:0 0 4px 4px}.sl .pv.up{color:#8fe0b0}
 .dkb{display:grid;place-items:center;width:calc(var(--sw) - 12px);aspect-ratio:.716;border-radius:4px;background:#2a4db0;box-shadow:0 0 0 1px #fff,2px 2px 0 #16296b,3px 3px 0 #fff8;font:400 calc(var(--sw)*.42)/1 "Mochiy Pop One",serif;color:#e3f4ff}
 .ophand i,.hbk{border-radius:3px;background:#2a4db0;box-shadow:0 0 0 1px #fff,0 0 0 2px #0006}.ophand button{flex:none;min-height:24px;padding:0 8px;font-size:12px;border-radius:6px}
@@ -41,7 +41,7 @@ header .logo .l1{text-decoration:none}header{border-image:linear-gradient(90deg,
 .cz.go,.cz button.go,.ss.go{box-shadow:0 0 0 2px var(--court)!important;background-color:rgba(var(--accent-rgb),.2);cursor:pointer}.cz button.go:not(.ur){background-color:var(--kc)}.cz button.go{animation:cgo 1s infinite alternate}@keyframes cgo{to{filter:brightness(1.35)}}
 .cbtns{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.cbtns button{min-height:44px;padding:0;color:#fff;font-weight:900;font-size:17px;background:var(--kc);box-shadow:0 0 0 1.5px #fff;text-shadow:0 0 2px #000a}
 /* チャンネル・ステージ・セット */
-.bd .ez{display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;gap:6px;padding:5px 6px;overflow:visible;cursor:default;height:calc(var(--ew) + 6px);box-sizing:border-box}
+.bd .ez{display:grid;grid-template-columns:1fr 1.35fr 1fr;justify-items:center;gap:6px;padding:5px 6px;overflow:visible;cursor:default;height:calc(var(--ew) + 6px);box-sizing:border-box}
 .ss{position:relative;display:flex!important;gap:6px;align-items:center;justify-content:center;width:100%!important;height:100%!important;border-radius:6px;box-shadow:inset 0 0 0 1px #ffffff26;cursor:pointer;min-width:0;overflow:hidden}.ss .lb{position:static!important;transform:none!important;background:none!important;box-shadow:none!important;clip-path:none!important;color:var(--mute)!important;font-size:max(10px,calc(var(--cw)*.16))!important;padding:0!important;height:auto!important;line-height:1.2;white-space:nowrap}
 .ss .cd,.ss .stb{height:calc(100% - 4px)!important;width:auto!important;aspect-ratio:.716;flex:none;rotate:0deg!important;transform:none!important}.ss .cd .nm,.ss .cd .pw,.ss .cd .co{display:none}.stb{border-radius:4px;background:repeating-linear-gradient(45deg,#2a4db0 0 5px,#3a62cf 5px 10px);box-shadow:0 0 0 1.5px #fff}.stb.sel{outline:3px solid var(--court)}
 .can{outline:2px solid #ffe58a;outline-offset:1px}.sl.can{outline-offset:-2px}.sl.sel{outline:4px solid var(--court);outline-offset:-3px}.ss .un{position:absolute;right:3px;top:2px;font-size:11px;font-weight:900;background:#fff;color:#0b1735;border-radius:4px;padding:0 4px}
@@ -375,3 +375,11 @@ header .logo .l1{text-decoration:none}header{border-image:linear-gradient(90deg,
 .fxslab {
   background: linear-gradient(90deg, #e5383b 14.3%, #f77f00 0 28.6%, #f2c200 0 42.9%, #2b9f4b 0 57.1%, #1e88e5 0 71.4%, #3b46b5 0 85.7%, #8e3fc2 0) bottom / 100% 6px no-repeat, #0d0f1a;
 }
+/* ==== スマホ（縦向き）：チャンネル・ステージ・セットの段を低くして、そのぶんラインのカードを大きくする。
+   --cw の式：(高さ − 盤面のほかに使う高さ --fx) ÷ 盤面の高さがカードの幅の何倍か（4.8） ==== */
+@container (max-aspect-ratio:1.35) and (max-width:999px){.tb{--ew:max(30px,calc(var(--cw)*.66));--cw:clamp(25px,min((100cqw - 124px)/5,(100cqw - 58px)/6.36,(100cqh - var(--fx) - var(--ck,0px))/4.8),150px)}}
+@container (max-height:690px) and (max-aspect-ratio:1.35){.tb{--fx:428px}.tb .actbar:has(.tclk) .recent{display:none}}
+@container (max-height:610px) and (max-aspect-ratio:1.35){.tb{--fx:418px}.ss{gap:3px}}
+@container (max-height:545px) and (max-aspect-ratio:1.35){.tb{--fx:390px}}
+/* オンライン対戦の帯（.tclk）がある時は、手札がかくれないように操作欄をつめる */
+@container (max-height:610px) and (max-aspect-ratio:1.35){.tb .actbar:has(.tclk) .q~.tip{display:none}}

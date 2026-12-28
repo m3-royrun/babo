@@ -27,31 +27,33 @@ body{font-family:"Zen Kaku Gothic New","Hiragino Sans",sans-serif;font-weight:50
 .cd .nm{position:absolute;inset:auto 0 21cqw;padding:2cqw 3cqw;font-weight:700;font-size:max(10px,10.5cqw);background:#22152fd9;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all}
 .cd .pw{position:absolute;inset:auto 0 0;height:21cqw;background:#22152f;font:900 19cqw/21cqw "Zen Kaku Gothic New",sans-serif}
 .cd img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.hh .cd .bs{right:auto;left:4cqw;top:38cqw}
-.bd{--zl:#a58fd0;display:grid;grid-template-columns:var(--sw) auto var(--sw);gap:5px;justify-content:center}.bd.me{--zl:var(--court)}.bd.on .zn{box-shadow:0 0 7px var(--zl)}
+.bd{--zl:#a58fd0;display:grid;grid-template-columns:var(--so) auto var(--so);gap:5px;justify-content:center}.bd.me{--zl:var(--court)}.bd.on .zn{box-shadow:0 0 7px var(--zl)}
 .bdc{display:grid;gap:4px;align-content:space-between}.ez{margin-top:6px}.op .ez{margin-bottom:0}
 /* バトルライン */
-.lines{display:grid;grid-template-columns:repeat(5,var(--cw));gap:4px;padding:3px}.sl .cd .nm{bottom:20cqw}
+.lines{display:grid;grid-template-columns:repeat(5,var(--lw));gap:4px;padding:3px}.sl .cd .nm{bottom:20cqw}
 .sl .dn{transform:rotate(90deg) scale(.716)}
 
 .new{animation:pop .35s}@keyframes pop{from{transform:translateY(-14px) scale(1.15)}}
 /* ワザゾーン：ラインごとに、使ったワザ・ブースト */
-.wz{display:grid;grid-template-columns:repeat(5,var(--cw));gap:4px;height:26px;padding:0 3px;align-items:center}
+.wz{display:grid;grid-template-columns:repeat(5,var(--lw));gap:4px;height:26px;padding:0 3px;align-items:center}
 .wz>div{display:flex;height:20px}
 .tb .cd,.pkov .cd{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 /* エナゾーン：未使用は縦、使用ずみは横向き。多いときは重ねて収める */
-.ez{display:flex;align-items:center;gap:3px;height:calc(var(--ew)/.716 + 12px);padding:7px 4px 3px;cursor:pointer;width:calc(var(--cw)*5 + 25px)}
+.ez{display:flex;align-items:center;gap:3px;height:calc(var(--ew)/.716 + 12px);padding:7px 4px 3px;cursor:pointer;width:calc(var(--lw)*5 + 25px)}
 .ez>div{flex:0 1 var(--ew);min-width:0}.ez>div:last-child{flex:none;width:var(--ew)}.ez .cd.pk{outline:3px solid var(--court)}.ez .cd.sel{outline:4px solid #fff}
 /* ハート：いちばん上が次に割れる。ダウンは横向き */
-.hz{display:flex;flex-direction:column;align-items:center;padding:10px 3px 2px}.hz>div{position:relative;flex:1 1 0;min-height:0;width:100%;max-height:calc((var(--sw) - 9px)*1.2)}.hz>div:first-of-type{flex:none;height:calc((var(--sw) - 9px)*1.2)}.hz>div.d:first-of-type{height:calc((var(--sw) - 9px)*.78)}
+.hz{display:flex;flex-direction:column;align-items:center;padding:10px 3px 2px}.hz>div{position:relative;max-width:calc(var(--sw) - 9px);flex:1 1 0;min-height:0;width:100%;max-height:calc((var(--sw) - 9px)*1.2)}.hz>div:first-of-type{flex:none;height:calc((var(--sw) - 9px)*1.2)}.hz>div.d:first-of-type{height:calc((var(--sw) - 9px)*.78)}
 .hz>div.d,.hz>div.d:first-of-type{flex:none;height:calc((var(--sw) - 9px)*.8);margin:2px 0}.hz .h{position:absolute;left:0;right:0;bottom:0;margin:auto;height:calc((var(--sw) - 9px)*1.2);width:86%;display:grid;place-items:center;border-radius:4px;background:#d92b55;box-shadow:0 0 0 1px #fff,0 2px 3px #000a}.hz .h svg{width:62%}.hz .d .h{width:100%;height:calc((var(--sw) - 9px)*.72)}.hz .d svg{width:36%}
 .bdr{display:grid;grid-template-rows:1fr 1fr;gap:9px}.bdr .zn{display:grid;place-items:center;padding:8px 2px 2px;cursor:pointer}
-.tb{--fx:492px;--hw:74px;--act:128px;--side:0px;--cw:clamp(30px,min((100cqw - var(--side) - 124px)/5,(100cqw - var(--side) - 58px)/6.36,(100cqh - var(--fx) - var(--ck,0px))/5.1),150px);--sw:max(36px,calc(var(--cw)*.68));--ew:calc(var(--cw)*.82);height:100%;max-width:1240px;margin:auto;display:grid;grid-template-rows:repeat(5,auto) auto minmax(var(--act),1fr);gap:4px;padding:0 6px}
+.tb{--fx:492px;--hw:74px;--act:128px;--side:0px;--cw:clamp(30px,min((100cqw - var(--side) - 124px)/5,(100cqw - var(--side) - 58px)/6.36,(100cqh - var(--fx) - var(--ck,0px))/5.1),150px);--sw:max(36px,calc(var(--cw)*.68));--ew:calc(var(--cw)*.82);--so:var(--sw);--lw:var(--cw);height:100%;max-width:1240px;margin:auto;display:grid;grid-template-rows:repeat(5,auto) auto minmax(var(--act),1fr);gap:4px;padding:0 6px}
 @container (max-height:740px){.tb{--fx:436px;--hw:58px;--act:108px}.tb .tip,.tb .recent div:first-child:not(:last-child){display:none}}
 .tb .actbar .recent{max-height:1.45em}@container (min-height:800px){.tb{--fx:512px;--hw:92px}.tb .actbar .recent{max-height:2.8em}}.tb .tip{-webkit-line-clamp:1}.tb .actbar .btns{flex-wrap:wrap;overflow:visible;padding:0}
 /* 背の低いスマホ（縦向き）：操作欄の「戻る」を質問の行に重ねて1行へらす。もっと低い時は、できごとの行・手札・上の帯もつめる（できごとは「ログ」で読める） */
 @container (max-height:690px) and (max-aspect-ratio:1.35){.tb{--fx:456px;--hw:52px;--act:100px}.tb .actbar .rcw{position:static;padding-bottom:3px}.tb .actbar .rcw .undo{position:absolute;right:8px;top:27px;margin:0;min-height:28px}.tb .actbar:has(.undo) .q{padding-right:78px;min-height:24px}.tb .sdt{max-height:2.9em}}
 @container (max-height:610px) and (max-aspect-ratio:1.35){.tb{--fx:408px;--hw:46px;--act:88px;gap:3px;--cw:clamp(25px,min((100cqw - 124px)/5,(100cqw - 58px)/6.36,(100cqh - var(--fx) - var(--ck,0px))/5.1),150px)}.tb .actbar{padding:5px 8px;gap:4px}.tb .actbar .recent{display:none}.tb .actbar .rcw{border:0;padding:0;height:0;margin-bottom:-4px}.tb .actbar .rcw .undo{top:4px}.tb .actbar:has(.undo):not(:has(.q)) .sdt{padding-right:78px}.tb .actbar .btns button{min-height:40px}.tb .sdt{max-height:1.45em}.tb .sb{padding-block:2px}}
 @container (max-height:545px) and (max-aspect-ratio:1.35){.tb{--fx:388px}.tb>.mid5{display:none}.tb{grid-template-rows:repeat(5,auto) minmax(var(--act),1fr)}}
+/* 高さがたりなくてカードを大きくできない時は、あまった横幅（--fr）を、ラインの場所（--lw）と左右の列（--so）を広げるのに使う */
+@container (max-aspect-ratio:1.35) and (max-width:999px){.tb{--fr:max(0px,min(100cqw - var(--cw)*5 - var(--sw)*2 - 50px,var(--cw)*3));--so:calc(var(--sw) + min(var(--fr)*.2,16px));--lw:calc(var(--cw) + (var(--fr) - min(var(--fr)*.4,32px))/5)}}
 .ophand{display:flex;gap:10px;align-items:center;height:26px;font-size:13px;padding:0 6px;overflow:hidden}.ophand>div{display:flex;gap:4px;overflow-x:auto;padding-left:2px}.ophand i{flex:none;width:15px;height:21px;margin-right:-4px}.hh .cd img{pointer-events:none;-webkit-user-drag:none}.hh .cd.no{filter:brightness(.55)}
 .picks{display:flex;gap:8px;overflow-x:auto;padding:4px}
 .sdt{font-size:13px;line-height:1.4;max-height:4.2em}
@@ -89,9 +91,9 @@ body{font-family:"Zen Kaku Gothic New","Hiragino Sans",sans-serif;font-weight:50
 .lb{position:absolute;z-index:3;left:50%;top:-8px;transform:translateX(-50%);background:var(--zl);color:#22152f;font-weight:900;font-size:11px;line-height:15px;padding:0 9px;white-space:nowrap;clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 50%,calc(100% - 6px) 100%,6px 100%,0 50%)}
 .bd .cd{border-radius:calc(var(--cw)*.06);aspect-ratio:.716}
 .sl.bt{background:rgba(var(--accent-rgb),.22);box-shadow:0 0 0 2px var(--court)}.sl.go{box-shadow:0 0 0 3px var(--court);background:rgba(var(--accent-rgb),.34);color:#fff}
-.sl .cd{width:100%}.sl .cd .co,.sl .cd .pw{display:none!important}
+.sl .cd{width:var(--cw)}.sl .cd .co,.sl .cd .pw{display:none!important}
 .sl .cs,.sl .pv,.sl .dw,.sl .un{position:absolute;z-index:2;font-weight:900;color:#fff;line-height:1.3}
-.sl .cs{left:-1px;top:-1px;min-width:1.5em;border-radius:99px;background:var(--c);box-shadow:0 0 0 1.5px #fff;font-size:max(12px,calc(var(--cw)*.2));line-height:1.5}
+.sl .cs{left:calc((var(--lw) - var(--cw))/2 - 1px);top:-1px;min-width:1.5em;border-radius:99px;background:var(--c);box-shadow:0 0 0 1.5px #fff;font-size:max(12px,calc(var(--cw)*.2));line-height:1.5}
 .sl .dw{left:0;right:0;top:calc(50% - .75em);background:rgba(255,176,200,.42);text-shadow:0 0 3px #7a1238,0 0 3px #7a1238;font-size:max(10px,calc(var(--cw)*.15));pointer-events:none}
 .sl .un{right:-1px;top:-1px;background:#fff;color:#22152f;border-radius:4px;padding:0 4px;font-size:max(11px,calc(var(--cw)*.15))}.wz>em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:700;color:var(--zl);opacity:.8}.wz button{flex:1;min-height:0;height:20px;padding:0;border-radius:3px;background:var(--c);color:#fff;font-size:11px;line-height:1;overflow:hidden;white-space:nowrap}.ez .cd{width:var(--ew);box-shadow:0 0 0 1px #0009}.ez .cd .pw{display:none!important}.ez .cd.u{transform:rotate(90deg) scale(.716)}.hz .d .h::after{content:"ダウン";position:absolute;left:0;right:0;top:calc(50% - .75em);background:rgba(255,176,200,.5);color:#fff;text-shadow:0 0 3px #7a1238,0 0 3px #7a1238;font-size:max(9px,calc(var(--sw)*.2));line-height:1.5;font-weight:900;text-align:center;white-space:nowrap}
 .hz strong{margin-top:auto;font-size:max(16px,calc(var(--sw)*.42));line-height:1.15;color:#ff8fa8}.hz .zero{color:var(--court);font-size:11px;font-weight:900;line-height:1.3;text-align:center;margin:auto 0}.bdr .cd{width:calc(var(--sw) - 10px)}.bdr .cd .co,.bdr .cd .pw{display:none!important}.bdr strong{font-size:max(14px,calc(var(--sw)*.32));line-height:1.1}
@@ -102,7 +104,7 @@ body{font-family:"Zen Kaku Gothic New","Hiragino Sans",sans-serif;font-weight:50
 .actbar button.endm{box-shadow:inset 0 0 0 3px #ff3b4e;color:#ff8c98;font-weight:900}
 .ez.go{box-shadow:0 0 0 2px var(--court)!important;background:rgba(var(--accent-rgb),.16)}
 .tb .sb .pn.now{color:var(--court)}.fst{font-style:normal;font-size:12px;border:1.5px solid currentColor;border-radius:4px;padding:0 4px;margin-right:5px}.ophand b{flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mid5{display:grid;grid-template-columns:repeat(5,var(--cw));gap:4px;justify-content:center;font-size:min(12px,calc(var(--cw)*.19));white-space:nowrap;line-height:18px;text-align:center;color:var(--mute);font-weight:700}.mid5 .on{color:var(--on-accent);background:var(--court);border-radius:4px;font-weight:900}
+.mid5{display:grid;grid-template-columns:repeat(5,var(--lw));gap:4px;justify-content:center;font-size:min(12px,calc(var(--cw)*.19));white-space:nowrap;line-height:18px;text-align:center;color:var(--mute);font-weight:700}.mid5 .on{color:var(--on-accent);background:var(--court);border-radius:4px;font-weight:900}
 /* 手札：スクロールさせない。重ね幅は fitHand() が決める */
 .hh{display:flex;justify-content:center;align-items:flex-end;height:calc(var(--hw)/.716 + 12px);padding-bottom:2px;min-width:0}.hh>*{width:var(--hw);aspect-ratio:.716;flex:none}.hh .cd{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-shadow:-3px 0 7px #0009}.hh .cd.sel{transform:translateY(-9px);outline:3px solid var(--court);z-index:5}.picks .cd{width:62px;flex:none}.picks .cd.sel{outline:4px solid var(--court)}
 #ghost{position:fixed;z-index:50;width:80px;pointer-events:none;transform:translate(-50%,-60%) rotate(-4deg)}
