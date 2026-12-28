@@ -34,9 +34,8 @@ const isFirst = r => r.first === true,
   isSecond = r => r.first === false,
   firstLabel = r => (r.first == null ? '先後不明' : r.first ? '先攻' : '後攻');
 RECS = RECS.map(normRec).filter(Boolean);
-/* 対戦記録は端末だけに保存する（サーバーには送らない） */
-function recPut() {}
-function recDel() {}
+/* 登録・編集・削除を、アカウントへの保存（16r-merge.js の recPut・recDel）に知らせる。管理者用のばぼるーむには無い
+   ここに同じ名前の空の関数を置かない（あとから読まれるので、本物を消してしまう） */
 const recDeckName = r => {
   const d = DECKS.find(x => x.id === r.deckId);
   return d ? d.name : r.deckName || '（削除したデッキ）';
@@ -321,7 +320,7 @@ $('#rsave').addEventListener('click', () => {
   else RECS.push(r);
   store.set('vbsim.lastRecDeck', d.id);
   saveRecs();
-  recPut(r);
+  if (typeof recPut === 'function') recPut(r);
   toast(old ? '記録を更新しました' : '記録しました');
   if (old) recTab = 'view'; /* 直した時は、元の一覧に戻る */
   recReset();
@@ -440,7 +439,7 @@ $('#rview').addEventListener('click', e => {
         RECS = RECS.filter(x => x !== r);
         recGone.add(r.id);
         saveRecs();
-        recDel(r.id);
+        if (typeof recDel === 'function') recDel(r.id);
         if (recEdit === r.id) recReset();
         renderRecs();
       });

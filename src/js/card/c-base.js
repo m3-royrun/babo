@@ -1,11 +1,7 @@
 /* カードゲームの共通部分 — c-base.js：マスタの受け取り・画像のキャッシュ・アカウントへの保存の土台
  * 表・関数の名前は CFG.game（horo など）から作る。各ゲームは imgWant（使う画像）・packAll・mergeIn（保存の中身）・canSync を用意する */
 const ADMIN = CFG.app === 'admin';
-const strs = (a, n = 12) => (Array.isArray(a) ? a : []).slice(0, n).map(x => String(x).slice(0, 80));
-const canon = o => JSON.stringify(o, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, v[k]])) : v));
 let imT;
-/* 裏で中身が変わったとき：対戦中・入力中・ダイアログを開いている間は描き直さない */
-function calm() { if (view !== 'game' && !$('#dlg').open && !document.activeElement?.matches('input,textarea,select')) rerender(); }
 /* カード裏面の画像の名前（管理者の下書き → 公開中 の順。なければ ''）と、使う画像ぜんぶ */
 const backKey = () => { const k = ADMIN && DR.back !== undefined ? DR.back : MA.back; return okImgName(k) ? k : ''; };
 /* 対戦画面のゲージの絵（おとるーむの舞台。マスタの board） */
@@ -19,9 +15,6 @@ const sha256Hex = async b => [...new Uint8Array(await crypto.subtle.digest('SHA-
 function idb(mode, fn) { return new Promise((ok, ng) => { const q = indexedDB.open(CFG.ns + 'img', 1); q.onupgradeneeded = () => q.result.createObjectStore('img'); q.onerror = () => ng(q.error); q.onsuccess = () => { const t = q.result.transaction('img', mode), r = fn(t.objectStore('img')); t.oncomplete = () => { q.result.close(); ok(r && r.result); }; t.onabort = t.onerror = () => { q.result.close(); ng(t.error); }; }; }); }
 let imgT;
 let imBusy = false, imAgain = false;
-let syT, syBusy = false, syAgain = false, SY = { st: 'まだ確認していません', ok: true };
-const setSY = (st, ok = true) => { SY = { st, ok }; const e = $('#syst'); if (e) e.textContent = st; document.querySelector('#nav [data-view=set]')?.classList.toggle('warn', !ok); if (view === 'set') renderSettings(); };
-function saveSoon() { clearTimeout(syT); syT = setTimeout(sync, 1200); }
 
 /* ---- マスタの状態の表示（画面の上の細い帯） ---- */
 let MS = 'local';
@@ -89,19 +82,4 @@ async function loadImgs() {
     }
   } catch (e) { console.warn(e); }
   applyBack(); imBusy = false; if (imAgain) { imAgain = false; loadImgs(); }
-}
-async function sync() {
-  if (!canSync()) return;
-  if (syBusy) { syAgain = true; return; } syBusy = true; setSY('保存中…');
-  try {
-    const got = await SB.rpc(CFG.game + '_load', {}), own = () => (typeof Own === 'undefined' ? 0 : Own.pack()), before = canon([DECKS, RECS, own()]);
-    mergeIn(got);
-    const now = packAll(); if (!got || canon(got) !== canon(now)) await SB.rpc(CFG.game + '_save', { p_data: now });
-    setSY(`アカウントに保存ずみ（${fmtDate(Date.now())}）`); if (canon([DECKS, RECS, own()]) !== before) calm();
-  } catch (e) {
-    if (e?.status === 401) return location.reload();
-    if (e?.code === 'offline') { setSY('このあと自動で保存します'); clearTimeout(syT); syT = setTimeout(sync, 15000); }
-    else setSY(/too large/.test(e?.message || '') ? '大きすぎて保存できません（2MBまで）' : 'アカウントに保存できませんでした。あとでもう一度試します', false);
-  }
-  syBusy = false; if (syAgain) { syAgain = false; sync(); }
 }
