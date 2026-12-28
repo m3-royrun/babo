@@ -628,3 +628,17 @@ ul.fanmade li + li {
 .arow {
   position: relative;
 }
+/* 対戦に誘う（16n-friend.js） */
+.row.wrapb {
+  flex-wrap: wrap;
+}
+.frmsg {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}

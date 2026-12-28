@@ -394,7 +394,7 @@ const Online = (() => {
       if (++tick % 2) return;
       if (S.phase === 'play') send({ t: 'ping' });
       save();
-      if (S.phase === 'join' && Date.now() - S.since > 20000) {
+      if (S.phase === 'join' && Date.now() - S.since > ON_BACK_MS) {
         leave();
         setErr('ルームの相手が見つかりませんでした。ルームIDを確かめてください');
       }

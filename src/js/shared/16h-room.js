@@ -146,8 +146,8 @@ const onCodeNorm = v =>
     .replace(/[^A-Z0-9]/g, '')
     .slice(0, 6);
 
-/* ルームIDをコピーする。コピーの機能が使えない時は、文字を選んでコピーする前からの方法で行う */
-async function copyCode(code) {
+/* ルームID（や誘いの文章）をコピーする。コピーの機能が使えない時は、文字を選んでコピーする前からの方法で行う */
+async function copyCode(code, what = 'ルームID') {
   if (!code) return;
   let ok = true;
   try {
@@ -166,7 +166,7 @@ async function copyCode(code) {
     }
     t.remove();
   }
-  toast(ok ? 'ルームIDをコピーしました' : 'コピーできませんでした。ルームIDを長押ししてコピーしてください');
+  toast(ok ? `${what}をコピーしました` : `コピーできませんでした。${what}を長押ししてコピーしてください`);
 }
 
 /* ========== 対戦準備の画面（オンライン対戦を選んだ時） ========== */
@@ -192,9 +192,9 @@ function onlineSetup() {
   } else if (S.phase === 'creating') {
     h = `<p class="m0">${S.role === 'host' ? 'ルームを作っています…' : 'ルームに参加しています…'}</p><div class="onrow"><button type="button" id="oncancel">やめる</button></div>`;
   } else if (S.phase === 'wait') {
-    h = `<p class="m0">ルームID</p><p class="oncode" aria-label="ルームID">${esc(S.code)}</p><div class="onrow"><button type="button" class="pri" id="oncopy">ルームIDをコピー</button><button type="button" data-view="friend">フレンドを誘う</button></div><p class="mute m0">このIDを相手に伝えてください。相手が参加すると対戦が始まります。${ON_NOTE}</p><div class="onrow"><button type="button" id="oncancel">ルームを閉じる</button></div>`;
+    h = `<p class="m0">ルームID</p><p class="oncode" aria-label="ルームID">${esc(S.code)}</p><div class="onrow"><button type="button" class="pri" id="oncopy">ルームIDをコピー</button><button type="button" data-view="friend">アプリ内で誘う</button><button type="button" id="onsns">SNSで誘う</button></div><p class="mute m0">このIDを相手に伝えてください。相手が参加すると対戦が始まります。${ON_NOTE}</p><div class="onrow"><button type="button" id="oncancel">ルームを閉じる</button></div>`;
   } else if (S.phase === 'join') {
-    h = `<p class="m0">ルーム ${esc(S.code)} の親を待っています…</p><div class="onrow"><button type="button" id="oncancel">やめる</button></div>`;
+    h = `<p class="m0">ルーム ${esc(S.code)} の相手を待っています…（相手がアプリを開いていると始まります）</p><div class="onrow"><button type="button" id="oncancel">やめる</button></div>`;
   } else if (!G || !G.online) {
     h = `<p class="m0">とちゅうの対戦に戻っています…</p><div class="onrow"><button type="button" id="oncancel">退出する</button></div>`;
   } else {
@@ -211,6 +211,7 @@ function onlineSetup() {
   const b = id => $('#' + id);
   if (b('oncreate')) b('oncreate').onclick = () => Online.create();
   if (b('oncopy')) b('oncopy').onclick = () => copyCode(Online.state?.code);
+  if (b('onsns')) b('onsns').onclick = () => Friend.sns();
   if (b('onjoin')) b('onjoin').onclick = () => Online.join();
   if (b('oncode')) {
     /* 日本語キーボードで打っている途中（変換中）は書きかえない。全角の英数字は半角にする */
