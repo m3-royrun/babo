@@ -141,12 +141,12 @@ function rrect(x, px, py, w, h, r) {
 }
 /* デッキ画像を作って { blob, url } にする（写真が多く細かい絵なので、軽い JPEG で）。カード画像のせいで書き出せない時は、画像なしで作り直す */
 let deckImgURL = '';
-async function deckImageURL(d, all) {
+async function deckImageURL(d, all, own = false) {
   try {
     await document.fonts.ready;
   } catch (e) {}
   const out = async noImg => {
-    const cv = await deckImage(d, noImg, all),
+    const cv = await deckImage(d, noImg, all, own),
       blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.93));
     cv.width = cv.height = 0; /* 大きな絵なので、すぐに片づける */
     if (!blob) throw new Error('blob');
@@ -265,7 +265,8 @@ $('#dnew').addEventListener('click', () => {
   renderDecks();
   window.scrollTo(0, 0);
 });
-let deckImgAll = store.get('vbsim.deckImgAll', false);
+let deckImgAll = store.get('vbsim.deckImgAll', false),
+  deckImgOwn = store.get('vbsim.deckImgOwn', false) === true; /* 持っている枚数を表示（ユーザー用だけ。16p-own.js） */
 $('#dimg').addEventListener('click', () => showDeckImage());
 /* デッキ画像の表示と保存。「まとめて表示」「通常表示」を切り替えられる（選んだ方を覚えておく） */
 async function showDeckImage() {
@@ -274,7 +275,7 @@ async function showDeckImage() {
   toast('画像を作っています…');
   let im;
   try {
-    im = await deckImageURL(d, deckImgAll);
+    im = await deckImageURL(d, deckImgAll, deckImgOwn && typeof Own !== 'undefined');
   } catch (e) {
     return toast('画像を作れませんでした');
   }
@@ -286,12 +287,18 @@ async function showDeckImage() {
     (deckImgAll ? '' : '_まとめ') +
     '.jpg';
   openDlg(
-    `<h3>デッキ画像</h3><div class="seg dimgmode"><label><input type="radio" name="dimgm" value="0"${deckImgAll ? '' : ' checked'}>まとめて表示</label><label><input type="radio" name="dimgm" value="1"${deckImgAll ? ' checked' : ''}>通常表示（${DECK_N}枚）</label></div><img src="${url}" alt="${esc(d.name)}" style="width:100%;border-radius:8px"><p class="mute m0">うまく保存できない時は、画像を長押しして「写真に追加」（「画像を保存」）を選んでください</p><div class="row"><button type="button" id="dimgsave" class="hot">写真に保存</button><button value="x">閉じる</button></div>`,
+    `<h3>デッキ画像</h3><div class="seg dimgmode"><label><input type="radio" name="dimgm" value="0"${deckImgAll ? '' : ' checked'}>まとめて表示</label><label><input type="radio" name="dimgm" value="1"${deckImgAll ? ' checked' : ''}>通常表示（${DECK_N}枚）</label></div>${typeof Own === 'undefined' ? '' : `<label class="row mb6"><input type="checkbox" id="dimgown"${deckImgOwn ? ' checked' : ''}>持っている枚数を表示</label>`}<img src="${url}" alt="${esc(d.name)}" style="width:100%;border-radius:8px"><p class="mute m0">うまく保存できない時は、画像を長押しして「写真に追加」（「画像を保存」）を選んでください</p><div class="row"><button type="button" id="dimgsave" class="hot">写真に保存</button><button value="x">閉じる</button></div>`,
   );
   for (const r of document.querySelectorAll('input[name=dimgm]'))
     r.onchange = () => {
       deckImgAll = r.value === '1';
       store.set('vbsim.deckImgAll', deckImgAll);
+      showDeckImage();
+    };
+  if ($('#dimgown'))
+    $('#dimgown').onchange = e => {
+      deckImgOwn = e.target.checked;
+      store.set('vbsim.deckImgOwn', deckImgOwn);
       showDeckImage();
     };
   $('#dimgsave').onclick = async () => {
