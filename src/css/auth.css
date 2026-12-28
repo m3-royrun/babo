@@ -111,3 +111,91 @@ body.locked > #mbar {
   font-weight: 700;
   text-decoration: none;
 }
+
+/* プロフィール画像（16o-avatar.js） */
+.av {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--court);
+  color: var(--on-accent);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1;
+}
+.av img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+#who button.who-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+}
+#who .av {
+  width: 34px;
+  height: 34px;
+  font-size: 15px;
+}
+.avedit {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+.avedit .av {
+  width: 112px;
+  height: 112px;
+  font-size: 46px;
+}
+.avedit .row {
+  justify-content: center;
+}
+.avedit .row label.btnlike {
+  padding: 0 20px;
+  color: var(--on-accent);
+  font-size: 16px;
+  cursor: pointer;
+}
+.avedit input[type='file'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+#avcv {
+  display: block;
+  width: min(64vw, 260px);
+  height: min(64vw, 260px);
+  margin: 4px auto;
+  border-radius: 50%;
+  outline: 3px solid var(--court);
+  touch-action: none;
+  cursor: grab;
+}
+#avz {
+  width: 100%;
+}
+#who .who-name > span:last-child {
+  max-width: 9em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* スマホの幅：題名と重ならないように（「開発用」は、画面の上の札にも出ている） */
+@media (max-width: 480px) {
+  #who .who-name > span:last-child {
+    max-width: 5em;
+  }
+  #who .envtag {
+    display: none;
+  }
+}

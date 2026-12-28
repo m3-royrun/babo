@@ -33,7 +33,7 @@ const Friend = (() => {
       decks = HAS_DECK ? (Array.isArray(r?.decks) ? r.decks : []).slice(0, 50).filter(x => x && uuid(x.id) && x.data && typeof x.data === 'object').map(x => ({ id: x.id, from: txt(x.from, 20, 'フレンド'), name: txt(x.name, 40, '無題'), data: x.data })) : [];
       nDeck = decks.length; setHide(r?.hide === true);
     } catch (e) { err = why(e) || 'フレンドを読み込めませんでした'; }
-    busy = false; render(); paint();
+    busy = false; render(); paint(); if (L && (await Avatar.load(L.map(x => x.id)))) render();
   }
 
   /* ---------- 「フレンド」タブ ---------- */
@@ -46,7 +46,7 @@ const Friend = (() => {
     const h = `${err ? `<p class="bad m0">${esc(err)}</p>` : ''}${hide ? '<p class="mute m0">あなたのオンライン状態は、いま隠れています（「設定」で変えられます）</p>' : ''}
 ${wait ? `<p class="m0">ルーム ${esc(S.code)} で待っています。「誘う」を押すと、相手にお知らせが届きます</p>` : ''}
 ${decks.length ? `<h3>届いたデッキ</h3><div class="frl">${decks.map(d => `<div class="fr"><div class="fi"><b>${esc(d.name)}</b><small>${esc(d.from)} さんから</small></div><div class="fb"><button type="button" class="pri" data-fr="take" data-id="${d.id}">受け取る</button><button type="button" data-fr="drop" data-id="${d.id}">いらない</button></div></div>`).join('')}</div><h3>フレンド</h3>` : ''}
-${!L ? (err ? '' : '<p class="mute m0">読み込み中…</p>') : rows.length ? `<div class="frl">${rows.map(f => `<div class="fr${f.on ? ' on' : ''}${f.playing ? ' pl' : ''}"><i aria-hidden="true"></i><div class="fi"><b>${esc(f.name)}</b><small>${esc(stOf(f))}</small><small>${esc(recOf(f))}</small></div><div class="fb"><button type="button" class="pri" data-fr="invite" data-id="${f.id}"${sent.has(f.id) ? ' disabled' : ''}>${sent.has(f.id) ? '誘いました' : '誘う'}</button>${HAS_DECK ? `<button type="button" data-fr="deck" data-id="${f.id}">デッキを送る</button>` : ''}</div></div>`).join('')}</div>` : '<p class="mute m0">まだほかの人がいません</p>'}`;
+${!L ? (err ? '' : '<p class="mute m0">読み込み中…</p>') : rows.length ? `<div class="frl">${rows.map(f => `<div class="fr${f.on ? ' on' : ''}${f.playing ? ' pl' : ''}">${Avatar.html(f.id, f.name)}<div class="fi"><b>${esc(f.name)}</b><small>${esc(stOf(f))}</small><small>${esc(recOf(f))}</small></div><div class="fb"><button type="button" class="pri" data-fr="invite" data-id="${f.id}"${sent.has(f.id) ? ' disabled' : ''}>${sent.has(f.id) ? '誘いました' : '誘う'}</button>${HAS_DECK ? `<button type="button" data-fr="deck" data-id="${f.id}">デッキを送る</button>` : ''}</div></div>`).join('')}</div>` : '<p class="mute m0">まだほかの人がいません</p>'}`;
     if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; }
   }
   /* 新着の数（タブ）と、誘いのお知らせ（画面の上。対戦中・ルームにいる間は出さない） */
@@ -56,7 +56,7 @@ ${!L ? (err ? '' : '<p class="mute m0">読み込み中…</p>') : rows.length ? 
     if (b && n) { if (!s) { s = document.createElement('span'); s.className = 'nbdg'; b.appendChild(s); } s.textContent = n > 99 ? '99+' : n; s.setAttribute('aria-label', `新着${n}件`); } else s?.remove();
     let el = $('#frbar'); const x = inMatch() || Online.active() || G?.tut ? null : live()[0]; if (!x) return void el?.remove();
     if (!el) { el = document.createElement('div'); el.id = 'frbar'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
-    const here = x.game === game, h = `<div>${esc(x.name)} さんが${here ? '' : `「${esc(appOf(x.game).sub)}」で`}対戦に誘っています</div><button type="button" class="pri" data-fr="${here ? 'join' : 'go'}">${here ? '参加する' : '開く'}</button><button type="button" data-fr="no">ことわる</button>`;
+    const here = x.game === game, h = `${Avatar.html(x.from, x.name)}<div>${esc(x.name)} さんが${here ? '' : `「${esc(appOf(x.game).sub)}」で`}対戦に誘っています</div><button type="button" class="pri" data-fr="${here ? 'join' : 'go'}">${here ? '参加する' : '開く'}</button><button type="button" data-fr="no">ことわる</button>`;
     if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; } el.dataset.k = x.from + x.code;
   }
 
