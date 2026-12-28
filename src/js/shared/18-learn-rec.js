@@ -273,7 +273,7 @@ function learnSum() {
   clearTimeout(LEARN.t);
   LEARN.t = setTimeout(() => learnPut('learnGames/' + docId(s.id), s), 600);
 }
-const learnResult = () => (G.over ? (G.over.winner === 0 ? 'win' : 'lose') : null);
+const learnResult = () => (G.over && !G.quit ? (G.over.winner === 0 ? 'win' : 'lose') : null);
 /* 決着がついたら結果を書く（画面を描くたびに呼ばれる。軽い） */
 function learnTick() {
   if (!learnOn()) return;

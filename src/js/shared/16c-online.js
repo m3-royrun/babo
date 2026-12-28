@@ -437,9 +437,9 @@ const Online = (() => {
     onlineSetup();
   }
   /* 自分からルームを出る */
-  function leave() {
+  function leave(fin) {
     if (!S) return;
-    if (S.phase !== 'end') send({ t: 'bye' });
+    if (S.phase !== 'end') send({ t: 'bye', ...(fin ? { fin: 1 } : {}) }); /* fin …「対戦終了」 */
     S.phase = 'end';
     cleanup();
     S = null;
@@ -559,7 +559,7 @@ const Online = (() => {
     if (m.t === 'bye') {
       /* 親：対戦が始まる前に子が抜けた時は、そのまま次の相手を待つ */
       if (S.role === 'host' && S.phase === 'wait') return;
-      return end(S.phase !== 'play' ? '相手がルームを閉じました' : m.lost ? '通信が戻らなかったため、対戦は終わりました' : '相手が退出しました');
+      return end(S.phase !== 'play' ? '相手がルームを閉じました' : m.lost ? '通信が戻らなかったため、対戦は終わりました' : m.fin ? '相手が対戦を終了しました' : '相手が退出しました');
     }
     if (S.role === 'host') return hostMsg(m);
     return childMsg(m);

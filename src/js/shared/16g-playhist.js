@@ -7,7 +7,7 @@
 const PLH_MAX = 300, /* 残す数（古いものから消える） */
   PLH_PAGE = 10;
 /* 結果：[印, 並べ替えの順]。1台で2人分を動かす対戦（hot・duo）は、どちらが勝ったか */
-const PLH_RES = { win: ['勝', 0], p1: ['P1', 1], p2: ['P2', 2], draw: ['分', 3], lose: ['負', 4], stop: ['中断', 5], play: ['途中', 6] };
+const PLH_RES = { win: ['勝', 0], p1: ['P1', 1], p2: ['P2', 2], draw: ['分', 3], lose: ['負', 4], stop: ['中断', 5], quit: ['中止', 5], play: ['途中', 6] };
 const PLH_SORT = {
   t: ['日時', r => r.t],
   mode: ['対戦モード', r => Object.keys(MODE_NAME).indexOf(r.mode)],
@@ -16,7 +16,7 @@ const PLH_SORT = {
   diff: [PLH_UNIT.name + 'の差', r => (r.score ? (r.score[0] - r.score[1]) * (PLH_UNIT.low ? -1 : 1) : -Infinity)],
 };
 /* 絞り込み：[項目名, 記録から取り出す値（'' は「わからない」ので選択肢に出さない）, 選択肢の見せ方] */
-const PLH_RESN = { win: '勝ち', lose: '負け', p1: 'P1の勝ち', p2: 'P2の勝ち', draw: '引き分け', stop: '中断', play: '途中' };
+const PLH_RESN = { win: '勝ち', lose: '負け', p1: 'P1の勝ち', p2: 'P2の勝ち', draw: '引き分け', stop: '中断', quit: '中止', play: '途中' };
 const PLH_FLT = {
   deck: ['自分のデッキ', r => r.decks[0]],
   odeck: ['相手のデッキ', r => r.decks[1]],
@@ -61,10 +61,10 @@ function plhNow() {
     one = G.mode === 'hot' || G.mode === 'duo',
     w = G.over ? G.over.winner : null,
     end = String((G.online && G.online.ended) || '');
-  const res = G.over
+  const res = G.quit ? 'quit' : G.over
     ? w === 2 ? 'draw' : one ? (w === 0 ? 'p1' : 'p2') : w === me ? 'win' : 'lose'
-    : end ? (end.includes('引き分け') ? 'draw' : 'stop') : 'play';
-  return { lv: x.lv, gt: G.gt ? (G.gt.n ? `${G.gt.i + 1}/${G.gt.n}` : `エンドレス${G.gt.i + 1}`) : '', names: sw(x.names), decks: sw(x.decks), score: sw(x.score), round: x.round, first: x.first === 0 || x.first === 1 ? x.first === me : null, res, why: G.over ? x.why : end };
+    : end ? (end.includes('引き分け') ? 'draw' : end.includes('対戦を終了') ? 'quit' : 'stop') : 'play';
+  return { lv: x.lv, gt: G.gt ? (G.gt.n ? `${G.gt.i + 1}/${G.gt.n}` : `エンドレス${G.gt.i + 1}`) : '', names: sw(x.names), decks: sw(x.decks), score: sw(x.score), round: x.round, first: x.first === 0 || x.first === 1 ? x.first === me : null, res, why: G.quit ? '' : G.over ? x.why : end };
 }
 /* 対戦を始めた時：まず「途中」として残す。いまの試合の id は、途中から再開しても続きに書けるように、端末に控える */
 const plhKey = on => (on ? 'playhist.on' : 'playhist.off');
@@ -90,6 +90,28 @@ function plhTick() {
       ERRLOG.push('プレイ履歴：' + (e?.message || e)); /* 履歴が残せなくても、対戦は続ける */
     }
   });
+}
+/* 対戦メニューの「対戦終了」：勝ち負けをつけずに、試合をやめる（投了は負け、対戦終了は中止）。確かめてから、履歴に「中止」と残して、end（ゲームごとの片づけ）を呼ぶ
+   勝ち抜きバトルは負けにならず、いまの相手から続けられる。オンライン対戦は、相手の対戦も終わる */
+const matchOn = () => !!G && !G.over && !G.online?.ended && !G.tut;
+function quitDlg(end) {
+  const g = G,
+    more = G.online ? '相手の対戦も終わります。' : G.gt ? '勝ち抜きバトルは、いまの相手との対戦をはじめからやり直せます。' : 'この試合の続きはできなくなります。';
+  const go = () => {
+    /* CPUが先読みしている間は、G が先読み用の写しになっているので、終わるのを待つ */
+    if (typeof SIM !== 'undefined' && SIM) return void setTimeout(go, 30);
+    if (G !== g || !matchOn()) return;
+    G.quit = true;
+    try {
+      if (CFG.app !== 'admin') plhWrite();
+    } catch (e) {
+      ERRLOG.push('プレイ履歴：' + (e?.message || e));
+    }
+    end();
+    show('play');
+    toast('対戦を終了しました（勝ち負けなし）');
+  };
+  confirmDlg(`対戦を終了しますか？　勝ち負けはつかず、中止になります。${more}`, go);
 }
 function plhWrite() {
   if (!G) return;
