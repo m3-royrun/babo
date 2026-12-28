@@ -180,7 +180,7 @@ const normFx = s => (s || '').split(';').sort().join(';');
 /* ---- 取り込み ---- */
 
 const clsOf = v => { const s = String(v ?? '').replace(/彗星|コメット|comet/gi, 'ⓒ'); return [['S', /太陽|ソル|sol|sun/i], ['L', /月|ルナ|luna|moon/i], ['C', /ⓒ/], ['T', /星|ステラ|stella|star/i]].filter(([, r]) => r.test(s)).map(x => x[0]).join('').slice(0, 2); };
-const colsOf = v => { const s = String(v ?? '').normalize('NFKC'), w = { red: 'R', orange: 'O', yellow: 'Y', green: 'G', blue: 'B', indigo: 'I', violet: 'V', purple: 'V' }; let t = s; for (const [k, c] of Object.entries(w)) t = t.replace(new RegExp(k, 'gi'), c); for (const [c, k] of Object.entries(COLN)) t = t.replaceAll(k, c); return [...COLS7].filter(c => t.toUpperCase().includes(c)).join(''); };
+const colsOf = v => { const s = String(v ?? '').normalize('NFKC'), w = { red: 'R', orange: 'O', yellow: 'Y', green: 'G', blue: 'B', indigo: 'I', violet: 'V', purple: 'V' }; let t = s; for (const [k, c] of Object.entries(w)) t = t.replace(new RegExp(k, 'gi'), c); for (const [c, k] of Object.entries(COLJ)) t = t.replaceAll(k, c); return [...COLS7].filter(c => t.toUpperCase().includes(c)).join(''); };
 const none = v => (/^(?:[-ー－―‐]*|なし|無し|null)$/.test(v) ? '' : v);
 function fromOfficial(o) { // ブックマークレットの1枚 → にじるーむのカード
   const ty = str(o.type, 20).toUpperCase(), k = /CHANNEL|チャンネル/.test(ty) ? 'C' : /LIVER|ライバー/.test(ty) ? 'L' : /EVENT|イベント/.test(ty) ? 'E' : /STAGE|ステージ/.test(ty) ? 'S' : '', tx = String(o.text ?? '').normalize('NFC').replace(/\r/g, '').replace(/\|/g, '\n').trim().slice(0, 1500), r = text2fx(none(tx), k);
