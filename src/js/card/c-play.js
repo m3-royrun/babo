@@ -1,4 +1,4 @@
-/* カードゲームの共通部分 — c-play.js：対戦モード・一手戻す・ログ */
+/* カードゲームの共通部分 — c-play.js：対戦モード・準備の画面の同じ部分・決着・一手戻す・ログ */
 const MODES = {
   cpu: { label: ['あなた', 'CPU'], names: ['あなた', 'CPU'] },
   hot: { label: ['P1', 'P2'], names: ['P1', 'P2'] },
@@ -8,6 +8,18 @@ const MODES = {
 };
 const RANDOM = '__random', modeNow = () => document.querySelector('[name=mode]:checked')?.value || 'cpu';
 const myName0 = () => ((ME && (ME.display_name || ME.login_id)) || 'あなた').slice(0, 12);
+/* 対戦の準備で選んだこと。fst … 先手 ／ sp … 演出の時間にかける数（バーは shared/16l-nofx.js の SPD）／ face … 2人対面で上下逆に出す */
+const OPT = Object.assign({ fst: '', sp: '1', face: 0 }, store.get('opt', {}));
+if (OPT.sp === '.4') { OPT.sp = '.5'; store.set('opt', OPT); } // 前の「はやい」は「2.0倍」に
+if (OPT.sp === '0') { OPT.sp = '1'; NOFX.set(true); store.set('opt', OPT); } // 前の「演出なし」を引きつぐ
+const wait = ms => new Promise(r => setTimeout(r, ms * +OPT.sp));
+const newSeed = () => (Math.random() * 2 ** 32) >>> 0;
+/* 対戦の準備：名前の欄（k 0・1）と、途中の試合に戻るボタン */
+function drawName(k) {
+  const m = modeNow(), n = $('#sn' + k); n.placeholder = k === 0 && ['cpu', 'gaunt', 'online'].includes(m) ? myName0() : MODES[m].names[k];
+  if (document.activeElement !== n) n.value = store.get('vbsim.pnames', ['', ''])[k] || '';
+}
+const drawResume = () => ($('#resume').innerHTML = G && !G.over && !G.online?.ended ? '<button data-view="game">対戦中の試合に戻る</button>' : store.get('game', null) ? '<button id="regame">途中の試合を再開</button>' : '');
 document.querySelectorAll('[name=mode]').forEach(r => r.addEventListener('change', () => renderSetup()));
 $('#resume').addEventListener('click', e => { if (e.target.id !== 'regame') return; const s = store.get('game', null); if (s) { startGame(s.cfg, s.log); show('game'); } });
 
@@ -19,6 +31,22 @@ function undo() {
   if (G.online) return Online.undo();
   let i = M.log.length - 1; while (i >= 0 && M.log[i][1] !== 1) i--; if (i < 0) return toast('これより前には戻れません');
   const { peek, hide } = M; startGame(M.cfg, M.log.slice(0, i)); Object.assign(M, { peek, hide });
+}
+/* 決着・投了 */
+function finish() {
+  G.over = { winner: M.G.winner }; M.req = null; M.hideWin = false; if (!G.online && !G.tut) { store.set('game', null); if (typeof learnSend === 'function') learnSend(); }
+  if (!G.tut) playTick(); renderGame(); Online.sendState();
+}
+function resign(p) { const X = M.G; M.id++; X.winner = 1 - p; X.reason = `${X.names[p]}が投了した`; X.phase = '決着'; if (PL.say) PL.say(X, X.reason); else X.say(X.reason); finish(); }
+/* 対戦記録に1件残す（中身は各ゲームの recThis） */
+function keepRec(r) { RECS.push({ id: 'r' + Date.now() + Math.random().toString(36).slice(2, 6), t: Date.now(), date: today(), ...r }); saveRecs(); recPut(RECS.at(-1)); M.recd = true; renderGame(); toast('対戦記録に残しました'); }
+const NOGAME = '<div class="wrap"><p>試合がありません。</p><button data-view="play">ホームへ戻る</button></div>';
+/* 場所の中のカードの一覧。L0 … 置いた順 ／ put … 置いた順の呼び方 ／ d(x) … カードの情報 ／ by … ふだんの並べ方 ／ cell(x) … 1枚のHTML ／ again … 並べ方を変えた時に開き直す */
+function zoneList(title, L0, put, { d, by, cell, again }) {
+  const ORD = [['kind', '種類順'], ['name', '名前順'], ['new', put]], o = zoneOrd(ORD), many = L0.length > 1;
+  const L = o === 'new' ? L0.slice().reverse() : L0.slice().sort((a, b) => (o === 'name' ? d(a).n.localeCompare(d(b).n, 'ja') : 0) || by(a, b));
+  openDlg(`<h3>${title}（${L.length}枚）</h3>${many ? zoneOrdH(ORD) : ''}${many && o === 'new' ? '<p class="mute m0 fs13">左上が新しい順</p>' : ''}<div class="zgrid">${L.map(cell).join('') || 'まだありません。'}</div><button value="x" class="pri">閉じる</button>`);
+  if (many) zoneOrdOn(again);
 }
 /* 下側に見せるプレイヤー。1台で2人分を動かす時は、いま操作する人の盤面が下に来る */
 const viewer = () => (G.online ? G.online.me : G.mode === 'cpu' ? 0 : M.curtain || !M.req ? M.holder : M.req.r.p);

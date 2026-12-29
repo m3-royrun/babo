@@ -1,17 +1,15 @@
 /* オートリカ — play.js：対戦の準備と対戦画面
  * 試合の状態は「種（seed）＋答えの並び」で持つ（engine.js）。一手戻す・途中から再開は、これを入れ直して再現する
  *   M … この端末で動いている試合（M.sel … 選んでいるカード：手札は u の集まり / M.at … 舞台のカード u か 'k'＝機士） */
-const OPT = Object.assign({ sp: '1', face: 0 }, store.get('opt', {}));
-if (OPT.sp === '.4') { OPT.sp = '.5'; store.set('opt', OPT); } // 前の「はやい」は「2.0倍」に（sp … 演出の時間にかける数。バーは shared/16l-nofx.js の SPD）
 const cleanName = s => String(s || '').replace(/[\u0000-\u001f\u007f<>"`]/g, '').trim().slice(0, 12);
 function renderSetup() {
-  const m = modeNow(), X = MODES[m], nm = store.get('vbsim.pnames', ['', '']), last = store.get('lastDecks', ['alberio', 'richelle']), opts = `<option value="${RANDOM}">ランダム</option>` + DECKS.map(d => `<option value="${esc(d.id)}">${esc(d.name)}（難易度${'✦'.repeat(Math.min(5, ENT[d.id].lv || 1))}）</option>`).join('');
+  const m = modeNow(), X = MODES[m], last = store.get('lastDecks', ['alberio', 'richelle']), opts = `<option value="${RANDOM}">ランダム</option>` + DECKS.map(d => `<option value="${esc(d.id)}">${esc(d.name)}（難易度${'✦'.repeat(Math.min(5, ENT[d.id].lv || 1))}）</option>`).join('');
   [0, 1].forEach(k => {
     const e = $('#sd' + k), v = (e.options.length > 1 && e.value) || last[k]; e.innerHTML = opts; e.value = DECKS.some(d => d.id === v) ? v : RANDOM; $(`#sd${k}l`).textContent = X.label[k] + 'の機士';
-    const n = $('#sn' + k); n.placeholder = k === 0 && ['cpu', 'gaunt', 'online'].includes(m) ? myName0() : X.names[k]; if (document.activeElement !== n) n.value = nm[k] || '';
+    drawName(k);
   });
   SPD.draw();
-  $('#resume').innerHTML = G && !G.over && !G.online?.ended ? '<button data-view="game">対戦中の試合に戻る</button>' : store.get('game', null) ? '<button id="regame">途中の試合を再開</button>' : '';
+  drawResume();
   setupHint(); onlineSetup();
 }
 function setupHint() { // 選んだ機士の効果と、先攻
@@ -20,7 +18,6 @@ function setupHint() { // 選んだ機士の効果と、先攻
 }
 ['#sd0', '#sd1'].forEach(s => $(s).addEventListener('change', setupHint));
 $('#khint').addEventListener('click', e => { const b = e.target.closest('[data-kh]'), c = b && card($('#sd' + b.dataset.kh).value); if (c) cardDlg(c); });
-const newSeed = () => (Math.random() * 2 ** 32) >>> 0;
 /* 機士カードは各1枚なので、2人が同じ機士を使うことはできない */
 function pickKishi(a, b) { const L = DECKS.map(d => d.id), rnd = no => { const R = L.filter(x => x !== no); return R[(Math.random() * R.length) | 0]; }; if (a === RANDOM && b === RANDOM) a = rnd(); if (a === RANDOM) a = rnd(b); if (b === RANDOM) b = rnd(a); return [a, b]; }
 function startFrom(sel, mode, nm, gt) { // gt … 勝ち抜きバトルの状態（16j-gaunt.js）。 うまくいかない理由（文）を返す
@@ -34,9 +31,7 @@ $('#sgo').addEventListener('click', () => {
 /* プレイ履歴（16g-playhist.js）に出す値 */
 const PLH_UNIT = { name: '残りライフ', label: '残りライフ' };
 const playInfo = () => M.G && { names: M.G.names, decks: M.G.P.map(p => M.G.db[p.k]?.n || ''), score: M.G.P.map(p => p.life), round: M.G.round ? `${M.G.round}ターン` : '', first: M.G.first, why: M.G.reason };
-const PL = { turn: 'ターン', sub: X => X.phase }; // 上の帯（card/c-play.js の sbH）
-if (OPT.sp === '0') { OPT.sp = '1'; NOFX.set(true); store.set('opt', OPT); } // 前の「演出なし」を引きつぐ
-const wait = ms => new Promise(r => setTimeout(r, ms * +OPT.sp));
+const PL = { turn: 'ターン', sub: X => X.phase, say: (X, t) => X.say(-1, t) }; // 上の帯（card/c-play.js の sbH）
 const EVMS = { start: 300, turn: 600, use: 450, ene: 450, atk: 950, hit: 450, heal: 250, summon: 650, awaken: 1500, end: 200 };
 const clearSel = () => { M.sel = new Set(); M.at = null; };
 function startGame(cfg, log = []) {
@@ -58,8 +53,6 @@ function startGame(cfg, log = []) {
   if (cfg.tut) Tutor.prep(M.G);
   M.G.play().catch(e => { console.error(e); ERRLOG.push(String(e?.message || e)); if (!live()) return; store.set('game', null); M.id++; M.G = G = null; show('play'); toast('試合を続けられませんでした。もう一度始めてください'); });
 }
-function finish() { G.over = { winner: M.G.winner }; M.req = null; M.hideWin = false; if (!G.online && !G.tut) store.set('game', null); if (!G.tut) playTick(); renderGame(); Online.sendState(); }
-function resign(p) { const X = M.G; M.id++; X.winner = 1 - p; X.reason = `${X.names[p]}が投了した`; X.phase = '決着'; X.say(-1, X.reason); finish(); }
 const answer = a => { const q = M.req; if (!q) return; if (!M.G.valid(q.r, a)) return toast('その選び方はできません'); if (G.tut && !Tutor.ok(a)) return toast('いまは、案内のとおりに進めてみましょう'); M.req = null; M.curtain = false; M.holder = q.r.p; clearSel(); q.res(a); };
 const reqNow = () => (M.curtain || G.over || G.online?.ended ? null : M.req?.r);
 /* 並び順（手札・舞台・エネルギー・捨て札）：数字の小さい順、同じ数字は狂（黒）→煌（白）。創生は最後 */
@@ -133,7 +126,7 @@ function winH() {
 function fitHand() { document.querySelectorAll('#game .hh').forEach(h => { const cs = [...h.children]; if (!cs.length) return; const W = h.clientWidth - 6, w = cs[0].offsetWidth, n = cs.length, st = n > 1 ? Math.min(w + 4, (W - w) / (n - 1)) : 0; h.classList.toggle('ov', st < w - 1 && n > 1); h.style.setProperty('--vis', Math.min(w, st || w) + 'px'); cs.forEach((c, i) => (c.style.marginLeft = i ? st - w + 'px' : '0')); }); }
 function renderGame() {
   if (view !== 'game') return; const root = $('#game'), X = M.G;
-  if (!X || !G) { root.innerHTML = '<div class="wrap"><p>試合がありません。</p><button data-view="play">ホームへ戻る</button></div>'; return; }
+  if (!X || !G) { root.innerHTML = NOGAME; return; }
   if (!G.tut) playTick(); if (G.online?.role === 'host') Online.queueState(); const me = viewer(), op = 1 - me, pk = pickH(), py = root.querySelector('.pkgrid')?.scrollTop || 0;
   root.innerHTML = `<div class="tb ${isDuo() && OPT.face && me === 1 ? 'face' : ''}">${sbH(op, me)}${infoH(op, true)}${stageH(op)}${midH()}${stageH(me)}${infoH(me, false)}<div class="hh" aria-label="${esc(X.names[me])}の手札">${handH(me, !(isDuo() && M.curtain))}</div><div class="actbar" aria-live="polite">${pk ? '' : clockHTML()}${actH()}</div><aside class="side"><b>ログ</b><div class="hlog">${logH(120)}</div></aside></div>${pk}${winH()}${switchH()}`;
   if (pk) root.querySelector('.pkgrid').scrollTop = py; fitHand(); scrollFix(root); const sd = root.querySelector('.side'); if (sd) sd.scrollTop = sd.scrollHeight; X.fresh = null; logFill(); if (G.tut) Coach.draw();
@@ -149,13 +142,12 @@ const RULEH = '<details class="rl"><summary>ルールのまとめ</summary><ul><
 const menuMid = () => RULEH; // メニューの真ん中に出すもの（c-play.js の menuDlg）
 /* 決着のあと、対戦記録に残す（自分＝下側から見た結果。引き分けは残せない） */
 function recThis() {
-  if (M.recd || !G.over || G.over.winner === 2) return; const X = M.G, me = G.online ? G.online.me : 0, k = p => X.P[p].k, r = { id: 'r' + Date.now() + Math.random().toString(36).slice(2, 6), t: Date.now(), date: today(), deckId: k(me), deckName: X.db[k(me)].n, opp: X.db[k(1 - me)].n, first: X.first === me, win: G.over.winner === me, name: X.names[1 - me], memo: `オートリカ・${X.round}ターン`, env: '' };
-  RECS.push(r); saveRecs(); recPut(r); M.recd = true; renderGame(); toast('対戦記録に残しました');
+  if (M.recd || !G.over || G.over.winner === 2) return; const X = M.G, me = G.online ? G.online.me : 0, k = p => X.P[p].k;
+  keepRec({ deckId: k(me), deckName: X.db[k(me)].n, opp: X.db[k(1 - me)].n, first: X.first === me, win: G.over.winner === me, name: X.names[1 - me], memo: `オートリカ・${X.round}ターン`, env: '' });
 }
-function zoneDlg(z) { const [k, p] = z.split(','), X = M.G, L0 = k === 'ene' ? X.P[p].ene : X.trash, ORD = [['kind', '種類順'], ['name', '名前順'], ['new', k === 'ene' ? '置いた順' : '落とした順']], o = zoneOrd(ORD), many = L0.length > 1, by = handOrd(X);
-  const L = o === 'new' ? L0.slice().reverse() : L0.slice().sort((a, b) => (o === 'name' ? X.d(a).n.localeCompare(X.d(b).n, 'ja') : 0) || by(a, b));
-  openDlg(`<h3>${k === 'ene' ? esc(X.names[p]) + 'のエネルギー' : '捨て札'}（${L.length}枚）</h3>${many ? zoneOrdH(ORD) : ''}${many && o === 'new' ? '<p class="mute m0 fs13">左上が新しい順</p>' : ''}<div class="zgrid">${L.map(c => cardH(X.db, c, { attr: `data-gi="${esc(c.id)}"` })).join('') || 'まだありません。'}</div><button value="x" class="pri">閉じる</button>`);
-  if (many) zoneOrdOn(() => zoneDlg(z));
+function zoneDlg(z) {
+  const [k, p] = z.split(','), X = M.G, ene = k === 'ene';
+  zoneList(ene ? esc(X.names[p]) + 'のエネルギー' : '捨て札', ene ? X.P[p].ene : X.trash, ene ? '置いた順' : '落とした順', { d: c => X.d(c), by: handOrd(X), cell: c => cardH(X.db, c, { attr: `data-gi="${esc(c.id)}"` }), again: () => zoneDlg(z) });
 }
 const infoDlg = id => { const e = M.G?.db[id]; if (card(id) || e) cardDlg(card(id) || { id, e, name: e.n, no: noStr(e) }); };
 Object.assign(GACT, {

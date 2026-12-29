@@ -19,11 +19,9 @@ function startApp() {
       return initMaster();
     });
   if (auto) {
-    let last = Date.now();
     const fresh = async () => { await sync(); receiveDist(); };
     fresh();
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - last > 5000) { last = Date.now(); fresh(); } });
-    addEventListener('online', fresh);
+    whenBack(fresh);
   }
   /* とちゅうのオンライン対戦があれば戻る（16c-online.js） */
   Online.resume();

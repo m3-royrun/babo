@@ -153,3 +153,13 @@ function cnLinks(t) {
 }
 /* 「1台で対戦」（向かい合って2人で遊ぶ）か。G … いまの対戦 */
 const isDuo = () => !!G && G.mode === 'duo';
+/* アプリに戻った時（5秒以上あいた時）と、通信が戻った時に f を呼ぶ */
+function whenBack(f) {
+  let last = Date.now();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || Date.now() - last <= 5000) return;
+    last = Date.now();
+    f();
+  });
+  addEventListener('online', f);
+}

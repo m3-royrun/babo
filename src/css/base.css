@@ -369,14 +369,16 @@ ul.fanmade li + li {
 }
 .setapps {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 8px;
   max-width: 560px;
 }
 .setapps a {
   display: grid;
+  align-content: start;
   justify-items: center;
-  padding: 12px 4px 10px;
+  padding: 10px 2px 8px;
   background: var(--panel);
   border: 2px solid var(--line);
   border-radius: 14px;
@@ -394,14 +396,14 @@ ul.fanmade li + li {
   border-radius: 12px;
 }
 .setapps b {
-  font-size: clamp(10px, 3.2vw, 15px);
+  font-size: clamp(10px, 3vw, 14px);
   letter-spacing: -0.02em;
   line-height: 1.3;
-  white-space: nowrap;
+  word-break: keep-all;
 }
 .setapps small {
   color: var(--mute);
-  font-size: 12px;
+  font-size: 11px;
 }
 
 /* 短いお知らせ（ホームでも使う） */

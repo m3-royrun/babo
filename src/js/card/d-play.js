@@ -1,17 +1,15 @@
 /* デッキを組むカードゲームの共通部分 — d-play.js：対戦の準備・決着・メニュー */
-const OPT = Object.assign({ fst: '', sp: '1', face: 0 }, store.get('opt', {}));
-if (OPT.sp === '.4') { OPT.sp = '.5'; store.set('opt', OPT); } // 前の「はやい」は「2.0倍」に（sp … 演出の時間にかける数。バーは shared/16l-nofx.js の SPD）
 function renderSetup() {
   const L = sortedDecks(), any = DECKS.length > 1, opts = (any ? `<option value="${RANDOM}">ランダム</option>` : '') + L.map(d => `<option value="${esc(d.id)}">${esc(d.name)}${deckCheck(d).errs.length ? '（未完成）' : ''}</option>`).join('');
-  const last = store.get('lastDecks', []), m = modeNow(), X = MODES[m], nm = store.get('vbsim.pnames', ['', '']);
+  const last = store.get('lastDecks', []), m = modeNow(), X = MODES[m];
   [0, 1].forEach(k => {
     const e = $('#sd' + k), v = e.value || last[k]; e.innerHTML = opts; e.value = L.some(d => d.id === v) || (v === RANDOM && any) ? v : any ? RANDOM : L[0]?.id || '';
     $(`#sd${k}l`).textContent = X.label[k] + 'のデッキ';
-    const n = $('#sn' + k); n.placeholder = k === 0 && ['cpu', 'gaunt', 'online'].includes(m) ? myName0() : X.names[k]; if (document.activeElement !== n) n.value = nm[k] || '';
+    drawName(k);
   });
   $('#fsw').hidden = m === 'online'; SPD.draw();
   $('#sfst').innerHTML = `<option value="">ランダム</option><option value="0">${X.names[0]}</option><option value="1">${X.names[1]}</option>`; $('#sfst').value = OPT.fst;
-  $('#resume').innerHTML = G && !G.over && !G.online?.ended ? '<button data-view="game">対戦中の試合に戻る</button>' : store.get('game', null) ? '<button id="regame">途中の試合を再開</button>' : '';
+  drawResume();
   onlineSetup();
 }
 for (const [id, k] of [['#sfst', 'fst']]) $(id).addEventListener('change', e => { OPT[k] = e.target.value; store.set('opt', OPT); });
@@ -19,7 +17,7 @@ function pickDeck(v) {
   if (v !== RANDOM) return DECKS.find(d => d.id === v) || null;
   const pool = DECKS.filter(d => !deckCheck(d).errs.length); return pool.length ? pool[(Math.random() * pool.length) | 0] : null;
 }
-const newSeed = () => (Math.random() * 2 ** 32) >>> 0, newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8), pickFirst = f => (f === '' ? (Math.random() < 0.5 ? 0 : 1) : +f);
+const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8), pickFirst = f => (f === '' ? (Math.random() < 0.5 ? 0 : 1) : +f);
 function makeCfg(mode, d0, d1, names, first) {
   const ids = [...new Set([...Object.keys(d0.cards), ...Object.keys(d1.cards)])];
   return { v: 4, gid: newGid(), mode, lv: LV_TOP, seed: newSeed(), first: pickFirst(first), decks: [{ ...d0.cards }, { ...d1.cards }], did: [d0.id, d1.id], dn: [d0.name, d1.name], names, cards: ids.map(i => cardLine(card(i))) };
@@ -37,12 +35,6 @@ $('#sgo').addEventListener('click', () => {
   const nm = [0, 1].map(k => $('#sn' + k).value.replace(/[<>"`]/g, '').trim()), sel = [$('#sd0').value, $('#sd1').value]; store.set('vbsim.pnames', nm); store.set('lastDecks', sel);
   const e = startFrom(sel, modeNow(), nm); $('#serr').textContent = e; if (!e) show('game');
 });
-const wait = ms => new Promise(r => setTimeout(r, ms * +OPT.sp));
-function finish() {
-  G.over = { winner: M.G.winner }; M.req = null; M.hideWin = false; if (!G.online && !G.tut) { store.set('game', null); learnSend(); }
-  if (!G.tut) playTick(); renderGame(); Online.sendState();
-}
-function resign(p) { const X = M.G; M.id++; X.winner = 1 - p; X.reason = `${X.names[p]}が投了した`; X.phase = '決着'; X.say(X.reason); finish(); }
 const answer = o => { const q = M.req; if (!q) return; const i = q.r.opts.indexOf(o); if (i < 0) return; M.req = null; M.curtain = false; M.holder = q.r.p; q.res(i); };
 const selOpts = () => (M.req && M.sel ? M.req.r.opts.filter(o => okey(o) === M.sel) : []);
 
@@ -60,21 +52,14 @@ const menuMid = () => `\n<b>ログ</b><div class="hlog hlb" id="glog">${logH(400
 const playInfo = () => M.G && { names: M.G.names, decks: G.online ? [0, 1].map(k => (k === G.online.me ? Online.deckName() : '')) : M.cfg.dn, score: M.G.P.map(PL.score), round: M.G.round ? `${M.G.round}${PL.turn}` : '', first: M.first0, why: M.G.reason };
 /* カードの詳細に出す形。いまのマスタにないカード（試合を始めたあとに消えた・トークン）は、試合が持っている情報から作る */
 const gameCard = id => { const e = M.G?.db[id]; return card(id) || (e && e.id === id ? { ...e, no: noOf(id), name: e.n, rar: '', set: [], grade: '', aff: '', sum: true, text: descFx(e).map(x => '・' + x).join('\n'), ...PL.gc(e) } : null); };
-/* 場所の中のカードの一覧。L … [カード, 下に出す文（なければ出さない）] */
-/* エリアの一覧。L：[[カード, 説明], …] を置いた順で渡す（ここで並べる）。put：置いた順の呼び方 */
-const zoneBox = (title, L0, put = '置いた順') => {
-  const ORD = [['kind', '種類順'], ['name', '名前順'], ['new', put]], o = zoneOrd(ORD), d = x => M.G.d(x[0]), many = L0.length > 1;
-  const L = o === 'new' ? L0.slice().reverse() : L0.slice().sort((a, b) => (o === 'name' ? d(a).n.localeCompare(d(b).n, 'ja') : 0) || cardOrd(d(a), d(b)));
-  openDlg(`<h3>${title}（${L.length}枚）</h3>${many ? zoneOrdH(ORD) : ''}${many && o === 'new' ? '<p class="mute m0 fs13">左上が新しい順</p>' : ''}<div class="zgrid">${L.map(([c, t]) => `<div>${cardH(M.G.d(c), { attr: `data-gi="${esc(c.id)}"` })}${t == null ? '' : `<span class="mute fs13">${t}</span>`}</div>`).join('') || 'まだありません。'}</div><button value="x" class="pri">閉じる</button>`);
-  if (many) zoneOrdOn(() => zoneBox(title, L0, put));
-};
+/* エリアの一覧。L：[[カード, 下に出す文（なければ出さない）], …] を置いた順で渡す（並べるのは c-play.js の zoneList）。put：置いた順の呼び方 */
+const zoneBox = (title, L, put = '置いた順') => { const d = x => M.G.d(x[0]); zoneList(title, L, put, { d, by: (a, b) => cardOrd(d(a), d(b)), cell: ([c, t]) => `<div>${cardH(M.G.d(c), { attr: `data-gi="${esc(c.id)}"` })}${t == null ? '' : `<span class="mute fs13">${t}</span>`}</div>`, again: () => zoneBox(title, L, put) }); };
 const infoDlg = id => { const c = gameCard(id); if (c) cardDlg(c); };
 Object.assign(GACT, {
   zinfo: b => zoneDlg(b.dataset.z),
   mok() { const r = M.req?.r, o = r && r.opts.find(o => okey(o) === M.ms[0]); if (!o || !msOk(r)) return; M.plan = Object.assign(M.ms.slice(1), { act: r.act }); answer(o); }, // まとめて選んだ時（ホロビート）
   again() { if (G.tut) return Tutor.start(); if (G.gt) return gtNext(); const f = M.cfg.from, m = M.cfg.mode; if (!f || startFrom(f.sel, m, f.nm)) { startGame({ ...M.cfg, gid: newGid(), seed: newSeed(), first: pickFirst(OPT.fst) }); playStart(m); } renderGame(); },
 });
-if (OPT.sp === '0') { OPT.sp = '1'; NOFX.set(true); store.set('opt', OPT); } // 前の「演出なし」を引きつぐ
 Fx.set({ sp: () => (NOFX.on() ? 0 : +OPT.sp) });
 const FX_ONLY = ['result', 'place', 'hit', 'down', 'destroy', 'eff', 'glow']; // 帯（cutBand）を出さず、演出だけのもの
 const lineEl = (p, l) => $(`#game [data-l="${p},${l}"]`), FXP = ['#39a0ff', '#ffc531']; // 演出（16k-fx.js）に渡す、ラインの場所と、2人の色
@@ -177,7 +162,7 @@ for (const t of ['pointerdown', 'click']) $('#game').addEventListener(t, e => {
 function renderGame() {
   if (view !== 'game') return;
   const root = $('#game'), X = M.G;
-  if (!X || !G) { root.innerHTML = '<div class="wrap"><p>試合がありません。</p><button data-view="play">ホームへ戻る</button></div>'; return; }
+  if (!X || !G) { root.innerHTML = NOGAME; return; }
   if (PL.skip?.()) return;
   if (!G.tut) playTick(); if (G.online?.role === 'host') Online.queueState();
   const me = viewer(), op = 1 - me, shut = isDuo() && M.curtain, r = M.req?.r;
@@ -196,8 +181,7 @@ ${boardH(op, true)}<div class="mid5">${PL.mid(X)}</div>${boardH(me, false)}
 function recThis() {
   if (M.recd || !G.over) return;
   const X = M.G, me = G.online ? viewer() : 0, on = !!G.online, c = M.cfg;
-  const r = { id: 'r' + Date.now() + Math.random().toString(36).slice(2, 6), t: Date.now(), date: today(), deckId: on ? Online.deckId() : c.did[0], deckName: on ? Online.deckName() : c.dn[0], opp: on ? 'オンラインの相手' : c.dn[1], first: M.first0 === me, win: G.over.winner === me, name: X.names[1 - me], memo: `${CFG.name}・${X.round}${PL.turn}`, env: String(store.get('vbsim.lastEnv', '') || '') };
-  RECS.push(r); saveRecs(); recPut(r); M.recd = true; renderGame(); toast('対戦記録に残しました');
+  keepRec({ deckId: on ? Online.deckId() : c.did[0], deckName: on ? Online.deckName() : c.dn[0], opp: on ? 'オンラインの相手' : c.dn[1], first: M.first0 === me, win: G.over.winner === me, name: X.names[1 - me], memo: `${CFG.name}・${X.round}${PL.turn}`, env: String(store.get('vbsim.lastEnv', '') || '') });
 }
 /* 盤面のタップ。ゲームごとの動きは PL：now（手札を押したらすぐ決まる場面）・tap（ほかの物。済んだら true）・tapPk（選ぶ画面のカード）・tapZone（場所） */
 $('#game').addEventListener('click', e => {

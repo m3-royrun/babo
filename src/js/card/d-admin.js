@@ -1,15 +1,7 @@
 /* デッキを組むカードゲームの共通部分 — d-admin.js：カード管理の一覧・引っ越しファイル・プレイ学習 */
-let adminTab = 'cards', cardMax = 60, acView = store.get('acView', 'grid'), acCols = store.get('acCols', 4);
+let cardMax = 60, acView = store.get('acView', 'grid'), acCols = store.get('acCols', 4);
 const acF = makeFilter('admin', () => { cardMax = 60; renderCards(); });
 const ATABS = { cards: ['acards', () => renderCards()], pub: ['apub', () => renderPublish()], dist: ['adist', () => renderDist()], plog: ['aplog', () => renderPlayLog()], check: ['achk', () => renderCheck()], test: ['atest', () => renderSelfTest()], learn: ['alearn', () => renderLearn()] };
-const adminDraw = () => ATABS[adminTab][1]();
-$('#atabs').addEventListener('click', e => {
-  const b = e.target.closest('[data-at]'); if (!b) return; adminTab = b.dataset.at;
-  document.querySelectorAll('#atabs [data-at]').forEach(x => x.classList.toggle('on', x === b));
-  for (const [k, [id]] of Object.entries(ATABS)) $('#' + id).hidden = k !== adminTab;
-  adminDraw();
-});
-
 /* ========== カード一覧 ========== */
 function renderCards() {
   acF.draw($('#cfw')); const list = acF.apply(DB), el = $('#clist'), grid = acView === 'grid';
@@ -48,7 +40,6 @@ function editCard(id) {
   if ($('#e-rs')) $('#e-rs').onclick = () => { delete DR.cards[id]; done(); loadImgs(); };
   if ($('#e-rm')) $('#e-rm').onclick = () => confirmDlg(`《${c.n}》${c.rar ? `の ${c.rar} ` : ''}を消しますか？公開すると、全員のアプリから消えます。`, () => { setEnt(id, null); hideImg(id); saveDR(); buildDB(); adminDraw(); });
 }
-async function shrinkImg(f) { const b = await createImageBitmap(f), c = document.createElement('canvas'), s = Math.min(1, 480 / b.width); c.width = b.width * s; c.height = b.height * s; c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); return new Promise(r => c.toBlob(r, 'image/jpeg', 0.85)); }
 const moveMsg = t => { openDlg(`<p role="status">${esc(t)}</p><button value="x" class="pri">閉じる</button>`); };
 async function moveOut() {
   const names = [...new Set([...Object.values(ENT).map(e => e.img), backKey()].filter(okImgName))], imgs = {}; let i = 0;

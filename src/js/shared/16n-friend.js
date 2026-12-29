@@ -39,7 +39,7 @@ const Friend = (() => {
 
   /* ---------- 「フレンド」タブ ---------- */
   const stOf = f => (!f.on ? 'オフライン' : (f.playing ? '対戦中' : 'オンライン') + (f.game && f.game !== game ? `（${appOf(f.game).sub}）` : ''));
-  const recOf = f => (f.w + f.l + f.d ? `戦績 ${f.w}勝${f.l}敗${f.d ? f.d + '分' : ''}` : '対戦はまだありません');
+  const recOf = f => (f.w + f.l + f.d ? `対戦 ${f.w + f.l + f.d}回` : '対戦はまだありません');
   function render() {
     const el = $('#friends'); if (!el || view !== 'friend') return;
     const S = Online.state, wait = S?.phase === 'wait' && S.role === 'host'; if (!wait) sent.clear();

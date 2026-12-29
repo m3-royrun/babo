@@ -1,11 +1,13 @@
 /* 全部のゲームで共用 — guide.css：ルールの説明と、チュートリアルの案内 */
 /* ---- ルールの説明（shared/03e-guide.js） ---- */
-#guide{line-height:1.75}.gnv{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px}.gnv button{min-height:40px;padding:4px 14px;font-size:14px;border-radius:99px}
+#guide{line-height:1.75}
+/* 章のボタン（横に2つずつ。広い画面は1列に全部）と、前後の章へのボタン */
+.gnv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0 16px}.gnv button{min-height:44px;padding:4px 10px;font-size:15px;font-weight:700;border-radius:10px}.gnv i{margin-right:6px;font-style:normal;font-size:12px;font-weight:400;opacity:.75}.gnv .on{background:var(--court);color:var(--on-accent);border-color:var(--court)}
+.gpg{display:flex;justify-content:space-between;gap:10px;margin-top:16px}
 .gsc{margin-bottom:14px;scroll-margin-top:12px}.gsc h3{margin:0 0 8px;font-size:19px}.gsc h4{margin:14px 0 6px;font-size:15px}.gsc p{margin:0 0 10px}
 .gcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}.gcs>div{display:grid;gap:4px;align-content:start;padding:12px 14px;border-radius:12px;background:rgba(var(--accent-rgb),.13)}.gcs b:first-child{font-size:17px}
 .gtb{margin:0;display:grid}.gsc>*+.gtb{margin-top:10px}.gtb>div{display:grid;grid-template-columns:minmax(96px,34%) 1fr;gap:12px;padding:8px 2px;border-top:1px solid var(--line)}.gtb dt{font-weight:900;overflow-wrap:anywhere}.gtb dd{margin:0}
 .gul{margin:0;padding-left:1.3em}.gul li{margin:3px 0}.gst{margin:0;padding:0;list-style:none;counter-reset:g;display:grid;gap:10px}.gst>li{counter-increment:g;display:grid;grid-template-columns:30px 1fr;gap:10px}.gst>li::before{content:counter(g);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--court);color:var(--on-accent);font-weight:900;font-size:15px}.gph ul{margin:6px 0 0;padding-left:1.2em}.gnt{margin:12px 0 0!important;padding:10px 14px;border-radius:12px;background:rgba(var(--accent-rgb),.1);font-size:15px}
-.gbd{display:grid;grid-template:"a f b" 44px "c k d" 44px "s s s" 40px/1fr 1fr 1fr;gap:6px;max-width:340px;margin:0 auto 14px}.gbd i{font-style:normal;font-weight:900;font-size:14px;display:grid;place-items:center;border-radius:8px;border:2px solid var(--court)}.gbd .f{grid-area:f;background:var(--court);color:var(--on-accent)}.gbd .w1{grid-row:1/3;grid-column:1;align-self:center;height:44px}.gbd .w2{grid-row:1/3;grid-column:3;align-self:center;height:44px}.gbd .k{grid-area:k}.gbd .s{grid-area:s;border-color:var(--line)}
 
 /* ---- チュートリアル（shared/03f-coach.js）：吹き出し・照らす枠・指 ---- */
 #tut{position:fixed;inset:0;z-index:55;pointer-events:none}#tut[hidden]{display:none}body:has(#tut:not([hidden])) .toast{top:44%;bottom:auto}#tut.info{pointer-events:auto}

@@ -42,9 +42,8 @@
 
     <div id="mbar"></div>
     <main>
-      <!--ADMIN--><section class="view" id="v-cards">
+      <!--ADMIN--><section class="view" id="v-cards" aria-label="管理者用">
         <div class="wrap">
-          <h2 class="vtitle mb12">管理者用</h2>
           <div class="rtabs cols3" id="atabs">
             <button data-at="cards" class="on">カード一覧</button>
             <button data-at="pub">公開</button>
@@ -67,20 +66,16 @@
         </div>
       </section>
 
-      <!--/ADMIN--><!--USER--><section class="view" id="v-clist">
+      <!--/ADMIN--><!--USER--><section class="view" id="v-clist" aria-label="機士・オートリカ一覧">
         <div class="wrap">
-          <div class="row between mb10">
-            <h2 class="vtitle">機士・オートリカ一覧</h2>
-            <span class="mute" id="clcnt"></span>
-          </div>
+          <div class="mute vcnt" id="clcnt"></div>
           <div class="fchips" id="clf"></div>
           <div class="alist" id="clgrid"></div>
         </div>
       </section><!--/USER-->
 
-      <section class="view" id="v-set">
+      <section class="view" id="v-set" aria-label="設定">
         <div class="wrap">
-          <h2 class="vtitle mb12">設定</h2>
           <div id="setlist"></div>
         </div>
       </section>
@@ -100,16 +95,14 @@
         </div>
       </section><!--/USER-->
 
-      <!--USER--><section class="view" id="v-friend">
+      <!--USER--><section class="view" id="v-friend" aria-label="フレンド">
         <div class="wrap">
-          <h2 class="vtitle mb12">フレンド</h2>
           <div id="friends"></div>
         </div>
       </section><!--/USER-->
 
-      <section class="view" id="v-recs">
+      <section class="view" id="v-recs" aria-label="対戦記録">
         <div class="wrap">
-          <h2 class="vtitle mb12">対戦記録</h2>
           <div class="rtabs cols2" role="tablist" id="rtabs">
             <button data-rt="rec" class="on" role="tab">登録</button>
             <button data-rt="view" role="tab">閲覧</button>
@@ -166,9 +159,8 @@
         </div>
       </section>
 
-      <section class="view on" id="v-play">
+      <section class="view on" id="v-play" aria-label="対戦">
         <div class="wrap">
-          <h2 class="vtitle mb12">対戦</h2>
           <div class="setup">
             <!--ADMIN--><p class="mute m0">公開する前の下書きのカードで、1台で両方を動かして試せます。ログ・プレイ学習・プレイ履歴には残りません。</p><!--/ADMIN-->
             <!--USER--><div class="rtabs cols3 m0" role="tablist" id="ptabs">

@@ -37,7 +37,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 │   ├── nyanko-admin/       ドロボーにゃんこの管理者用
 │   ├── hyoten/             氷点（1人用の冒険カードゲーム）
 │   ├── rokkoku/            六刻の魔宴（オリジナルの2人用カードゲーム）
-│   ├── biel/               「嘘つきのリボン」＝嘘つきのリボン（オリジナルのBL恋愛シミュレーション）
+│   ├── biel/               嘘つきのリボン（オリジナルのBL恋愛シミュレーション）
 │   ├── home/               全体のホーム「ちゃむげーむ」（ユーザー用。`ui.js` は管理者用ホームと共用）
 │   ├── admin-home/         管理者用ホーム
 │   ├── horo/               ホロビートカードゲーム（ユーザー用・管理者用）
@@ -63,8 +63,8 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | ドロボーにゃんこ | `/nyanko/`・`/dev/nyanko/` | `src/nyanko/` | Supabase |
 | にゃんこ管理者用 | `/nyanko-admin/`・`/dev/nyanko-admin/` | `src/nyanko-admin/` | Supabase |
 | 氷点 | `/hyoten/`・`/dev/hyoten/` | `src/hyoten/`（`data.js` カード・敵・山・できごと・実績の一覧 ／ `engine.js` ルール ／ `art.js` 絵 ／ `fx.js` エフェクト・効果音・BGM ／ `save.js` 記録と同期 ／ `app.js` 画面と操作） | Supabase（記録） |
-| 六刻の魔宴（六刻の魔宴） | `/rokkoku/`・`/dev/rokkoku/` | `src/rokkoku/`（`game.js` ゲーム全部とBGM ／ `fx.js` カードごとの演出と効果音 ／ `index.html` 画面の土台と見た目 ／ `app.js` ログインとのつなぎ ／ `rokkoku.css` ログイン画面の色 ／ `img/` カードの絵） | ログインだけ（記録は端末の中） |
-| 嘘つきのリボン（嘘つきのリボン） | `/biel/`・`/dev/biel/` | `src/biel/`（`app.js` 画面と操作 ／ `parts.js` 画面の部品（立ち絵・飾り・服の決まり・呼び名） ／ `engine.js` 進み方のルールと物語の読みとり ／ `main1.js`・`main2.js` 本編 ／ `side.js` 自由時間の場面 ／ `ura.js` 裏の章 ／ `data.js` 人物・表情・エモート・メッセージ・手がかり・人と言葉・称号・ギャラリーの一覧 ／ `scene.js` 背景と、音楽・環境音・効果音を鳴らす所・ライブの曲の旋律と歌詞 ／ `live.js` ライブのリズムゲーム ／ `snd/` 音楽 ／ `img/` 立ち絵・背景・1枚絵（`cg-`）とその小さい絵（`gt-`） ／ `index.html` 見た目 ／ `later/` 絵がそろったら戻す7人・アプリには入れない） | ログインだけ（記録は端末の中） |
+| 六刻の魔宴 | `/rokkoku/`・`/dev/rokkoku/` | `src/rokkoku/`（`game.js` ゲーム全部とBGM ／ `fx.js` カードごとの演出と効果音 ／ `index.html` 画面の土台と見た目 ／ `app.js` ログインとのつなぎ ／ `rokkoku.css` ログイン画面の色 ／ `img/` カードの絵） | ログインだけ（記録は端末の中） |
+| 嘘つきのリボン | `/biel/`・`/dev/biel/` | `src/biel/`（`app.js` 画面と操作 ／ `parts.js` 画面の部品（立ち絵・飾り・服の決まり・呼び名） ／ `engine.js` 進み方のルールと物語の読みとり ／ `main1.js`・`main2.js` 本編 ／ `side.js` 自由時間の場面 ／ `ura.js` 裏の章 ／ `data.js` 人物・表情・エモート・メッセージ・手がかり・人と言葉・称号・ギャラリーの一覧 ／ `scene.js` 背景と、音楽・環境音・効果音を鳴らす所・ライブの曲の旋律と歌詞 ／ `live.js` ライブのリズムゲーム ／ `snd/` 音楽 ／ `img/` 立ち絵・背景・1枚絵（`cg-`）とその小さい絵（`gt-`） ／ `index.html` 見た目 ／ `later/` 絵がそろったら戻す7人・アプリには入れない） | ログインだけ（記録は端末の中） |
 | ホロビート（ユーザー用） | `/horo/`・`/dev/horo/` | `src/horo/` | Supabase |
 | ホロビート（管理者用） | `/admin/horo/`・`/dev/admin/horo/` | 同上 | Supabase |
 | にじなな（ユーザー用） | `/niji/`・`/dev/niji/` | `src/niji/` | Supabase |
@@ -79,7 +79,7 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | 部品 | ファイル | 使うゲーム |
 | --- | --- | --- |
 | 上のタブ（アイコン）・設定の画面・ほかのアプリへの切り替え・管理者用のゲームのタブ | `shared/03c-nav.js`（見た目は `base.css` の `#nav`・`#apps`・`.setg`・`.setapps`） | 全部 |
-| ルールの説明（「設定」の中）。中身は各ゲームの `guide.js`（バボカは `user/91-guide.js`）の `GUIDE` | `shared/03e-guide.js`（見た目は `css/guide.css` の `#guide`） | 全部 |
+| ルールの説明（「設定」の中。章ごとに1画面ずつ。`secs` の中の文字だけの行が、章のはじまり）。中身は各ゲームの `guide.js`（バボカは `user/91-guide.js`）の `GUIDE` | `shared/03e-guide.js`（見た目は `css/guide.css` の `#guide`） | 全部 |
 | チュートリアル（「設定」の中）の吹き出し・照らす枠・指 | `shared/03f-coach.js`（`Coach`。見た目は `css/guide.css` の `#tut`） | 全部 |
 | チュートリアルの進行。台本は各ゲームの `tutor.js` の `TUTOR` | `card/d-tutor.js`（`Tutor`。入れるゲームは `build.mjs` の `withTutor`） | ほろ・にじ |
 | 同（台本も進行も同じファイル） | `auto/js/tutor.js`／`user/92-tutor.js`（使うカードは `tutCast` がマスタから探す） | おと／ばぼ |
@@ -89,7 +89,7 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | オンライン対戦の通信・ルームを作る／入る画面 | `shared/16h-room.js`（`RT`・`onlineSetup`） | 全部 |
 | 持っている枚数（詳細の−／＋・カードリストの数字・絞り込み・デッキ画面の札 `tag` と切り替え `#down`。デッキ画像に出すのは `shared/05c-deck-image.js` の `ownTag`）。ユーザー用だけ | `shared/16p-own.js` | 全部 |
 | プロフィール画像（切り抜き・保存・丸い表示） | `shared/16o-avatar.js` | `0034_profile_images` |
-| フレンド（一覧・オンライン状態・対戦に誘う・デッキを送る・戦績）。ユーザー用だけ | `shared/16n-friend.js` | `0033_friends` |
+| フレンド（一覧・オンライン状態・対戦に誘う・デッキを送る・対戦した回数）。ユーザー用だけ | `shared/16n-friend.js` | `0033_friends` |
 | オンライン対戦の「あなたの番／相手の番」の帯と「〇〇が1手戻った」の表示（時間制限はない） | `shared/16i-clock.js`（見た目は `game.css` の `.tclk`・`#undocut`） | 全部 |
 | プレイ履歴 | `shared/16g-playhist.js` | 全部 |
 | 対戦の派手な演出のしくみ（時間・場所・かけらの動き・決着。`KEEP` … 消えきる前に次へ進む割合） | `shared/16k-fx.js`（`Fx`。見た目の共通部分は `css/fx.css`）。**絵はゲームごと**：ばぼ＝バレー（`shared/14b-fx.js`・`css/fx-ball.css`）、ほろ＝和風（`horo/js/fx.js`・`horo.css`）、にじ＝虹とクリスタル（`niji/js/fx.js`・`niji.css`）。いつ出すかは各 `cutin.js` の `CUTFX`（ばぼは `FXK`） | ばぼ・ほろ・にじ |
@@ -100,6 +100,9 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | アカウントへの自動保存（いつ・どこへ送るか＝`sync`・`saveSoon`・`SYNC`） | `shared/16q-sync.js`（ユーザー用。カードゲームは管理者用にも入る） | 全部 |
 | 自動保存の中身と、端末どうしの合わせ方（`packAll`・`mergeIn`・`markDead`・`recPut`・`ownerCheck`）・バックアップの画面（`syncDlg`） | `shared/16r-merge.js`（オートリカは `auto/js/base.js`・`ui.js`） | ばぼ・ほろ・にじ |
 | オンライン対戦の本体（ゲームごとの部分は各 `online.js` の `ONG`） | `card/c-online.js` | ほろ・にじ・おと |
+| 対戦の準備の同じ部分（`OPT`・`drawName`・`drawResume`）・決着と投了（`finish`・`resign`）・対戦記録に残す（`keepRec`）・場所の中のカードの一覧（`zoneList`） | `card/c-play.js` | ほろ・にじ・おと |
+| 管理者用：タブの切り替え・下書きの保存・公開の流れ（`pubRun`・`upImg`・`putMaster`）・画像を小さくする（`shrinkImg`） | `card/c-admin.js` | ほろ・にじ・おと |
+| アプリに戻った時・通信が戻った時に呼ぶ（`whenBack`） | `shared/01-core.js` | 全部 |
 | 対戦モード・一手戻す・ログ・メニュー・画面切り替え・長押しで詳細・ボタンの動き（`GACT`）／起動 | `card/c-play.js`／`card/c-main.js` | ほろ・にじ・おと |
 | CPUの先読み（CPUはいつもこれで考える。強さの選択はない。候補の手ごとに、盤面を写し（エンジンの `fork`・`resume`・`pt`）、見えていないカードを配り直して試す） | `card/c-look.js`（ゲームごとの部分は `cpu.js` の `Cpu.look`）・`card/c-play.js` の `cpuAnswer` | ほろ・にじ・おと |
 | CPUの見きわめ（数ターン先で止めた盤面が、勝ちそうかを出す） | 計算は `card/c-look.js` の `netGuess`、入れる数は各ゲームの `cpu.js` の `Cpu.look.feat`、覚えた値は各ゲームの `net.js`（手で直さない。`feat` を変えたら `tools/cpu-train/card/` で学習し直す） | ほろ・にじ |

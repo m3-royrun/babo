@@ -33,3 +33,5 @@ const Coach = (() => {
   };
 })();
 addEventListener('resize', () => G?.tut && Coach.draw());
+/* 「設定」のチュートリアルを始める（Tutor は、バボカ user/92-tutor.js・オートリカ auto/js/tutor.js・ほかは card/d-tutor.js） */
+document.addEventListener('click', e => { if (e.target.closest('#settut')) Tutor.start(); });
