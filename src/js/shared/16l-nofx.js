@@ -11,3 +11,18 @@ const NOFX = (() => {
   box.addEventListener('change', () => set(box.checked));
   return { on: () => v, set };
 })();
+/* 演出速度のバー（1.0〜2.0倍。0.1ずつ）。OPT.sp には、演出の時間にかける数（1÷速さ）を入れる。カードゲーム3つで共用（バボカにはない） */
+const SPD = {
+  x: () => Math.min(2, Math.max(1, Math.round(10 / (+OPT.sp || 1)) / 10)),
+  draw() {
+    const v = SPD.x();
+    $('#ssp').value = v;
+    $('#sspv').textContent = v.toFixed(1) + '倍';
+    $('#ssp').setAttribute('aria-valuetext', v.toFixed(1) + '倍');
+  },
+};
+$('#ssp')?.addEventListener('input', e => {
+  OPT.sp = String(+(1 / +e.target.value).toFixed(4));
+  store.set('opt', OPT);
+  SPD.draw();
+});

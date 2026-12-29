@@ -293,7 +293,7 @@
             <!--USER--><div id="sdlock" class="sdlock" role="status" hidden></div><!--/USER-->
             <!--USER--><div id="gtbox" class="onl" hidden></div><!--/USER-->
             <!--USER--><div id="onl" class="onl" hidden></div><!--/USER-->
-            <div class="hopt"><label id="fsw">%FIRST%<select id="sfst"></select></label><label>演出速度<select id="ssp"><option value="1">ふつう</option><option value=".667">1.5倍</option><option value=".5">2倍</option></select></label></div>
+            <div class="hopt"><label id="fsw">%FIRST%<select id="sfst"></select></label><label class="spd"><span>演出速度<output id="sspv" for="ssp">1.0倍</output></span><input type="range" id="ssp" min="1" max="2" step="0.1" value="1" /></label></div>
             <label class="nofx"><input type="checkbox" id="nofx" />演出を表示しない</label>
             <p id="serr" class="bad"></p>
             <button class="hot" id="sgo">試合開始</button>

@@ -1,6 +1,6 @@
 /* デッキを組むカードゲームの共通部分 — d-play.js：対戦の準備・決着・メニュー */
 const OPT = Object.assign({ fst: '', sp: '1', face: 0 }, store.get('opt', {}));
-if (OPT.sp === '.4') { OPT.sp = '.5'; store.set('opt', OPT); } // 前の「はやい」は「2倍」に（sp … 演出の時間にかける数）
+if (OPT.sp === '.4') { OPT.sp = '.5'; store.set('opt', OPT); } // 前の「はやい」は「2.0倍」に（sp … 演出の時間にかける数。バーは shared/16l-nofx.js の SPD）
 function renderSetup() {
   const L = sortedDecks(), any = DECKS.length > 1, opts = (any ? `<option value="${RANDOM}">ランダム（登録してあるデッキから）</option>` : '') + L.map(d => `<option value="${esc(d.id)}">${esc(d.name)}${deckCheck(d).errs.length ? '（未完成）' : ''}</option>`).join('');
   const last = store.get('lastDecks', []), m = modeNow(), X = MODES[m], nm = store.get('vbsim.pnames', ['', '']);
@@ -9,12 +9,12 @@ function renderSetup() {
     $(`#sd${k}l`).textContent = X.label[k] + 'のデッキ';
     const n = $('#sn' + k); n.placeholder = k === 0 && ['cpu', 'gaunt', 'online'].includes(m) ? myName0() : X.names[k]; if (document.activeElement !== n) n.value = nm[k] || '';
   });
-  $('#fsw').hidden = m === 'online'; $('#ssp').value = OPT.sp;
+  $('#fsw').hidden = m === 'online'; SPD.draw();
   $('#sfst').innerHTML = `<option value="">ランダム</option><option value="0">${X.names[0]}</option><option value="1">${X.names[1]}</option>`; $('#sfst').value = OPT.fst;
   $('#resume').innerHTML = G && !G.over && !G.online?.ended ? '<button data-view="game">対戦中の試合に戻る</button>' : store.get('game', null) ? '<button id="regame">途中の試合を再開</button>' : '';
   onlineSetup();
 }
-for (const [id, k] of [['#sfst', 'fst'], ['#ssp', 'sp']]) $(id).addEventListener('change', e => { OPT[k] = e.target.value; store.set('opt', OPT); });
+for (const [id, k] of [['#sfst', 'fst']]) $(id).addEventListener('change', e => { OPT[k] = e.target.value; store.set('opt', OPT); });
 function pickDeck(v) {
   if (v !== RANDOM) return DECKS.find(d => d.id === v) || null;
   const pool = DECKS.filter(d => !deckCheck(d).errs.length); return pool.length ? pool[(Math.random() * pool.length) | 0] : null;
