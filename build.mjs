@@ -21,7 +21,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // アプリの版（直したら上げる。画面の左上に「Ver.」で出る）
-const APP_VERSION = '1.23.2';
+const APP_VERSION = '1.24.1';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ROOT, 'src');
@@ -36,6 +36,7 @@ const JS = {
     'shared/05a-sortable.js',
     'shared/05b-deck-common.js',
     'shared/05c-deck-image.js',
+    'shared/05d-deck-many.js',
     'shared/05-deck.js',
     'shared/19-cardlist.js',
     'shared/06-records.js',
@@ -431,7 +432,7 @@ function buildPlain(g, env) {
 const DECK_GAME_JS = {
   head: ['=boot/00-config', '=boot/00-sb', '=shared/01-core', 'data', '=card/d-engine', 'engine', 'cpu', '=card/c-base', '=shared/16q-sync', 'base', '=card/d-base', '=shared/16r-merge', '=shared/03-ui-common', '=shared/03c-nav', '=shared/03b-dialog', 'filter', '=card/d-filter'],
   user: ['=user/90-stubs', '=shared/16n-friend', '=shared/16p-own'],
-  mid: ['=shared/05a-sortable', '=shared/05b-deck-common', '=shared/05c-deck-image', 'deck', '=card/d-deck', '=card/d-cardlist', '=shared/06-records', '=shared/16a-backup', '=shared/16o-avatar', '=shared/16d-dist', '=shared/16e-changelog'],
+  mid: ['=shared/05a-sortable', '=shared/05b-deck-common', '=shared/05c-deck-image', '=shared/05d-deck-many', 'deck', '=card/d-deck', '=card/d-cardlist', '=shared/06-records', '=shared/16a-backup', '=shared/16o-avatar', '=shared/16d-dist', '=shared/16e-changelog'],
   userB: ['=shared/16f-playlog', '=shared/16i-clock', '=shared/16l-nofx', '=shared/16m-snd', 'snd', '=shared/16k-fx', 'fx', 'board', 'cutin', '=card/c-play', 'play', '=card/d-play', '=shared/16g-playhist', '=shared/16j-gaunt', '=shared/16b-deck-lock', '=card/d-online', 'online', '=card/c-online', '=shared/16h-room', '=card/d-learn'],
   adminB: ['=card/d-publish', 'import', '=card/d-import', 'admin', '=card/d-admin', '=admin/22-dist', '=admin/23-changelog', '=admin/24-playlog', '=admin/25-back'],
   tail: ['=boot/00-auth', 'ui', '=card/d-ui', '=card/c-main'],
@@ -458,7 +459,7 @@ const DB_NAMES = { '16d-dist': ['dist_decks'], '16e-changelog': ['changelog'], '
 const dbSwap = id => Object.fromEntries(Object.entries(DB_NAMES).map(([f, L]) => [f, L.map(n => [`'${n}'`, `'${id}_${n}'`])]));
 const GAMES = [
   {
-    id: 'horo', dir: 'horo', name: 'ホロビート', maker: MAKER, short: 'ホロビート', ver: '2.27.3', prod: true, font: true, js: withLook(withTutor(DECK_GAME_JS)), page: { FONT: 'Yuji+Boku', EXDECK: '例：赤単七尾', FIRST: '先手', SECOND: '後手' }, theme: '#1a1127', bg: '#251a35',
+    id: 'horo', dir: 'horo', name: 'ホロビート', maker: MAKER, short: 'ホロビート', ver: '2.28.1', prod: true, font: true, js: withLook(withTutor(DECK_GAME_JS)), page: { FONT: 'Yuji+Boku', EXDECK: '例：赤単七尾', FIRST: '先手', SECOND: '後手' }, theme: '#1a1127', bg: '#251a35',
     swap: {
       ...dbSwap('horo'),
       '01-core': [['（オフライン）', '']],
@@ -467,7 +468,7 @@ const GAMES = [
     },
   },
   {
-    id: 'niji', dir: 'niji', name: 'にじなな', maker: MAKER + '・ANYCOLOR株式会社', short: 'にじなな', ver: '0.25.1', prod: true, font: true, js: withLook(withTutor(DECK_GAME_JS)), page: { FONT: 'Mochiy+Pop+One', EXDECK: '例：月ノ美兎', FIRST: '先攻', SECOND: '後攻' }, theme: '#0b132c', bg: '#101a3a',
+    id: 'niji', dir: 'niji', name: 'にじなな', maker: MAKER + '・ANYCOLOR株式会社', short: 'にじなな', ver: '0.26.1', prod: true, font: true, js: withLook(withTutor(DECK_GAME_JS)), page: { FONT: 'Mochiy+Pop+One', EXDECK: '例：月ノ美兎', FIRST: '先攻', SECOND: '後攻' }, theme: '#0b132c', bg: '#101a3a',
     swap: {
       ...dbSwap('niji'),
       '01-core': [['（オフライン）', '']],

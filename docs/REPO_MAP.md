@@ -111,6 +111,7 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | 公式カードの取り込み（確認 → 下書き） | `card/d-import.js`（ゲームごとは `import.js` のブックマークレット・`fromOfficial`・`IMP`） | ほろ・にじ |
 | カードの編集画面 | `card/d-admin.js` の `editCard`（ゲームごとの項目は `admin.js` の `AD`） | ほろ・にじ |
 | デッキ画像 | `shared/05c-deck-image.js`（色と内訳は各ゲームの `DIMG`。にじのチャンネルのように、デッキと別に出すカードは `DV.side`、色ごとの枚数は `tally`） | ばぼ・ほろ・にじ |
+| デッキ一覧の「まとめて編集」（何個か選んで、画像を保存・削除） | `shared/05d-deck-many.js`（`Many`。消すのは `05b` の `dropDecks`、画像は `deckImageBlob`） | ばぼ・ほろ・にじ |
 | オンライン対戦の盤面の確認（共通部分） | `card/c-online.js` の `onInt`・`onArr`・`onHead`・`onBack` | ほろ・にじ・おと |
 | オンライン対戦のデッキの部分・届いたカードの確かめ（`onCard`・`reqCard`）・プレイ学習の送信 | `card/d-online.js`・`d-learn.js` | ほろ・にじ |
 | 対戦画面の本体（`startGame`・`renderGame`・決着・手札を光らせる `markHand`・選ぶ画面を手札によけて出す `placePk`・選ぶ画面の外わく `pkOpen`・操作欄の共通部分 `actTop`・手札がかくれた時の「盤面を見る」`addFold`・ドラッグ・タップ・カットインの外わく `cutBand`・場所の一覧 `zoneBox`・プレイ履歴に出す値 `playInfo`）。ゲームごとの値と動きは各 `play.js` の `PL` | `card/d-play.js` | ほろ・にじ |

@@ -165,6 +165,7 @@ function show(v) {
   if (v === 'clist') renderCardList();
   if (v === 'decks') {
     deckMode = 'list';
+    if (typeof Many !== 'undefined') Many.reset();
     renderDecks();
   }
   if (v === 'recs') renderRecs();

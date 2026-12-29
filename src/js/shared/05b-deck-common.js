@@ -92,8 +92,10 @@ function renderDeckList() {
     L.map(x => {
       const k = deckCheck(x),
         kc = keyCard(x);
-      return `<div class="dkw" data-row="${esc(x.id)}"><span class="dh" data-dh="${esc(x.id)}" aria-label="ドラッグで並べ替え" title="ドラッグで並べ替え">≡</span><button class="dk" data-deck="${esc(x.id)}"><span class="kc" style="${kc ? imgCss(kc.id) : ''}">${kc && !IMG[kc.id] ? esc(kc.name) : kc ? '' : 'カードなし'}</span><span class="dn">${esc(x.name)}${kc ? `<span class="kn">★ ${esc(kc.name)}</span>` : ''}</span><span class="dm"><span class="${k.errs.length ? 'bad' : 'ok'}">${k.n}/${DECK_N}${k.errs.length ? '' : ' ✓'}</span>${x.updated ? '<br>' + mmdd(x.updated) : ''}</span></button></div>`;
+      const on = Many.on && Many.has(x.id);
+      return `<div class="dkw${on ? ' picked' : ''}" data-row="${esc(x.id)}">${Many.on ? `<span class="dmc" data-pick="${esc(x.id)}" aria-hidden="true">${on ? '✓' : ''}</span>` : `<span class="dh" data-dh="${esc(x.id)}" aria-label="ドラッグで並べ替え" title="ドラッグで並べ替え">≡</span>`}<button class="dk" data-deck="${esc(x.id)}"${Many.on ? ` aria-pressed="${on}"` : ''}><span class="kc" style="${kc ? imgCss(kc.id) : ''}">${kc && !IMG[kc.id] ? esc(kc.name) : kc ? '' : 'カードなし'}</span><span class="dn">${esc(x.name)}${kc ? `<span class="kn">★ ${esc(kc.name)}</span>` : ''}</span><span class="dm"><span class="${k.errs.length ? 'bad' : 'ok'}">${k.n}/${DECK_N}${k.errs.length ? '' : ' ✓'}</span>${x.updated ? '<br>' + mmdd(x.updated) : ''}</span></button></div>`;
     }).join('') || '<p class="mute">デッキがありません。右下の「＋」で作れます。</p>';
+  Many.draw();
 }
 /* 「自分で並べる」の並びがまだないデッキに、更新順で番号をつける */
 function ensureOrder() {
@@ -139,9 +141,8 @@ function rrect(x, px, py, w, h, r) {
   x.arcTo(px, py, px + w, py, r);
   x.closePath();
 }
-/* デッキ画像を作って { blob, url } にする（写真が多く細かい絵なので、軽い JPEG で）。カード画像のせいで書き出せない時は、画像なしで作り直す */
-let deckImgURL = '';
-async function deckImageURL(d, all, own = false) {
+/* デッキ画像を作る（写真が多く細かい絵なので、軽い JPEG で）。カード画像のせいで書き出せない時は、画像なしで作り直す */
+async function deckImageBlob(d, all, own = false) {
   try {
     await document.fonts.ready;
   } catch (e) {}
@@ -152,7 +153,12 @@ async function deckImageURL(d, all, own = false) {
     if (!blob) throw new Error('blob');
     return blob;
   };
-  const blob = await out(false).catch(() => out(true));
+  return out(false).catch(() => out(true));
+}
+/* デッキ画像を { blob, url } にする（1つのデッキの画面用） */
+let deckImgURL = '';
+async function deckImageURL(d, all, own = false) {
+  const blob = await deckImageBlob(d, all, own);
   if (deckImgURL) URL.revokeObjectURL(deckImgURL);
   return { blob, url: (deckImgURL = URL.createObjectURL(blob)) };
 }
@@ -242,6 +248,10 @@ $('#dtd').addEventListener('click', () => {
 });
 $('#dlist').addEventListener('click', e => {
   const b = e.target.closest('[data-deck]');
+  if (Many.on) {
+    const p = b?.dataset.deck || e.target.closest('[data-pick]')?.dataset.pick;
+    return p && Many.toggle(p);
+  }
   const dk = b && DECKS.find(x => x.id === b.dataset.deck);
   if (dk) {
     openDeck(dk);
@@ -268,6 +278,13 @@ $('#dnew').addEventListener('click', () => {
 let deckImgAll = store.get('vbsim.deckImgAll', false),
   deckImgOwn = store.get('vbsim.deckImgOwn', false) === true; /* 持っている枚数を表示（ユーザー用だけ。16p-own.js） */
 $('#dimg').addEventListener('click', () => showDeckImage());
+/* 画像のファイル名 */
+const deckImgName = d =>
+  (String(d.name)
+    .replace(/[\\/:*?"<>|#&'%]/g, '')
+    .trim() || 'deck') +
+  (deckImgAll ? '' : '_まとめ') +
+  '.jpg';
 /* デッキ画像の表示と保存。「まとめて表示」「通常表示」を切り替えられる（選んだ方を覚えておく） */
 async function showDeckImage() {
   const d = edDeck();
@@ -280,12 +297,7 @@ async function showDeckImage() {
     return toast('画像を作れませんでした');
   }
   const { blob, url } = im;
-  const fname =
-    (String(d.name)
-      .replace(/[\\/:*?"<>|#&'%]/g, '')
-      .trim() || 'deck') +
-    (deckImgAll ? '' : '_まとめ') +
-    '.jpg';
+  const fname = deckImgName(d);
   openDlg(
     `<h3>デッキ画像</h3><div class="seg dimgmode"><label><input type="radio" name="dimgm" value="0"${deckImgAll ? '' : ' checked'}>まとめて表示</label><label><input type="radio" name="dimgm" value="1"${deckImgAll ? ' checked' : ''}>通常表示（${DECK_N}枚）</label></div>${typeof Own === 'undefined' ? '' : `<label class="row mb6"><input type="checkbox" id="dimgown"${deckImgOwn ? ' checked' : ''}>持っている枚数を表示</label>`}<img src="${url}" alt="${esc(d.name)}" style="width:100%;border-radius:8px"><p class="mute m0">うまく保存できない時は、画像を長押しして「写真に追加」（「画像を保存」）を選んでください</p><div class="row"><button type="button" id="dimgsave" class="hot">写真に保存</button><button value="x">閉じる</button></div>`,
   );
@@ -328,20 +340,27 @@ function poolTile(c, d) {
   const n = d.cards[c.id] || 0;
   return `<div class="ct${n ? ' in' : ''}"><button class="cti${IMG[c.id] ? ' pic' : ''}" data-ci="${esc(c.id)}" style="${imgCss(c.id)}" aria-label="${esc(c.name)}">${IMG[c.id] ? '' : `<b>${esc(c.name)}</b><span>${esc(DV.st(c))}</span>`}${n ? `<span class="ctn">${n}</span>` : ''}${ownTagOf(c, d)}</button>${cntH(c.id, n, ' sm')}</div>`;
 }
-/* カード1種類の設定（枚数・キーカード） */
+/* カード1種類の設定（デッキの枚数を大きく、持っている枚数は下に小さく。「デッキの中身」から開いた時は、キーカードとラベルも） */
 function tileDlg(id) {
   const d = edDeck(),
     c = card(id);
   if (!d || !c) return;
-  const n = d.cards[id] || 0;
+  const n = d.cards[id] || 0,
+    full = deckTab === 'deck'; /* 探す画面からは枚数だけ（続けて押せるように、ボタンの位置を動かさない） */
   openDlg(`${cardInfo(c)}
-${DV.dlg ? DV.dlg(d, c) + '\n' : ''}${typeof Own === 'undefined' ? '' : Own.row(c)}<div class="row"><span class="mute">デッキの枚数</span><div class="cnt"><button type="button" data-tn="-1" aria-label="減らす"${n ? '' : ' disabled'}>−</button><b>${n}</b><button type="button" data-tn="1" aria-label="増やす">＋</button></div><button type="button" data-tk="1">${keyCard(d)?.id === id ? '★ キーカード' : '☆ キーカードにする'}</button></div>
+${full && DV.dlg ? DV.dlg(d, c) + '\n' : ''}<div class="ownr"><span class="ownl">デッキの枚数<small class="bad" id="dnmsg" role="status"></small></span><button type="button" data-tn="-1" aria-label="デッキから1枚減らす"${n ? '' : ' disabled'}>−</button><b aria-live="polite">${n}<small>枚</small></b><button type="button" class="hot" data-tn="1" aria-label="デッキに1枚増やす">＋</button></div>${typeof Own === 'undefined' ? '' : Own.row(c, true)}${full ? `<button type="button" data-tk="1">${keyCard(d)?.id === id ? '★ キーカード' : '☆ キーカードにする'}</button>` : ''}
 <button value="x" class="pri">閉じる</button>`);
   dlgf.onclick = e => {
     const b = e.target.closest('[data-setr],[data-prim],[data-tn],[data-tk]');
     if (!b) return;
     if (b.dataset.tn) {
-      if (+b.dataset.tn > 0 && !canAdd(d, id)) return;
+      if (+b.dataset.tn > 0 && !canAdd(d, id)) {
+        /* お知らせ（toast）はこの画面のうしろにかくれるので、枚数の横にも出す */
+        const t = $('.toast');
+        $('#dnmsg').textContent = t && !t.hidden ? t.textContent : '';
+        return;
+      }
+      if (+b.dataset.tn > 0 && DV.side?.is(c)) poolSide = null; /* 選んだら、デッキのカードを探す画面へ */
       d.cards[id] = (d.cards[id] || 0) + +b.dataset.tn;
       if (d.cards[id] <= 0) delete d.cards[id];
     } else if (b.dataset.tk) {
@@ -349,7 +368,7 @@ ${DV.dlg ? DV.dlg(d, c) + '\n' : ''}${typeof Own === 'undefined' ? '' : Own.row(
       else d.key = id;
     } else DV.act(b, d, c);
     markDirty();
-    if (d.cards[id]) tileDlg(id);
+    if (d.cards[id] || deckTab === 'pool') tileDlg(id);
     else dlg.close();
   };
 }
@@ -471,11 +490,7 @@ $('#pool').addEventListener('click', e => {
   const tl = e.target.closest('[data-tile],[data-rl]');
   if (tl) return tileDlg(tl.dataset.tile || tl.dataset.rl);
   const ci = e.target.closest('[data-ci]');
-  if (ci) {
-    if (deckTab === 'deck') return tileDlg(ci.dataset.ci);
-    const c = card(ci.dataset.ci);
-    if (c) cardDlg(c);
-  }
+  if (ci) tileDlg(ci.dataset.ci);
 });
 $('#dsave').addEventListener('click', saveDraft);
 $('#pool').addEventListener('click', e => {
@@ -526,16 +541,22 @@ $('#dcopy').addEventListener('click', () =>
     toast('複製しました（まだ保存していません）');
   }),
 );
+/* デッキを消す（id の並び）。「まとめて編集」（05d-deck-many.js）と共用 */
+function dropDecks(ids) {
+  const gone = new Set(ids);
+  DECKS = DECKS.filter(x => !gone.has(x.id));
+  for (const id of gone) {
+    deckGone.add(id);
+    if (typeof markDead === 'function') markDead(id); /* アカウントに自動で保存するゲーム */
+  }
+  saveDecks();
+  if (gone.has(curDeck)) curDeck = DECKS[0]?.id;
+}
 $('#ddel').addEventListener('click', () => {
   if (!draft) return;
   const s = DECKS.find(x => x.id === draft.id);
   confirmDlg(`「${draft.name}」を削除しますか？`, () => {
-    if (s) {
-      DECKS = DECKS.filter(x => x !== s);
-      deckGone.add(s.id);
-      if (typeof markDead === 'function') markDead(s.id); /* アカウントに自動で保存するゲーム */
-      saveDecks();
-    }
+    if (s) dropDecks([s.id]);
     curDeck = DECKS[0]?.id;
     draft = null;
     draftDirty = false;

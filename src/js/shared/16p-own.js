@@ -20,9 +20,9 @@ const Own = (() => {
   const total = () => { let k = 0, n = 0; for (const c of DB) { const x = num(c.id); if (x) { k++; n += x; } } return n ? `・持っている ${k}種類 ${n}枚` : ''; };
   /* 詳細の中：同じ番号のほかのレアリティも持っていれば、合計も出す */
   const same = c => (c.no && CFG.game !== 'autorica' ? DB.filter(x => x.no === c.no) : [c]).reduce((t, x) => t + num(x.id), 0);
-  const inner = c => { const n = num(c.id), t = same(c); return `<span class="ownl">持っている枚数${t > n ? `<small>同じ番号で合計 ${t}枚</small>` : ''}</span><button type="button" data-own="-1" aria-label="1枚へらす"${n ? '' : ' disabled'}>−</button><b aria-live="polite">${n}<small>枚</small></b><button type="button" data-own="1" class="pri" aria-label="1枚ふやす"${n < MAX ? '' : ' disabled'}>＋</button>`; };
+  const inner = (c, sm) => { const n = num(c.id), t = same(c); return `<span class="ownl">持っている枚数${t > n ? `<small>同じ番号で合計 ${t}枚</small>` : ''}</span><button type="button" data-own="-1" aria-label="1枚へらす"${n ? '' : ' disabled'}>−</button><b aria-live="polite">${n}<small>枚</small></b><button type="button" data-own="1"${sm ? '' : ' class="pri"'} aria-label="1枚ふやす"${n < MAX ? '' : ' disabled'}>＋</button>`; };
   let deckOn = store.get('deckOwn', true) !== false; // デッキ画面で見せるか
-  const row = c => (c && card(c.id) && view !== 'game' && (view !== 'decks' || deckOn) ? `<div class="ownr" data-id="${esc(c.id)}">${inner(c)}</div>` : '');
+  const row = (c, sm) => (c && card(c.id) && view !== 'game' && (view !== 'decks' || deckOn) ? `<div class="ownr${sm ? ' sm' : ''}" data-id="${esc(c.id)}">${inner(c, sm)}</div>` : '');
   function add(id, d) {
     const n = Math.max(0, Math.min(MAX, num(id) + d)); if (n === num(id) || !okId(id)) return;
     O[id] = [n, Math.max(Date.now(), (O[id]?.[1] || 0) + 1)]; store.set(KEY, O); if (typeof saveSoon === 'function') saveSoon();
@@ -37,6 +37,6 @@ const Own = (() => {
   drawSw();
   let base = ''; // 「○種類」の後ろに、持っている数を足す
   const count = t => { if (t !== undefined) base = t; const el = $('#clcnt'); if (el) el.textContent = base + total(); };
-  document.addEventListener('click', e => { const b = e.target.closest('[data-own]'), r = b?.closest('.ownr'), c = r && card(r.dataset.id); if (!c) return; add(c.id, +b.dataset.own); r.innerHTML = inner(c); r.querySelector(`[data-own="${b.dataset.own}"]`)?.focus(); });
+  document.addEventListener('click', e => { const b = e.target.closest('[data-own]'), r = b?.closest('.ownr'), c = r && card(r.dataset.id); if (!c) return; add(c.id, +b.dataset.own); r.innerHTML = inner(c, r.classList.contains('sm')); r.querySelector(`[data-own="${b.dataset.own}"]`)?.focus(); });
   return { num, badge, row, tag, count, merge, pack: () => O, reset() { O = {}; store.set(KEY, null); } };
 })();
