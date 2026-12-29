@@ -89,7 +89,7 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | オンライン対戦の通信・ルームを作る／入る画面 | `shared/16h-room.js`（`RT`・`onlineSetup`） | 全部 |
 | 持っている枚数（詳細の−／＋・カードリストの数字・絞り込み・デッキ画面の札 `tag` と切り替え `#down`。デッキ画像に出すのは `shared/05c-deck-image.js` の `ownTag`）。ユーザー用だけ | `shared/16p-own.js` | 全部 |
 | プロフィール画像（切り抜き・保存・丸い表示） | `shared/16o-avatar.js` | `0034_profile_images` |
-| フレンド（一覧・オンライン状態・対戦に誘う・デッキを送る・対戦した回数・並べ替え・お気に入り）。ユーザー用だけ | `shared/16n-friend.js` | `0033_friends`・`0035_friend_favs` |
+| フレンド（一覧・オンライン状態・対戦に誘う・デッキを送る・対戦した回数・並べ替え・お気に入り）。ユーザー用だけ | `shared/16n-friend.js` | `0033_friends`・`0035_friend_favs`・`0036_friend_counts` |
 | オンライン対戦の「あなたの番／相手の番」の帯と「〇〇が1手戻った」の表示（時間制限はない） | `shared/16i-clock.js`（見た目は `game.css` の `.tclk`・`#undocut`） | 全部 |
 | プレイ履歴 | `shared/16g-playhist.js` | 全部 |
 | 対戦の派手な演出のしくみ（時間・場所・かけらの動き・決着。`KEEP` … 消えきる前に次へ進む割合） | `shared/16k-fx.js`（`Fx`。見た目の共通部分は `css/fx.css`）。**絵はゲームごと**：ばぼ＝バレー（`shared/14b-fx.js`・`css/fx-ball.css`）、ほろ＝和風（`horo/js/fx.js`・`horo.css`）、にじ＝虹とクリスタル（`niji/js/fx.js`・`niji.css`）。いつ出すかは各 `cutin.js` の `CUTFX`（ばぼは `FXK`） | ばぼ・ほろ・にじ |

@@ -581,6 +581,18 @@ ul.fanmade li + li {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   margin: 0 0 10px;
 }
+.rinfo.frn {
+  column-gap: 0;
+}
+.frn dd {
+  text-align: right;
+}
+.frn .all {
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  font-weight: 700;
+}
 .frh {
   display: flex;
   gap: 10px;
