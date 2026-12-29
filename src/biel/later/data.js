@@ -1,4 +1,4 @@
-/* びえるーむ — data.js：登場人物・エモート・贈り物・場所・メッセージ（物語は story1.js・story2.js、読みとりは engine.js） */
+/* 嘘つきのリボン — data.js：登場人物・エモート・贈り物・場所・メッセージ（物語は story1.js・story2.js、読みとりは engine.js） */
 /* 登場人物は全員20歳以上。like … 好きなエモート／ no … 苦手なエモート／ gift … 大好きな物／ at … いる場所（場所.時間） */
 const BCAST = {
   ritsu: { n: '小日向 律', c: '律', age: 21, job: '新人アイドル', tag: '泣き虫で健気な年下', col: '#a98be0', mood: 'sweet', like: ['pat', 'smile'], no: 'wink', gift: 'candy', at: ['dressing.day', 'studio.eve', 'roof.day'], pf: '5人きょうだいの長男。泣いた数だけ、練習してきた。' },

@@ -1,4 +1,4 @@
-/* ほろるーむ — snd.js：BGMと効果音（和風。しくみは shared/16m-snd.js）。鳴らすのは cutin.js の cutin（名前は、大きな表示の種類と同じ） */
+/* ホロビート — snd.js：BGMと効果音（和風。しくみは shared/16m-snd.js）。鳴らすのは cutin.js の cutin（名前は、大きな表示の種類と同じ） */
 {
   /* 刀：抜く音と、斬る音 */
   const slash = (K, t, v = 1) => {

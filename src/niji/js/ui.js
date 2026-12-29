@@ -1,4 +1,4 @@
-/* にじるーむ — ui.js：カードの見せ方（ばぼるーむの 03-ui-common.js の同じ名前の関数を、にじなな用に置きかえる） */
+/* にじなな — ui.js：カードの見せ方（バボカの 03-ui-common.js の同じ名前の関数を、にじなな用に置きかえる） */
 const stStr = c => (c.k === 'C' ? 'チャンネル' : `Lv${c.cost}${c.k === 'L' ? '・' + c.pow : ''}`);
 const subLine = c => [KINDN[c.k], clsN(c.c), c.k === 'C' ? '' : `Lv${c.cost}`, c.k === 'L' ? `パワー${c.pow}` : '', [...c.cl].map(x => COLN[x]).join(''), c.aff].filter(Boolean).join('・');
 /* カードの持つ色を、丸で並べる */

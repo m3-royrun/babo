@@ -103,7 +103,7 @@ dialog .cimg {
   width: min(240px, 70vw);
   justify-self: center;
 }
-/* 横長のカード（にじるーむのチャンネル） */
+/* 横長のカード（にじななのチャンネル） */
 .cimg.yoko {
   aspect-ratio: 88/63;
 }

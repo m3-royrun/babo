@@ -1,8 +1,8 @@
-/* デッキを組むカードゲームの共通部分 — d-deck.js：デッキ画面のうち、ほろるーむ・にじるーむで同じ決まり
- * 画面の本体は shared/05b-deck-common.js（ばぼるーむと共用）。ゲームごとの決まり（deckCheck・canAdd）と言葉（DG）・画像の色（DIMG）は、各ゲームの deck.js */
+/* デッキを組むカードゲームの共通部分 — d-deck.js：デッキ画面のうち、ホロビート・にじななで同じ決まり
+ * 画面の本体は shared/05b-deck-common.js（バボカと共用）。ゲームごとの決まり（deckCheck・canAdd）と言葉（DG）・画像の色（DIMG）は、各ゲームの deck.js */
 const DECK_N = 50, SAME_N = 4;
 let deckCardSort = store.get('vbsim.deckCardSort', 'cost');
-/* デッキの枚数とは別に数えるカード（にじるーむのチャンネル。DG.side = { n 呼び名, is(カード), skip 絞り込みで出さない項目 }）は、絞り込みも別にする */
+/* デッキの枚数とは別に数えるカード（にじななのチャンネル。DG.side = { n 呼び名, is(カード), skip 絞り込みで出さない項目 }）は、絞り込みも別にする */
 const reDeck = () => { poolMax = 60; renderDecksKeep(); };
 const deckF = makeFilter('deck', reDeck, (k, v) => !!DG.side && k === 'k' && v === DG.side.k), sideF = DG.side && makeFilter('deckside', reDeck, k => DG.side.skip.includes(k));
 const madeAt = d => d.made || (/^d\d{13}$/.test(d.id) ? +d.id.slice(1) : 0);

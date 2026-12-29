@@ -1,4 +1,4 @@
-/* にじるーむ — import.js（管理者用だけ）：公式カード検索の取り込み。ブックマークレット本体、効果文→効果コードの変換、取り込み画面 */
+/* にじなな — import.js（管理者用だけ）：公式カード検索の取り込み。ブックマークレット本体、効果文→効果コードの変換、取り込み画面 */
 
 /* ---- ブックマークレット本体（公式の「カード検索」の上で動く） ----
  * この関数を文字にして javascript: の URL にする。改行が消えても動くよう、行コメントは使わず、文は ; で終える。
@@ -15,7 +15,7 @@ function njBookmarklet() {
   var btn = function (text, hot, fn) { var b = el('button', text, BT + (hot ? 'background:#7fd8ff;color:#0b1735' : 'background:#33457d;color:#fff')); b.type = 'button'; b.onclick = fn; return b; };
   var msg = el('div', '', 'margin-top:10px'); msg.setAttribute('role', 'status');
   var say = function (t) { msg.textContent = t; };
-  box.append(el('b', 'にじるーむ カード取り込み', 'display:block;font-size:17px'));
+  box.append(el('b', 'にじなな カード取り込み', 'display:block;font-size:17px'));
   document.body.append(box);
   if (location.hostname !== 'www.takaratomy.co.jp' || location.pathname.indexOf(PATH) !== 0) {
     var a = el('a', 'にじなな公式のカード検索を開く', 'color:#7fd8ff;font-weight:bold'); a.href = 'https://www.takaratomy.co.jp' + PATH + '/';
@@ -72,13 +72,13 @@ function njBookmarklet() {
       if (stop) { say('やめました。'); menu(); return; }
       A.forEach(function (o) { delete o.src; }); A.sort(function (a, b) { return a.no < b.no ? -1 : a.no > b.no ? 1 : 0; });
       count = A.length; out = JSON.stringify({ app: 'nijiroom', v: 2, bm: 3, at: new Date().toISOString(), cards: A });
-      say(count + '枚を集めました（' + (out.length / 1048576).toFixed(1) + 'MB' + (wantPic ? '・画像' + A.filter(function (o) { return o.img; }).length + '枚' : '') + '）。' + (wantPic ? 'ファイルに保存して、' : 'コピーかファイル保存をして、') + 'にじるーむで取り込んでください。');
+      say(count + '枚を集めました（' + (out.length / 1048576).toFixed(1) + 'MB' + (wantPic ? '・画像' + A.filter(function (o) { return o.img; }).length + '枚' : '') + '）。' + (wantPic ? 'ファイルに保存して、' : 'コピーかファイル保存をして、') + 'にじななで取り込んでください。');
       if (bad) { msg.append(el('div', '画像が入らなかったカードが' + bad + '枚あります。この下の文字をスクショで送ってください：' + why, 'margin-top:8px;font-size:12px;word-break:break-all;background:#0006;padding:8px;border-radius:8px')); }
       done(wantPic);
     } catch (e) { say('うまくいきませんでした：' + e.message); menu(); }
   };
   var file = function () { var d = document.createElement('a'), u = URL.createObjectURL(new Blob([out], { type: 'application/json' })); d.href = u; d.download = 'nijiroom-cards.json'; document.body.append(d); d.click(); d.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); say('ファイル「nijiroom-cards.json」を保存しました。'); };
-  var copy = async function () { try { await navigator.clipboard.writeText(out); say(count + '枚をコピーしました。にじるーむに貼り付けてください。'); } catch (e) { say('コピーできませんでした。「ファイルに保存」を使ってください。'); } };
+  var copy = async function () { try { await navigator.clipboard.writeText(out); say(count + '枚をコピーしました。にじななに貼り付けてください。'); } catch (e) { say('コピーできませんでした。「ファイルに保存」を使ってください。'); } };
   var shut = function () { return btn('閉じる', false, function () { stop = true; box.remove(); }); };
   var menu = function () { act.replaceChildren(btn('カードを集める', true, run), shut()); };
   var done = function (p) { act.replaceChildren.apply(act, (p ? [] : [btn('コピー', true, copy)]).concat([btn('ファイルに保存', p, file), btn('もう一度', false, function () { say(''); menu(); }), shut()])); };
@@ -182,7 +182,7 @@ const normFx = s => (s || '').split(';').sort().join(';');
 const clsOf = v => { const s = String(v ?? '').replace(/彗星|コメット|comet/gi, 'ⓒ'); return [['S', /太陽|ソル|sol|sun/i], ['L', /月|ルナ|luna|moon/i], ['C', /ⓒ/], ['T', /星|ステラ|stella|star/i]].filter(([, r]) => r.test(s)).map(x => x[0]).join('').slice(0, 2); };
 const colsOf = v => { const s = String(v ?? '').normalize('NFKC'), w = { red: 'R', orange: 'O', yellow: 'Y', green: 'G', blue: 'B', indigo: 'I', violet: 'V', purple: 'V' }; let t = s; for (const [k, c] of Object.entries(w)) t = t.replace(new RegExp(k, 'gi'), c); for (const [c, k] of Object.entries(COLJ)) t = t.replaceAll(k, c); return [...COLS7].filter(c => t.toUpperCase().includes(c)).join(''); };
 const none = v => (/^(?:[-ー－―‐]*|なし|無し|null)$/.test(v) ? '' : v);
-function fromOfficial(o) { // ブックマークレットの1枚 → にじるーむのカード
+function fromOfficial(o) { // ブックマークレットの1枚 → にじななのカード
   const ty = str(o.type, 20).toUpperCase(), k = /CHANNEL|チャンネル/.test(ty) ? 'C' : /LIVER|ライバー/.test(ty) ? 'L' : /EVENT|イベント/.test(ty) ? 'E' : /STAGE|ステージ/.test(ty) ? 'S' : '', tx = String(o.text ?? '').normalize('NFC').replace(/\r/g, '').replace(/\|/g, '\n').trim().slice(0, 1500), r = text2fx(none(tx), k);
   const num = v => { const s = String(v ?? '').normalize('NFKC').replace(/[,\s]|lv/gi, ''); return /^\d+$/.test(s) ? +s : NaN; }, id = str(o.no, 16).toUpperCase(), rar = arr(o.rar);
   const c = { id, n: str(o.name, 40), k, c: clsOf(str(o.cls, 40)), cost: k === 'C' ? 0 : num(o.level), pow: k === 'L' ? num(o.power) : 0, cl: k === 'L' ? colsOf(o.color) : '', tg: str(String(o.tag ?? '').replace(/[|#＃,、\s\/]+/g, ' '), 120), lim: none(str(o.limit, 80).replace(/^限定[：:\s]*/, '')), io: rar.some(x => /^IO/i.test(x)) ? 1 : 0, fx: r.fx }, miss = r.miss.slice(0, 8).map(x => x.slice(0, 200));

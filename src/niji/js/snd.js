@@ -1,4 +1,4 @@
-/* にじるーむ — snd.js：BGMと効果音（明るいポップと、光の音。しくみは shared/16m-snd.js）。鳴らすのは cutin.js の cutin（名前は、大きな表示の種類と同じ） */
+/* にじなな — snd.js：BGMと効果音（明るいポップと、光の音。しくみは shared/16m-snd.js）。鳴らすのは cutin.js の cutin（名前は、大きな表示の種類と同じ） */
 {
   const laser = (K, t, v = 0.14, up) => (K.tone(t, up ? 300 : 2600, 0.32, v, 'sawtooth', { to: up ? 2600 : 260, lp: 4200 }), K.tone(t, up ? 600 : 3900, 0.3, v * 0.5, 'sine', { to: up ? 3900 : 400 }));
   const glass = (K, t, v = 0.06) => Array.from({ length: 9 }, (_, i) => K.tone(t + i * 0.024, 2300 + ((i * 1327) % 4100), 0.24, v, 'triangle'));

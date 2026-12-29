@@ -8,7 +8,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 
 | よくある構成 | このリポジトリでは |
 | --- | --- |
-| `src/components/` | なし。画面は `src/js/shared/`（ばぼるーむ）と、各ゲームの `game.js` が描く |
+| `src/components/` | なし。画面は `src/js/shared/`（バボカ）と、各ゲームの `game.js` が描く |
 | `src/lib/supabase` | `src/js/boot/00-sb.js`（Supabase との通信はここに集めている） |
 | APIルート | なし。Supabase の関数（`supabase/migrations/` の SQL）と Edge Function（`supabase/functions/`） |
 | 環境変数 | `config/envs.json`（公開キーだけ。秘密の鍵は入れない） |
@@ -23,13 +23,13 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 ├── tools/                  cpu-train/：バボカのCPUの学習（説明は中の README.md）
 ├── .github/workflows/      deploy.yml：main と develop を GitHub Pages に置く
 ├── src/
-│   ├── index.html          ばぼるーむの画面の土台（ユーザー用・管理者用で共通）
+│   ├── index.html          バボカの画面の土台（ユーザー用・管理者用で共通）
 │   ├── sw.js               PWA のキャッシュ（全アプリで共通。管理者用の一部を除く）
-│   ├── css/                ばぼるーむの見た目
-│   ├── icons/              ばぼるーむのアイコン
+│   ├── css/                バボカの見た目
+│   ├── icons/              バボカのアイコン
 │   ├── js/
 │   │   ├── boot/           Supabase との通信・ログイン
-│   │   ├── card/           カードゲーム（ほろるーむ・にじるーむ・おとるーむ）の共通部分
+│   │   ├── card/           カードゲーム（ホロビート・にじなな・オートリカ）の共通部分
 │   │   ├── shared/         ユーザー用・管理者用で共通
 │   │   ├── admin/          管理者用だけ
 │   │   └── user/           ユーザー用だけ（管理者機能の空の呼び出し口）
@@ -37,12 +37,12 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 │   ├── nyanko-admin/       ドロボーにゃんこの管理者用
 │   ├── hyoten/             氷点（1人用の冒険カードゲーム）
 │   ├── rokkoku/            六刻の魔宴（オリジナルの2人用カードゲーム）
-│   ├── biel/               「嘘つきのリボン」＝びえるーむ（オリジナルのBL恋愛シミュレーション）
+│   ├── biel/               「嘘つきのリボン」＝嘘つきのリボン（オリジナルのBL恋愛シミュレーション）
 │   ├── home/               全体のホーム「ちゃむげーむ」（ユーザー用。`ui.js` は管理者用ホームと共用）
 │   ├── admin-home/         管理者用ホーム
-│   ├── horo/               ほろるーむ（ホロビートカードゲーム。ユーザー用・管理者用）
-│   ├── niji/               にじるーむ（にじなな。ユーザー用・管理者用）
-│   └── auto/               おとるーむ（オートリカ。ユーザー用・管理者用）
+│   ├── horo/               ホロビートカードゲーム（ユーザー用・管理者用）
+│   ├── niji/               にじなな（ユーザー用・管理者用）
+│   └── auto/               オートリカ（ユーザー用・管理者用）
 └── supabase/
     ├── migrations/         データベースの変更（SQL。番号順に当てる）
     └── functions/          Edge Function
@@ -58,19 +58,19 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | --- | --- | --- | --- |
 | **ホーム「ちゃむげーむ」** | `/`・`/dev/` | `src/home/`（`home.js`・`home.css`） | ログインだけ |
 | **管理者用ホーム** | `/admin/`・`/dev/admin/` | `src/admin-home/`（公開スイッチ・アカウント・全部のゲームの更新履歴とログもここ） | Supabase |
-| ばぼるーむ（ユーザー用） | `/app/`・`/dev/app/` | `src/index.html`、`src/js/`、`src/css/` | Supabase |
-| ばぼるーむ（管理者用） | `/admin/app/`・`/dev/admin/app/` | 同上＋`src/js/admin/` | Supabase |
+| バボカ（ユーザー用） | `/app/`・`/dev/app/` | `src/index.html`、`src/js/`、`src/css/` | Supabase |
+| バボカ（管理者用） | `/admin/app/`・`/dev/admin/app/` | 同上＋`src/js/admin/` | Supabase |
 | ドロボーにゃんこ | `/nyanko/`・`/dev/nyanko/` | `src/nyanko/` | Supabase |
 | にゃんこ管理者用 | `/nyanko-admin/`・`/dev/nyanko-admin/` | `src/nyanko-admin/` | Supabase |
 | 氷点 | `/hyoten/`・`/dev/hyoten/` | `src/hyoten/`（`data.js` カード・敵・山・できごと・実績の一覧 ／ `engine.js` ルール ／ `art.js` 絵 ／ `fx.js` エフェクト・効果音・BGM ／ `save.js` 記録と同期 ／ `app.js` 画面と操作） | Supabase（記録） |
-| 六刻の魔宴（ろくるーむ） | `/rokkoku/`・`/dev/rokkoku/` | `src/rokkoku/`（`game.js` ゲーム全部とBGM ／ `fx.js` カードごとの演出と効果音 ／ `index.html` 画面の土台と見た目 ／ `app.js` ログインとのつなぎ ／ `rokkoku.css` ログイン画面の色 ／ `img/` カードの絵） | ログインだけ（記録は端末の中） |
-| 嘘つきのリボン（びえるーむ） | `/biel/`・`/dev/biel/` | `src/biel/`（`app.js` 画面と操作 ／ `parts.js` 画面の部品（立ち絵・飾り・服の決まり・呼び名） ／ `engine.js` 進み方のルールと物語の読みとり ／ `main1.js`・`main2.js` 本編 ／ `side.js` 自由時間の場面 ／ `ura.js` 裏の章 ／ `data.js` 人物・表情・エモート・メッセージ・手がかり・人と言葉・称号・ギャラリーの一覧 ／ `scene.js` 背景と、音楽・環境音・効果音を鳴らす所・ライブの曲の旋律と歌詞 ／ `live.js` ライブのリズムゲーム ／ `snd/` 音楽 ／ `img/` 立ち絵・背景・1枚絵（`cg-`）とその小さい絵（`gt-`） ／ `index.html` 見た目 ／ `later/` 絵がそろったら戻す7人・アプリには入れない） | ログインだけ（記録は端末の中） |
-| ほろるーむ（ユーザー用） | `/horo/`・`/dev/horo/` | `src/horo/` | Supabase |
-| ほろるーむ（管理者用） | `/admin/horo/`・`/dev/admin/horo/` | 同上 | Supabase |
-| にじるーむ（ユーザー用） | `/niji/`・`/dev/niji/` | `src/niji/` | Supabase |
-| にじるーむ（管理者用） | `/admin/niji/`・`/dev/admin/niji/` | 同上 | Supabase |
-| おとるーむ（ユーザー用） | `/autorica/`・`/dev/autorica/` | `src/auto/` | Supabase |
-| おとるーむ（管理者用） | `/admin/autorica/`・`/dev/admin/autorica/` | 同上 | Supabase |
+| 六刻の魔宴（六刻の魔宴） | `/rokkoku/`・`/dev/rokkoku/` | `src/rokkoku/`（`game.js` ゲーム全部とBGM ／ `fx.js` カードごとの演出と効果音 ／ `index.html` 画面の土台と見た目 ／ `app.js` ログインとのつなぎ ／ `rokkoku.css` ログイン画面の色 ／ `img/` カードの絵） | ログインだけ（記録は端末の中） |
+| 嘘つきのリボン（嘘つきのリボン） | `/biel/`・`/dev/biel/` | `src/biel/`（`app.js` 画面と操作 ／ `parts.js` 画面の部品（立ち絵・飾り・服の決まり・呼び名） ／ `engine.js` 進み方のルールと物語の読みとり ／ `main1.js`・`main2.js` 本編 ／ `side.js` 自由時間の場面 ／ `ura.js` 裏の章 ／ `data.js` 人物・表情・エモート・メッセージ・手がかり・人と言葉・称号・ギャラリーの一覧 ／ `scene.js` 背景と、音楽・環境音・効果音を鳴らす所・ライブの曲の旋律と歌詞 ／ `live.js` ライブのリズムゲーム ／ `snd/` 音楽 ／ `img/` 立ち絵・背景・1枚絵（`cg-`）とその小さい絵（`gt-`） ／ `index.html` 見た目 ／ `later/` 絵がそろったら戻す7人・アプリには入れない） | ログインだけ（記録は端末の中） |
+| ホロビート（ユーザー用） | `/horo/`・`/dev/horo/` | `src/horo/` | Supabase |
+| ホロビート（管理者用） | `/admin/horo/`・`/dev/admin/horo/` | 同上 | Supabase |
+| にじなな（ユーザー用） | `/niji/`・`/dev/niji/` | `src/niji/` | Supabase |
+| にじなな（管理者用） | `/admin/niji/`・`/dev/admin/niji/` | 同上 | Supabase |
+| オートリカ（ユーザー用） | `/autorica/`・`/dev/autorica/` | `src/auto/` | Supabase |
+| オートリカ（管理者用） | `/admin/autorica/`・`/dev/admin/autorica/` | 同上 | Supabase |
 
 ## 全部のゲームで共用する部品
 
@@ -79,7 +79,7 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | 部品 | ファイル | 使うゲーム |
 | --- | --- | --- |
 | 上のタブ（アイコン）・設定の画面・ほかのアプリへの切り替え・管理者用のゲームのタブ | `shared/03c-nav.js`（見た目は `base.css` の `#nav`・`#apps`・`.setg`・`.setapps`） | 全部 |
-| ルールの説明（「設定」の中）。中身は各ゲームの `guide.js`（ばぼるーむは `user/91-guide.js`）の `GUIDE` | `shared/03e-guide.js`（見た目は `css/guide.css` の `#guide`） | 全部 |
+| ルールの説明（「設定」の中）。中身は各ゲームの `guide.js`（バボカは `user/91-guide.js`）の `GUIDE` | `shared/03e-guide.js`（見た目は `css/guide.css` の `#guide`） | 全部 |
 | チュートリアル（「設定」の中）の吹き出し・照らす枠・指 | `shared/03f-coach.js`（`Coach`。見た目は `css/guide.css` の `#tut`） | 全部 |
 | チュートリアルの進行。台本は各ゲームの `tutor.js` の `TUTOR` | `card/d-tutor.js`（`Tutor`。入れるゲームは `build.mjs` の `withTutor`） | ほろ・にじ |
 | 同（台本も進行も同じファイル） | `auto/js/tutor.js`／`user/92-tutor.js`（使うカードは `tutCast` がマスタから探す） | おと／ばぼ |
@@ -98,7 +98,7 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | 対戦の画面のタブ（ソロ・マルチ・履歴）と「勝ち抜きバトル」（エンドレス・休憩・過去の成績） | `shared/16j-gaunt.js`（試合の中身は「自分 vs CPU」と同じで、状態は `G.gt`。始めるのは各ゲームの `startFrom` の最後の引数） | 全部 |
 | マスタの受け取り・画像のキャッシュ | `card/c-base.js` | ほろ・にじ・おと |
 | アカウントへの自動保存（いつ・どこへ送るか＝`sync`・`saveSoon`・`SYNC`） | `shared/16q-sync.js`（ユーザー用。カードゲームは管理者用にも入る） | 全部 |
-| 自動保存の中身と、端末どうしの合わせ方（`packAll`・`mergeIn`・`markDead`・`recPut`・`ownerCheck`）・バックアップの画面（`syncDlg`） | `shared/16r-merge.js`（おとるーむは `auto/js/base.js`・`ui.js`） | ばぼ・ほろ・にじ |
+| 自動保存の中身と、端末どうしの合わせ方（`packAll`・`mergeIn`・`markDead`・`recPut`・`ownerCheck`）・バックアップの画面（`syncDlg`） | `shared/16r-merge.js`（オートリカは `auto/js/base.js`・`ui.js`） | ばぼ・ほろ・にじ |
 | オンライン対戦の本体（ゲームごとの部分は各 `online.js` の `ONG`） | `card/c-online.js` | ほろ・にじ・おと |
 | 対戦モード・一手戻す・ログ・メニュー・画面切り替え・長押しで詳細・ボタンの動き（`GACT`）／起動 | `card/c-play.js`／`card/c-main.js` | ほろ・にじ・おと |
 | CPUの先読み（CPUはいつもこれで考える。強さの選択はない。候補の手ごとに、盤面を写し（エンジンの `fork`・`resume`・`pt`）、見えていないカードを配り直して試す） | `card/c-look.js`（ゲームごとの部分は `cpu.js` の `Cpu.look`）・`card/c-play.js` の `cpuAnswer` | ほろ・にじ・おと |
@@ -115,15 +115,15 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | オンライン対戦のデッキの部分・届いたカードの確かめ（`onCard`・`reqCard`）・プレイ学習の送信 | `card/d-online.js`・`d-learn.js` | ほろ・にじ |
 | 対戦画面の本体（`startGame`・`renderGame`・決着・手札を光らせる `markHand`・選ぶ画面を手札によけて出す `placePk`・選ぶ画面の外わく `pkOpen`・操作欄の共通部分 `actTop`・手札がかくれた時の「盤面を見る」`addFold`・ドラッグ・タップ・カットインの外わく `cutBand`・場所の一覧 `zoneBox`・プレイ履歴に出す値 `playInfo`）。ゲームごとの値と動きは各 `play.js` の `PL` | `card/d-play.js` | ほろ・にじ |
 | カード裏面（デッキ・手札の裏・セット・ハートなどの絵） | 管理者用で選ぶ画面：`admin/25-back.js`／あてる：`shared/03-ui-common.js` の `applyBack`／見た目：`game.css` の `.hasback`。マスタの `back` に画像の名前を入れる（ばぼは `02-data.js` の `syncBack`、ほかは `c-base.js` の `backKey`） | 全部 |
-| 舞台の絵（おとるーむの「狂 ↔ 煌」のゲージの背景） | 管理者用で選ぶ画面：`auto/js/admin.js` の `drawBoard`／あてる：`auto/js/play.js` の `midH`・`auto.css` の `.trk.bd`。マスタの `board` に画像の名前を入れる | おと |
+| 舞台の絵（オートリカの「狂 ↔ 煌」のゲージの背景） | 管理者用で選ぶ画面：`auto/js/admin.js` の `drawBoard`／あてる：`auto/js/play.js` の `midH`・`auto.css` の `.trk.bd`。マスタの `board` に画像の名前を入れる | おと |
 | カードの絞り込み・並べ替えの画面（項目はアコーディオン。開いた項目は `flt.open`）。項目は各 `filter.js` | `card/d-filter.js` | ほろ・にじ |
 | 管理者用：カード一覧・取り込み／書き出し・引っ越し・点検・自己テスト・プレイ学習の一覧・下書きと公開。ゲームごとの値は各 `admin.js` の `AD` | `card/d-admin.js`・`d-publish.js` | ほろ・にじ |
 
 - `card/` の名前：`c-` は3ゲーム（ほろ・にじ・おと）の共通、`d-` はデッキを組む2ゲーム（ほろ・にじ）の共通。表・関数の名前は `CFG.game`（horo・niji・autorica）から作る
-- 各ゲームのフォルダ（`src/horo/js/` など）に残っているのは、そのゲームだけの部分。下の表のファイル名のうち、`publish.js`・`cardlist.js`（おとるーむ以外）・`learn.js`・`main.js` は、まるごと `card/` に移した
+- 各ゲームのフォルダ（`src/horo/js/` など）に残っているのは、そのゲームだけの部分。下の表のファイル名のうち、`publish.js`・`cardlist.js`（オートリカ以外）・`learn.js`・`main.js` は、まるごと `card/` に移した
 - ゲームごとの設定（名前・色・本番に出すか・言葉の置きかえ）は、`build.mjs` の `GAMES` の表
 
-## ばぼるーむ（`src/js/`）
+## バボカ（`src/js/`）
 
 | 機能 | 担当ファイル |
 | --- | --- |
@@ -131,13 +131,13 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | ログイン | `boot/00-auth.js` |
 | 共通の小道具（`esc`、長い一覧の続きを自動で出す `endless` など） | `shared/01-core.js` |
 | ログのカード名（水色・タップでカード） | 控える：`shared/01-core.js` の `cn`・`cnLinks`（カードゲームは `card/d-engine.js`・`auto/js/engine.js` の `nm`）／出す：`shared/03-ui-common.js` の `logTx` |
-| ドロップエリア・墓地などの並べ方 | `shared/03-ui-common.js` の `zoneOrd`（ばぼ：`14-render.js` の `zoneDlg`、カードゲーム：`card/d-play.js` の `zoneBox`、おとるーむ：`auto/js/play.js`） |
+| ドロップエリア・墓地などの並べ方 | `shared/03-ui-common.js` の `zoneOrd`（ばぼ：`14-render.js` の `zoneDlg`、カードゲーム：`card/d-play.js` の `zoneBox`、オートリカ：`auto/js/play.js`） |
 | カードのデータ・マスタのキャッシュ | `shared/02-data.js` |
 | カード表示の部品・タブの切替 | `shared/03-ui-common.js` |
 | ダイアログ（カードの詳細を画面1枚に収めるのは `fitCard`） | `shared/03b-dialog.js` |
-| デッキの決まり・絞り込み・役割ラベル（ばぼるーむだけの部分） | `shared/05-deck.js`（`deckCheck`・`deckFilter`・`DV`。枚数は `DECK_N`）・デッキ画像は `shared/05c-deck-image.js` |
-| デッキ画面の本体（ほろるーむ・にじるーむと共用） | `shared/05b-deck-common.js`（`renderDecks`・`renderDeckList`・`deckTabHTML`・`tileDlg`・`saveDraft`・`showDeckImage` など） |
-| 一覧の並べ替え（つかんで動かす。ほろるーむと共用） | `shared/05a-sortable.js`（`makeSortable`。見た目は `deck.css` の `.sorting`） |
+| デッキの決まり・絞り込み・役割ラベル（バボカだけの部分） | `shared/05-deck.js`（`deckCheck`・`deckFilter`・`DV`。枚数は `DECK_N`）・デッキ画像は `shared/05c-deck-image.js` |
+| デッキ画面の本体（ホロビート・にじななと共用） | `shared/05b-deck-common.js`（`renderDecks`・`renderDeckList`・`deckTabHTML`・`tileDlg`・`saveDraft`・`showDeckImage` など） |
+| 一覧の並べ替え（つかんで動かす。ホロビートと共用） | `shared/05a-sortable.js`（`makeSortable`。見た目は `deck.css` の `.sorting`） |
 | カードリスト | `shared/19-cardlist.js` |
 | 対戦記録（「登録」と「閲覧」。絞り込みは `REC_F`・`REC_G`、まとめ方は `AGG`、登録の入力候補は `recSuggest`） | `shared/06-records.js` |
 | 対戦の準備 | `shared/07-setup.js` |
@@ -149,11 +149,11 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | サーバーへのバックアップ（管理者用のボタン。ユーザー用の自動保存は `16q-sync.js`・`16r-merge.js`） | `shared/16a-backup.js` |
 | 端末データの書き出し・読み込み | `shared/16b-localdata.js`（管理者用だけに入る） |
 | オンライン対戦 | `shared/16c-online.js` |
-| オンライン対戦の「デッキ確定」（デッキ・名前・モードの固定。ほろるーむと共用） | `shared/16b-deck-lock.js`（`deckLock`。見た目は `records.css` の `.sdlock`） |
+| オンライン対戦の「デッキ確定」（デッキ・名前・モードの固定。ホロビートと共用） | `shared/16b-deck-lock.js`（`deckLock`。見た目は `records.css` の `.sdlock`） |
 | 配布デッキ | `shared/16d-dist.js`（受け取り）・`admin/22-dist.js`（配布） |
 | 更新履歴 | `shared/16e-changelog.js`（表示）・`src/admin-home/changelog.js`（管理。管理者用ホームで全部のゲームをまとめて）・`admin/23-changelog.js`（自動の下書き） |
-| プレイ履歴（対戦の「履歴」のタブ。自動でこの端末に残る。4つのゲームで共用） | `shared/16g-playhist.js`（並べ替え `PLH_SORT`・絞り込み `PLH_FLT`・削除 `plhDelete`）。スコアなどゲームごとの値は `playInfo`・`PLH_UNIT`（ばぼるーむは `07-setup.js`、ほかは各ゲームの `play.js`） |
-| 対戦のログ | `shared/16f-playlog.js`（送信）・`admin/24-playlog.js`（閲覧。管理者用ホームの「ログ」では全部のゲームをまとめて出す。使ったデッキ・スコア・1試合の内容は、プレイ学習の記録とつないで出す＝`plogJoin`。オンライン対戦とおとるーむは記録がないので出ない） |
+| プレイ履歴（対戦の「履歴」のタブ。自動でこの端末に残る。4つのゲームで共用） | `shared/16g-playhist.js`（並べ替え `PLH_SORT`・絞り込み `PLH_FLT`・削除 `plhDelete`）。スコアなどゲームごとの値は `playInfo`・`PLH_UNIT`（バボカは `07-setup.js`、ほかは各ゲームの `play.js`） |
+| 対戦のログ | `shared/16f-playlog.js`（送信）・`admin/24-playlog.js`（閲覧。管理者用ホームの「ログ」では全部のゲームをまとめて出す。使ったデッキ・スコア・1試合の内容は、プレイ学習の記録とつないで出す＝`plogJoin`。オンライン対戦とオートリカは記録がないので出ない） |
 | プレイ学習（1試合のまとめだけ。1手ごとの記録はやめた） | `shared/18-learn-rec.js`（記録）・`admin/18-learn.js`（閲覧・前の記録の書き出し） |
 | 起動 | `shared/17-main.js` |
 | カード管理・点検 | `admin/04-admin.js` |
@@ -162,7 +162,7 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | アカウント管理（全部のゲームで共通） | `src/admin-home/users.js`（管理者用ホームの中） |
 | 管理者機能の空の呼び出し口 | `user/90-stubs.js` |
 
-見た目は `src/css/` にあります：`base`（色・土台）・`game`（対戦）・`deck`（デッキ）・`records`（対戦記録）・`dialog`（ダイアログ）・`admin`（管理者用）・`auth`（ログイン）・`utils`（小物）・`chic`（ななめの切り口・光・かけらの飾り。対戦ゲーム全部に効く）・`fx`（演出の共通部分）・`fx-ball`（ばぼるーむの演出）・`dev`（開発用だけに入る、しましまの枠と札）。
+見た目は `src/css/` にあります：`base`（色・土台）・`game`（対戦）・`deck`（デッキ）・`records`（対戦記録）・`dialog`（ダイアログ）・`admin`（管理者用）・`auth`（ログイン）・`utils`（小物）・`chic`（ななめの切り口・光・かけらの飾り。対戦ゲーム全部に効く）・`fx`（演出の共通部分）・`fx-ball`（バボカの演出）・`dev`（開発用だけに入る、しましまの枠と札）。
 
 ## ドロボーにゃんこ
 
@@ -172,12 +172,12 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | ログイン・セーブ・ログの送信 | `src/nyanko/cloud.js`（通信は `src/js/boot/00-sb.js` を共用） |
 | 管理者用（ユーザー・コイン・ログ・ガチャの金額） | `src/nyanko-admin/admin.js`・`src/nyanko-admin/index.html` |
 
-## ほろるーむ（`src/horo/`）
+## ホロビート（`src/horo/`）
 
-ホロビートカードゲームの対戦シミュレーター。見た目（`src/css/` 全部）と、カードゲームの中身によらない部分は、**ばぼるーむのファイルをそのまま使います**。どのアプリに何を入れるかは `build.mjs` の `DECK_GAME_JS`、表・関数の名前や言葉の置きかえは `GAMES` の `swap`（置きかえる文字が見つからないとビルドが止まる）。
+ホロビートカードゲームの対戦シミュレーター。見た目（`src/css/` 全部）と、カードゲームの中身によらない部分は、**バボカのファイルをそのまま使います**。どのアプリに何を入れるかは `build.mjs` の `DECK_GAME_JS`、表・関数の名前や言葉の置きかえは `GAMES` の `swap`（置きかえる文字が見つからないとビルドが止まる）。
 
-- 共用：`00-sb`・`00-auth`・`01-core`・`03-ui-common`・`03b-dialog`・`05a-sortable`・`05b-deck-common`・`06-records`・`16b-deck-lock`・`16a-backup`・`16d-dist`・`16e-changelog`・`16f-playlog`・`16g-playhist`、管理者用は `22-dist`・`23-changelog`・`24-playlog`。**ここを直すと、ほろるーむにも効きます**（逆に、ほろるーむだけの都合でここを直さない）
-- 色は `horo.css` の先頭で変数を上書き、書体は `buildGame` で置きかえ（配置だけがばぼるーむと同じ）
+- 共用：`00-sb`・`00-auth`・`01-core`・`03-ui-common`・`03b-dialog`・`05a-sortable`・`05b-deck-common`・`06-records`・`16b-deck-lock`・`16a-backup`・`16d-dist`・`16e-changelog`・`16f-playlog`・`16g-playhist`、管理者用は `22-dist`・`23-changelog`・`24-playlog`。**ここを直すと、ホロビートにも効きます**（逆に、ホロビートだけの都合でここを直さない）
+- 色は `horo.css` の先頭で変数を上書き、書体は `buildGame` で置きかえ（配置だけがバボカと同じ）
 - カードの効果の文：マスタの `tx`（公式の文）を `base.js` の `buildDB` が `text` に入れる。無ければ効果コードの要約（`sum` の印つき）
 - 共用ファイルが使う名前（`DB`・`card`・`DECKS`・`saveDecks`・`IMG`・`rerender` など）は `base.js`、同じ名前の関数の置きかえ（`cardInfo`・`renderWho`・`backupDlg`）は `ui.js`
 
@@ -208,16 +208,16 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | 直したいこと | 直す場所 |
 | --- | --- |
 | 画面の本体（一覧・編集・並び順・保存・並べ替え） | `shared/05b-deck-common.js`・`05a-sortable.js`（1回直せば全部に効く） |
-| 枚数の決まり・カードの見せ方 | ばぼるーむは `shared/05-deck.js`、ほかは各ゲームの `deck.js` |
-| 配置・大きさ・影 | `src/css/deck.css`（両方に効く。ほろるーむの色だけは `horo.css`） |
+| 枚数の決まり・カードの見せ方 | バボカは `shared/05-deck.js`、ほかは各ゲームの `deck.js` |
+| 配置・大きさ・影 | `src/css/deck.css`（両方に効く。ホロビートの色だけは `horo.css`） |
 
-共用ファイルを足す時は、`build.mjs` の `JS`（ばぼるーむ）と `DECK_GAME_JS`（ほろるーむ）の両方に、使う側より前の順で書きます。
+共用ファイルを足す時は、`build.mjs` の `JS`（バボカ）と `DECK_GAME_JS`（ホロビート）の両方に、使う側より前の順で書きます。
 
-## おとるーむ（`src/auto/`）
+## オートリカ（`src/auto/`）
 
-カードゲーム「autorica（オートリカ）」の対戦シミュレーター。共通の山札で遊ぶゲームなので、デッキの機能はありません。見た目（`src/css/` 全部・色・書体）はばぼるーむと同じで、盤面だけ `auto.css` で足しています。
+カードゲーム「autorica（オートリカ）」の対戦シミュレーター。共通の山札で遊ぶゲームなので、デッキの機能はありません。見た目（`src/css/` 全部・色・書体）はバボカと同じで、盤面だけ `auto.css` で足しています。
 
-- 共用：`00-sb`・`00-auth`・`01-core`・`03-ui-common`・`03b-dialog`・`06-records`・`16a-backup`・`16e-changelog`・`16f-playlog`・`16g-playhist`、管理者用は `23-changelog`・`24-playlog`（`build.mjs` の `AUTO_JS`・`GAMES` の `swap`）。**ここを直すと、おとるーむにも効きます**
+- 共用：`00-sb`・`00-auth`・`01-core`・`03-ui-common`・`03b-dialog`・`06-records`・`16a-backup`・`16e-changelog`・`16f-playlog`・`16g-playhist`、管理者用は `23-changelog`・`24-playlog`（`build.mjs` の `AUTO_JS`・`GAMES` の `swap`）。**ここを直すと、オートリカにも効きます**
 - カードの中身（名前・数値・効果コード）と画像はリポジトリに入れない。一覧は `autorica_master` 表、画像は `master` 置き場の `autorica/img/`
 - 共用ファイルの `DECKS` には「機士の一覧」を入れている（対戦記録の「自分の機士」になる）
 - 公式の表記は「騎士」ではなく「機士」
@@ -237,9 +237,9 @@ main（本番）の中身は、develop をそのまま写したものです。�
 
 効果の種類を足す時に触る場所：`data.js` の `ACTS`・`SHORT`、`engine.js` の `can()`・`run()`、`cpu.js` の `W`。
 
-## にじるーむ（`src/niji/`）
+## にじなな（`src/niji/`）
 
-カードゲーム「NIJISANJI 7 Colors Card Game（にじなな）」の対戦シミュレーター。ファイルの分け方・共用ファイルの使い方は**ほろるーむと同じ**（`build.mjs` の `DECK_GAME_JS`・`GAMES` の `swap`・`buildGame`）。共用ファイルを直すと、にじるーむにも効きます。
+カードゲーム「NIJISANJI 7 Colors Card Game（にじなな）」の対戦シミュレーター。ファイルの分け方・共用ファイルの使い方は**ホロビートと同じ**（`build.mjs` の `DECK_GAME_JS`・`GAMES` の `swap`・`buildGame`）。共用ファイルを直すと、にじななにも効きます。
 
 | 機能 | 担当ファイル（`src/niji/js/`） | 入るアプリ |
 | --- | --- | --- |
@@ -279,9 +279,9 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | にゃんこのセーブ | `nyanko_saves` | `nyanko_save`・`nyanko_load` | `…0015_nyanko_saves` |
 | にゃんこの管理 | `nyanko_config`・`nyanko_log`・`nyanko_grants` | `nyanko_config_*`・`nyanko_log_*`・`nyanko_grant*`・`nyanko_claim`・`nyanko_stats`・`nyanko_admin_users` | `…0016_nyanko_admin` |
 | 氷点の記録 | `hyoten_saves` | `hyoten_save`・`hyoten_load` | `…0026_hyoten` |
-| ほろるーむ（カードの一覧・公開の控え・デッキと記録） | `horo_master`・`horo_master_history`・`horo_saves` | `horo_master_get`・`horo_master_put`・`horo_save`・`horo_load` | `…0018_horo` |
-| ほろるーむ（配布デッキ・更新履歴・対戦のログ・ルーム・プレイ学習） | `horo_dist_decks`・`horo_changelog`・`horo_play_log`・`horo_rooms`・`horo_learn` | `horo_dist_*`・`horo_log_*`・`horo_play_*`・`horo_create_room`・`horo_join_room`・`horo_close_room`・`horo_learn_*`・`horo_save_times` | `…0019_horo_all` |
-| おとるーむ | `autorica_master`・`autorica_master_history`・`autorica_saves`・`autorica_changelog`・`autorica_play_log`・`autorica_rooms` | `autorica_master_*`・`autorica_save`・`autorica_load`・`autorica_save_times`・`autorica_log_*`・`autorica_play_*`・`autorica_create_room`・`autorica_join_room`・`autorica_close_room` | `…0020_autorica` |
-| にじるーむ | `niji_master`・`niji_master_history`・`niji_saves`・`niji_dist_decks`・`niji_changelog`・`niji_play_log`・`niji_rooms`・`niji_learn` | ほろるーむの `horo_*` と同じ役割の `niji_*` | `…0021_niji` |
+| ホロビート（カードの一覧・公開の控え・デッキと記録） | `horo_master`・`horo_master_history`・`horo_saves` | `horo_master_get`・`horo_master_put`・`horo_save`・`horo_load` | `…0018_horo` |
+| ホロビート（配布デッキ・更新履歴・対戦のログ・ルーム・プレイ学習） | `horo_dist_decks`・`horo_changelog`・`horo_play_log`・`horo_rooms`・`horo_learn` | `horo_dist_*`・`horo_log_*`・`horo_play_*`・`horo_create_room`・`horo_join_room`・`horo_close_room`・`horo_learn_*`・`horo_save_times` | `…0019_horo_all` |
+| オートリカ | `autorica_master`・`autorica_master_history`・`autorica_saves`・`autorica_changelog`・`autorica_play_log`・`autorica_rooms` | `autorica_master_*`・`autorica_save`・`autorica_load`・`autorica_save_times`・`autorica_log_*`・`autorica_play_*`・`autorica_create_room`・`autorica_join_room`・`autorica_close_room` | `…0020_autorica` |
+| にじなな | `niji_master`・`niji_master_history`・`niji_saves`・`niji_dist_decks`・`niji_changelog`・`niji_play_log`・`niji_rooms`・`niji_learn` | ホロビートの `horo_*` と同じ役割の `niji_*` | `…0021_niji` |
 | ゲームごとの公開のしかた（公開中・非公開・限定公開。非公開と限定公開には「ゲームを隠す」もある） | `app_access`・`app_access_users`（限定公開で入れる人） | `app_access_get`・`app_access_all`・`app_access_put`・`app_access_set`（前の版用） | `20261223000022_app_access`・`20261223000025_app_access_limited`・`20261225000028_app_access_hidden`・`20261225000029_app_access_closed_hidden` |
 | 関数の権限の整理 | ― | ― | `…0005_explicit_grants`・`…0010_revoke_rls_auto_enable_execute`・`…0014_align_function_grants` |

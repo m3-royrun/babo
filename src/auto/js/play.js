@@ -1,4 +1,4 @@
-/* おとるーむ — play.js：対戦の準備と対戦画面
+/* オートリカ — play.js：対戦の準備と対戦画面
  * 試合の状態は「種（seed）＋答えの並び」で持つ（engine.js）。一手戻す・途中から再開は、これを入れ直して再現する
  *   M … この端末で動いている試合（M.sel … 選んでいるカード：手札は u の集まり / M.at … 舞台のカード u か 'k'＝機士） */
 const OPT = Object.assign({ sp: '1', face: 0 }, store.get('opt', {}));
@@ -149,7 +149,7 @@ const RULEH = '<details class="rl"><summary>ルールのまとめ</summary><ul><
 const menuMid = () => RULEH; // メニューの真ん中に出すもの（c-play.js の menuDlg）
 /* 決着のあと、対戦記録に残す（自分＝下側から見た結果。引き分けは残せない） */
 function recThis() {
-  if (M.recd || !G.over || G.over.winner === 2) return; const X = M.G, me = G.online ? G.online.me : 0, k = p => X.P[p].k, r = { id: 'r' + Date.now() + Math.random().toString(36).slice(2, 6), t: Date.now(), date: today(), deckId: k(me), deckName: X.db[k(me)].n, opp: X.db[k(1 - me)].n, first: X.first === me, win: G.over.winner === me, name: X.names[1 - me], memo: `おとるーむ・${X.round}ターン`, env: '' };
+  if (M.recd || !G.over || G.over.winner === 2) return; const X = M.G, me = G.online ? G.online.me : 0, k = p => X.P[p].k, r = { id: 'r' + Date.now() + Math.random().toString(36).slice(2, 6), t: Date.now(), date: today(), deckId: k(me), deckName: X.db[k(me)].n, opp: X.db[k(1 - me)].n, first: X.first === me, win: G.over.winner === me, name: X.names[1 - me], memo: `オートリカ・${X.round}ターン`, env: '' };
   RECS.push(r); saveRecs(); recPut(r); M.recd = true; renderGame(); toast('対戦記録に残しました');
 }
 function zoneDlg(z) { const [k, p] = z.split(','), X = M.G, L0 = k === 'ene' ? X.P[p].ene : X.trash, ORD = [['kind', '種類順'], ['name', '名前順'], ['new', k === 'ene' ? '置いた順' : '落とした順']], o = zoneOrd(ORD), many = L0.length > 1, by = handOrd(X);

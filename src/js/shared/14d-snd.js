@@ -1,5 +1,5 @@
 /* バボカ!!BREAK 対戦シミュレーター — 14d-snd.js
- * ばぼるーむのBGMと効果音（しくみは 16m-snd.js）。スパイク・レシーブ・ホイッスル・シューズの音。鳴らすのは 14b-fx.js の playFx と lostFlash */
+ * バボカのBGMと効果音（しくみは 16m-snd.js）。スパイク・レシーブ・ホイッスル・シューズの音。鳴らすのは 14b-fx.js の playFx と lostFlash */
 {
   /* ホイッスル：2つの高い音が、玉でふるえる。L … [始まり, 長さ] */
   const whistle = (K, L, v = 0.1) => {

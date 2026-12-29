@@ -1,8 +1,8 @@
-/* ばぼるーむ — 16g-playhist.js（ほかのゲームと共用）
+/* バボカ — 16g-playhist.js（ほかのゲームと共用）
  * プレイ履歴：このアプリで遊んだ対戦を、自動でこの端末に残して対戦の画面の「履歴」のタブに出す。
  * 対戦記録タブ（06-records.js。対面のイベントなどを自分で登録するもの）とは別のもの。サーバーには送らない。
  * 16f-playlog.js の playStart（始めた時）と playTick（画面を描くたび）から呼ばれる。
- * ゲームごとの値は playInfo() と PLH_UNIT（ばぼるーむは 07-setup.js、ほかは各ゲームの play.js）から受け取る */
+ * ゲームごとの値は playInfo() と PLH_UNIT（バボカは 07-setup.js、ほかは各ゲームの play.js）から受け取る */
 
 const PLH_MAX = 300, /* 残す数（古いものから消える） */
   PLH_PAGE = 10;

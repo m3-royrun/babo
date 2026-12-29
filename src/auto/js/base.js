@@ -1,5 +1,5 @@
-/* おとるーむ — base.js：マスタの受け取り・画像のキャッシュ・対戦記録のアカウントへの自動保存（ほろるーむの base.js と同じしくみ）
- * ばぼるーむの共用ファイルが使う名前（DB・DECKS・card・IMG・rerender など）をここで用意する。このゲームにデッキは無いので、DECKS は「機士の一覧」
+/* オートリカ — base.js：マスタの受け取り・画像のキャッシュ・対戦記録のアカウントへの自動保存（ホロビートの base.js と同じしくみ）
+ * バボカの共用ファイルが使う名前（DB・DECKS・card・IMG・rerender など）をここで用意する。このゲームにデッキは無いので、DECKS は「機士の一覧」
  *   MA … 公開中のマスタ { version, cards }（autorica_master から読み、端末に控える） DR … 管理者用だけ。まだ公開していない変更 { cards: { ID: 情報 または null（削除） } }
  *   ENT … 2つを重ねた一覧（エンジンにもこれを渡す） DB … 画面の一覧で使う形 */
 let MA = store.get('master', null) || { version: 0, cards: {} }, DR = (ADMIN && store.get('draft', null)) || { cards: {} };

@@ -1,4 +1,4 @@
-/* ばぼるーむ — 16h-room.js（全部のゲームで共用）
+/* バボカ — 16h-room.js（全部のゲームで共用）
  * オンライン対戦の土台：通信（RT）と、ルームを作る・参加する画面（onlineSetup）
  * ゲームごとの部分は、各ゲームのオンライン対戦のファイルで用意する：
  *   Online（create・join・leave・active・state・err・clearErr） / ON_WHAT（選ぶもの） / ON_NOTE（待っている時の一言）

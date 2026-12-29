@@ -1,4 +1,4 @@
-/* ほろるーむ — import.js（管理者用だけ）：公式カードリストの取り込み。ブックマークレット本体、効果文→効果コードの変換、取り込み画面 */
+/* ホロビート — import.js（管理者用だけ）：公式カードリストの取り込み。ブックマークレット本体、効果文→効果コードの変換、取り込み画面 */
 
 /* ---- ブックマークレット本体（公式カードリストの上で動く） ----
  * この関数を文字にして javascript: の URL にする。改行が消えても動くよう、行コメントは使わず、文は ; で終える。
@@ -13,7 +13,7 @@ function hbBookmarklet() {
   var btn = function (text, hot, fn) { var b = el('button', text, BT + (hot ? 'background:#ffb0c0;color:#3a1024' : 'background:#59467a;color:#fff')); b.type = 'button'; b.onclick = fn; return b; };
   var msg = el('div', '', 'margin-top:10px'); msg.setAttribute('role', 'status');
   var say = function (t) { msg.textContent = t; };
-  box.append(el('b', 'ほろるーむ カード取り込み', 'display:block;font-size:17px'));
+  box.append(el('b', 'ホロビート カード取り込み', 'display:block;font-size:17px'));
   document.body.append(box);
   if (location.hostname !== 'www.takaratomy.co.jp' || location.pathname.indexOf(PATH) !== 0) {
     var a = el('a', 'ホロビート公式カードリストを開く', 'color:#ffb0c0;font-weight:bold'); a.href = 'https://www.takaratomy.co.jp' + PATH;
@@ -63,12 +63,12 @@ function hbBookmarklet() {
       if (stop) { say('やめました。'); menu(); return; }
       L.forEach(function (o) { delete o.key; delete o.src; }); L.sort(function (a, b) { return a.no < b.no ? -1 : a.no > b.no ? 1 : 0; });
       count = L.length; out = JSON.stringify({ app: 'hororoom', v: 2, bm: 3, part: all.checked ? 0 : 1, at: new Date().toISOString(), cards: L });
-      say(count + '枚を集めました（' + (out.length / 1048576).toFixed(1) + 'MB' + (bad ? '・画像の失敗' + bad + '枚' : '') + '）。' + (wantPic ? 'ファイルに保存して、' : 'コピーかファイル保存をして、') + 'ほろるーむで取り込んでください。');
+      say(count + '枚を集めました（' + (out.length / 1048576).toFixed(1) + 'MB' + (bad ? '・画像の失敗' + bad + '枚' : '') + '）。' + (wantPic ? 'ファイルに保存して、' : 'コピーかファイル保存をして、') + 'ホロビートで取り込んでください。');
       done(wantPic);
     } catch (e) { say('うまくいきませんでした：' + e.message); menu(); }
   };
   var file = function () { var d = document.createElement('a'), u = URL.createObjectURL(new Blob([out], { type: 'application/json' })); d.href = u; d.download = 'hororoom-cards.json'; document.body.append(d); d.click(); d.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); say('ファイル「hororoom-cards.json」を保存しました。'); };
-  var copy = async function () { try { await navigator.clipboard.writeText(out); say(count + '枚をコピーしました。ほろるーむに貼り付けてください。'); } catch (e) { say('コピーできませんでした。「ファイルに保存」を使ってください。'); } };
+  var copy = async function () { try { await navigator.clipboard.writeText(out); say(count + '枚をコピーしました。ホロビートに貼り付けてください。'); } catch (e) { say('コピーできませんでした。「ファイルに保存」を使ってください。'); } };
   var shut = function () { return btn('閉じる', false, function () { stop = true; box.remove(); }); };
   var menu = function () { act.replaceChildren(btn('カードを集める', true, run), shut()); };
   var done = function (p) { act.replaceChildren.apply(act, (p ? [] : [btn('コピー', true, copy)]).concat([btn('ファイルに保存', p, file), btn('もう一度', false, function () { say(''); menu(); }), shut()])); };
@@ -128,7 +128,7 @@ const normFx = s => (s || '').split(';').map(p => { const m = /^((?:[a-z]+:)?)(.
 
 /* ---- 取り込み ---- */
 const JP = { 赤: 'R', 緑: 'G', 青: 'B' };
-function fromOfficial(o) { // ブックマークレットの1枚 → ほろるーむのカード
+function fromOfficial(o) { // ブックマークレットの1枚 → ホロビートのカード
   const race = str(o.race, 30).split('・'), tr = str(o.trigger, 20), k = /ワザ/.test(o.type) ? 'W' : /ホロビト/.test(o.type) ? 'H' : '', col = str(o.color, 10), t = str(o.text, 1500), r = text2fx(t, col);
   const id = str(o.no, 12).toUpperCase(), num = v => (/^\+?\d+$/.test(String(v ?? '').replace(/,/g, '').trim()) ? +String(v).replace(/,/g, '') : NaN);
   const c = { id, n: str(o.name, 40), k, c: JP[col] || '', cost: num(o.cost), pow: num(o.power), b: /あり/.test(o.boost) ? 1 : 0, r: k === 'H' ? race[0] : '', tr: { エントリートリガー: 'E', オーバートリガー: 'O', ドロートリガー: 'D', ラストオーバートリガー: 'L' }[tr] || '', fx: r.fx }, miss = r.miss;

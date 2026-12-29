@@ -1,4 +1,4 @@
-/* ほろるーむ — cpu.js：CPU の判断。見えている情報（自分の手札・盤面・エナ）だけで選ぶ */
+/* ホロビート — cpu.js：CPU の判断。見えている情報（自分の手札・盤面・エナ）だけで選ぶ */
 const BONUS = new Set(['healany', 'enatrash', 'playcol', 'searchw', 'searchdbl', 'reveal', 'swapopp', 'playany', 'gravewany', 'gangdraw', 'gangunuse', 'hurtany', 'hurtgang']);
 const Cpu = {
   /* 点の付け方。自己対戦で少しずつ変えて、前より勝てた時だけ残した値（先読みなしどうしで、前の値に約61%）。

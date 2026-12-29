@@ -61,7 +61,7 @@ async function setBack(blob) {
   applyBack();
   toast(blob ? 'カード裏面を下書きに入れました' : 'カード裏面を外しました（下書き）');
 }
-/* カードゲーム：公開の時に、裏面の画像を送る（d-publish.js・おとるーむの admin.js から。f … 'back' か 'board'） */
+/* カードゲーム：公開の時に、裏面の画像を送る（d-publish.js・オートリカの admin.js から。f … 'back' か 'board'） */
 async function sendBack(f = 'back') {
   const b = await idb('readonly', s => s.get(DR[f]));
   if (!b) throw new Error('この端末に裏面・舞台の画像がありません。もう一度選んでください');

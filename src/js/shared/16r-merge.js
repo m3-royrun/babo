@@ -4,14 +4,14 @@ const canSync = () => true;
 let DEAD = store.get('dead', {}); // 消したデッキ・記録 { id: 消した時刻 }。ほかの端末で戻ってこないように
 const markDead = id => { DEAD[id] = Date.now(); store.set('dead', DEAD); saveSoon(); };
 const convDead = d => Object.fromEntries(Object.entries(d && typeof d === 'object' ? d : {}).slice(0, 5000).map(([k, v]) => [k.slice(0, 80), +v > 1 ? +v : Date.now()]));
-/* ---- アカウントへの保存（○○_saves。ばぼるーむは backups）。2台の内容は id ごとに新しいほうを残して合わせる ---- */
+/* ---- アカウントへの保存（○○_saves。バボカは backups）。2台の内容は id ごとに新しいほうを残して合わせる ---- */
 let RECAT = store.get('recAt', {}), ORD = store.get('ord', { at: 0, m: {} });
 function noteOrder() { const m = Object.fromEntries(DECKS.filter(d => d.order != null).map(d => [d.id, d.order])); if (canon(m) !== canon(ORD.m)) { ORD = { at: Date.now(), m }; store.set('ord', ORD); } }
 /* 共用の 06-records.js から呼ばれる（登録・編集／削除） */
 function recPut(r) { RECAT[r.id] = Date.now(); store.set('recAt', RECAT); saveSoon(); }
 function recDel(id) { markDead(id); }
 const packAll = () => ({ v: CFG.game ? 2 : LOCAL_V, decks: DECKS, recs: RECS, dead: DEAD, recAt: RECAT, ord: ORD, got: store.get('distGot', []), ...(typeof Own === 'undefined' ? {} : { own: Own.pack() }) });
-/* ばぼるーむで自動保存がはじまった時の1回だけ：配布デッキは、どの端末でも同じ id なので、端末ごとに別々に直していたら、負けるほうも写しで残す */
+/* バボカで自動保存がはじまった時の1回だけ：配布デッキは、どの端末でも同じ id なので、端末ごとに別々に直していたら、負けるほうも写しで残す */
 function twin(d, dm) {
   const m = dm.get(d.id); if (!m || !d.id.startsWith('dist-') || canon(m.cards) === canon(d.cards)) return;
   const o = (d.updated || 0) > (m.updated || 0) ? m : d, id = `${d.id.slice(0, 60)}-${o.updated || 0}`;

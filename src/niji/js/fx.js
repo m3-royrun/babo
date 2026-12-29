@@ -1,4 +1,4 @@
-/* にじるーむ — fx.js：演出の絵（虹とクリスタル）。しくみは shared/16k-fx.js、見た目は niji.css の「演出」、いつ出すかは cutin.js */
+/* にじなな — fx.js：演出の絵（虹とクリスタル）。しくみは shared/16k-fx.js、見た目は niji.css の「演出」、いつ出すかは cutin.js */
 /* aimFx … ねらいを定めて、当たれば砕ける（カラーコール） */
 const aimFx = (() => {
 const { layer, spray, rain, pos, dim, cone, slab, scr, any } = Fx.kit;

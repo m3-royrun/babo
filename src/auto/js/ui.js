@@ -1,4 +1,4 @@
-/* おとるーむ — ui.js：カードの見せ方と、共用ファイルの同じ名前の関数の置きかえ（共用ファイルより後に読み込む） */
+/* オートリカ — ui.js：カードの見せ方と、共用ファイルの同じ名前の関数の置きかえ（共用ファイルより後に読み込む） */
 const effRow = (h, cost, tx, fx) => `<div class="ef"><b>${h}</b>${cost ? `<span class="tag">エネルギー ${cost}</span>` : ''}<p>${esc(tx || descFx(fx) || '効果を確認中です').replace(/\n/g, '<br>')}</p></div>`;
 function cardInfo(c) {
   const e = c.e, im = [c.id, c.id + '@2'].filter(k => IMG[k]), m = e.t === 'M';

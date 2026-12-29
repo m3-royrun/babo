@@ -1,4 +1,4 @@
-// ばぼるーむの共用ファイルを、画面なしで読み込む
+// バボカの共用ファイルを、画面なしで読み込む
 const fs=require('fs'),vm=require('vm'),path=require('path');
 module.exports=function(src=process.env.SRC||'/home/claude/babo/src/js/shared'){
  const f=()=>px,px=new Proxy(function(){},{get:(t,k)=>k===Symbol.toPrimitive?()=>'':k===Symbol.iterator?[][Symbol.iterator].bind([]):k==='length'?0:k==='forEach'?()=>{}:k==='open'||k==='checked'?false:k==='value'||k==='innerHTML'||k==='textContent'?'':k==='then'?undefined:px,set:()=>true,apply:()=>px,construct:()=>px,has:()=>false});

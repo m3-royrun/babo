@@ -1,17 +1,17 @@
-// ばぼるーむ — ビルド（追加のパッケージは使わない。node build.mjs で dist/ に下のアプリを全部作る）
+// バボカ — ビルド（追加のパッケージは使わない。node build.mjs で dist/ に下のアプリを全部作る）
 //   dist/app/          本番・ユーザー用
 //   dist/admin/        本番・管理者用（1つのアプリ。admin/ がバボカ、admin/horo/ などがほかのゲーム）
 //   dist/dev/app/      開発・ユーザー用
 //   dist/dev/admin/    開発・管理者用
-//   dist/horo/         本番・ほろるーむ（ホロビートカードゲームの対戦シミュレーター）
+//   dist/horo/         本番・ホロビート（ホロビートカードゲームの対戦シミュレーター）
 //   dist/horo-admin/   前の場所。dist/admin/horo/ へ案内するだけ
-//   dist/dev/horo/・dist/dev/horo-admin/  開発・ほろるーむ
+//   dist/dev/horo/・dist/dev/horo-admin/  開発・ホロビート
 //   dist/nyanko/・dist/nyanko-admin/  ドロボーにゃんこ（1人用のミニゲーム）と、その管理者用
 //   dist/hyoten/       氷点（1人用の冒険カードゲーム）
 //   dist/rokkoku/      六刻の魔宴（オリジナルの2人用カードゲーム）
-//   dist/biel/         嘘つきのリボン＝びえるーむ（オリジナルのBL恋愛シミュレーション）
+//   dist/biel/         嘘つきのリボン＝嘘つきのリボン（オリジナルのBL恋愛シミュレーション）
 //   dist/dev/ の下にも、同じもの（開発用）
-//   dist/autorica/・dist/niji/ など  おとるーむ（オートリカ）・にじるーむ（にじなな）。開発は dist/dev/ の下
+//   dist/autorica/・dist/niji/ など  オートリカ（オートリカ）・にじなな（にじなな）。開発は dist/dev/ の下
 //   dist/index.html・dist/dev/index.html  ホーム「ちゃむげーむ」（全部のゲームの入口。ここで1回ログインする）
 // Supabase の URL と公開キー（publishable）は config/envs.json に書く。service role の鍵は絶対に入れない
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, readdirSync, existsSync } from 'node:fs';
@@ -21,7 +21,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // アプリの版（直したら上げる。画面の左上に「Ver.」で出る）
-const APP_VERSION = '1.23.1';
+const APP_VERSION = '1.23.2';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ROOT, 'src');
@@ -108,14 +108,14 @@ function csp(conf, mirror) {
  * ホーム … 環境のいちばん上（/ と /dev/） ／ ゲーム … app/・horo/ など
  * 管理者用は1つのアプリ：admin/ が管理者用ホーム、admin/app/・admin/horo/ などが各ゲームの管理（上のタブ #apps で切り替え） */
 const MAKER = '株式会社タカラトミー';
-const allApps = env => [{ id: 'app', name: 'バボカ', sub: 'ばぼるーむ' }, ...GAMES.filter(g => gameOn(g, env)).map(g => ({ id: g.id, name: g.label, sub: g.name }))];
+const allApps = env => [{ id: 'app', name: 'バボカ' }, ...GAMES.filter(g => gameOn(g, env)).map(g => ({ id: g.id, name: g.name }))];
 // カードのマスタを持たない、オリジナルのゲーム（solo … 対戦のログ・バックアップの一覧・更新履歴には出さない / admin … 管理の画面の場所。なければ公開スイッチだけ）
 // 本番にも載せる。見せたくない時は、管理者用ホームの公開スイッチで「限定公開（ゲームを隠す）」にする
 const SOLO_GAMES = [
-  { id: 'nyanko', name: 'ドロボーにゃんこ', sub: 'ねこるーむ', solo: true, admin: 'nyanko-admin/' },
-  { id: 'hyoten', name: '氷点', sub: 'ひょてるーむ', solo: true },
-  { id: 'rokkoku', name: '六刻の魔宴', sub: 'ろくるーむ', solo: true },
-  { id: 'biel', name: '嘘つきのリボン', sub: 'びえるーむ', solo: true },
+  { id: 'nyanko', name: 'ドロボーにゃんこ', solo: true, admin: 'nyanko-admin/' },
+  { id: 'hyoten', name: '氷点', solo: true },
+  { id: 'rokkoku', name: '六刻の魔宴', solo: true },
+  { id: 'biel', name: '嘘つきのリボン', solo: true },
 ];
 const gameOn = (g, env) => (g.prod || env === 'dev') && existsSync(join(SRC, g.dir));
 const adminPath = id => `admin/${id}/`;
@@ -256,7 +256,7 @@ function build(env, app) {
     : html.replace(/<!--ADMIN-->[\s\S]*?<!--\/ADMIN-->/g, '').replace(/<!--\/?USER-->/g, '');
   html = html.replace('<link rel="stylesheet" href="css/utils.css" />', '<link rel="stylesheet" href="css/utils.css" />\n    <link rel="stylesheet" href="css/auth.css" />');
   const title = `バボカ!!BREAK ${isAdmin ? '管理者用' : '対戦シミュレーター'}${env === 'prod' ? '' : '（開発）'}`;
-  const short = `${isAdmin ? 'バボ管理' : 'バボ'}${env === 'prod' ? '' : 'dev'}`;
+  const short = `${isAdmin ? 'バボカ管理' : 'バボカ'}${env === 'prod' ? '' : 'dev'}`;
   /* 管理者用は青と白、ユーザー用は赤と黒 */
   const themeColor = env === 'prod' ? (isAdmin ? '#1f5fd6' : '#1b1b1f') : isAdmin ? '#f5c400' : '#1b1b1f';
   html = html.replace('<html lang="ja">', `<html lang="ja"${isAdmin ? ' data-app="admin"' : ''}${env === 'prod' ? '' : ' data-env="dev"'}>`);
@@ -286,7 +286,7 @@ function build(env, app) {
 
 // ドロボーにゃんこ（src/nyanko/）。ゲーム本体は1つ、ログインとセーブは cloud.js
 // 管理者の機能は別のアプリ（nyanko-admin）に分ける。ゲームのほうには入れない（アカウントは管理者用ホームで発行する）
-const NYANKO_VERSION = '1.5.2';
+const NYANKO_VERSION = '1.5.3';
 function buildNyanko(env) {
   const conf = ENVS[env];
   noSecrets(env, conf);
@@ -423,10 +423,10 @@ function buildPlain(g, env) {
   putSw(dir, ns, files, lazy);
   console.log(`${env}/${at}: ${files.length} files, ${R}`);
 }
-// カードゲーム（ほろるーむ など）。それぞれユーザー用と管理者用を作る
+// カードゲーム（ホロビート など）。それぞれユーザー用と管理者用を作る
 // カードの一覧と画像はリポジトリに入れない（Supabase の ○○_master と master/○○/img/ から読む）
 // 見た目（src/css/）と、ゲームの中身によらない部分は共用のファイルを使う。このフォルダ（src/<dir>/）が無いブランチでは作らない
-// 読み込む順。'=' … src/js/ の中（ばぼるーむと共用の shared・admin・boot と、カードゲーム共通の card）／なし … src/<ゲーム>/js/ の中
+// 読み込む順。'=' … src/js/ の中（バボカと共用の shared・admin・boot と、カードゲーム共通の card）／なし … src/<ゲーム>/js/ の中
 // card/c- … カードゲーム全部の共通、card/d- … デッキを組むゲームの共通
 const DECK_GAME_JS = {
   head: ['=boot/00-config', '=boot/00-sb', '=shared/01-core', 'data', '=card/d-engine', 'engine', 'cpu', '=card/c-base', '=shared/16q-sync', 'base', '=card/d-base', '=shared/16r-merge', '=shared/03-ui-common', '=shared/03c-nav', '=shared/03b-dialog', 'filter', '=card/d-filter'],
@@ -458,7 +458,7 @@ const DB_NAMES = { '16d-dist': ['dist_decks'], '16e-changelog': ['changelog'], '
 const dbSwap = id => Object.fromEntries(Object.entries(DB_NAMES).map(([f, L]) => [f, L.map(n => [`'${n}'`, `'${id}_${n}'`])]));
 const GAMES = [
   {
-    id: 'horo', dir: 'horo', name: 'ほろるーむ', label: 'ホロビート', maker: MAKER, short: 'ほろ', ver: '2.27.0', prod: true, font: true, js: withLook(withTutor(DECK_GAME_JS)), page: { FONT: 'Yuji+Boku', EXDECK: '例：赤単七尾', FIRST: '先手', SECOND: '後手' }, theme: '#1a1127', bg: '#251a35',
+    id: 'horo', dir: 'horo', name: 'ホロビート', maker: MAKER, short: 'ホロビート', ver: '2.27.1', prod: true, font: true, js: withLook(withTutor(DECK_GAME_JS)), page: { FONT: 'Yuji+Boku', EXDECK: '例：赤単七尾', FIRST: '先手', SECOND: '後手' }, theme: '#1a1127', bg: '#251a35',
     swap: {
       ...dbSwap('horo'),
       '01-core': [['（オフライン）', '']],
@@ -467,14 +467,14 @@ const GAMES = [
     },
   },
   {
-    id: 'niji', dir: 'niji', name: 'にじるーむ', label: 'にじなな', maker: MAKER + '・ANYCOLOR株式会社', short: 'にじ', ver: '0.24.0', prod: true, font: true, js: withLook(withTutor(DECK_GAME_JS)), page: { FONT: 'Mochiy+Pop+One', EXDECK: '例：月ノ美兎', FIRST: '先攻', SECOND: '後攻' }, theme: '#0b132c', bg: '#101a3a',
+    id: 'niji', dir: 'niji', name: 'にじなな', maker: MAKER + '・ANYCOLOR株式会社', short: 'にじなな', ver: '0.24.1', prod: true, font: true, js: withLook(withTutor(DECK_GAME_JS)), page: { FONT: 'Mochiy+Pop+One', EXDECK: '例：月ノ美兎', FIRST: '先攻', SECOND: '後攻' }, theme: '#0b132c', bg: '#101a3a',
     swap: {
       ...dbSwap('niji'),
       '01-core': [['（オフライン）', '']],
     },
   },
   {
-    id: 'autorica', dir: 'auto', nobk: true, name: 'おとるーむ', label: 'オートリカ', maker: 'amii games. ', short: 'おと', ver: '0.16.3', prod: true, font: false, js: AUTO_JS, theme: '#3f4751', bg: '#24282e',
+    id: 'autorica', dir: 'auto', nobk: true, name: 'オートリカ', maker: 'amii games. ', short: 'オートリカ', ver: '0.16.4', prod: true, font: false, js: AUTO_JS, theme: '#3f4751', bg: '#24282e',
     swap: {
       '06-records': [['デッキ', '機士']],
       '16g-playhist': [['デッキ', '機士']],
@@ -561,7 +561,7 @@ function buildGame(g, env, isAdmin) {
 }
 
 // ホーム：ユーザー用（src/home/）は環境のいちばん上（/ と /dev/）、管理者用（src/admin-home/）は admin/ に置く。2つはつながない
-const HOME_VERSION = '1.13.4';
+const HOME_VERSION = '1.13.5';
 function buildHome(env, isAdmin) {
   const conf = ENVS[env];
   noSecrets(env, conf);

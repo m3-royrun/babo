@@ -22,7 +22,7 @@ function cupHTML(a) {
 <path d="M36 50c6-14 24-20 44-18 20-2 38 4 44 18 3 8-5 9-7 3-3-8-9-3-9 4s-9 8-10 0-9-8-11-1-10 9-12 0-9-6-11 1-10 6-11-2-7-6-9-1-11 4-8-4z" fill="${c}"/>${fruit}
 <path d="M16 66h128l-14 114a10 10 0 0 1-10 8H40a10 10 0 0 1-10-8z" fill="#fff"/><path d="M27.500 158 30 180a10 10 0 0 0 10 8h80a10 10 0 0 0 10-8l2.500-22c-12-10-22 6-35 0s-22-8-35 0-23 8-35 0z" fill="${c}"/>
 <rect x="8" y="56" width="144" height="15" rx="7.500" fill="#fff" stroke="${c}" stroke-width="2.500"/></svg>
-<img src="${esc(a.icon)}" alt=""><b>${esc(a.name)}</b><small>${off ? '調整中' : esc(a.sub)}</small></a>`.replace(/\.500/g, '.5');
+<img src="${esc(a.icon)}" alt=""><b>${esc(a.name)}</b>${off ? '<small>調整中</small>' : ''}</a>`.replace(/\.500/g, '.5');
 }
 function startApp() {
   $('#cups').innerHTML = shownApps().map(cupHTML).join('');

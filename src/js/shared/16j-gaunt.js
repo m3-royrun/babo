@@ -1,4 +1,4 @@
-/* ばぼるーむ — 16j-gaunt.js（ほかのゲームと共用）
+/* バボカ — 16j-gaunt.js（ほかのゲームと共用）
  * 対戦の画面の「ソロ・マルチ・履歴」のタブと、ソロの「勝ち抜きバトル」
  * 勝ち抜きバトル：自分のデッキを1つ決めて、CPUと続けて対戦する（回数は GT_NS）。CPUのデッキは、登録してあるデッキからランダムで、
  *   使えるデッキが対戦回数より少ない時だけ、同じデッキをくり返し使う（自分と同じデッキは使うことがある）。
@@ -50,7 +50,7 @@ const GT_NS = [2, 3, 4, 5, 0], /* 0 … エンドレス */
   GT_LOG_N = 10;
 const gtNo = g => (g.n ? `${g.i + 1}/${g.n}戦目` : `${g.i + 1}戦目`),
   gtAll = n => (n ? `全${n}戦` : 'エンドレス');
-/* CPUが使えるデッキ。おとるーむは、同じ機士を2人で使えないルールなので、自分の機士をのぞく */
+/* CPUが使えるデッキ。オートリカは、同じ機士を2人で使えないルールなので、自分の機士をのぞく */
 const gtPool = me => (typeof deckCheck === 'function' ? DECKS.filter(d => !deckCheck(d).errs.length) : DECKS.filter(d => d.id !== me)).map(d => d.id);
 let gtN = GT_NS.includes(store.get('gaunt.n', 3)) ? store.get('gaunt.n', 3) : 3;
 /* 準備の画面（onlineSetup から、描きなおすたびに呼ばれる） */
@@ -143,7 +143,7 @@ function gtGo(sure) {
 function gtRun(gt, say) {
   const err = typeof modeOf === 'function' ? startFrom([gt.me, gt.opp[gt.i]], 'cpu', false, [gt.nm, ''], gt) : startFrom([gt.me, gt.opp[gt.i]], 'cpu', [gt.nm, ''], gt);
   if (err) return err;
-  if (typeof learnBegin === 'function') learnBegin(); /* ばぼるーむ：人が操作した手を記録する */
+  if (typeof learnBegin === 'function') learnBegin(); /* バボカ：人が操作した手を記録する */
   const d = say && DECKS.find(d => d.id === gt.me);
   toast(`勝ち抜きバトル ${gtNo(gt)}${d ? `・あなた：${d.name}` : ''}`);
   return '';

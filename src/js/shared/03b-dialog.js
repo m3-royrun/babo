@@ -52,7 +52,7 @@ addEventListener('resize', () => document.querySelectorAll('dialog[open]').forEa
 /* 短いお知らせ */
 let toastT;
 function toast(m) {
-  if (G?.online?.role === 'host') Online.fwdToast?.(m); /* ばぼるーむ：相手の端末にも出す */
+  if (G?.online?.role === 'host') Online.fwdToast?.(m); /* バボカ：相手の端末にも出す */
   let t = $('.toast');
   if (!t) {
     t = document.createElement('div');
