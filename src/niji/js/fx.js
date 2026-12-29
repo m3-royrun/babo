@@ -1,4 +1,5 @@
 /* にじなな — fx.js：演出の絵（虹とクリスタル）。しくみは shared/16k-fx.js、見た目は niji.css の「演出」、いつ出すかは cutin.js */
+/* glowFx（いちばん下）… ライバーの効果で光る */
 /* aimFx … ねらいを定めて、当たれば砕ける（カラーコール） */
 const aimFx = (() => {
 const { layer, spray, rain, pos, dim, cone, slab, scr, any } = Fx.kit;
@@ -47,3 +48,8 @@ return (el, c, ok, ms) => Fx.act([el], ms, (ms, p) => {
   if (ok) spray(p, [c, c, '#ffffff'], 40, 1, ms * .42);
 });
 })();
+/* glowFx … ライバーの効果：カードのまわりが光って、光がななめに走る。少しだけ、かけらが上がる */
+const glowFx = (el, c) => Fx.act([el], 820, (ms, p) => {
+  Fx.kit.layer('fxglowc', ms, `<div class="gc" style="${Fx.kit.pos(p)}"><i class="fr"></i><i class="sw"></i></div><i class="ring" style="${Fx.kit.pos(p)}"></i>`, { c, w: p.w, h: p.h });
+  Fx.kit.spray(p, [c, c, '#ffffff'], 14, .5, ms * .12);
+}) * .56;

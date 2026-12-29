@@ -75,7 +75,7 @@ Object.assign(GACT, {
 });
 if (OPT.sp === '0') { OPT.sp = '1'; NOFX.set(true); store.set('opt', OPT); } // 前の「演出なし」を引きつぐ
 Fx.set({ sp: () => (NOFX.on() ? 0 : +OPT.sp) });
-const FX_ONLY = ['result', 'place', 'hit', 'down', 'destroy']; // 帯（cutBand）を出さず、演出だけのもの
+const FX_ONLY = ['result', 'place', 'hit', 'down', 'destroy', 'eff', 'glow']; // 帯（cutBand）を出さず、演出だけのもの
 const lineEl = (p, l) => $(`#game [data-l="${p},${l}"]`), FXP = ['#39a0ff', '#ffc531']; // 演出（16k-fx.js）に渡す、ラインの場所と、2人の色
 /* 大きな知らせ（カットイン）の外わく。演出の速さに合わせる（演出なしなら出さない）。draw … 中身の HTML を返す */
 function cutBand(k, draw, cls = '') {
@@ -87,7 +87,8 @@ function cutBand(k, draw, cls = '') {
 /* カードを出した時の演出。big … このレベル（コスト）から上は、絵を大きく映す（テンポのため、同じカードは1試合に1回だけ） */
 const BIGS = { g: null, s: new Set() };
 const firstBig = id => { const g = M.cfg?.gid || 'on'; if (BIGS.g !== g) Object.assign(BIGS, { g, s: new Set() }); return !BIGS.s.has(id) && !!BIGS.s.add(id); };
-const placeFx = (d, c, col, big, label) => (c.cost >= big && firstBig(c.id) ? Fx.show({ img: IMG[c.id], name: c.n, label, c: col, flip: isDuo() && OPT.face && viewer() === 1 }) : Fx.land(lineEl(d.p, d.l), col));
+const showCard = (c, col, label) => Fx.show({ img: IMG[c.id], name: c.n, label, c: col, flip: isDuo() && OPT.face && viewer() === 1 }); // カードの絵を大きく映す
+const placeFx = (d, c, col, big, label) => (c.cost >= big && firstBig(c.id) ? showCard(c, col, label) : Fx.land(lineEl(d.p, d.l), col));
 let dragged = false;
 
 /* ========== 対戦画面（ホロビート・にじななで同じ部分。ゲームごとの値は play.js の PL） ========== */
