@@ -157,7 +157,7 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | 配布デッキ | `shared/16d-dist.js`（受け取り）・`admin/22-dist.js`（配布） |
 | 更新履歴 | `shared/16e-changelog.js`（表示）・`src/admin-home/changelog.js`（管理。管理者用ホームで全部のゲームをまとめて）・`admin/23-changelog.js`（自動の下書き） |
 | プレイ履歴（対戦の「履歴」のタブ。自動でこの端末に残る。4つのゲームで共用） | `shared/16g-playhist.js`（並べ替え `PLH_SORT`・絞り込み `PLH_FLT`・削除 `plhDelete`）。スコアなどゲームごとの値は `playInfo`・`PLH_UNIT`（バボカは `07-setup.js`、ほかは各ゲームの `play.js`） |
-| 対戦のログ | `shared/16f-playlog.js`（送信）・`admin/24-playlog.js`（閲覧。管理者用ホームの「ログ」では全部のゲームをまとめて出す。使ったデッキ・スコア・1試合の内容は、プレイ学習の記録とつないで出す＝`plogJoin`。オンライン対戦とオートリカは記録がないので出ない） |
+| 対戦のログ | `shared/16f-playlog.js`（送信）・`admin/24-playlog.js`（閲覧。まとめ方は `PLOG_BY`＝名前・アプリ・モード・名前×アプリ、しぼりこみは `plogF`。管理者用ホームの「ログ」では全部のゲームをまとめて出す。使ったデッキ・スコア・1試合の内容は、プレイ学習の記録とつないで出す＝`plogJoin`。オンライン対戦とオートリカは記録がないので出ない） |
 | プレイ学習（1試合のまとめだけ。1手ごとの記録はやめた） | `shared/18-learn-rec.js`（記録）・`admin/18-learn.js`（閲覧・前の記録の書き出し） |
 | 起動 | `shared/17-main.js` |
 | カード管理・点検 | `admin/04-admin.js` |

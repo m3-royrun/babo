@@ -266,3 +266,42 @@
 .vcnt:empty {
   display: none;
 }
+/* 管理者用のログ：まとめ方・しぼりこみ・表の中の名前（押すと、それでしぼる） */
+.rtabs.plby {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+}
+.rtabs.plby button {
+  padding-inline: 2px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.rtabs.plby button.on {
+  background: var(--court);
+  border-color: var(--court);
+  color: var(--on-accent, #fff);
+}
+.plflt {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 8px 0;
+}
+.plflt select {
+  width: 100%;
+  min-width: 0;
+}
+.plgo {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
