@@ -271,7 +271,7 @@ const THEMES=[
 let COST=200;const REFS=[0,30,60,120,240],MAXST=50;
 
 // ---------- セーブ ----------
-const DEF={xp:0,best:1,coins:0,name:'',icon:'paw',icons:[],skin:'kuro',owned:['kuro'],bgm:true,vol:.55,ts:0,inv:{},eq:'',cl:[],dp:{},cown:[],cos:{}};
+const DEF={xp:0,best:1,coins:0,name:'',icon:'paw',icons:[],skin:'kuro',owned:['kuro'],bgm:true,vol:.55,ts:0,inv:{},eq:'',cl:[],dp:{},cown:[],cos:{},sp:1};
 function cleanName(v){return typeof v==='string'?[...v.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff<>]/g,'').trim()].slice(0,12).join(''):''}
 const nameOf=()=>S.name||'ななしのネコ';
 const esc=t=>t.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -290,7 +290,7 @@ function sanitize(o){const s={...DEF,owned:['kuro']};if(!o||typeof o!=='object')
  s.icon=ICONS.some(i=>i[0]===o.icon)?o.icon:'paw';
  s.icons=Array.isArray(o.icons)?[...new Set(o.icons.filter(id=>ICONS.some(a=>a[0]===id&&a[4])))]:[];
  s.owned=Array.isArray(o.owned)?[...new Set(['kuro',...o.owned.filter(id=>typeof id==='string'&&Object.hasOwn(SK,id))])]:['kuro'];
- s.skin=s.owned.includes(o.skin)?o.skin:'kuro';s.bgm=o.bgm!==false;s.reset=+o.reset||0;s.name=cleanName(o.name);s.vol=typeof o.vol==='number'&&o.vol>=0&&o.vol<=1?o.vol:(s.bgm?.55:0);s.ts=+o.ts||0;
+ s.skin=s.owned.includes(o.skin)?o.skin:'kuro';s.bgm=o.bgm!==false;s.reset=+o.reset||0;s.name=cleanName(o.name);s.sp=Math.min(2,Math.max(1,+o.sp||1));s.vol=typeof o.vol==='number'&&o.vol>=0&&o.vol<=1?o.vol:(s.bgm?.55:0);s.ts=+o.ts||0;
  s.inv={};if(o.inv&&typeof o.inv==='object')for(const it of ITEMS){const v=Math.floor(+o.inv[it.id]||0);if(v>0)s.inv[it.id]=Math.min(999,v)}
  s.eq=ITM[o.eq]?o.eq:'';s.dp={};if(o.dp&&typeof o.dp==='object')for(const id of s.owned){const v=Math.floor(+o.dp[id]||0);if(v>1)s.dp[id]=Math.min(99,v)}s.cown=Array.isArray(o.cown)?[...new Set(o.cown.filter(id=>typeof id==='string'&&CO[id]))]:[];s.cos={};if(o.cos&&typeof o.cos==='object')for(const k of SLOTS){const id=o.cos[k];if(typeof id==='string'&&CO[id]&&CO[id].slot===k&&s.cown.includes(id))s.cos[k]=id}
  s.cl=Array.isArray(o.cl)?[...new Set(o.cl.map(v=>Math.floor(+v)).filter(v=>v>=2&&v<1000))]:[];return s}
@@ -356,6 +356,9 @@ function bgmStart(){if(!AC||BG.timer)return;BG.gain=AC.createGain();BG.gain.gain
 const bgmVol=()=>S.bgm?S.vol:0;
 function setVol(v,save){S.vol=v;S.bgm=v>0;if(BG.gain&&AC)BG.gain.gain.setTargetAtTime(bgmVol(),AC.currentTime,.05);if(save)saveS()}
 const volHTML=()=>`<label class="vol glass"><span>${S.vol>0?'🎵':'🔇'} BGM</span><input type="range" id="vol" min="0" max="100" step="5" value="${Math.round(S.vol*100)}" aria-label="BGMの音量"><b id="volv">${Math.round(S.vol*100)}</b></label>`;
+// 演出速度（ガチャの演出。1.0〜2.0倍。この端末に控える）
+const spHTML=()=>`<label class="vol glass"><span>⏩ 演出速度</span><input type="range" id="spx" min="1" max="2" step="0.1" value="${S.sp}"><b id="spv">${S.sp.toFixed(1)}倍</b></label>`;
+function bindSp(){const e=$('spx');e.oninput=()=>{S.sp=+e.value;$('spv').textContent=S.sp.toFixed(1)+'倍'};e.onchange=()=>saveS()}
 function bindVol(){const e=$('vol');if(!e)return;e.oninput=()=>{setVol(e.value/100);$('volv').textContent=e.value;e.parentNode.querySelector('span').textContent=(e.value>0?'🎵':'🔇')+' BGM'};e.onchange=()=>setVol(e.value/100,true)}
 function setMode(m){BG.mode=m;if(m==='home')BG.run=false}
 function bStep(t,alt){const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=nbuf();f.type='lowpass';f.frequency.value=alt?1300:900;g.gain.setValueAtTime(.32,t);g.gain.exponentialRampToValueAtTime(.0001,t+.07);s.connect(f);f.connect(g);g.connect(AC.destination);s.start(t);s.stop(t+.08);
@@ -996,7 +999,7 @@ function nameScreen(back){
 function settingsScreen(){
   scr='settings';
   card.innerHTML=`<p class="tsm">⚙️ 設定</p>
-  <div class="setl">${volHTML()}
+  <div class="setl">${volHTML()}${spHTML()}
   <button class="srow glass" id="sn">✏️ <span>名前</span><em>${esc(nameOf())}</em></button>
   <button class="srow glass" id="si">🏷️ <span>アイコン</span><em>${icOf(S.icon)[1]}</em></button>
   <button class="srow glass" id="sh">📖 <span>あそびかた</span></button>
@@ -1005,7 +1008,7 @@ function settingsScreen(){
   <button class="srow glass del" id="sd">🗑️ <span>セーブデータを削除</span></button></div>
   <p class="best">${cloud==='on'?'☁️ セーブデータはサーバーに自動保存中':cloud==='wait'?'セーブデータを読み込み中…':'セーブデータはこの端末に保存'}</p>
   `;
-  showOv();bindVol();
+  showOv();bindVol();bindSp();
   $('sn').onclick=()=>nameScreen(settingsScreen);$('si').onclick=iconScreen;$('sh').onclick=howScreen;$('sd').onclick=()=>delScreen(1);$('sm').onclick=()=>{location.href=CFG.home};$('so').onclick=()=>NYA.logout();if($('bk'))$('bk').onclick=home;
 }
 let ICP=null;
@@ -1161,18 +1164,18 @@ function pull(n){
   saveS();
   const rar=Math.max(...L.map(x=>(x.co||x.sk).r)),big=L.some(x=>x.up==='u');
   // レア度ごとの演出：★1 あっさり → ★4 いちばん派手（★4は途中でカプセルが虹色に変わる）
-  const WAIT={1:900,2:1150,3:1600,4:2400}[rar]+(n===10?300:0);
+  const WAIT={1:900,2:1150,3:1600,4:2400}[rar]+(n===10?300:0),WT=WAIT/S.sp;
   for(const b of card.querySelectorAll('#gp,#g11,[data-gm]'))b.disabled=true;
-  $('gbox').innerHTML=`<div class="cap shake s${rar}" style="--sd:${WAIT}ms">${capSVG(rar===4?3:rar)}</div>`;ov.scrollTop=0;
-  const ticks=Math.round(WAIT/220);for(let i=0;i<ticks;i++)snd(300+i*(rar>=3?45:30),.08,'square',.03,i*.2);
-  if(rar===4)setTimeout(()=>{const c=card.querySelector('.cap');if(!c)return;c.innerHTML=capSVG(4);c.classList.add('promo');gFlash('#fff',.5);[1568,2093,2637].forEach((f,i)=>snd(f,.12,'sine',.05,i*.06))},WAIT*.55);
+  $('gbox').innerHTML=`<div class="cap shake s${rar}" style="--sd:${WT}ms">${capSVG(rar===4?3:rar)}</div>`;ov.scrollTop=0;
+  const ticks=Math.round(WAIT/220);for(let i=0;i<ticks;i++)snd(300+i*(rar>=3?45:30),.08,'square',.03,i*.2/S.sp);
+  if(rar===4)setTimeout(()=>{const c=card.querySelector('.cap');if(!c)return;c.innerHTML=capSVG(4);c.classList.add('promo');gFlash('#fff',.5);[1568,2093,2637].forEach((f,i)=>snd(f,.12,'sine',.05,i*.06))},WT*.55);
   setTimeout(()=>{if(scr!=='gacha')return;gacha(res);ov.scrollTop=0;
     if(rar===4){gFlash('#fff',.9);[523,659,784,1046,1318,1568,2093].forEach((f,i)=>snd(f,.22,'triangle',.06,i*.09));snd(2637,.6,'sine',.05,.7);snd(3136,.6,'sine',.04,.8)}
     else if(rar===3){gFlash('#ffc46b',.5);[784,988,1175,1568,1976].forEach((f,i)=>snd(f,.18,'sine',.05,i*.09))}
     else if(rar===2){[660,880,1175].forEach((f,i)=>snd(f,.15,'sine',.05,i*.1))}
     else{snd(660,.12,'sine',.045);snd(880,.15,'sine',.045,.1)}
     const cf={1:0,2:20,3:70,4:180}[rar]+(big?100:L.some(x=>x.up==='g')?30:0);if(cf)confetti(cf);
-    if(L.some(x=>x.sk&&!x.dup))setTimeout(meow,450)},WAIT);
+    if(L.some(x=>x.sk&&!x.dup))setTimeout(meow,450)},WT);
 }
 // ---------- 衣装の着がえ ----------
 let CSL='head',CR=1;

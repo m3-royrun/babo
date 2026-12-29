@@ -48,7 +48,7 @@ function startGame(cfg, log = []) {
       else { const wt = () => new Promise(res => { M.req = { r, res }; clearSel(); M.board = false; M.curtain = cfg.mode === 'duo' && M.holder !== r.p; keepGame(); Online.asked(); renderGame(); }); a = cfg.tut ? await Tutor.ask(r, wt) : await wt(); }
       if (!live()) return never; M.req = null; M.log.push([a, cpu ? 0 : 1, ...(G.online ? [r.p, M.G.turn] : [])]); keepGame(); return a;
     },
-    async ev(k, d) { if (!live()) return never; if (rep.length) return; if (k === 'over') return finish(); if (quiet) return; renderGame(); banner(k, d); Online.sendCut(k, d); await wait(NOFX.on() && !G.online ? 250 : EVMS[k] || 100); if (!live()) return never; },
+    async ev(k, d) { if (!live()) return never; if (rep.length) return; if (k === 'over') return finish(); if (quiet) return; renderGame(); banner(k, d); Online.sendCut(k, d); await FXSKIP.wait((NOFX.on() && !G.online ? 250 : EVMS[k] || 100) * +OPT.sp); if (!live()) return never; },
   });
   if (cfg.tut) Tutor.prep(M.G);
   M.G.play().catch(e => { console.error(e); ERRLOG.push(String(e?.message || e)); if (!live()) return; store.set('game', null); M.id++; M.G = G = null; show('play'); toast('試合を続けられませんでした。もう一度始めてください'); });

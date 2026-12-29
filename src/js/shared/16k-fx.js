@@ -60,6 +60,7 @@ const Fx = (() => {
     last = performance.now();
     requestAnimationFrame(step);
   }
+  FXSKIP.on(() => (bits = [])); /* タップで飛ばした時（16l-nofx.js） */
   function step(now) {
     const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
     last = now;
@@ -81,7 +82,7 @@ const Fx = (() => {
       cx.restore();
     }
     if (bits.length) return void requestAnimationFrame(step);
-    cv.remove();
+    cv?.remove();
     cv = cx = null;
   }
   const bit = o => ({ t: 0, r: rnd(0, 6), vr: rnd(-7, 7), flip: rnd(3, 9), s: rnd(4, 11), drag: 1.6, g: 520, life: rnd(0.7, 1.3), ...o });

@@ -1,7 +1,7 @@
 /* 六刻の魔宴 — game.js（ゲーム本体。対戦は端末の中だけで進み、どこにも送らない）
  * ログインと公開スイッチは共用の 00-auth.js。確かめ終わると startApp() が呼ばれる（中の名前は外に出ない）
  * 保存は全部この端末の localStorage（キーの頭は babo:環境:rokkoku:）：
- *   edits:v1 図鑑で変えた数値／custom:v1 自作カード／wip:v1 「調整中」タグ／supply:v1 サプライ記録／history:v1 対戦履歴
+ *   edits:v1 図鑑で変えた数値／custom:v1 自作カード／wip:v1 「調整中」タグ／supply:v1 サプライ記録／history:v1 対戦履歴／speed 演出速度
  *   プログラムの中と引っ越しファイルでは、前の版と同じ rokkoku:○○ の名前で呼ぶ */
 function startApp(){
 /* ---------- 端末への保存と、値の確かめ ---------- */
@@ -251,7 +251,12 @@ function cardBack(peek){
    ===================================================== */
 const $=s=>document.querySelector(s);
 let GEN=0;   // ゲームを捨てたら古い非同期処理を止めるための世代番号
-const sleep=ms=>{const g=GEN;return new Promise((r,j)=>setTimeout(()=>GEN===g?r():j('stale'),ms))};
+// 演出速度（1.0〜2.0倍）。準備画面とメニューのバーで選ぶ（この端末に控える）
+let SPX=Math.min(2,Math.max(1,+store.get('rokkoku:speed',1)||1));
+const spdBar=()=>`<label class="spd"><span>演出速度<output>${SPX.toFixed(1)}倍</output></span><input type="range" data-spd min="1" max="2" step="0.1" value="${SPX}"></label>`;
+document.addEventListener('input',e=>{if(!e.target.matches('[data-spd]'))return;SPX=+e.target.value;e.target.closest('.spd').querySelector('output').textContent=SPX.toFixed(1)+'倍';store.set('rokkoku:speed',SPX);RFX.speed(SPX)});
+RFX.speed(SPX);
+const sleep=ms=>{const g=GEN;return new Promise((r,j)=>setTimeout(()=>GEN===g?r():j('stale'),ms/SPX))};
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 let UID=0;const mk=k=>({uid:++UID,k});
 const isNum=c=>typeof D(c.k).p==='number';
@@ -449,7 +454,8 @@ function fxCard(c){
 /* ---------- 魔王の半霊の演出 ---------- */
 const FXC=`<svg viewBox="0 0 200 200" class="fxc"><circle cx="100" cy="100" r="96"/><circle cx="100" cy="100" r="88" stroke-dasharray="3 5"/><circle cx="100" cy="100" r="60"/><polygon points="100,14 150,169 18,73 182,73 50,169"/>${Array.from({length:12},(_,k)=>`<path d="M100 2V12" transform="rotate(${k*30} 100 100)"/>`).join('')}</svg>`;
 function fxClear(){const f=$('#fx');f.className='';f.innerHTML='';document.body.classList.remove('quake')}
-function fxShow(cls,html){const f=$('#fx');f.className='';void f.offsetWidth;f.className='on '+cls;f.innerHTML=html}
+function fxShow(cls,html){const f=$('#fx');f.className='';void f.offsetWidth;f.className='on '+cls;f.innerHTML=html;fxRate(f)}
+const fxRate=e=>e.getAnimations?.({subtree:e.id==='fx'}).forEach(a=>{a.playbackRate=SPX});
 // 効果音（BGMをつけている時だけ鳴らす）
 function sfx(kind){
   const c=BGM.on&&BGM.ctx;if(!c)return;const t=c.currentTime;
@@ -467,7 +473,7 @@ async function fxSummon(i){
 // アクションした時：衝撃波と揺れ
 async function fxAwake(i,n){
   fxShow('awk',`<div class="fl"></div><div class="ring"></div><div class="ring r2"></div><div class="fxt"><small>${G.P[i].name}</small>半霊、目覚める<em>${n} / ${V('XX','n')}</em></div>`);
-  document.body.classList.add('quake');sfx('awk');await sleep(1800);fxClear();
+  document.body.classList.add('quake');fxRate(document.body);sfx('awk');await sleep(1800);fxClear();
 }
 // 2枚目：魔王復活で決着
 async function fxFinale(i){
@@ -1003,6 +1009,7 @@ function renderSetup(){
     <div class="names"><input type="text" id="n0" value="${cleanName(c.names[0])}" maxlength="16" aria-label="プレイヤー1の名前"><input type="text" id="n1" value="${cleanName(c.names[1])}" maxlength="16" aria-label="プレイヤー2の名前"></div></div>
   <div class="panel"><h3>MP勝利<span class="note2">アクションフェイズでMP合計がこの数以上なら勝ち</span></h3>
     <div class="seg">${seg('mw',MP_WINS.map(x=>[x,x||'なし']),c.mpWin)}</div></div>
+  <div class="panel">${spdBar()}</div>
   <div class="panel"><h3>サプライ（${KINDS}種類選ぶ）<span class="note2">${n}/${KINDS}</span></h3>
     <div class="seg"><button data-act="rec">おすすめ</button><button data-act="fill" ${left?'':'disabled'}>残り${left}種をランダム</button><button data-act="rnd">全てランダム</button><button data-act="clr" ${n?'':'disabled'}>全て外す</button></div>
     ${setsHTML()}${filterBar()}${sortBar()}<p class="note2" id="supn" style="margin:0"></p>
@@ -1354,7 +1361,7 @@ function showTrash(){
 }
 function showLog(lines=G.log.slice(-200)){return modal({title:'記録',msg:`<div id="logm">${lines.map(l=>`<p class="${l.h==='g'?'g':l.h?'h':''}">${l.s}</p>`).join('')}</div>`,buttons:[{label:'閉じる'}]})}
 async function menu(){
-  const r=await modal({title:'メニュー',buttons:[{label:'記録を見る',v:'log'},{label:'カード図鑑',v:'cards'},{label:'ルール',v:'rules'},{label:'ゲームをやめる',v:'quit'},{label:'閉じる',pri:1}]});
+  const r=await modal({title:'メニュー',msg:spdBar(),buttons:[{label:'記録を見る',v:'log'},{label:'カード図鑑',v:'cards'},{label:'ルール',v:'rules'},{label:'ゲームをやめる',v:'quit'},{label:'閉じる',pri:1}]});
   if(r.v==='log')return showLog();
   if(r.v==='rules'){const q=await modal({title:'ルール',msg:rulesHTML(),buttons:[{label:'A4で印刷',v:'print'},{label:'閉じる'}]});if(q.v==='print')rulesPrint();return}
   if(r.v==='cards')return modal({title:'カード図鑑',msg:`<div class="gallery g2">${Object.keys(CARDS).map(cardFull).join('')}</div>`,buttons:[{label:'閉じる'}]});

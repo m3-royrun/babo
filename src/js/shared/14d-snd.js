@@ -192,9 +192,9 @@ function sndFx(k, d, ms) {
     if (d.area === 'center') return Snd.se('roof');
     const big = d.n >= 10;
     if (big) Snd.duck(1.4);
-    return Snd.se('spike', { big, at: s * (ms > 1000 * (G.fast ? 0.6 : 1) ? 0.8 : 0.52) });
+    return Snd.se('spike', { big, at: s * (ms > 1000 * +OPT.sp ? 0.8 : 0.52) });
   }
-  if (k === 'judge') return Snd.se('judge', { ok: d.ok, block: d.area === 'center', big: d.ok && d.src === 'attack' && d.m >= 10, at: ms ? (G.fast ? 0.25 : 0.42) : 0 });
+  if (k === 'judge') return Snd.se('judge', { ok: d.ok, block: d.area === 'center', big: d.ok && d.src === 'attack' && d.m >= 10, at: ms ? 0.42 * OPT.sp : 0 });
   if (k === 'rare') {
     const c = card(d.id),
       r = rareOf(c),

@@ -274,9 +274,10 @@ ${tabs([['h', 'phone', 'スマホ', un], ['h', 'note', '手がかり'], ['h', 'g
   function opt(L) {
     const sg = (k, L) => `<div class="seg">${L.map(([n, v]) => `<button data-set="${k}" data-v="${v}" aria-pressed="${OPT[k] === v}">${n}</button>`).join('')}</div>`,
       rg = (k, n) => `<label class="fl">${n}<input type="range" data-rg="${k}" min="0" max="1" step=".05" value="${OPT[k]}"></label>`;
+    const spN = () => (OPT.sp > 3 ? 'すぐ出す' : OPT.sp.toFixed(1) + '倍');
     const row = (n, k, L) => `<p class="fl">${n}</p>${sg(k, L)}`;
     openSheet(`<h2>設定</h2>${tabs([['m', 'full', '全画面'], ...L])}${rg('bgm', '音楽の大きさ')}${rg('se', '効果音・環境音の大きさ')}
-${row('文字の速さ', 'sp', [['ゆっくり', .55], ['ふつう', 1], ['はやい', 2.2], ['すぐ出す', 99]])}
+<label class="fl">文字の速さ（<output id="spv">${spN()}</output>）<input type="range" id="spx" min=".5" max="3.1" step=".1" value="${Math.min(3.1, OPT.sp)}"></label>
 ${row('オートの待ち時間', 'as', [['短い', .6], ['ふつう', 1], ['長い', 1.6]])}
 ${row('文字の大きさ', 'fs', [['小', .9], ['中', 1], ['大', 1.15]])}
 ${row('スキップ', 'rd', [['すべて', 0], ['読んだ場面だけ', 1]])}
@@ -299,6 +300,7 @@ ${row('ライブのタイミング（音とずれる時）', 'off', [['はやめ
         title();
       }, '元に戻せません。');
     });
+    $('#spx').oninput = e => { OPT.sp = +e.target.value > 3 ? 99 : +e.target.value; store.set('opt', OPT); $('#spv').textContent = spN(); }; // 右はしは「すぐ出す」
     sheet.querySelectorAll('[data-rg]').forEach(x => (x.oninput = () => {
       OPT[x.dataset.rg] = +x.value;
       store.set('opt', OPT);

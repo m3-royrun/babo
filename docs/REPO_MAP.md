@@ -94,7 +94,7 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | プレイ履歴 | `shared/16g-playhist.js` | 全部 |
 | 対戦の派手な演出のしくみ（時間・場所・かけらの動き・決着。`KEEP` … 消えきる前に次へ進む割合） | `shared/16k-fx.js`（`Fx`。見た目の共通部分は `css/fx.css`）。**絵はゲームごと**：ばぼ＝バレー（`shared/14b-fx.js`・`css/fx-ball.css`）、ほろ＝和風（`horo/js/fx.js`・`horo.css`）、にじ＝虹とクリスタル（`niji/js/fx.js`・`niji.css`）。いつ出すかは各 `cutin.js` の `CUTFX`（ばぼは `FXK`） | ばぼ・ほろ・にじ |
 | 対戦のBGMと効果音のしくみ（鳴らす・止める・大きさ・BGMの1周分を作る） | `shared/16m-snd.js`（`Snd`。音声ファイルは使わず、全部計算で作る）。**曲と音はゲームごと**：ばぼ＝`shared/14d-snd.js`（`sndFx`）、ほろ・にじ・おと＝各 `js/snd.js`。大きさのつまみは「設定」、入れる・切るは対戦の準備とメニュー。管理者用では鳴らさない。ほかのアプリの音楽を止めない決まり（iPhone）は、全アプリ共通で `build.mjs` の `AMBIENT` | ばぼ・ほろ・にじ・おと |
-| 対戦の準備の「演出を表示しない」と、演出速度のバー（1.0〜2.0倍） | `shared/16l-nofx.js`（`NOFX.on()`・`SPD`。端末の中だけに控える） | 全部 |
+| 対戦の準備の「演出を表示しない」と、演出速度のバー（1.0〜2.0倍）、画面をタップして演出を飛ばす | `shared/16l-nofx.js`（`NOFX.on()`・`SPD`。端末の中だけに控える。1人用のゲームのバーは、それぞれの設定の中にある。演出の間の待ちは `FXSKIP.wait` を使う） | 全部 |
 | 対戦の画面のタブ（ソロ・マルチ・履歴）と「勝ち抜きバトル」（エンドレス・休憩・過去の成績） | `shared/16j-gaunt.js`（試合の中身は「自分 vs CPU」と同じで、状態は `G.gt`。始めるのは各ゲームの `startFrom` の最後の引数） | 全部 |
 | マスタの受け取り・画像のキャッシュ | `card/c-base.js` | ほろ・にじ・おと |
 | アカウントへの自動保存（いつ・どこへ送るか＝`sync`・`saveSoon`・`SYNC`） | `shared/16q-sync.js`（ユーザー用。カードゲームは管理者用にも入る） | 全部 |
@@ -106,6 +106,7 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | 対戦モード・一手戻す・ログ・メニュー・画面切り替え・長押しで詳細・ボタンの動き（`GACT`）／起動 | `card/c-play.js`／`card/c-main.js` | ほろ・にじ・おと |
 | CPUの先読み（CPUはいつもこれで考える。強さの選択はない。候補の手ごとに、盤面を写し（エンジンの `fork`・`resume`・`pt`）、見えていないカードを配り直して試す） | `card/c-look.js`（ゲームごとの部分は `cpu.js` の `Cpu.look`）・`card/c-play.js` の `cpuAnswer` | ほろ・にじ・おと |
 | CPUの見きわめ（数ターン先で止めた盤面が、勝ちそうかを出す） | 計算は `card/c-look.js` の `netGuess`、入れる数は各ゲームの `cpu.js` の `Cpu.look.feat`、覚えた値は各ゲームの `net.js`（手で直さない。`feat` を変えたら `tools/cpu-train/card/` で学習し直す） | ほろ・にじ |
+| CPUの手の選び方（先読みの答えを覚えた小さな計算） | 各ゲームの `cpu.js` の `pfeat`（入れる数）と `PN`（覚えた値。手で直さない。作り方は `tools/cpu-train/card/README.md`） | ホロビート |
 | お知らせ（`toast`）・ダイアログ／配列をまぜる（`shuffle`）・対戦モードの名前（`MODE_NAME`） | `shared/03b-dialog.js`／`shared/01-core.js` | 全部とホーム |
 | デッキ画面の本体（一覧・編集・保存・並べ方・デッキ画像の書き出し） | `shared/05b-deck-common.js`。ゲームごとの決まりと言葉は `DV`（ばぼは `shared/05-deck.js`、ほろ・にじは `card/d-deck.js` と各ゲームの `deck.js` の `DG`） | ばぼ・ほろ・にじ |
 | デッキの保存・カードリスト・対戦の準備・バックアップの画面 | `card/d-base.js`・`d-cardlist.js`・`d-play.js`・`d-ui.js` | ほろ・にじ |

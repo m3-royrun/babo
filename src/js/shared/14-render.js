@@ -358,7 +358,7 @@ function actHTML() {
   if (onlineRemote(w.who))
     return `<div class="q opq"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>${esc(p.name)} が${remoteWhat(w)}<span>相手の番</span></div><div class="btns"><button disabled>待機中</button><button data-g="menu">ログ</button></div>`;
   if (p.cpu && G.mode === 'cvc')
-    return `<div class="q">${esc(p.name)} が考えています…<span>${G.pause ? '一時停止中' : G.fast ? '速い' : 'ふつう'}</span></div><div class="btns"><button class="hot" data-g="pause">${G.pause ? '▶ 再開' : '⏸ 一時停止'}</button><button data-g="speed">${G.fast ? 'ふつうの速さ' : '速くする'}</button><button data-g="menu">ログ</button></div>`;
+    return `<div class="q">${esc(p.name)} が考えています…${G.pause ? '<span>一時停止中</span>' : ''}</div><div class="btns"><button class="hot" data-g="pause">${G.pause ? '▶ 再開' : '⏸ 一時停止'}</button><button data-g="menu">ログ</button></div>`;
   if (p.cpu)
     return `<div class="q">CPU が考えています…</div><div class="btns"><button disabled>待機中</button></div>`;
   const who = modeOf(G.mode).named ? `${esc(p.name)}：` : '';
