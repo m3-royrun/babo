@@ -269,3 +269,44 @@ function netBarPaint(o) {
   put(el.firstChild, `${tx}（あと ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}）`);
   put(el.lastChild, Date.now() - nbAsk < 4000 ? '本当に退出する' : '退出する');
 }
+
+/* ========== もう一度対戦（決着のあと、同じルームのまま。2人とも押したら始まる） ==========
+ * S.no … このルームで何試合目か ／ S.ag … 自分が押した ／ S.agp … 相手が押した
+ * 中身は各オンライン対戦の本体：Online.again(d)（d … 選び直したデッキ・機士。同じなら省く）・Online.mine(err)（いま選ばれているものを読む） */
+function onAgainH() {
+  const S = Online.state;
+  if (!G.over || !S) return '';
+  if (S.phase !== 'play') return `<p class="agw">相手が退出しました</p>`;
+  const who = esc(S.peer || '相手');
+  if (S.ag) return `<p class="agw" role="status">${who} さんの返事を待っています…</p>`;
+  return `${S.agp ? `<p class="agw" role="status">${who} さんが「もう一度」を待っています</p>` : ''}<button class="hot" data-g="onag">もう一度対戦</button><button data-g="onagd">${ON_WHAT}を変えてもう一度</button>`;
+}
+/* 決着の画面の「ホームへ戻る」の見た目。オンライン対戦で「もう一度」が出ている時は、目立たせない */
+const exitCls = () => (G.online && Online.state?.phase !== 'play' ? ' class="hot"' : '');
+function onAgainDlg() {
+  renderSetup(); /* 選べるものを新しくする */
+  const s = $('#sd0');
+  openDlg(`<h3>${ON_WHAT}を変えてもう一度</h3><label>使う${ON_WHAT}<select id="agsel">${s.innerHTML}</select></label><div class="row"><button value="ok" class="pri">これで対戦する</button><button value="no">やめる</button></div>`, v => {
+    if (v !== 'ok') return;
+    s.value = $('#agsel').value;
+    const d = Online.mine(toast);
+    if (d) Online.again(d);
+  });
+  $('#agsel').value = s.value;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-g=onag],[data-g=onagd]');
+  if (b && G?.online) b.dataset.g === 'onag' ? Online.again() : onAgainDlg();
+});
+
+/* ルームに入っている間（作った・参加した時から、退出するまで）は、ほかのアプリへの切り替え・ホーム・ログアウトを止める */
+const roomBusy = () => typeof Online !== 'undefined' && Online.active() && !(G?.online && (G.over || G.online.ended));
+function roomStop() {
+  if (roomBusy()) {
+    toast(Online.state.phase === 'play' ? 'オンライン対戦の途中です。対戦を終わらせてから移動してください' : 'オンライン対戦のルームに入っています。ルームを閉じてから移動してください');
+    return true;
+  }
+  /* 決着のあとなら、ルームを出てから移る */
+  if (typeof Online !== 'undefined' && Online.active()) Online.leave();
+  return false;
+}

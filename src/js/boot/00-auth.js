@@ -152,6 +152,7 @@ function renderWho() {
 }
 /* ログインは全部のゲームで共通（00-sb.js）。どこかでログアウトすると、全部のゲームからログアウトする */
 function logoutDlg() {
+  if (typeof roomStop === 'function' && roomBusy()) return void roomStop();
   confirmDlg('ログアウトしますか？（ちゃむげーむ の全部のゲームからログアウトします。デッキや対戦記録は消えません）', async () => {
     await SB.signOut();
     store.set(PROF_KEY, null);

@@ -26,6 +26,10 @@ const PLH_FLT = {
   mode: ['対戦モード', r => r.mode, v => MODE_NAME[v]],
 };
 const plhF = {}; /* いま選んでいる絞り込み（アプリを閉じると元に戻る） */
+/* 「CPUを除く」：CPUとの対戦（勝ち抜きバトルも）を出さない。この端末に覚える */
+let plhNoCpu = store.get('playhist.nocpu', false) === true;
+const plhCpu = r => ['cpu', 'gaunt', 'cvc'].includes(r.mode),
+  plhOn = skip => plhNoCpu || Object.keys(plhF).some(k => k !== skip); /* なにか絞り込んでいるか */
 let plhMax = PLH_PAGE,
   plhOpen = false;
 
@@ -157,12 +161,12 @@ function plhInfo(r) {
   const rows = [['結果', PLH_RESN[r.res]], ['対戦', `${r.names[0] || '自分'} ${r.score ? r.score.join('−') : 'vs'} ${r.names[1] || '相手'}`], ['日時', `${new Date(r.t).getFullYear()}/${fmtDate(r.t)}`], ['モード', MODE_NAME[r.mode] + (r.gt ? ` ${r.gt}戦目` : '') + (r.lv ? `（${r.lv}）` : '')], ['先攻/後攻', r.first == null ? '' : (r.mode === 'hot' || r.mode === 'duo' ? 'P1が' : '') + (r.first ? '先攻' : '後攻')], ['長さ', r.round], [r.mode === 'hot' || r.mode === 'duo' ? 'P1のデッキ' : '自分のデッキ', r.decks[0]], [r.mode === 'hot' || r.mode === 'duo' ? 'P2のデッキ' : '相手のデッキ', r.decks[1]]];
   openDlg(`<h3>プレイ履歴</h3>${riInfo(rows)}<button value="x" class="pri">閉じる</button>`);
 }
-const plhPick = (L, skip) => L.filter(r => Object.entries(plhF).every(([k, v]) => !v || k === skip || PLH_FLT[k][1](r) === v));
+const plhPick = (L, skip) => L.filter(r => !(plhNoCpu && plhCpu(r)) && Object.entries(plhF).every(([k, v]) => !v || k === skip || PLH_FLT[k][1](r) === v));
 /* 勝率：勝ち ÷（勝ち＋負け）。引き分け・中断・途中は数えない。1台で2人分を動かす対戦は自分の勝ち負けがないので、P1の勝率として分ける
    絞り込んでいる時は、全体の勝率も並べる（「勝敗」での絞り込みは、勝率には効かせない） */
 function plhRateHTML(all) {
   const sum = (L, a, b) => { const x = L.filter(r => r.res === a).length, y = L.filter(r => r.res === b).length; return { x, y, n: x + y, p: x + y ? Math.round((x / (x + y)) * 100) + '%' : '－' }; },
-    on = Object.keys(plhF).some(k => k !== 'res'),
+    on = plhOn('res'),
     L = plhPick(all, 'res'),
     me = sum(L, 'win', 'lose'),
     p1 = sum(L, 'p1', 'p2'),
@@ -193,12 +197,12 @@ function plhRender() {
     return;
   }
   const flt = plhFltHTML(all),
-    on = Object.keys(plhF).length > 0,
+    on = plhOn(),
     { L, key, dir } = plhSorted(plhPick(all)),
     word = key === 't' ? ['古い順', '新しい順'] : key === 'diff' ? ['小さい順', '大きい順'] : ['昇順', '降順'];
   el.innerHTML = `<h3>プレイ履歴</h3><div class="row"><select id="plhkey" aria-label="並べ替え">${Object.entries(PLH_SORT)
     .map(([k, [n]]) => `<option value="${k}"${k === key ? ' selected' : ''}>${esc(n)}で並べ替え</option>`)
-    .join('')}</select><button type="button" id="plhdir">${dir > 0 ? '▲ ' + word[0] : '▼ ' + word[1]}</button></div>${flt}${plhRateHTML(all)}
+    .join('')}</select><button type="button" id="plhdir">${dir > 0 ? '▲ ' + word[0] : '▼ ' + word[1]}</button></div><label class="plhck"><input type="checkbox" id="plhnocpu"${plhNoCpu ? ' checked' : ''}>CPUを除く</label>${flt}${plhRateHTML(all)}
 <p class="mute m0 fs13">${on ? `全${all.length}戦中 ${L.length}戦` : `全${all.length}戦`} ・ 数字は${esc(PLH_UNIT.label)}</p>${
     L.length
       ? `<button type="button" class="ng" id="plhall">${on ? `絞り込んだ${L.length}戦をまとめて削除` : 'すべて削除'}</button><div class="rh" id="plhrows"></div>`
@@ -219,6 +223,12 @@ $('#plhist')?.addEventListener('change', e => {
   if (k) {
     if (e.target.value) plhF[k] = e.target.value;
     else delete plhF[k];
+    plhMax = PLH_PAGE;
+    return plhRender();
+  }
+  if (e.target.id === 'plhnocpu') {
+    plhNoCpu = e.target.checked;
+    store.set('playhist.nocpu', plhNoCpu);
     plhMax = PLH_PAGE;
     return plhRender();
   }
@@ -243,7 +253,7 @@ $('#plhist')?.addEventListener('click', e => {
   }
   if (e.target.id === 'plhall') {
     const ids = plhPick(plhLoad()).map(r => r.id);
-    return confirmDlg(`${Object.keys(plhF).length ? '絞り込んだ' : 'プレイ履歴を全部、'}${ids.length}戦を削除しますか？（元に戻せません）`, () => plhDelete(ids));
+    return confirmDlg(`${plhOn() ? '絞り込んだ' : 'プレイ履歴を全部、'}${ids.length}戦を削除しますか？（元に戻せません）`, () => plhDelete(ids));
   }
   if (e.target.id === 'plhclr') {
     for (const k of Object.keys(plhF)) delete plhF[k];

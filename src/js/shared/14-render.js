@@ -348,7 +348,6 @@ function actHTML() {
   if (G.online && G.online.ended)
     return `<div class="banner"><h3>${esc(G.online.ended)}</h3><div class="btns jc"><button class="hot" data-g="exit">ホームへ戻る</button></div></div>`;
   if (G.over) {
-    /* オンライン対戦は「もう一度」なし（もう一度遊ぶ時は、ルームを作り直す） */
     return `<div class="banner"><h3>${esc(winLabel(G.over.winner))}の勝利</h3><div class="btns jc">${againH()}<button data-g="exit">ホームへ戻る</button></div></div>`;
   }
   const w = G.wait;
@@ -624,7 +623,7 @@ function winHTML() {
     L = G.p[w ^ 1],
     who = winLabel(w),
     msg = `<span class="wt">試合終了</span><b>${esc(who)}の勝利！</b><span class="ws">${W.taken} − ${L.taken}</span>${gtMsg()}`;
-  return `<div class="winov" role="dialog" aria-label="${esc(who)}の勝利"><div class="wincard">${isDuo() ? `<div class="wflip">${msg}</div>` : ''}${msg}<div class="btns">${againH()}<button data-g="exit"${G.online ? ' class="hot"' : ''}>${exitN()}</button><button data-g="seeboard">盤面を見る</button>${canUndo() ? '<button data-g="undo" class="undo">↶ 一手戻る</button>' : ''}</div></div></div>`;
+  return `<div class="winov" role="dialog" aria-label="${esc(who)}の勝利"><div class="wincard">${isDuo() ? `<div class="wflip">${msg}</div>` : ''}${msg}<div class="btns">${againH()}<button data-g="exit"${exitCls()}>${exitN()}</button><button data-g="seeboard">盤面を見る</button>${canUndo() ? '<button data-g="undo" class="undo">↶ 一手戻る</button>' : ''}</div></div></div>`;
 }
 /* 「P2（青葉城西_14）」。名前が「P2」以外なら「P2 たなか（青葉城西_14）」 */
 function winLabel(ix) {
