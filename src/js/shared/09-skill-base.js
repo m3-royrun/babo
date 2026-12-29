@@ -533,8 +533,6 @@ function pick(who, title, items, min, max, mode) {
   if (G.p[who].cpu) return Promise.resolve(cpuPickN(who, items, min, max, mode));
   /* オンライン対戦：相手が選ぶ時は、相手の端末に選ぶ画面を出してもらう */
   if (onlineRemote(who)) return Online.remotePick(who, title, items, min, max, mode);
-  /* 学習用の対戦：選ぶ前の盤面と、CPUならどれを選ぶかを控えておく */
-  const lrn = learnPickStart(title, items, min, max, mode);
   const uniq = mode === 'uniq' || (typeof mode === 'object' && mode.uniq),
     back = typeof mode === 'object' && mode.back;
   /* order：タップした順に 1,2,3… と番号をつけ、その順番で返す */
@@ -571,7 +569,7 @@ function pick(who, title, items, min, max, mode) {
     }
     const done = v => {
       if (closed) closed();
-      if (lrn && v !== BACK) learnPickEnd(lrn, v);
+      if (v !== BACK) learnCount();
       G.picking = false;
       window.peeking = false;
       dlg.close();

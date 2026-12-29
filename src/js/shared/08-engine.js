@@ -703,7 +703,6 @@ function undo() {
   G.busy = false;
   G.picking = false;
   G.log.push({ t: '— 一手戻しました —', s: false });
-  if (G.learn) learnUndo();
   toast('一手戻しました');
   renderGame();
   if (G.wait && G.p[G.wait.who].cpu) schedCpu();
@@ -721,8 +720,7 @@ function act(a, arg) {
   if (G.tut && !Tutor.ok(a, arg)) return;
   if (!G.p[w.who].cpu && !actDepth) {
     snap();
-    /* 管理者のプレイを学習：あなたの手を記録する */
-    if (G.learn) learnRec(a, arg);
+    learnCount(); /* 試合のまとめに出す手数（18-learn-rec.js） */
   }
   actDepth++;
   try {
