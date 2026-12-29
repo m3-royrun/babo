@@ -150,7 +150,8 @@ class Game extends GameBase {
   }
   async runFx(f, x, key) {
     if (f.once) this.once.add(key);
-    this.say(`${this.nm(x.c)}の効果${f.t === 'tr' ? '（トリガー）' : ''}`, x.p); await this.ev('note', { m: `${this.nm(x.c)}：${f.t === 'tr' ? 'トリガー' : TIMING[f.t] || ''}` });
+    this.say(`${this.nm(x.c)}の効果${f.t === 'tr' ? '（トリガー）' : ''}`, x.p); const P = this.P[x.p], z = P.ch?.c === x.c ? 'ch' : P.stage?.c === x.c ? 'stage' : '', at = z ? null : this.find(x.c), dead = !z && !at && this.P[x.p].grave.includes(x.c) && this.d(x.c).k === 'L', m = `${this.nm(x.c)}：${f.t === 'tr' ? 'トリガー' : TIMING[f.t] || ''}`;
+    await (z ? this.ev('eff', { p: x.p, z, t: f.t, c: f.t === 'tr' ? x.color : '', m }) : at || dead ? this.ev('glow', { p: x.p, l: at ? at.l : -1, m }) : this.ev('note', { m })); // チャンネル・ステージはカットイン、ライバーはカードが光る（ログに置かれたあとの効果は、ログの場所。l が -1）、イベントは小さな知らせ
     this.depth++; let ok = true;
     for (const [i, k] of f.steps.entries()) { if (k.sep === '/' && !ok) continue; ok = await this.step(k, x); if (!i && !ok && f.once === 2) this.once.delete(key); }
     if (x.pk?.length) this.P[x.p].deck.unshift(...x.pk.splice(0).reverse()); // 見たカードが残っていたら、デッキの下へ
