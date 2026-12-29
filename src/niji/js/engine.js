@@ -19,15 +19,15 @@ const ACTN = {
   log: (n, f) => `${descF(f)}をログに置く`, zero: (n, f) => `${descF(f)}のパワーが0以下ならログに置く`, yoko: (n, f) => `${descF(f)}をヨコにする`, tate: (n, f) => `${descF(f)}をタテにする`, nostand: (n, f) => `${descF(f)}は次のスタートフェイズにタテにならない`, nocall: (n, f) => `このターン中、${descF(f)}はカラーコールできない`, noatk: (n, f) => `このターン中、${descF(f)}は攻撃できない`,
   hand: (n, f) => `${descF(f)}を手札に戻す`, bottom: (n, f) => `${descF(f)}をデッキの下に置く`, set: (n, f) => `${descF(f)}をセットエリアに置く（すでにあればログへ）`, allc: (n, f) => `このターン中、${descF(f)}はすべての色を得る`, safe: (n, f) => `このターン中、${descF(f)}は相手の効果でログに置かれない`,
   bpow: (n, f) => `このバトル中、${descF(f)}のパワー+${n}`, noblock: (n, f) => `このターン中、${descF(f)}は【ブロッカー】を発動できない`, oyoko: (n, f) => `相手は自身の${descF(f)}をヨコにする`, duel: () => 'パワーがちがうライバー2枚を選び、パワーの小さいほうをログに置く',
-  name: () => '色を1つ宣言する', reveal: n => `デッキの上から${n}枚を公開し、デッキの下に置く`, powrev: (n, f) => `このターン中、${descF(f)}のパワーを、公開したライバーのパワーの合計分上げる`, oflipme: n => `相手は、こちらの裏のカラーカード${n || 1}枚を表にする`,
+  name: () => '色を1つ宣言する', reveal: n => `デッキの上から${n}枚を公開し、好きな順番でデッキの下に置く`, powrev: (n, f) => `このターン中、${descF(f)}のパワーを、公開したライバーのパワーの合計分上げる`, oflipme: n => `相手は、こちらの裏のカラーカード${n || 1}枚を表にする`,
   peek: n => `デッキの上から${n}枚を見る`, pkhand: (n, f) => `その中から${f ? descF(f) : '1枚'}を手札に加える`, pklog: () => 'その中から1枚をログに置く', pktop: () => 'その中から1枚をデッキの上に置く', pkset: () => 'その中から1枚をセットエリアに置く', pksum: (n, f) => `その中から${descF(f)}を登場させる`, pkup: () => '残りを好きな順番でデッキの上に置く', pkbot: () => '残りをデッキの下に置く', pkany: () => '残りを好きな順番で、デッキの上か下に置く', handpk: n => `手札から${n || 1}枚を選ぶ`,
   useit: () => 'ログに置いたイベントを発動する', sumit: () => 'ログに置いたライバーを登場させる', handit: () => 'ログに置いたカードを手札に加える', sumeach: (n, f) => `Lvの合計が${n}以下になるように、ログの${descF(f)}を、1枚ずつまで登場させる`, sumhs: (n, f) => `手札かセットエリアの${descF(f)}を登場させる`, sumset: (n, f) => `セットエリアの${descF(f)}を登場させる`, sumdead: (n, f) => `ログに置かれたそのライバーを登場させる${/Y/.test(f) ? '（ヨコ向き）' : ''}`,
   find: (n, f) => `デッキの${descF(f)}を手札に加え、シャッフルする`, sethand: () => 'セットエリアのカードを手札に戻す', handset: () => '自分の手札1枚をセットエリアに置く', logset: (n, f) => `ログの${descF(f)}をセットエリアに置く`,
   draw: n => `${n || 1}枚引く`, drawto: n => `手札が${n}枚になるように引く`, disc: n => `自分の手札${n || 1}枚をログに置く`, odisc: n => `相手は手札${n || 1}枚をログに置く`, topdeck: n => `自分の手札${n || 1}枚をデッキの上に置く`, bothand: n => `自分の手札${n || 1}枚をデッキの下に置く`,
   mill: n => `自分のデッキの上から${n || 1}枚をログに置く`, omill: n => `相手のデッキの上から${n || 1}枚をログに置く`, flip: n => `相手のカラーカード${n || 1}枚を表にする`, oflip: n => `相手は自分のカラーカード${n || 1}枚を表にする`, flipme: n => `自分のカラーカード${n || 1}枚を表にする`, close: n => `自分の表のカラーカード${n || 1}枚を裏にする`, nback: n => `自分のにじエリアの${n || 1}枚をカラーラインに戻す`,
   sp: (n, f) => `このカードで相手の${/u/.test(f) ? '裏の' : ''}カラーカードにSPコールする`, sum: (n, f) => `手札の${descF(f)}を登場させる`, sumlog: (n, f) => `ログの${descF(f)}を登場させる`, sumdeck: (n, f) => `デッキの${descF(f)}を登場させ、シャッフルする`, rec: (n, f) => `ログの${descF(f)}を手札に加える`, botlog: (n, f) => `ログの${descF(f)}をデッキの下に置く`,
-  look: (n, f) => `デッキの上から${n}枚を見て、${descF(f)}1枚までを手札に加え、残りをデッキの下に置く`, looksum: (n, f) => `デッキの上から${n}枚を見て、${descF(f)}1枚を登場させ、残りをデッキの下に置く`, evlog: (n, f) => `ログの${descF(f)}を発動し、デッキの下に置く`,
-  underdeck: n => `デッキの上から${n || 1}枚をこのカードの下に置く`, underhand: n => `手札${n || 1}枚をこのカードの下に置く`, underlost: () => 'そのライバーをこのカードの下に置く', underbot: () => 'このカードの下のカードをすべてデッキの下に置く', selfbot: () => 'このカードと下のカードをデッキの下に置く', selflog: () => 'このカードをログに置く', cancel: () => 'その攻撃・カラーコールを中止する', shuffle: () => 'デッキをシャッフルする',
+  look: (n, f) => `デッキの上から${n}枚を見て、${descF(f)}1枚までを手札に加え、残りを好きな順番でデッキの下に置く`, looksum: (n, f) => `デッキの上から${n}枚を見て、${descF(f)}1枚を登場させ、残りを好きな順番でデッキの下に置く`, evlog: (n, f) => `ログの${descF(f)}を発動し、デッキの下に置く`,
+  underdeck: n => `デッキの上から${n || 1}枚をこのカードの下に置く`, underhand: n => `手札${n || 1}枚をこのカードの下に置く`, underlost: () => 'そのライバーをこのカードの下に置く', underbot: () => 'このカードの下のカードをすべて、好きな順番でデッキの下に置く', selfbot: () => 'このカードと下のカードを、好きな順番でデッキの下に置く', selflog: () => 'このカードをログに置く', cancel: () => 'その攻撃・カラーコールを中止する', shuffle: () => 'デッキをシャッフルする',
 };
 /* ---- 対象の印 ---- */
 const FTOK = [[/^([lgepq])(\d+)$/, m => [m[1], +m[2]]], [/^n(\d+)$/, m => ['n', +m[1]]], [/^k([LESCA])$/, m => ['k', m[1]]], [/^c([ROYGBIV]+)$/, m => ['c', m[1]]], [/^#(.+)$/, m => ['#', m[1].split('|').map(nk)]], [/^=(.+)$/, m => ['=', m[1].split('|').map(nk)]], [/^~(.+)$/, m => ['~', m[1].split('|').map(nk)]], [/^d([ROYGBIV]+)$/, m => ['d', m[1]]], [/^(o|m|t|y|x|s|a|u|v|w|me|it|win|Y)$/, m => [m[1], 1]]];
@@ -84,6 +84,7 @@ class Game extends GameBase {
   constructor(cfg, db, io) {
     super(cfg, db, io);
     this.bt = null; this.once = new Set(); this.depth = 0;
+    this.v = cfg.v || 1; this.auto = cfg.mode === 'cpu' ? 1 : -1; // v 5＝「好きな順番でデッキの下に置く」の順番を選ぶ（前の形で始めた試合は、選ばないまま進む）
     let u = 1;
     this.P = cfg.decks.map(d => {
       const all = Object.keys(d).sort().flatMap(id => Array.from({ length: d[id] }, () => ({ u: u++, id }))), ch = all.find(c => this.d(c).k === 'C');
@@ -217,7 +218,7 @@ class Game extends GameBase {
         for (let i = 0; i < n; i++) { const L = this.cols(own, z => !z.up), t = `${me}：表にする${own === by ? '自分' : '相手'}のカラーカードを選んでください`, o = k.may ? await this.may(by, 'color', t, L, 'しない', { bad: k.a }) : await this.ask(by, 'color', t, L); if (!o) break; x.flc = this.P[own].col[o.i].c; await this.turnUp(own, o.i); r = true; } return r;
       }
       case 'name': { const o = await this.ask(p, 'btn', `${me}：宣言する色を選んでください`, [...COLS7].map(z => ({ k: 'btn', v: z, label: COLN[z] })), { bad: 'name' }); x.named = o.v; this.say(`${this.names[p]}：${COLN[o.v]}を宣言`, p); return true; }
-      case 'reveal': { const L = P.deck.splice(-n).reverse(); if (!L.length) return false; x.rev = L; this.say(`${this.names[p]}：${L.map(t => `${this.nm(t)}Lv${this.dlv(t)}`).join('・')}を公開`, p); await this.ev('note', { m: `公開：${L.map(t => `${this.d(t).n}（Lv${this.dlv(t)}）`).join('・')}` }); P.deck.unshift(...L.slice().reverse()); return true; }
+      case 'reveal': { const L = P.deck.splice(-n).reverse(); if (!L.length) return false; x.rev = L; this.say(`${this.names[p]}：${L.map(t => `${this.nm(t)}Lv${this.dlv(t)}`).join('・')}を公開`, p); await this.ev('note', { m: `公開：${L.map(t => `${this.d(t).n}（Lv${this.dlv(t)}）`).join('・')}` }); P.deck.unshift(...(await this.bottomOrder(p, me, L)).reverse()); return true; }
       case 'powrev': { const v = (x.rev || []).reduce((t, h) => t + (this.d(h).k === 'L' ? this.d(h).pow : 0), 0), L = v ? await T('') : []; for (const o of L) { const s = this.P[o.p].line[o.l]; s.tmp.pow = (s.tmp.pow || 0) + v; this.say(`${this.nm(o.c)}のパワー+${v}`, o.p); } return L.length > 0; }
       /* 見て選ぶ：peek で見たカード（x.pk。先頭が一番上）から、pk○○ で順に行き先を決める */
       case 'peek': this.peeking = x.pk = P.deck.splice(-n).reverse(); return x.pk.length > 0;
@@ -231,7 +232,7 @@ class Game extends GameBase {
       case 'pkup': case 'pkany': case 'pkbot': {
         const L = x.pk || []; x.pk = []; if (!L.length) { this.peeking = null; return true; } let up = k.a === 'pkup'; const top = P.deck.length && k.a === 'pkbot';
         if (k.a === 'pkany') up = (await this.ask(p, 'btn', `${me}：${L.length}枚を、デッキの上と下のどちらに置きますか？`, [{ k: 'btn', v: 'top', label: 'デッキの上' }, { k: 'btn', v: 'bot', label: 'デッキの下' }], { show: L.slice(), bad: 'pkany' })).v === 'top';
-        const S = []; while (L.length > 1 && !top) { const o = await this.ask(p, 'card', `${me}：${up ? '上' : '下に置くカードのうち、先に引くほう'}から順に選んでください（${S.length + 1}枚目）`, L.map(h => ({ k: 'card', u: h.u, c: h, label: this.d(h).n })), { bad: up ? 'look' : 'botlog' }); S.push(this.take(L, o.c)); } S.push(...L);
+        if (this.v >= 5 && !up) L.push(...(await this.bottomOrder(p, me, L.splice(0)))); const S = []; while (L.length > 1 && !top && (up || this.v < 5)) { const o = await this.ask(p, 'card', `${me}：${up ? '上' : '下に置くカードのうち、先に引くほう'}から順に選んでください（${S.length + 1}枚目）`, L.map(h => ({ k: 'card', u: h.u, c: h, label: this.d(h).n })), { bad: up ? 'look' : 'botlog' }); S.push(this.take(L, o.c)); } S.push(...L);
         if (up) P.deck.push(...S.reverse()); else P.deck.unshift(...S.reverse()); this.say(`${this.names[p]}：${S.length}枚をデッキの${up ? '上' : '下'}に置いた`, p); this.peeking = null; this.deckOut(); return true;
       }
       case 'useit': case 'sumit': case 'handit': {
@@ -260,7 +261,7 @@ class Game extends GameBase {
       case 'look': case 'looksum': {
         const L = P.deck.splice(-n).reverse(); if (!L.length) return false; const F = parseF(k.f), can = L.filter(t => !k.f || this.hitS(t, k.f, { ...x, deck: 1 })).map(t => ({ k: 'card', u: t.u, c: t, label: this.d(t).n }));
         const o = await this.ask(p, 'card', `${me}：デッキの上${L.length}枚です。${can.length ? `1枚を${k.a === 'look' ? '手札に加え' : '登場させ'}られます` : '選べるカードはありませんでした'}`, [...can, { k: 'no', label: can.length ? '選ばない' : 'OK' }], { show: L, force: true, bad: k.a });
-        const h = o.k === 'no' ? null : this.take(L, o.c); P.deck.unshift(...L.reverse()); if (!h) { this.deckOut(); return false; }
+        const h = o.k === 'no' ? null : this.take(L, o.c); P.deck.unshift(...(await this.bottomOrder(p, me, L)).reverse()); if (!h) { this.deckOut(); return false; }
         this.say(`${this.names[p]}：${this.nm(h)}を${k.a === 'look' ? '手札に加えた' : '登場させた'}`, p); if (k.a === 'look') P.hand.push(h); else await this.enter(p, h, null, !!F.Y); this.deckOut(); return true;
       }
       case 'evlog': { const [h] = await this.pickC(p, P.grave, { ...k, f: k.f.includes('kE') ? k.f : [k.f, 'kE'].filter(Boolean).join('.') }, x, '発動するイベントを選んでください'); if (!h) return false; this.take(P.grave, h); this.say(`${this.names[p]}：ログの${this.nm(h)}を発動`, p); await this.fire('use', p, [h]); P.deck.unshift(h); return true; }
@@ -269,10 +270,10 @@ class Game extends GameBase {
         if (k.a === 'underdeck') { if (!(await this.yes(k, x, 'デッキの上のカードを下に置きますか？'))) return false; L = P.deck.splice(-n); } else if (k.a === 'underhand') { L = await this.pickC(p, P.hand, k, x, '下に置く手札を選んでください', n); L.forEach(h => this.take(P.hand, h)); } else if (x.dead && P.grave.includes(x.dead) && (await this.yes(k, x, `${this.nm(x.dead)}を下に置きますか？`))) L = [this.take(P.grave, x.dead)];
         s.un.push(...L); if (L.length) this.say(`${me}の下に${L.length}枚置いた（計${s.un.length}枚）`, p); this.deckOut(); return L.length > 0;
       }
-      case 'underbot': { const s = this.host(x); if (!s || !s.un.length || !(await this.yes(k, x, '下のカードをデッキの下に置きますか？'))) return false; P.deck.unshift(...s.un.splice(0)); this.say(`${me}の下のカードをデッキの下に置いた`, p); return true; }
+      case 'underbot': { const s = this.host(x); if (!s || !s.un.length || !(await this.yes(k, x, '下のカードをデッキの下に置きますか？'))) return false; P.deck.unshift(...(await this.bottomOrder(p, me, s.un.splice(0).reverse())).reverse()); this.say(`${me}の下のカードをデッキの下に置いた`, p); return true; }
       case 'selfbot': case 'selflog': {
         const s = this.host(x); if (!s || P.ch === s || !(await this.yes(k, x, k.a === 'selfbot' ? 'このカードをデッキの下に置きますか？' : 'このカードをログに置きますか？'))) return false; const L = [s.c, ...s.un];
-        if (P.stage === s) P.stage = null; else P.line[P.line.indexOf(s)] = null; if (k.a === 'selfbot') P.deck.unshift(...L); else P.grave.push(...L); this.say(`${me}を${k.a === 'selfbot' ? 'デッキの下' : 'ログ'}に置いた`, p); return true;
+        if (P.stage === s) P.stage = null; else P.line[P.line.indexOf(s)] = null; if (k.a === 'selfbot') P.deck.unshift(...(await this.bottomOrder(p, me, L.reverse())).reverse()); else P.grave.push(...L); this.say(`${me}を${k.a === 'selfbot' ? 'デッキの下' : 'ログ'}に置いた`, p); return true;
       }
       case 'cancel': if (!x.ctx) return false; x.ctx.cancel = true; this.say(`${x.ctx.call ? 'カラーコール' : '攻撃'}を中止した`, p); return true;
       case 'shuffle': this.shuffle(P.deck); return true;
@@ -286,6 +287,15 @@ class Game extends GameBase {
   toSet(p, h) { const P = this.P[p]; if (P.set) { P.grave.push(P.set); this.say(`${this.names[p]}：セットしていた${this.nm(P.set)}をログへ`, p); } P.set = h; }
   draw(p, n, quiet) { let k = 0; while (k < n && this.P[p].deck.length) { this.P[p].hand.push(this.P[p].deck.pop()); k++; } if (!quiet && k) this.say(`${this.names[p]}：${k}枚引いた`, p); this.deckOut(); return k; }
   // どちらかのデッキが0枚：にじエリアのカラーカードが少ないほうの勝ち。同じなら0枚になったほうの負け
+  // デッキの下に置くカードの順番を選ぶ（返す並びは、先に引くものから）。CPUの番と先読みの中では選ばない
+  async bottomOrder(p, me, L) {
+    const R = L.slice(), S = []; if (this.v < 5 || this.sim || p === this.auto) return R;
+    while (R.length > 1 && R.some(c => !sameNo(c.id, R[0].id))) {
+      const o = await this.ask(p, 'card', `${me}：デッキの下に置く順番を決めます。先に引きたいカードから選んでください（${S.length + 1}枚目）`, [...R.map(h => ({ k: 'card', u: h.u, c: h, label: this.d(h).n })), { k: 'no', label: S.length ? '残りはこの順のまま' : 'この順のまま' }], { show: R.slice(), bad: 'order' });
+      if (o.k === 'no') break; S.push(this.take(R, o.c));
+    }
+    return [...S, ...R];
+  }
   deckOut() { const p = this.P.findIndex(P => !P.deck.length); if (p < 0 || this.peeking?.length || this.winner !== null) return; const [a, b] = this.P.map(P => P.niji.length); this.end(a === b ? 1 - p : a < b ? 0 : 1, `${this.names[p]}のデッキが0枚（にじエリア ${a} 対 ${b}）`); }
   end(w, why) { this.winner = w; this.reason = why; this.say(why); throw new GameOver(why); }
   leave(p, l) { const s = this.P[p].line[l]; this.P[p].line[l] = null; this.P[p].grave.push(...s.un); return s.c; }

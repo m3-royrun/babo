@@ -20,7 +20,7 @@ function pickDeck(v) {
 const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8), pickFirst = f => (f === '' ? (Math.random() < 0.5 ? 0 : 1) : +f);
 function makeCfg(mode, d0, d1, names, first) {
   const ids = [...new Set([...Object.keys(d0.cards), ...Object.keys(d1.cards)])];
-  return { v: 4, gid: newGid(), mode, lv: LV_TOP, seed: newSeed(), first: pickFirst(first), decks: [{ ...d0.cards }, { ...d1.cards }], did: [d0.id, d1.id], dn: [d0.name, d1.name], names, cards: ids.map(i => cardLine(card(i))) };
+  return { v: 5, gid: newGid(), mode, lv: LV_TOP, seed: newSeed(), first: pickFirst(first), decks: [{ ...d0.cards }, { ...d1.cards }], did: [d0.id, d1.id], dn: [d0.name, d1.name], names, cards: ids.map(i => cardLine(card(i))) };
 }
 function startFrom(sel, mode, nm, gt) { // gt … 勝ち抜きバトルの状態（16j-gaunt.js）。 うまくいかない理由（文）を返す
   const d = sel.map(pickDeck);

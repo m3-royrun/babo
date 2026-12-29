@@ -135,7 +135,7 @@ function renderSelfTest() {
   $('#t-go').onclick = async e => {
     const A = L[$('#t-a').value], B = L[$('#t-b').value], N = +$('#t-n').value, out = $('#tout'), er = [], my = ++stId, bar = (n, p, t) => `<div class="wbar"><span>${esc(n)}</span><i><em style="width:${p}%"></em></i><b>${t}</b></div>`; let w = 0, f = 0, r = 0, done = 0; e.target.disabled = true;
     for (let i = 0; i < N && out.isConnected && my === stId; i++) {
-      const X = new Game({ decks: [A.cards, B.cards], names: ['A', 'B'], seed: i + 1, first: i % 2 }, BY, { ask: q => Cpu.pick(X, q, 1) });
+      const X = new Game({ decks: [A.cards, B.cards], names: ['A', 'B'], seed: i + 1, first: i % 2, v: 5 }, BY, { ask: q => Cpu.pick(X, q, 1) });
       try { await X.play(); w += X.winner === 0; f += X.winner === i % 2; r += X.round; done++; } catch (x) { er.push(`${i + 1}試合目：${x.message}`); }
       if (i % 10 === 9) { out.innerHTML = bar(`${i + 1} / ${N}試合`, ((i + 1) / N) * 100, ''); await new Promise(r => setTimeout(r)); }
     }
