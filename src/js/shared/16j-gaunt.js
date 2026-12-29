@@ -183,7 +183,7 @@ function gtMsg() {
   return `<span class="gtm">${{ win: `${i + 1}人抜き！${n ? ` あと${n - i - 1}人` : ''}`, all: `${n}人抜き達成！`, lose: `勝ち抜きバトル終了・${i}人抜き（${gtAll(n)}）`, draw: '引き分けなので、同じ相手ともう一度' }[r]}</span>`;
 }
 /* 「もう一度」のボタン（全部のモードで使う） */
-const againH = () => (G.online ? '' : `<button class="hot" data-g="again">${{ win: '次の対戦へ', all: 'もう一度挑戦', lose: 'はじめから挑戦', draw: '再戦する' }[gtRes()] || 'もう一度'}</button>`);
+const againH = () => (G.online ? onAgainH() : `<button class="hot" data-g="again">${{ win: '次の対戦へ', all: 'もう一度挑戦', lose: 'はじめから挑戦', draw: '再戦する' }[gtRes()] || 'もう一度'}</button>`);
 /* 決着の画面の「ホームへ戻る」。勝ち抜きの途中なら、続きが残るので「休憩する」 */
 const exitN = () => (['win', 'draw'].includes(gtRes()) ? '休憩する' : 'ホームへ戻る');
 /* 「もう一度」を押した時：勝ったら次の相手、引き分けは同じ相手、終わっていたらはじめから */

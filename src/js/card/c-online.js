@@ -6,18 +6,20 @@
  *   ・途中で消えた通信は送り直す：盤面には番号を付け、子は抜けに気づいたら親にたのむ（need）。子の答えは、親が受け取るまで送り直す
  *   ・アプリを開き直した時も同じ対戦に戻る：どちらの端末もルームの情報を、親の端末は試合の設定と手の記録も、その端末の中にだけ控えておく（盤面は記録から作り直す）
  *   ・「1手戻る」：どちらも、自分の番の間だけ、自分の手を続けて6回まで戻せる（UNDO_MAX。子は親にたのむ）。戻すと2人の画面に「〇〇が1手戻った」と出す（16i-clock.js の undoCut）
+ *   ・決着のあと、同じルームのまま「もう一度対戦」できる（2人とも押したら、親が次の試合を始める。S.no … 何試合目か。画面は 16h-room.js の onAgainH）
  *   ・やりとりは Supabase Realtime の非公開チャンネル（そのルームの2人だけ）で、サーバーには残さない
  * 相手から届いたものは「データ」：番号や数字の形を確かめ、文字は esc() を通す
  * ゲームごとの部分（各ゲームの online.js）：盤面を送る形 onEncode・onDecode、選ぶ場面を読む reqDec、固定する onLock、下の ONG
  *   mine(err) 押した時の選択 / hello(S) 親に送る選択 / accept(m, S) 断る理由の文か、始める関数
  *   pure(a) 送る答え / read(r, i) 届いた答え（だめなら null） / reqEnc(r) 選ぶ場面を送る形 / cutEnc・cutShow 大きな表示 / clear() 選びかけを消す / say(t) ログに書く */
-const ON_VER = 11; /* 送る内容を変えたら上げる（2人とも同じ版でないと始まらない） */
+const ON_VER = 12; /* 送る内容を変えたら上げる（2人とも同じ版でないと始まらない） */
 const ON_QUIET_MS = 12 * 1000, ON_BACK_MS = 3 * 60 * 1000; // なにも届かなければ「相手の通信が切れた」とみなす時間・戻るのを待つ時間（バボカと同じ）
 const onStr = (s, n = 200) => String(s ?? '').replace(/[<>"`]/g, c => ({ '<': '＜', '>': '＞', '"': '＂', '`': '｀' })[c]).slice(0, n);
 /* 盤面を送る・もどす時の共通部分（各ゲームの online.js の onEncode・onDecode が使う）。届いた数字と並びは、形を確かめてから使う（おかしければ throw → null） */
 const onInt = (v, a, b) => { if (!Number.isInteger(v) || v < a || v > b) throw 0; return v; }, onArr = (a, n) => { if (!Array.isArray(a) || a.length > n) throw 0; return a; };
 const onHead = X => ({ r: X.round, ph: X.phase, t: X.turn, f: X.first, fr: X.fresh, w: X.winner, rs: X.reason, n: X.names, lg: X.log.slice(-60).map(x => [x.p, x.t, x.c]) });
 const onBack = s => ({ round: onInt(s.r, 0, 999), phase: onStr(s.ph, 20), turn: onInt(s.t, 0, 1), first: onInt(s.f, 0, 1), fresh: s.fr, winner: s.w === 0 || s.w === 1 ? s.w : null, reason: onStr(s.rs, 80), names: onArr(s.n, 2).map(x => onStr(x, 12)), log: onArr(s.lg, 60).map(a => ({ p: a[0] === 0 || a[0] === 1 ? a[0] : -1, t: onStr(a[1]), c: Array.isArray(a[2]) ? a[2].slice(0, 60) : null })) });
+const onNo = v => (Number.isInteger(v) && v > 0 && v < 1000 ? v : 1); // 何試合目か
 const Online = (() => {
   let S = null, timer = null, tick = 0, seq = Date.now() /* 親が開き直しても、前より大きい番号から始まるように */, lastN = 0, sendT = null, errMsg = '', ask = null, undoN = 0; // undoN：最後に「1手戻る」をした時の番号（それより前の盤面を見て押したものは受けない）／ ask：子の返事を待っている選択 { id, r, res }
   const active = () => !!S && S.phase !== 'end', send = o => (S && S.rt ? S.rt.send(o) : false), okTopic = t => typeof t === 'string' && t.startsWith(CFG.game + '-room:') && /^[a-z]+-room:[0-9a-f-]{36}$/.test(t);
@@ -78,7 +80,7 @@ const Online = (() => {
     timer = setInterval(() => {
       if (!active()) return; tick++;
       if (tick % 2) return; save();
-      if (S.phase === 'play') { if (tick % 4 === 0) send(S.role === 'host' ? { t: 'ping', n: sentN } : { t: 'ping' }); if (S.pend) send(S.pend); } // 合図は4秒ごと（Realtime の通信の回数をへらす）
+      if (S.phase === 'play') { if (tick % 4 === 0) send(S.role === 'host' ? { t: 'ping', n: sentN } : { t: 'ping' }); if (S.pend) send(S.pend); agTell(); } // 合図は4秒ごと（Realtime の通信の回数をへらす）
       if (S.phase === 'join') { if (Date.now() - S.since > ON_BACK_MS) { leave(); return setErr('ルームの相手が見つかりませんでした。ルームIDを確かめてください'); } hello(); }
     }, 1000);
   }
@@ -103,6 +105,7 @@ const Online = (() => {
     if (!S || S.phase === 'end') return; const was = S.phase; S.phase = 'end'; cleanup();
     if (was !== 'play') setErr(why);
     else if (G?.online && !G.over) { G.online.ended = why; M.req = null; M.hideWin = false; M.id++; playTick(); if (view === 'game') renderGame(); else toast(why); }
+    else if (G?.online && view === 'game') renderGame(); // 決着のあとに相手が退出した：「もう一度」を消す
     bar(); onlineSetup();
   }
   function leave(fin) { if (!S) return; if (S.phase !== 'end') { send({ t: 'bye', ...(fin ? { fin: 1 } : {}) }); /* fin …「対戦終了」 */ S.phase = 'end'; cleanup(); } S = null; bar(); onlineSetup(); }
@@ -132,8 +135,25 @@ const Online = (() => {
     if (m.t === 'ping') { if (S.role === 'child' && S.phase === 'play' && Number.isInteger(m.n) && m.n > lastN) send({ t: 'need' }); return; } // 届いていない盤面がある
     if (m.t === 'back' || m.t === 'need') return S.role === 'host' ? sendState() : undefined;
     if (m.t === 'bye') return S.role === 'host' && S.phase === 'wait' ? undefined : end(S.phase !== 'play' ? '相手がルームを閉じました' : m.lost ? '通信が戻らなかったため、対戦は終わりました' : m.fin ? '相手が対戦を終了しました' : '相手が退出しました');
+    if (m.t === 'again' || m.t === 'againNo') return gotAgain(m);
     return S.role === 'host' ? hostMsg(m) : childMsg(m);
   }
+  /* ---- もう一度対戦：押したことを、始まるまで送り続ける（子は、使うデッキ・機士もいっしょに） ---- */
+  let agm = null; // 親：子から届いた「もう一度」
+  const agTell = () => { if (S?.phase === 'play' && S.ag && G?.over) send({ t: 'again', no: S.no, ...(S.role === 'child' ? ONG.hello(S) : {}) }); };
+  function again(d) { if (S?.phase !== 'play' || !G?.online || !G.over || S.ag) return; if (d) Object.assign(S, d); S.ag = 1; agTell(); agGo(); if (view === 'game') renderGame(); }
+  function gotAgain(m) {
+    if (S.phase !== 'play' || !G?.online || !G.over || m.no !== S.no) return;
+    if (m.t === 'againNo') { if (S.role !== 'child') return; S.ag = 0; toast(onStr(m.why)); return view === 'game' ? renderGame() : undefined; }
+    const first = !S.agp; S.agp = 1; if (S.role === 'host') agm = m; if (first && !S.ag) toast(`${S.peer} さんが、もう一度対戦したいそうです`); agGo(); if (first && view === 'game') renderGame();
+  }
+  /* 親：2人ともそろったら、次の試合を始める */
+  function agGo() {
+    if (S.role !== 'host' || !S.ag || !agm) return; const go = ONG.accept(agm, S);
+    if (typeof go === 'string') { agm = null; S.agp = 0; return void send({ t: 'againNo', no: S.no, why: go }); }
+    agm = null; ask = null; S.no++; S.ag = S.agp = 0; begin(go);
+  }
+  function begin(go) { go([S.name, S.peer]); playStart('online'); show('game'); sendState(); save(); }
   /* 親 */
   function hostMsg(m) {
     if (m.t === 'hello') {
@@ -142,8 +162,7 @@ const Online = (() => {
       if (m.v !== ON_VER) return no('アプリの版がちがいます。2人ともアプリを開き直してください');
       if (m.mv !== MA.version) return no('カード情報の版がちがいます。2人ともアプリを開き直してください');
       const go = ONG.accept(m, S); if (typeof go === 'string') return no(go);
-      S.peer = clean(m.name, '相手'); S.phase = 'play'; toast(`${S.peer} さんが参加しました`);
-      go([S.name, S.peer]); playStart('online'); show('game'); sendState(); save(); return;
+      S.peer = clean(m.name, '相手'); S.phase = 'play'; S.no = 1; S.ag = S.agp = 0; toast(`${S.peer} さんが参加しました`); return begin(go);
     }
     if (S.phase !== 'play' || !G?.online || G.over) return;
     if (m.t === 'ans' && ask && m.id === ask.id) { const v = ONG.read(ask.r, m.i); if (v === null) return; const a = ask; ask = null; a.res(v); }
@@ -156,7 +175,7 @@ const Online = (() => {
   const queueState = () => { if (S?.role === 'host' && S.phase === 'play' && !sendT) sendT = setTimeout(sendState, 90); };
   function sendState() {
     clearTimeout(sendT); sendT = null; if (!S || S.role !== 'host' || S.phase !== 'play' || !M.G || !G?.online) return;
-    sentN = ++seq; send({ t: 'state', n: sentN, s: onEncode(M.G), un: +(undoAt(1) >= 0), f0: M.first0, ask: ask && { id: ask.id, r: ONG.reqEnc(ask.r) } });
+    sentN = ++seq; send({ t: 'state', no: S.no, n: sentN, s: onEncode(M.G), un: +(undoAt(1) >= 0), f0: M.first0, ask: ask && { id: ask.id, r: ONG.reqEnc(ask.r) } });
   }
   /* ---- 1手戻る：p（0 親・1 子）が選んだばかりの1手の前まで、2人とも戻す ---- */
   /* 戻せるのは、いまも自分の番で、同じターンの中で、あとに相手が何も選んでいない時。続けて UNDO_MAX 回まで（次の手を選ぶと、また最初から数える） */
@@ -185,8 +204,8 @@ const Online = (() => {
     if (m.t === 'cut') { if (S.phase === 'play') ONG.cutShow(m); return; }
     if (m.t === 'undid') { if (S.phase === 'play' && M.G && (m.p === 0 || m.p === 1)) undoCut(M.G.names[m.p]); return; }
     if (m.t !== 'state' || !Number.isInteger(m.n) || m.n <= lastN) return;
-    const X = onDecode(m.s); if (!X) return; lastN = m.n; const first = S.phase === 'join' || !G?.online, back = S.phase === 'play'; // back：開き直して戻ってきた
-    if (first) { S.phase = 'play'; M.id++; Object.assign(M, { cfg: null, log: [], req: null, board: false, curtain: false, holder: null, hideWin: false, recd: false, peek: false, hide: false, aid: 0, done: 0 }); ONG.clear(); G = { mode: 'online', over: null, online: { role: 'child', me: 1, ended: '' } }; }
+    const X = onDecode(m.s); if (!X) return; lastN = m.n; const no = onNo(m.no), next = S.phase === 'play' && !!S.no && no > S.no, first = S.phase === 'join' || !G?.online || next, back = S.phase === 'play' && !next; S.no = no; // back：開き直して戻ってきた ／ next：もう一度対戦が始まった
+    if (first) { S.phase = 'play'; S.ag = S.agp = 0; S.pend = null; M.id++; Object.assign(M, { cfg: null, log: [], req: null, board: false, curtain: false, holder: null, hideWin: false, recd: false, peek: false, hide: false, aid: 0, done: 0 }); ONG.clear(); G = { mode: 'online', over: null, online: { role: 'child', me: 1, ended: '' } }; }
     if (!G?.online) return;
     M.G = X; G.online.un = m.un === 1; S.peer = X.names[0]; if (S.pend && !(m.ask && m.ask.id === S.pend.id) && (S.pend.t === 'ans' || X.winner !== null)) S.pend = null; // 答えが届いた
     M.first0 = m.f0 === 0 || m.f0 === 1 ? m.f0 : null;
@@ -197,7 +216,7 @@ const Online = (() => {
   }
   /* 投了は、親に届くまで送り直す */
   const out = o => { if (o.t === 'resign' && S?.role === 'child') S.pend = o; return send(o); };
-  return { active, send: out, resume, create, join, leave, canUndo, undo: askUndo, askRemote, asked, queueState, sendState, sendCut, waitingPeer: () => (S?.role === 'host' ? !!ask : !M.req), deckId: () => S?.deck?.id || '', deckName: () => S?.deck?.name || '', get state() { return S; }, get err() { return errMsg; }, clearErr() { errMsg = ''; } };
+  return { active, again, mine: err => ONG.mine(err), send: out, resume, create, join, leave, canUndo, undo: askUndo, askRemote, asked, queueState, sendState, sendCut, waitingPeer: () => (S?.role === 'host' ? !!ask : !M.req), deckId: () => S?.deck?.id || '', deckName: () => S?.deck?.name || '', get state() { return S; }, get err() { return errMsg; }, clearErr() { errMsg = ''; } };
 })();
 
 /* ---- ルームの画面（16h-room.js）に渡すもの ---- */

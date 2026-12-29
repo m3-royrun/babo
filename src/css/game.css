@@ -1856,3 +1856,10 @@ dialog.byhand::backdrop {
   height: 22px;
   accent-color: var(--court);
 }
+/* オンライン対戦の決着：「もう一度」の返事待ちなどの一言 */
+.agw {
+  flex: 1 1 100%;
+  margin: 0;
+  font-weight: 700;
+  text-align: center;
+}

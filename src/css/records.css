@@ -618,3 +618,12 @@
 .plh .ri .wl.play {
   font-size: 11px;
 }
+/* プレイ履歴の「CPUを除く」 */
+.plhck {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: fit-content;
+  min-height: 40px;
+  font-weight: 700;
+}

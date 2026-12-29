@@ -50,11 +50,10 @@ ${adm && !auto ? setRow('ldopen', 'data', 'データの書き出し・バック�
 ${!adm && shownApps().length > 1 ? `<h3>ほかのアプリに切り替え</h3><div class="setapps">${shownApps().map(a => `<a href="${esc(a.url)}" data-app="${esc(a.id)}"${a.now ? ' class="on" aria-current="page"' : ''}><img src="${esc(a.icon)}" alt=""><b>${esc(a.name).replace(/[ァ-ー](?=[ぁ-ん])|の(?=[ァ-ー])/g, '$&<wbr>')}</b>${!a.now && isClosed(a.id) ? '<small>調整中</small>' : ''}</a>`).join('')}</div>` : ''}
 ${adm || typeof Snd === 'undefined' ? '' : Snd.sliders()}<div class="setg">${setRow('sethome', 'home', adm ? '管理者用ホームに戻る' : 'ホームに戻る', adm ? '' : 'ちゃむげーむ')}${setRow('logout', 'out', 'ログアウト')}</div>`;
 }
-/* ほかのアプリ・ホームへ移る。オンライン対戦の途中なら確かめる */
+/* ほかのアプリ・ホームへ移る。オンライン対戦のルームに入っている間は移れない（16h-room.js の roomStop） */
 function goApp(url) {
-  const go = () => (location.href = url);
-  if (typeof Online !== 'undefined' && Online.active() && G && G.online && !G.over && !G.online.ended) return confirmDlg('オンライン対戦の途中です。移動すると対戦が終わることがあります。移動しますか？', go);
-  go();
+  if (typeof roomStop === 'function' && roomStop()) return;
+  location.href = url;
 }
 document.addEventListener('click', e => {
   const t = e.target.closest('#setlist button, #setlist a, #apps a, #setback');
