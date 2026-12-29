@@ -739,3 +739,79 @@ html.sorting * {
 .dsc .tile.pic {
   aspect-ratio: auto;
 }
+/* デッキ一覧の「まとめて編集」（shared/05d-deck-many.js） */
+.dmc {
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin: 0 8px 0 2px;
+  border: 2px solid var(--mute, #888);
+  border-radius: 50%;
+  font-size: 17px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.dkw.picked .dmc {
+  border-color: var(--court);
+  background: var(--court);
+  color: var(--on-accent, #fff);
+}
+.dkw.picked .dk {
+  outline: 3px solid var(--court);
+  outline-offset: -1px;
+}
+.dmbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: grid;
+  gap: 8px;
+  padding: 10px max(14px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  background: var(--panel);
+  color: var(--ink);
+  border-top: 2px solid var(--court);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.25);
+}
+.dmbar[hidden] {
+  display: none;
+}
+.dmbar .row {
+  flex-wrap: nowrap;
+}
+.dmact {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+#dlv:has(.dmbar:not([hidden])) .dl {
+  padding-bottom: 150px;
+}
+.dmlist {
+  margin: 0;
+  padding: 8px 12px 8px 28px;
+  max-height: 30vh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  word-break: break-all;
+}
+.dmprog {
+  width: 100%;
+  accent-color: var(--court);
+}
+.dmimgs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  align-items: start;
+  max-height: 44vh;
+  overflow: auto;
+}
+.dmimgs img {
+  width: 100%;
+  border-radius: 6px;
+}

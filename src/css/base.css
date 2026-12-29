@@ -613,6 +613,10 @@ ul.fanmade li + li {
   font-weight: 400;
   color: var(--mute);
 }
+.ownr small.bad {
+  color: var(--ng);
+  font-weight: 700;
+}
 .ownr > b {
   min-width: 2.4em;
   text-align: center;
