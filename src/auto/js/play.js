@@ -2,7 +2,7 @@
  * 試合の状態は「種（seed）＋答えの並び」で持つ（engine.js）。一手戻す・途中から再開は、これを入れ直して再現する
  *   M … この端末で動いている試合（M.sel … 選んでいるカード：手札は u の集まり / M.at … 舞台のカード u か 'k'＝機士） */
 const OPT = Object.assign({ sp: '1', face: 0 }, store.get('opt', {}));
-if (OPT.sp === '.4') { OPT.sp = '.5'; store.set('opt', OPT); } // 前の「はやい」は「2倍」に（sp … 演出の時間にかける数）
+if (OPT.sp === '.4') { OPT.sp = '.5'; store.set('opt', OPT); } // 前の「はやい」は「2.0倍」に（sp … 演出の時間にかける数。バーは shared/16l-nofx.js の SPD）
 const cleanName = s => String(s || '').replace(/[\u0000-\u001f\u007f<>"`]/g, '').trim().slice(0, 12);
 function renderSetup() {
   const m = modeNow(), X = MODES[m], nm = store.get('vbsim.pnames', ['', '']), last = store.get('lastDecks', ['alberio', 'richelle']), opts = `<option value="${RANDOM}">ランダム</option>` + DECKS.map(d => `<option value="${esc(d.id)}">${esc(d.name)}（難易度${'✦'.repeat(Math.min(5, ENT[d.id].lv || 1))}）</option>`).join('');
@@ -10,7 +10,7 @@ function renderSetup() {
     const e = $('#sd' + k), v = (e.options.length > 1 && e.value) || last[k]; e.innerHTML = opts; e.value = DECKS.some(d => d.id === v) ? v : RANDOM; $(`#sd${k}l`).textContent = X.label[k] + 'の機士';
     const n = $('#sn' + k); n.placeholder = k === 0 && ['cpu', 'gaunt', 'online'].includes(m) ? myName0() : X.names[k]; if (document.activeElement !== n) n.value = nm[k] || '';
   });
-  $('#ssp').value = OPT.sp;
+  SPD.draw();
   $('#resume').innerHTML = G && !G.over && !G.online?.ended ? '<button data-view="game">対戦中の試合に戻る</button>' : store.get('game', null) ? '<button id="regame">途中の試合を再開</button>' : '';
   setupHint(); onlineSetup();
 }
@@ -18,7 +18,6 @@ function setupHint() { // 選んだ機士の効果と、先攻
   const ks = [0, 1].map(k => ENT[$('#sd' + k).value]), on = ['online', 'gaunt'].includes(modeNow());
   $('#khint').innerHTML = ks.slice(0, on ? 1 : 2).map((e, k) => (e ? `<button type="button" class="kh" data-kh="${k}"><b>${esc(e.n)}</b><span>${esc(e.x1 || descFx(e.f1) || '効果を確認中')}</span></button>` : '')).join('') + (!on && ks[0] && ks[1] && ks[0] !== ks[1] ? `<p class="mute m0 fs13">先攻：${esc(ks[firstOf(ks, [0, 1])].n)}（速度の高い機士が先攻です）</p>` : '');
 }
-for (const [id, k] of [['#ssp', 'sp']]) $(id).addEventListener('change', e => { OPT[k] = e.target.value; store.set('opt', OPT); });
 ['#sd0', '#sd1'].forEach(s => $(s).addEventListener('change', setupHint));
 $('#khint').addEventListener('click', e => { const b = e.target.closest('[data-kh]'), c = b && card($('#sd' + b.dataset.kh).value); if (c) cardDlg(c); });
 const newSeed = () => (Math.random() * 2 ** 32) >>> 0;
