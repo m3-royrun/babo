@@ -48,12 +48,12 @@ const Friend = (() => {
     const h = `${err ? `<p class="bad m0">${esc(err)}</p>` : ''}${hide ? '<p class="mute m0">オンライン状態を隠しています（「設定」で変えられます）</p>' : ''}
 ${wait ? `<p class="m0">ルーム ${esc(S.code)} で待っています。「誘う」を押すと、相手に届きます</p>` : ''}
 ${decks.length ? `<h3>届いたデッキ</h3><div class="frl">${decks.map(d => `<div class="fr"><div class="fi"><b>${esc(d.name)}</b><small>${esc(d.from)} さんから</small></div><div class="fb"><button type="button" class="pri" data-fr="take" data-id="${d.id}">受け取る</button><button type="button" data-fr="drop" data-id="${d.id}">いらない</button></div></div>`).join('')}</div><h3>フレンド</h3>` : ''}
-${!L ? (err ? '' : '<p class="mute m0">読み込み中…</p>') : rows.length ? `<div class="rtabs frs" role="group" aria-label="並べ替え">${[['on', 'オンライン'], ['cnt', '対戦回数']].map(([k, t]) => `<button type="button" data-frs="${k}" aria-pressed="${sort === k}"${sort === k ? ' class="on"' : ''}>${t}</button>`).join('')}</div><div class="frl">${rows.map(f => `<div class="fr${f.on ? ' on' : ''}${f.playing ? ' busy' : ''}">${Avatar.html(f.id, f.name)}<div class="fi"><button type="button" class="fn" data-fr="fav" data-id="${f.id}">${f.fav ? '<i aria-label="お気に入り">★</i>' : ''}${esc(f.name)}</button><small>${esc(stOf(f))}</small><small>${esc(recOf(f))}</small></div><div class="fb"><button type="button" class="pri" data-fr="invite" data-id="${f.id}"${sent.has(f.id) ? ' disabled' : ''}>${sent.has(f.id) ? '誘いました' : '誘う'}</button>${HAS_DECK ? `<button type="button" data-fr="deck" data-id="${f.id}">デッキを送る</button>` : ''}</div></div>`).join('')}</div>` : '<p class="mute m0">まだほかの人がいません</p>'}`;
+${!L ? (err ? '' : '<p class="mute m0">読み込み中…</p>') : rows.length ? `<div class="rtabs frs" role="group" aria-label="並べ替え">${[['on', 'オンライン'], ['cnt', '対戦回数']].map(([k, t]) => `<button type="button" data-frs="${k}" aria-pressed="${sort === k}"${sort === k ? ' class="on"' : ''}>${t}</button>`).join('')}</div><div class="frl">${rows.map(f => `<div class="fr fo${f.on ? ' on' : ''}${f.playing ? ' busy' : ''}" data-fid="${f.id}">${Avatar.html(f.id, f.name)}<div class="fi"><button type="button" class="fn" data-fr="fav" data-id="${f.id}">${f.fav ? '<i aria-label="お気に入り">★</i>' : ''}${esc(f.name)}</button><small>${esc(stOf(f))}</small><small>${esc(recOf(f))}</small></div><div class="fb"><button type="button" class="pri" data-fr="invite" data-id="${f.id}"${sent.has(f.id) ? ' disabled' : ''}>${sent.has(f.id) ? '誘いました' : '誘う'}</button>${HAS_DECK ? `<button type="button" data-fr="deck" data-id="${f.id}">デッキを送る</button>` : ''}</div></div>`).join('')}</div>` : '<p class="mute m0">まだほかの人がいません</p>'}`;
     if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; }
   }
-  /* 名前を押した時：お気に入りに入れる・外す */
+  /* フレンドの行を押した時（「誘う」「デッキを送る」のほかは、どこでも）：対戦回数と、お気に入りに入れる・外す */
   function favDlg(f) {
-    openDlg(`<h3 class="frh">${Avatar.html(f.id, f.name)}${esc(f.name)}</h3><div class="row wrapb"><button value="ok" class="pri">${f.fav ? 'お気に入りから外す' : '★ お気に入りに入れる'}</button><button value="no">閉じる</button></div>`, async v => {
+    openDlg(`<h3 class="frh">${Avatar.html(f.id, f.name)}${esc(f.name)}</h3><p class="m0">対戦回数 <b>${f.w + f.l + f.d}回</b></p><div class="row wrapb"><button value="ok" class="pri">${f.fav ? 'お気に入りから外す' : '★ お気に入りに入れる'}</button><button value="no">閉じる</button></div>`, async v => {
       if (v !== 'ok') return; const on = !f.fav;
       try { await SB.rpc('friend_fav', { p_to: f.id, p_on: on }); const x = L.find(y => y.id === f.id); if (x) x.fav = on; toast(on ? `${f.name} さんをお気に入りに入れました` : `${f.name} さんをお気に入りから外しました`); render(); } catch (e) { toast(why(e) || '変えられませんでした。もう一度試してください'); }
     });
@@ -135,7 +135,7 @@ ${!L ? (err ? '' : '<p class="mute m0">読み込み中…</p>') : rows.length ? 
   document.addEventListener('click', e => {
     if (e.target.closest('#sethide')) return void toggleHide();
     const o = e.target.closest('[data-frs]'); if (o) { sort = o.dataset.frs; store.set('friend.sort', sort); return render(); }
-    const b = e.target.closest('[data-fr]'); if (!b) return; const k = b.dataset.fr, id = b.dataset.id;
+    const b = e.target.closest('[data-fr]'); if (!b) { const r = !e.target.closest('.fb') && e.target.closest('[data-fid]'), f = r && L?.find(x => x.id === r.dataset.fid); return f && void favDlg(f); } const k = b.dataset.fr, id = b.dataset.id;
     if (['join', 'go', 'no'].includes(k)) { const x = live().find(y => y.from + y.code === $('#frbar')?.dataset.k); if (!x) return paint(); return k === 'no' ? drop(x) : k === 'go' ? goApp(appOf(x.game).url) : join(x); }
     if (k === 'take' || k === 'drop') { const x = decks.find(d => d.id === id); return x && void (k === 'take' ? deckDone(x, true) : confirmDlg(`「${x.name}」を受け取らずに消しますか？`, () => deckDone(x))); }
     const f = L?.find(x => x.id === id); if (f) k === 'deck' ? deckDlg(f) : k === 'fav' ? favDlg(f) : invite(f);

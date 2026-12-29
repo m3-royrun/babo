@@ -551,7 +551,13 @@ ul.fanmade li + li {
   font-size: 16px;
   overflow-wrap: anywhere;
 }
-/* フレンドの名前（押すとお気に入り）・並べ替え */
+/* フレンドの行（押すと対戦回数とお気に入り）・並べ替え */
+.fr.fo {
+  cursor: pointer;
+}
+.fr.fo .fb {
+  cursor: auto;
+}
 .fi .fn {
   justify-self: start;
   max-width: 100%;
