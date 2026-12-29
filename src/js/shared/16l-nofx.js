@@ -42,7 +42,7 @@ const FXSKIP = (() => {
       L.forEach(x => x.remove());
       F.forEach(f => f());
       if (!G?.online) for (const f of [...W]) f();
-      if (!G?.over && (mine() || e.target.closest('button'))) return; /* 決着の演出の時は、下のボタンを押してしまわないように */
+      if (mine() || e.target.closest('button')) return; /* 見えているボタンは、演出の間でも1回で押せる */
       eat = Date.now() + 500;
       e.stopImmediatePropagation();
     },
