@@ -72,5 +72,7 @@ async function lookPick(cfg, X, log, r, ms = LOOK_MS, live = () => true) {
     if (n < K.min) { if (L.length > 3 && rest < K.min - n) L = L.slice().sort((a, b) => mean(b) - mean(a)).slice(0, Math.ceil(L.length / 2)).sort((a, b) => a - b); } // 時間が足りない端末では、よさそうな半分にしぼる
     else if (n % 2 === 0) { const b = top(); L = L.filter(i => i === b || !worse(S[i], S[b], K.z)); }
   }
-  return C[top()];
+  const b = top(), q = K.lazy ? C.findIndex(i => r.opts[i].k === 'no') : -1; // K.lazy … 「使わない・出さない」とほとんど変わらないなら、カードとエナを取っておく（ゲームごとの場面と幅）
+  if (q >= 0 && q !== b && S[q].length) { const m = Math.min(S[q].length, S[b].length), d = S[b].slice(0, m).reduce((t, x, i) => t + x - S[q][i], 0) / m; if (d < (K.lazy[r.act] || 0)) return C[q]; }
+  return C[b];
 }
