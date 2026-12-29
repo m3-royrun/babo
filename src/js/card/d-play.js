@@ -1,5 +1,6 @@
 /* デッキを組むカードゲームの共通部分 — d-play.js：対戦の準備・決着・メニュー */
 const OPT = Object.assign({ fst: '', sp: '1', face: 0 }, store.get('opt', {}));
+if (OPT.sp === '.4') { OPT.sp = '.5'; store.set('opt', OPT); } // 前の「はやい」は「2倍」に（sp … 演出の時間にかける数）
 function renderSetup() {
   const L = sortedDecks(), any = DECKS.length > 1, opts = (any ? `<option value="${RANDOM}">ランダム（登録してあるデッキから）</option>` : '') + L.map(d => `<option value="${esc(d.id)}">${esc(d.name)}${deckCheck(d).errs.length ? '（未完成）' : ''}</option>`).join('');
   const last = store.get('lastDecks', []), m = modeNow(), X = MODES[m], nm = store.get('vbsim.pnames', ['', '']);
@@ -77,7 +78,7 @@ if (OPT.sp === '0') { OPT.sp = '1'; NOFX.set(true); store.set('opt', OPT); } // 
 Fx.set({ sp: () => (NOFX.on() ? 0 : +OPT.sp) });
 const FX_ONLY = ['result', 'place', 'hit', 'down', 'destroy', 'eff', 'glow']; // 帯（cutBand）を出さず、演出だけのもの
 const lineEl = (p, l) => $(`#game [data-l="${p},${l}"]`), FXP = ['#39a0ff', '#ffc531']; // 演出（16k-fx.js）に渡す、ラインの場所と、2人の色
-/* 大きな知らせ（カットイン）の外わく。演出の速さに合わせる（演出なしなら出さない）。draw … 中身の HTML を返す */
+/* 大きな知らせ（カットイン）の外わく。演出速度に合わせる（演出なしなら出さない）。draw … 中身の HTML を返す */
 function cutBand(k, draw, cls = '') {
   document.querySelector('.cutin')?.remove();
   const ms = CUT_MS[k] * +OPT.sp, X = M.G; if (NOFX.on() || !ms || !X || view !== 'game') return;
