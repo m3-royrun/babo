@@ -539,7 +539,7 @@ ul.fanmade li + li {
 .fr.on .av::after {
   background: #2bb673;
 }
-.fr.pl .av::after {
+.fr.busy .av::after {
   background: #f5a524;
 }
 .fi {
