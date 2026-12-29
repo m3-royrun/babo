@@ -3,7 +3,7 @@ const BONUS = new Set(['healany', 'enatrash', 'playcol', 'searchw', 'searchdbl',
 const Cpu = {
   /* 点の付け方。自己対戦で少しずつ変えて、前より勝てた時だけ残した値（先読みなしどうしで、前の値に約61%）。
    * bs bd bc bdn bl kill cris＝盤面の見こみ / draw〜we＝登場時などの効果 / kp〜kd＝手札に残す度合い / o1 oc on od＝ラインの結果 / pe pc bt hit＝ワザ・ブースト / en〜enh＝エナに置くか / ec ec7 es mt tt＝出すか */
-  W: { bs: 1283.47, bd: 1.54, bc: 0.245, bdn: -0.793, bl: 0.4, kill: 2.9, cris: 3, hl: 0, dl: 0, draw: 0.8, healany: 0.4, enatrash: -1.883, playcol: 1.2, searchw: 0.469, searchdbl: 0.469, reveal: 0.6, swapopp: 0.4, playany: 1.2, gravewany: 0.8, gangdraw: 1.362, gangunuse: 0.2, hurtany: -0.751, hurtgang: -0.6, etc: 0.2, we: 0.4, kp: 2500, kb: 0.5, kw: 0.8, kwn: -0.09, kc: 4.442, kcv: 2.5, kl: 0.747, kh: 1.5, kd: 0.303, oc: 0.45, on: 0.4, o1: 1, od: 2.2, pe: 0.55, pc: 0.845, bt: 0.2, hit: 2, en: 9, en2: 6, enh: 2.253, ec: 0.5, ec7: 0.621, es: 0.8, mt: 0.15, tt: 0.246 },
+  W: { bs: 1157, bd: 1.768, bc: 0.56, bdn: -1.956, bl: 0.909, kill: 0.085, cris: -0.258, hl: 0.036, dl: -0.272, draw: 1.229, healany: 0.315, enatrash: -2.177, playcol: 1.187, searchw: 0.437, searchdbl: 0.263, reveal: 1.22, swapopp: 0.792, playany: 1.654, gravewany: -0.962, gangdraw: 2.099, gangunuse: 0.384, hurtany: -1.086, hurtgang: 0.01, etc: -0.208, we: 0.735, kp: 3176, kb: 0.592, kw: 1.001, kwn: -0.008, kc: 7.843, kcv: 3.034, kl: 0.791, kh: 2.258, kd: 0.772, oc: 0.378, on: 0.646, o1: 1.451, od: 1.777, pe: 0.426, pc: 1.747, bt: 0.339, hit: 3.696, en: 15.597, en2: 5.35, enh: 0.215, ec: 0.891, ec7: 1.234, es: 0.117, mt: 0.098, tt: 0.09, rb: 0.242, rq: 0.285, rw: 0.533, pl: 0.527, pk: 0.256, rs: 0.264, eh: 0.161, ov: 0.619, ov2: 0.246, nw: 0.447, hc: 0.117 },
   // 盤面の見こみ：各ラインの勝ちやすさ × ダメージ
   board(G, p) {
     const q = 1 - p, W = Cpu.W, hp = 1 + W.hl * (1 - G.P[p].hearts.filter(h => !h.down).length / 5), hq = 1 + W.dl * (1 - G.P[q].hearts.filter(h => !h.down).length / 5); let v = 0;
@@ -49,20 +49,27 @@ const Cpu = {
     if (a && b && my === op) return hv(b, q) - hv(a, p);
     return -Cpu.W.od * Math.max(0, G.pdmg(q, l) - (a ? G.stat(p, l, 'BAR') : 0)) * (G.P[p].hearts.length ? 1 : 40) - hv(a, p);
   },
+  /* 相手（q）が、残りのエナと手札で d 以上のパワーを足して返してくる見こみ（0〜1）。手札の中身は見ず、枚数だけで考える */
+  reply(G, q, l, d) {
+    const P = G.P[q], h = P.hand.length, e = P.ena.reduce((t, x) => t + (x.used ? 0 : 1), 0), n = Math.max(1, Math.ceil(d / 2500)); if (n > e || n > h || !P.line[l] || G.noup(q, l)) return 0;
+    const x = Math.min(0.9, Math.max(0.02, Cpu.W.rq)); let c = (1 - x) ** h, less = c; for (let k = 1; k < n; k++) { c *= ((h - k + 1) / k) * (x / (1 - x)); less += c; } return Math.max(0, 1 - less); // 使えるカードが n 枚以上ある確率
+  },
   battle(G, r) {
     const { p, opts } = r, l = G.bl, no = opts.length - 1, my = G.pw(p, l), op = G.pw(1 - p, l), b = G.P[1 - p].line[l];
     const now = Cpu.outcome(G, p, l, my, op, G.pdmg(p, l)), up = !G.noup(p, l);
     const sk = opts.slice(0, -1).map((o, i) => ({ o, i, add: up ? o.add : 0, x: o.as === 'W' && parseFx(G.d(o.c).fx).some(f => f.a === 'X') ? 1 : 0, hit: parseFx(G.d(o.c).fx).some(f => f.a === 'hit'), lose: parseFx(G.d(o.c).fx).some(f => f.a === 'disall') ? Math.max(0, G.P[p].hand.length - 1) * 0.6 : 0 }));
     let best = null;
-    const price = (o, m = 1) => o.pay * Cpu.W.pe + Cpu.W.pc * m;
+    const q = 1 - p, W = Cpu.W; let later = 0; for (let k = l + 1; k < 5; k++) if (G.P[p].line[k] && G.P[q].line[k]) later++; // このあとのラインにも、ワザとエナを残したい
+    const price = o => o.pay * W.pe + W.pc + W.pl * later + W.pk * Cpu.keep(G, p, o.c);
+    const safe = m => 1 - W.rb * Cpu.reply(G, q, l, m - op); // 足して勝っても、返されればムダになる
     for (const s of sk) {
-      const g = Cpu.outcome(G, p, l, my + s.add, op, G.pdmg(p, l) + s.x) - now + (s.hit && G.P[1 - p].hearts.length ? Cpu.W.hit : 0) - price(s.o) - s.lose;
+      const g = (Cpu.outcome(G, p, l, my + s.add, op, G.pdmg(p, l) + s.x) - now) * (b && my + s.add > op ? safe(my + s.add) : 1) + (s.hit && G.P[1 - p].hearts.length ? Cpu.W.hit : 0) - price(s.o) - s.lose;
       if (g > Cpu.W.bt && (!best || g > best.g)) best = { g, i: s.i };
     }
     if (best) return best.i;
     if (b && my <= op && up) { // 1枚で足りないとき、重ねれば届くか
       let e = G.P[p].ena.filter(e => !e.used).length, sum = 0, cost = 0, used = [];
-      for (const s of sk.slice().sort((a, b) => b.add / b.o.pay - a.add / a.o.pay)) { if (s.o.pay > e || used.includes(s.o.u)) continue; e -= s.o.pay; sum += s.add; cost += price(s.o); used.push(s.o.u); if (my + sum > op) { if (Cpu.outcome(G, p, l, my + sum, op, G.pdmg(p, l)) - now - cost > 0.5) return s.i !== undefined ? sk.find(t => t.o.u === used[0]).i : no; break; } }
+      for (const s of sk.slice().sort((a, b) => b.add / b.o.pay - a.add / a.o.pay)) { if (s.o.pay > e || used.includes(s.o.u)) continue; e -= s.o.pay; sum += s.add; cost += price(s.o); used.push(s.o.u); if (my + sum > op) { if ((Cpu.outcome(G, p, l, my + sum, op, G.pdmg(p, l)) - now) * safe(my + sum) - cost > W.rw) return s.i !== undefined ? sk.find(t => t.o.u === used[0]).i : no; break; } }
     }
     return no;
   },
@@ -75,8 +82,11 @@ const Cpu = {
       case 'charge': { const n = P.ena.length; if (n >= Cpu.W.en || (n >= Cpu.W.en2 && P.hand.length <= Cpu.W.enh) || P.hand.length <= 1) return no; return bestBy(o => -Cpu.keep(G, p, o.c) + loose())[0]; }
       case 'main': {
         if (opts.length === 1) return 0;
-        const base = Cpu.board(G, p), ec = P.hand.length > 7 ? Cpu.W.ec7 : Cpu.W.ec;
-        const [i, v] = bestBy(o => Cpu.sim(G, p, o, o.c) - base + Cpu.bonus(G, o.c) - o.pay * ec - (opts.some(q => q.c && q.c !== o.c) && parseFx(G.d(o.c).fx).some(f => f.a === 'endsum') ? Cpu.W.es : 0) + loose()); // 召喚が終わるカードは、ほかに出すものがあるなら後まわし
+        const W = Cpu.W, base = Cpu.board(G, p), ec = (P.hand.length > 7 ? W.ec7 : W.ec) + (W.eh * Math.max(0, 6 - P.hand.length)) / 6; // 使わなかったエナの枚数だけ引けるので、手札が少ないほど残したい
+        const u = P.ena.filter(e => !e.used).length, nl = P.line.filter(Boolean).length, wz = P.hand.filter(c => { const d = G.d(c); return (d.k === 'W' || d.b) && P.ena.some(e => !e.used && G.d(e.c).c === d.c); });
+        const spare = o => { const n = Math.min(2, wz.length - (wz.includes(o.c) ? 1 : 0)); return W.rs * (Math.max(0, n - (u - o.pay)) - Math.max(0, n - u)); }; // ワザ・ブーストに使うエナが足りなくなる損
+        const form = o => (o.mode === 'new' ? W.nw * Math.max(0, 3 - nl) : -(P.line[o.l].down ? 0 : W.ov) - (o.mode === 'dbl' ? W.ov2 : 0)); // 元気なホロビトに重ねると、体の数が増えない
+        const [i, v] = bestBy(o => Cpu.sim(G, p, o, o.c) - base + Cpu.bonus(G, o.c) - o.pay * ec - spare(o) + form(o) - (P.hand.length < 4 ? W.hc : 0) - (opts.some(q => q.c && q.c !== o.c) && parseFx(G.d(o.c).fx).some(f => f.a === 'endsum') ? Cpu.W.es : 0) + loose()); // 召喚が終わるカードは、ほかに出すものがあるなら後まわし
         return v > Cpu.W.mt ? i : no;
       }
       case 'battle': return !level && Math.random() < 0.4 ? no : Cpu.battle(G, r);
@@ -109,7 +119,7 @@ const Cpu = {
   },
   /* 先読み（card/c-look.js）に渡すもの */
   look: {
-    deep: 1, n: 200, min: 6, z: 1, max: 14, acts: ['main', 'battle', 'charge', 'trigger'],
+    deep: 1, n: 200, min: 6, z: 1, max: 14, acts: ['main', 'battle', 'charge', 'trigger'], lazy: { battle: 0.02, main: 0.01 }, // lazy … 使っても勝率がこれだけしか上がらないなら、カードとエナを取っておく
     /* 見えていないカード（2人の山札とハート、相手の手札）を、持ち主ごとに混ぜて配り直す */
     deal(g, p, rnd) {
       g.rand = rnd;
