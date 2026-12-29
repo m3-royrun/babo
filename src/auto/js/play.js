@@ -2,6 +2,7 @@
  * 試合の状態は「種（seed）＋答えの並び」で持つ（engine.js）。一手戻す・途中から再開は、これを入れ直して再現する
  *   M … この端末で動いている試合（M.sel … 選んでいるカード：手札は u の集まり / M.at … 舞台のカード u か 'k'＝機士） */
 const OPT = Object.assign({ sp: '1', face: 0 }, store.get('opt', {}));
+if (OPT.sp === '.4') { OPT.sp = '.5'; store.set('opt', OPT); } // 前の「はやい」は「2倍」に（sp … 演出の時間にかける数）
 const cleanName = s => String(s || '').replace(/[\u0000-\u001f\u007f<>"`]/g, '').trim().slice(0, 12);
 function renderSetup() {
   const m = modeNow(), X = MODES[m], nm = store.get('vbsim.pnames', ['', '']), last = store.get('lastDecks', ['alberio', 'richelle']), opts = `<option value="${RANDOM}">ランダム</option>` + DECKS.map(d => `<option value="${esc(d.id)}">${esc(d.name)}（難易度${'✦'.repeat(Math.min(5, ENT[d.id].lv || 1))}）</option>`).join('');
