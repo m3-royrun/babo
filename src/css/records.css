@@ -172,7 +172,7 @@
 /* 閲覧の絞り込み：ドロップダウンのような箱。押すと、いくつでも選べる画面が出る */
 .rfs {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   margin-bottom: 8px;
 }
@@ -180,26 +180,28 @@
   position: relative;
   display: grid;
   gap: 0;
-  padding: 5px 26px 5px 10px;
+  padding: 4px 18px 4px 9px;
   text-align: left;
   line-height: 1.35;
 }
 .rfb::after {
   content: '▾';
   position: absolute;
-  right: 10px;
+  right: 6px;
   top: 50%;
   translate: 0 -50%;
   color: var(--mute);
 }
 .rfb i {
+  overflow: hidden;
   font-style: normal;
-  font-size: 12px;
+  font-size: 11px;
+  white-space: nowrap;
   color: var(--mute);
 }
 .rfb b {
   overflow: hidden;
-  font-size: 15px;
+  font-size: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -303,42 +305,100 @@
 }
 .rh {
   display: grid;
-  gap: 6px;
+  gap: 4px;
 }
+/* 1件（対戦記録・プレイ履歴で共用）：2行だけに細くして、1画面にたくさん出す。入りきらない文字は「…」（押すと全部出る） */
 .ri {
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 8px 10px;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 8px;
+  grid-template-columns: 30px minmax(0, 1fr) auto auto;
+  gap: 0 8px;
   align-items: center;
+  padding: 4px 4px 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg);
+  line-height: 1.4;
+  cursor: pointer;
 }
 .ri .wl {
-  font-family: 'M PLUS Rounded 1c';
-  font-weight: 800;
-  font-size: 20px;
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
   display: grid;
+  grid-row: 1 / 3;
   place-items: center;
+  height: 24px;
+  border-radius: 6px;
   background: var(--court);
   color: var(--on-accent);
+  font-family: 'M PLUS Rounded 1c';
+  font-size: 14px;
+  font-weight: 800;
 }
 .ri .wl.l {
   background: light-dark(#d4d4d8, #3f3f46);
   color: var(--ink);
 }
-.ri .row button {
+.ri .r1,
+.ri .r2 {
+  display: flex;
+  grid-row: 1;
+  grid-column: 2;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+  white-space: nowrap;
+}
+.ri .r1 {
+  font-size: 15px;
+}
+.ri .r2 {
+  grid-row: 2;
+  font-size: 12px;
+  color: var(--mute);
+}
+.ri .r1 > span,
+.ri .r2 > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ri .r1 i,
+.ri .r2 i {
+  flex: none;
+  font-size: 12px;
+  font-style: normal;
+  color: var(--mute);
+}
+.ri > button {
+  grid-row: 1 / 3;
+  width: 38px;
   min-height: 40px;
-  padding: 4px 10px;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  font-size: 16px;
+}
+.ri > [data-redit],
+.ri > [data-plhdel] {
+  grid-column: 3;
+}
+.ri > [data-rdel] {
+  grid-column: 4;
+  margin-left: -8px;
+}
+.rinfo {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 14px;
+  margin: 0;
+}
+.rinfo dt {
+  color: var(--mute);
   font-size: 14px;
 }
-.ri .m {
-  font-size: 14px;
-  color: var(--mute);
+.rinfo dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 .box h3 {
   font-size: 20px;
@@ -514,8 +574,8 @@
 }
 .plh .flt > div {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
   margin: 6px 0 8px;
 }
 .plh .flt label {
@@ -526,11 +586,6 @@
   width: 100%;
   margin-top: 2px;
   color: var(--ink);
-}
-.plh .ri > button {
-  min-height: 40px;
-  padding: 4px 10px;
-  font-size: 14px;
 }
 .plh .plhr {
   display: flex;
@@ -545,28 +600,14 @@
   justify-self: end;
 }
 .plh .ri {
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
   background: var(--panel);
 }
-.plh .vs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 10px;
-  align-items: baseline;
-}
 .plh .vs b {
-  font-size: 18px;
-  white-space: nowrap;
+  margin: 0 7px;
 }
 .plh .vs .w {
   font-weight: 800;
-}
-.plh .ri .m {
-  overflow-wrap: anywhere;
-}
-.plh .ri .wl {
-  width: 42px;
-  height: 42px;
 }
 .plh .ri .wl:not(.win) {
   background: light-dark(#d4d4d8, #3f3f46);
@@ -575,5 +616,5 @@
 .plh .ri .wl.stop,
 .plh .ri .wl.quit,
 .plh .ri .wl.play {
-  font-size: 14px;
+  font-size: 11px;
 }

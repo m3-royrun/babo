@@ -301,8 +301,17 @@ function renderRecView() {
   $('#rby').value = recBy;
   if (L.length && recBy === 'list') endless($('#rhist'), L, histMax, 50, recRow, n => (histMax = n));
 }
+/* 1件は2行だけ（たくさん見えるように）。入りきらない文字は「…」にして、押すと全部出す */
 const recRow = r =>
-  `<div class="ri"><span class="wl${r.win ? '' : ' l'}">${r.win ? '勝' : '負'}</span><div><div><b>${esc(recDeckName(r))}</b> vs <b>${esc(r.opp)}</b></div><div class="m">${esc(r.date)}${r.env ? ' ・ ' + esc(r.env) : ''} ・ ${firstLabel(r)}${r.name ? ' ・ ' + esc(r.name) : ''}${r.memo ? ' ・ ' + esc(r.memo) : ''}</div></div><div class="row"><button data-redit="${esc(r.id)}">編集</button><button class="ng" data-rdel="${esc(r.id)}">削除</button></div></div>`;
+  `<div class="ri" data-ri="${esc(r.id)}" role="button" tabindex="0"><span class="wl${r.win ? '' : ' l'}">${r.win ? '勝' : '負'}</span><div class="r1"><span><b>${esc(recDeckName(r))}</b> vs <b>${esc(r.opp)}</b></span></div><div class="r2"><span>${esc([r.date, firstLabel(r), r.name, r.env, r.memo].filter(Boolean).join('・'))}</span></div><button data-redit="${esc(r.id)}" aria-label="編集">✎</button><button class="ng" data-rdel="${esc(r.id)}" aria-label="削除">✕</button></div>`;
+/* 押した1件の中身（対戦記録・プレイ履歴で共用）：[見出し, 文] の並び。空のものは出さない */
+const riInfo = L => `<dl class="rinfo">${L.filter(([, v]) => v).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+/* キーボードでも開ける */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches?.('[data-ri]')) e.target.click();
+});
+const recInfo = r =>
+  openDlg(`<h3>対戦記録</h3>${riInfo([['勝敗', r.win ? '勝ち' : '負け'], ['使用デッキ', recDeckName(r)], ['相手のデッキ', r.opp], ['相手の名前', r.name], ['先攻 / 後攻', firstLabel(r)], ['日付', r.date], ['環境', r.env], ['メモ', r.memo]])}<button value="x" class="pri">閉じる</button>`);
 $('#rtabs').addEventListener('click', e => {
   const b = e.target.closest('[data-rt]');
   if (!b) return;
@@ -452,7 +461,12 @@ $('#rview').addEventListener('click', e => {
     return renderRecs();
   }
   const ed = e.target.closest('[data-redit]'),
-    dl = e.target.closest('[data-rdel]');
+    dl = e.target.closest('[data-rdel]'),
+    ri = !ed && !dl && e.target.closest('[data-ri]');
+  if (ri) {
+    const r = RECS.find(x => x.id === ri.dataset.ri);
+    return void (r && recInfo(r));
+  }
   if (ed) {
     const r = RECS.find(x => x.id === ed.dataset.redit);
     if (!r) return;

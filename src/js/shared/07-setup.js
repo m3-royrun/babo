@@ -31,7 +31,7 @@ function renderSetup() {
   /* デッキ一覧と同じ並び順（デッキ画面で選んだ並べ方）にする */
   const L = sortedDecks();
   const opts =
-    (DECKS.length > 1 ? `<option value="${RANDOM}">🎲 ランダム（登録してあるデッキから）</option>` : '') +
+    (DECKS.length > 1 ? `<option value="${RANDOM}">ランダム</option>` : '') +
     L.map(
       d =>
         `<option value="${esc(d.id)}">${esc(d.name)}${deckCheck(d).errs.length ? '（未完成）' : ''}</option>`,
