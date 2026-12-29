@@ -685,3 +685,22 @@ ul.fanmade li + li {
   accent-color: var(--court);
   touch-action: pan-y;
 }
+/* 試合回数の絞り込み（shared/06-records.js の recCntDlg）：− バー ＋ */
+.spd .rcr {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 46px;
+  gap: 12px;
+  align-items: center;
+}
+.spd .rcr button {
+  min-height: 46px;
+  padding: 0;
+  font-size: 20px;
+}
+.spd i {
+  font-style: normal;
+}
+#rcv {
+  color: var(--ink);
+  font-size: 24px;
+}
