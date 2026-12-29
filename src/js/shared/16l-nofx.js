@@ -3,11 +3,16 @@
 const NOFX = (() => {
   const box = $('#nofx');
   let v = store.get('nofx', false) === true;
-  const set = x => {
-    v = box.checked = !!x;
-    store.set('nofx', v);
+  const show = () => {
+    box.checked = v;
+    $('#ssp').closest('.spd').hidden = v; /* 演出がない時は、演出速度のバーもいらない */
   };
-  box.checked = v;
+  const set = x => {
+    v = !!x;
+    store.set('nofx', v);
+    show();
+  };
+  show();
   box.addEventListener('change', () => set(box.checked));
   return { on: () => v, set };
 })();

@@ -719,6 +719,9 @@ ul.fanmade li + li {
 .spd {
   grid-column: 1 / -1;
 }
+.spd[hidden] {
+  display: none;
+}
 .spd > span {
   display: flex;
   justify-content: space-between;
