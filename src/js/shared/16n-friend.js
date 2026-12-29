@@ -44,8 +44,8 @@ const Friend = (() => {
     const el = $('#friends'); if (!el || view !== 'friend') return;
     const S = Online.state, wait = S?.phase === 'wait' && S.role === 'host'; if (!wait) sent.clear();
     const rows = (L || []).slice().sort((a, b) => b.on - a.on || a.playing - b.playing);
-    const h = `${err ? `<p class="bad m0">${esc(err)}</p>` : ''}${hide ? '<p class="mute m0">あなたのオンライン状態は、いま隠れています（「設定」で変えられます）</p>' : ''}
-${wait ? `<p class="m0">ルーム ${esc(S.code)} で待っています。「誘う」を押すと、相手にお知らせが届きます</p>` : ''}
+    const h = `${err ? `<p class="bad m0">${esc(err)}</p>` : ''}${hide ? '<p class="mute m0">オンライン状態を隠しています（「設定」で変えられます）</p>' : ''}
+${wait ? `<p class="m0">ルーム ${esc(S.code)} で待っています。「誘う」を押すと、相手に届きます</p>` : ''}
 ${decks.length ? `<h3>届いたデッキ</h3><div class="frl">${decks.map(d => `<div class="fr"><div class="fi"><b>${esc(d.name)}</b><small>${esc(d.from)} さんから</small></div><div class="fb"><button type="button" class="pri" data-fr="take" data-id="${d.id}">受け取る</button><button type="button" data-fr="drop" data-id="${d.id}">いらない</button></div></div>`).join('')}</div><h3>フレンド</h3>` : ''}
 ${!L ? (err ? '' : '<p class="mute m0">読み込み中…</p>') : rows.length ? `<div class="frl">${rows.map(f => `<div class="fr${f.on ? ' on' : ''}${f.playing ? ' pl' : ''}">${Avatar.html(f.id, f.name)}<div class="fi"><b>${esc(f.name)}</b><small>${esc(stOf(f))}</small><small>${esc(recOf(f))}</small></div><div class="fb"><button type="button" class="pri" data-fr="invite" data-id="${f.id}"${sent.has(f.id) ? ' disabled' : ''}>${sent.has(f.id) ? '誘いました' : '誘う'}</button>${HAS_DECK ? `<button type="button" data-fr="deck" data-id="${f.id}">デッキを送る</button>` : ''}</div></div>`).join('')}</div>` : '<p class="mute m0">まだほかの人がいません</p>'}`;
     if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; }
@@ -80,7 +80,7 @@ ${!L ? (err ? '' : '<p class="mute m0">読み込み中…</p>') : rows.length ? 
   function sns() {
     const c = Online.state?.phase === 'wait' && Online.state.role === 'host' && Online.state.code; if (!c) return;
     const t = `「${appOf(game)?.name || CFG.name || 'バボカ'}」で対戦しよう！\nルームID：${c}（ルームを作ってから30分以内）\n${new URL('.', location.href).href.split('#')[0]}#room=${c}`;
-    openDlg(`<h3>SNSで誘う</h3><p class="frmsg">${esc(t)}</p><p class="mute m0">相手がリンクを開くと、対戦に参加できます（アカウントを持っている人だけ）</p><div class="row wrapb"><button type="button" class="pri" id="frsend">${navigator.share ? 'アプリを選んで送る' : '文章をコピー'}</button>${navigator.share ? '<button type="button" id="frcopy">文章をコピー</button>' : ''}<button value="no">閉じる</button></div>`);
+    openDlg(`<h3>SNSで誘う</h3><p class="frmsg">${esc(t)}</p><p class="mute m0">リンクから参加できます（アカウントを持っている人だけ）</p><div class="row wrapb"><button type="button" class="pri" id="frsend">${navigator.share ? 'アプリを選んで送る' : '文章をコピー'}</button>${navigator.share ? '<button type="button" id="frcopy">文章をコピー</button>' : ''}<button value="no">閉じる</button></div>`);
     const copy = () => copyCode(t, '文章');
     $('#frsend').onclick = async () => { if (!navigator.share) return copy(); try { await navigator.share({ text: t }); } catch (e) { if (e?.name !== 'AbortError') copy(); } };
     if ($('#frcopy')) $('#frcopy').onclick = copy;

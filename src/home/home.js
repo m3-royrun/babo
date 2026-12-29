@@ -24,8 +24,19 @@ function cupHTML(a) {
 <rect x="8" y="56" width="144" height="15" rx="7.500" fill="#fff" stroke="${c}" stroke-width="2.500"/></svg>
 <img src="${esc(a.icon)}" alt=""><b>${esc(a.name)}</b>${off ? '<small>調整中</small>' : ''}</a>`.replace(/\.500/g, '.5');
 }
+/* カップの並べ方：出ているゲームの数で変える（1段に何個か）。少ないほど大きく、はしの段は真ん中にそろえる。大きさは home.css の --cw */
+const ROWS = { 1: [1], 2: [2], 3: [3], 4: [2, 2], 5: [3, 2], 6: [3, 3], 7: [2, 3, 2], 8: [3, 2, 3] };
+function cupRows(n) {
+  return ROWS[n] || Array.from({ length: Math.ceil(n / 3) }, (_, i) => Math.min(3, n - i * 3));
+}
 function startApp() {
-  $('#cups').innerHTML = shownApps().map(cupHTML).join('');
+  const L = shownApps(),
+    R = cupRows(L.length),
+    el = $('#cups');
+  let i = 0;
+  el.style.setProperty('--n', Math.max(1, ...R)); /* いちばん多い段の数と、段の数 */
+  el.style.setProperty('--r', Math.max(1, R.length));
+  el.innerHTML = R.map(n => `<div class="cups-r">${L.slice(i, (i += n)).map(cupHTML).join('')}</div>`).join('');
 }
 /* 調整中のゲームは開かず、お知らせだけ出す */
 const cupTap = e => {

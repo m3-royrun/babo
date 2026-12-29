@@ -80,17 +80,32 @@ body.locked {
   font-weight: 700;
   color: var(--mute);
 }
+/* カップが少ない時は、空いている所の真ん中に置く */
+main:has(> .cups) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+/* カップの大きさ（--cw）：横は1段の数（--n）、縦は段の数（--r）で、画面に入る大きさにする（home.js の ROWS） */
 .cups {
+  --cw: clamp(104px, min((100vw - 28px - (var(--n) - 1) * 10px) / var(--n), (100dvh - 420px) / var(--r) / 1.45), 250px);
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 20px 10px;
-  max-width: 560px;
-  margin: 0 auto;
+  flex: 1;
+  align-content: center;
+  gap: calc(var(--cw) * 0.17);
   padding: clamp(76px, 17vw, 124px) 14px 8px;
+}
+.cups-r {
+  display: flex;
+  justify-content: center;
+  align-items: start;
+  gap: 10px;
 }
 .cup {
   position: relative;
   display: grid;
+  flex: none;
+  width: var(--cw);
   justify-items: center;
   color: var(--d);
   text-align: center;
@@ -138,7 +153,7 @@ body.locked {
 .cup b {
   margin-top: 6px;
   font-family: 'M PLUS Rounded 1c', sans-serif;
-  font-size: clamp(11px, 3.5vw, 18px);
+  font-size: clamp(11px, calc(var(--cw) * 0.125), 26px);
   letter-spacing: -0.02em;
   white-space: nowrap;
   font-weight: 800;

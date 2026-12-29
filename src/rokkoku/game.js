@@ -1073,11 +1073,10 @@ async function moveIn(file){
 }
 function renderHist(){
   const v=$('#view');
-  v.innerHTML=`<p class="note2">決着した対戦を自動で保存する（この端末に新しい順で${HISTORY_MAX}戦まで）。</p>
-  <div class="hist">${HIST.map(h=>`<div class="panel"><small>${new Date(h.id).toLocaleString('ja-JP',{year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}　${MODES[h.mode]}</small>
-    <h3>${esc(h.result)}<span class="note2">${h.turns}ターン</span></h3><p>${h.names.map(esc).join(' 対 ')}</p><p class="note2">${esc(h.why)}</p>
-    <details><summary>サプライ</summary><p class="note2">${h.types.map(esc).join('、')}<br>MP勝利：${isInt(h.mpWin,1,99)?h.mpWin:'なし'}</p></details>
-    <div class="seg"><button data-hl="${h.id}" ${h.log.length?'':'disabled'}>対戦の記録</button><button data-hd="${h.id}">消す</button></div></div>`).join('')||'<p class="note2 none">まだ対戦がない</p>'}</div>
+  v.innerHTML=`<p class="note2">決着した対戦を自動で保存する（この端末に新しい順で${HISTORY_MAX}戦まで）。押すと、サプライと対戦の記録が見られる。</p>
+  <div class="hist">${HIST.map(h=>`<details class="panel hrow"><summary><b>${esc(h.result)}</b><i>${new Date(h.id).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</i><span>${h.names.map(esc).join(' 対 ')}</span><i>${MODES[h.mode]}・${h.turns}ターン</i></summary>
+    <p class="note2">サプライ：${h.types.map(esc).join('、')}<br>MP勝利：${isInt(h.mpWin,1,99)?h.mpWin:'なし'}</p>
+    <div class="seg"><button data-hl="${h.id}" ${h.log.length?'':'disabled'}>対戦の記録</button><button data-hd="${h.id}">消す</button></div></details>`).join('')||'<p class="note2 none">まだ対戦がない</p>'}</div>
   ${HIST.length?'<div class="mbtns"><button data-hx="1">履歴を全て消す</button></div>':''}
   <div class="panel"><h3>データの引っ越し</h3><p class="note2">自作カード・変えた数値・サプライ記録・対戦履歴を、まとめてファイルにして別の場所へ移せる。（Ver.${esc(CFG.ver)}）</p>
   <div class="mbtns"><button data-mv="1">書き出す</button><label class="cfile">読み込む<input type="file" id="mvin" accept=".json,application/json"></label></div></div>`;

@@ -5,7 +5,7 @@
  * ゲームごとの値は playInfo() と PLH_UNIT（バボカは 07-setup.js、ほかは各ゲームの play.js）から受け取る */
 
 const PLH_MAX = 300, /* 残す数（古いものから消える） */
-  PLH_PAGE = 10;
+  PLH_PAGE = 20;
 /* 結果：[印, 並べ替えの順]。1台で2人分を動かす対戦（hot・duo）は、どちらが勝ったか */
 const PLH_RES = { win: ['勝', 0], p1: ['P1', 1], p2: ['P2', 2], draw: ['分', 3], lose: ['負', 4], stop: ['中断', 5], quit: ['中止', 5], play: ['途中', 6] };
 const PLH_SORT = {
@@ -146,8 +146,16 @@ function plhRow(r) {
     won = r.res === 'win' || r.res === 'p1' ? 0 : r.res === 'lose' || r.res === 'p2' ? 1 : -1,
     who = k => `<span class="${won === k ? 'w' : ''}">${esc(nm(k))}</span>`,
     deck = r.decks.filter(Boolean).length === 2 ? r.decks.join(' vs ') : r.decks[0];
-  const sub = [new Date(r.t).getFullYear() === new Date().getFullYear() ? fmtDate(r.t) : fmtDate(r.t, 'ymd'), MODE_NAME[r.mode] + (r.gt ? ` ${r.gt}戦目` : '') + (r.lv ? `（${r.lv}）` : ''), r.first == null ? '' : (r.mode === 'hot' || r.mode === 'duo' ? 'P1が' : '') + (r.first ? '先攻' : '後攻'), r.round].filter(Boolean);
-  return `<div class="ri"><span class="wl ${r.res}">${mk}</span><div><div class="vs">${who(0)}<b>${r.score ? `${r.score[0]} − ${r.score[1]}` : '－'}</b>${who(1)}</div><div class="m">${esc(sub.join(' ・ '))}</div>${deck ? `<div class="m">${esc(deck)}</div>` : ''}${r.why ? `<div class="m">${esc(r.why)}</div>` : ''}</div><button type="button" class="ng" data-plhdel="${esc(r.id)}">削除</button></div>`;
+  const date = new Date(r.t).getFullYear() === new Date().getFullYear() ? fmtDate(r.t) : fmtDate(r.t, 'ymd'),
+    mode = { online: 'オンライン', gaunt: '勝ち抜き' + (r.gt || ''), duo: '1台で' }[r.mode] || '', /* 名前（CPU・P1）でわかるものは出さない */
+    sub = [r.first == null ? '' : (r.mode === 'hot' || r.mode === 'duo' ? 'P1が' : '') + (r.first ? '先攻' : '後攻'), r.round].filter(Boolean).join('・');
+  /* 1件は2行だけ（たくさん見えるように）。入りきらない文字は「…」にして、押すと全部出す */
+  return `<div class="ri" data-ri="${esc(r.id)}" role="button" tabindex="0"><span class="wl ${r.res}">${mk}</span><div class="r1"><span class="vs">${who(0)}<b>${r.score ? `${r.score[0]}−${r.score[1]}` : '－'}</b>${who(1)}</span><i>${esc(mode)} ${esc(date)}</i></div><div class="r2"><span>${esc(deck || '')}</span><i>${esc(sub)}</i></div><button type="button" class="ng" data-plhdel="${esc(r.id)}" aria-label="削除">✕</button></div>`;
+}
+/* 1件を押した時：略さずに出す */
+function plhInfo(r) {
+  const rows = [['結果', PLH_RESN[r.res]], ['対戦', `${r.names[0] || '自分'} ${r.score ? r.score.join('−') : 'vs'} ${r.names[1] || '相手'}`], ['日時', `${new Date(r.t).getFullYear()}/${fmtDate(r.t)}`], ['モード', MODE_NAME[r.mode] + (r.gt ? ` ${r.gt}戦目` : '') + (r.lv ? `（${r.lv}）` : '')], ['先攻/後攻', r.first == null ? '' : (r.mode === 'hot' || r.mode === 'duo' ? 'P1が' : '') + (r.first ? '先攻' : '後攻')], ['長さ', r.round], [r.mode === 'hot' || r.mode === 'duo' ? 'P1のデッキ' : '自分のデッキ', r.decks[0]], [r.mode === 'hot' || r.mode === 'duo' ? 'P2のデッキ' : '相手のデッキ', r.decks[1]]];
+  openDlg(`<h3>プレイ履歴</h3>${riInfo(rows)}<button value="x" class="pri">閉じる</button>`);
 }
 const plhPick = (L, skip) => L.filter(r => Object.entries(plhF).every(([k, v]) => !v || k === skip || PLH_FLT[k][1](r) === v));
 /* 勝率：勝ち ÷（勝ち＋負け）。引き分け・中断・途中は数えない。1台で2人分を動かす対戦は自分の勝ち負けがないので、P1の勝率として分ける
@@ -227,6 +235,11 @@ $('#plhist')?.addEventListener('click', e => {
     const r = plhLoad().find(x => x.id === del.dataset.plhdel);
     if (r) confirmDlg(`${fmtDate(r.t)} の「${r.names[0] || '自分'} vs ${r.names[1] || '相手'}」をプレイ履歴から削除しますか？（元に戻せません）`, () => plhDelete([r.id]));
     return;
+  }
+  const ri = e.target.closest('[data-ri]');
+  if (ri) {
+    const r = plhLoad().find(x => x.id === ri.dataset.ri);
+    return void (r && plhInfo(r));
   }
   if (e.target.id === 'plhall') {
     const ids = plhPick(plhLoad()).map(r => r.id);

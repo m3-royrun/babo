@@ -75,9 +75,9 @@ const REC_F = {
   first: ['先攻 / 後攻', r => firstLabel(r)],
   env: ['環境', r => r.env],
 };
-/* まとめた行の試合数・勝率での絞り込み：[見出し, 何から, 何まで] */
+/* まとめた行の試合数・勝率での絞り込み：[見出し, 値, 選ぶ範囲（[見出し, 何から, 何まで]）]。範囲のない cnt（試合回数）は、バーで「○回以上」（recF.cnt … 数。0なら全部） */
 const REC_G = {
-  cnt: ['試合回数', r => r.n, [['1回', 1, 1], ['2回', 2, 2], ['3〜4回', 3, 4], ['5〜9回', 5, 9], ['10〜19回', 10, 19], ['20回以上', 20, Infinity]]],
+  cnt: ['試合回数', r => r.n],
   rate: ['勝率', r => Math.round(r.rate * 100), [['0〜39%', 0, 39], ['40〜59%', 40, 59], ['60〜79%', 60, 79], ['80〜100%', 80, 100]]],
 };
 const recF = {}; /* いま選んでいるもの { 項目: [値, …] }（アプリを閉じると元に戻る） */
@@ -92,7 +92,8 @@ function recPick(skip) {
     ok = new Set(aggRows(L, key).filter(x => G.every(k => recBand(k, x, recF[k]))).map(x => x.k));
   return L.filter(r => ok.has(key(r) || REC_NONE));
 }
-const recBand = (k, x, names) => REC_G[k][2].some(([n, a, b]) => names.includes(n) && REC_G[k][1](x) >= a && REC_G[k][1](x) <= b);
+const recBand = (k, x, names) => (k === 'cnt' ? x.n >= names : recBandIn(k, x, names)),
+  recBandIn = (k, x, names) => REC_G[k][2].some(([n, a, b]) => names.includes(n) && REC_G[k][1](x) >= a && REC_G[k][1](x) <= b);
 /* 絞り込みの選択肢：[値, 件数] */
 function recOpts(k) {
   const L = recPick(k);
@@ -104,14 +105,54 @@ function recOpts(k) {
   for (const r of L) m.set(recVal(k, r), m.get(recVal(k, r)) + 1);
   return [...m].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0]), 'ja', { numeric: true }));
 }
+/* 件数のうしろに付ける言葉と、何ごとに数えるかの説明（試合回数・勝率） */
+const recUnit = k => (REC_G[k] ? (recBy === 'list' ? '組' : '件') : '試合'),
+  recNote = k => (REC_G[k] ? (recBy === 'list' ? '同じデッキの組み合わせ（使用デッキ vs 相手のデッキ）で数えます。' : `「${AGG[recBy].label}ごと」で数えます。`) : '');
+/* 試合回数：バーで「○回以上」を選ぶ（0〜いちばん多い回数） */
+function recCntDlg() {
+  const N = aggRows(recPick('cnt'), recKey()).map(x => x.n),
+    max = Math.max(0, ...N),
+    now = Math.min(recF.cnt || 0, max);
+  openDlg(
+    `<h3>試合回数</h3><p class="mute m0 fs13">${esc(recNote('cnt'))}</p><label class="spd"><span><output id="rcv" for="rcn"></output><small class="mute" id="rch"></small></span><span class="rcr"><button type="button" data-rc="-1" aria-label="1回へらす">−</button><input type="range" id="rcn" min="0" max="${max}" step="1" value="${now}" aria-label="試合回数"${max ? '' : ' disabled'}><button type="button" data-rc="1" aria-label="1回ふやす">＋</button></span><span class="mute fs13"><i>0回</i><i>${max}回</i></span></label>
+<div class="row"><button class="hot f1" value="ok">決定</button><button value="x">やめる</button></div>`,
+    v => {
+      if (v !== 'ok') return;
+      if (+$('#rcn').value) recF.cnt = +$('#rcn').value;
+      else delete recF.cnt;
+      histMax = 50;
+      renderRecs();
+    },
+  );
+  const bar = $('#rcn'),
+    draw = () => {
+      const v = +bar.value;
+      $('#rcv').textContent = v ? `${v}回以上` : 'すべて（0回以上）';
+      $('#rch').textContent = N.filter(n => n >= v).length + recUnit('cnt');
+      bar.setAttribute('aria-valuetext', `${v}回以上`);
+      dlgf.querySelector('[data-rc="-1"]').disabled = v <= 0;
+      dlgf.querySelector('[data-rc="1"]').disabled = v >= max;
+    };
+  bar.oninput = draw;
+  dlgf.querySelectorAll('[data-rc]').forEach(
+    b =>
+      (b.onclick = e => {
+        e.preventDefault();
+        bar.value = +bar.value + +b.dataset.rc;
+        draw();
+      }),
+  );
+  draw();
+}
 /* 選ぶ画面：いくつでもチェックできる */
 function recFltDlg(k) {
+  if (k === 'cnt') return recCntDlg();
   const O = recOpts(k),
     on = recF[k] || [],
-    unit = REC_G[k] ? (recBy === 'list' ? '組' : '件') : '試合',
-    note = REC_G[k] ? (recBy === 'list' ? '同じデッキの組み合わせ（使用デッキ vs 相手のデッキ）で数えます。' : `「${AGG[recBy].label}ごと」で数えます。`) : '';
+    unit = recUnit(k),
+    note = recNote(k);
   openDlg(
-    `<h3>${esc((REC_F[k] || REC_G[k])[0])}</h3><p class="mute m0 fs13">いくつでも選べます。何も選ばなければ、すべて出ます。${esc(note)}</p>${O.length > 8 ? '<input type="search" id="rpq" maxlength="60" placeholder="名前で探す" autocomplete="off">' : ''}
+    `<h3>${esc((REC_F[k] || REC_G[k])[0])}</h3><p class="mute m0 fs13">いくつでも選べます。選ばなければ、すべて出ます。${esc(note)}</p>${O.length > 8 ? '<input type="search" id="rpq" maxlength="60" placeholder="名前で探す" autocomplete="off">' : ''}
 <div class="rpick2">${O.map(([v, n]) => `<label><input type="checkbox" value="${esc(v)}"${on.includes(v) ? ' checked' : ''}><span>${esc(v)}</span><small class="mute">${n}${unit}</small></label>`).join('')}</div>
 <div class="row"><button class="hot f1" value="ok">決定</button><button type="button" id="rpclr">全部はずす</button><button value="x">やめる</button></div>`,
     v => {
@@ -242,7 +283,7 @@ function renderRecView() {
   const env = recEnv(),
     btn = (k, name) => {
       const v = recF[k];
-      return `<button type="button" class="rfb${v ? ' on' : ''}" data-rfk="${k}"><i>${esc(name)}</i><b>${v ? esc(v[0]) + (v.length > 1 ? ` ほか${v.length - 1}` : '') : 'すべて'}</b></button>`;
+      return `<button type="button" class="rfb${v ? ' on' : ''}" data-rfk="${k}"><i>${esc(name)}</i><b>${!v ? 'すべて' : k === 'cnt' ? `${v}回以上` : esc(v[0]) + (v.length > 1 ? ` ほか${v.length - 1}` : '')}</b></button>`;
     },
     L = recPick().sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.t - a.t),
     s = st(L),
@@ -260,8 +301,17 @@ function renderRecView() {
   $('#rby').value = recBy;
   if (L.length && recBy === 'list') endless($('#rhist'), L, histMax, 50, recRow, n => (histMax = n));
 }
+/* 1件は2行だけ（たくさん見えるように）。入りきらない文字は「…」にして、押すと全部出す */
 const recRow = r =>
-  `<div class="ri"><span class="wl${r.win ? '' : ' l'}">${r.win ? '勝' : '負'}</span><div><div><b>${esc(recDeckName(r))}</b> vs <b>${esc(r.opp)}</b></div><div class="m">${esc(r.date)}${r.env ? ' ・ ' + esc(r.env) : ''} ・ ${firstLabel(r)}${r.name ? ' ・ ' + esc(r.name) : ''}${r.memo ? ' ・ ' + esc(r.memo) : ''}</div></div><div class="row"><button data-redit="${esc(r.id)}">編集</button><button class="ng" data-rdel="${esc(r.id)}">削除</button></div></div>`;
+  `<div class="ri" data-ri="${esc(r.id)}" role="button" tabindex="0"><span class="wl${r.win ? '' : ' l'}">${r.win ? '勝' : '負'}</span><div class="r1"><span><b>${esc(recDeckName(r))}</b> vs <b>${esc(r.opp)}</b></span></div><div class="r2"><span>${esc([r.date, firstLabel(r), r.name, r.env, r.memo].filter(Boolean).join('・'))}</span></div><button data-redit="${esc(r.id)}" aria-label="編集">✎</button><button class="ng" data-rdel="${esc(r.id)}" aria-label="削除">✕</button></div>`;
+/* 押した1件の中身（対戦記録・プレイ履歴で共用）：[見出し, 文] の並び。空のものは出さない */
+const riInfo = L => `<dl class="rinfo">${L.filter(([, v]) => v).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+/* キーボードでも開ける */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches?.('[data-ri]')) e.target.click();
+});
+const recInfo = r =>
+  openDlg(`<h3>対戦記録</h3>${riInfo([['勝敗', r.win ? '勝ち' : '負け'], ['使用デッキ', recDeckName(r)], ['相手のデッキ', r.opp], ['相手の名前', r.name], ['先攻 / 後攻', firstLabel(r)], ['日付', r.date], ['環境', r.env], ['メモ', r.memo]])}<button value="x" class="pri">閉じる</button>`);
 $('#rtabs').addEventListener('click', e => {
   const b = e.target.closest('[data-rt]');
   if (!b) return;
@@ -411,7 +461,12 @@ $('#rview').addEventListener('click', e => {
     return renderRecs();
   }
   const ed = e.target.closest('[data-redit]'),
-    dl = e.target.closest('[data-rdel]');
+    dl = e.target.closest('[data-rdel]'),
+    ri = !ed && !dl && e.target.closest('[data-ri]');
+  if (ri) {
+    const r = RECS.find(x => x.id === ri.dataset.ri);
+    return void (r && recInfo(r));
+  }
   if (ed) {
     const r = RECS.find(x => x.id === ed.dataset.redit);
     if (!r) return;
