@@ -6,17 +6,17 @@
 /* 対戦モード：名前・CPUかどうか・画面の見せ方をここにまとめる
    view: 0 → いつもP1を下に表示 / named → 操作する人の名前を表示 / duo → 2人対面 */
 const MODES = {
-  cpu: { label: ['あなた（下側）', 'CPU（上側）'], names: ['あなた', 'CPU'], cpu: [false, true], view: 0 },
+  cpu: { label: ['あなた', 'CPU'], names: ['あなた', 'CPU'], cpu: [false, true], view: 0 },
   hot: { label: ['P1', 'P2'], names: ['P1', 'P2'], cpu: [false, false], named: true },
   duo: {
-    label: ['P1（下側）', 'P2（上側・向かい側）'],
+    label: ['P1', 'P2（向かい側）'],
     names: ['P1', 'P2'],
     cpu: [false, false],
     named: true,
   },
   /* オンライン対戦：自分はいつも下側。相手の手札・デッキは見えない（16c-online.js） */
   online: { label: ['あなた', '相手'], names: ['あなた', '相手'], cpu: [false, false] },
-  cvc: { label: ['CPU 1（下側）', 'CPU 2（上側）'], names: ['CPU 1', 'CPU 2'], cpu: [true, true], view: 0 },
+  cvc: { label: ['CPU 1', 'CPU 2'], names: ['CPU 1', 'CPU 2'], cpu: [true, true], view: 0 },
 };
 /* プレイ履歴（16g-playhist.js）に出す値：取ったセット数と、先攻（第1セットのサーブ権。第2セットからは変わるので、その間だけ渡す） */
 const PLH_UNIT = { name: 'セット数', label: '取ったセット数' };

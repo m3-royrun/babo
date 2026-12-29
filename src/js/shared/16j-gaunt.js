@@ -62,7 +62,7 @@ function gtSetup() {
   box.hidden = !on;
   if (on) {
     $('#pside1').hidden = true;
-    const h = `<b>対戦回数</b><div class="seg" role="radiogroup" aria-label="対戦回数">${GT_NS.map(k => `<label><input type="radio" name="gtn" value="${k}"${k === gtN ? ' checked' : ''}>${k ? k + '回' : 'エンドレス'}</label>`).join('')}</div><p class="mute m0 fs13">${gtN ? '決めた回数を' : ''}負けるまでCPUと連続で対戦。<br>CPUは${typeof deckCheck === 'function' ? '登録したデッキ' : '機士'}をランダムで使用。</p>`;
+    const h = `<b>対戦回数</b><div class="seg" role="radiogroup" aria-label="対戦回数">${GT_NS.map(k => `<label><input type="radio" name="gtn" value="${k}"${k === gtN ? ' checked' : ''}>${k ? k + '回' : 'エンドレス'}</label>`).join('')}</div><p class="mute m0 fs13">負けるまでCPUと連続で対戦${gtN ? `（最大${gtN}回）` : ''}。CPUの${typeof deckCheck === 'function' ? 'デッキ' : '機士'}は毎回ランダム。</p>`;
     if (box.dataset.h !== h) box.innerHTML = box.dataset.h = h;
   }
   /* とちゅうの勝ち抜きバトル（休憩中） */

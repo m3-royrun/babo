@@ -26,7 +26,7 @@ ${CFG.env !== 'prod' ? '<p class="envtag">開発用</p>' : ''}
 <label>パスワード<input id="apw" name="password" type="password" autocomplete="current-password" maxlength="72" required></label>
 <p class="bad" id="aerr"></p>
 <button class="hot" id="ago">ログイン</button>
-<p class="mute fs13">IDとパスワードは管理者から受け取ってください。招待された人だけが使えます。1つのIDで、ちゃむげーむ の全部のゲームを遊べます。</p>
+<p class="mute fs13">IDとパスワードは管理者から受け取ってください。1つのIDで、全部のゲームを遊べます。</p>
 <p class="fanmade">ファンメイドの非公式ツールです。${CFG.maker}および公式とは関係ありません。</p>
 </form>`;
   document.getElementById('aerr').textContent = msg || '';

@@ -187,14 +187,14 @@ function onlineSetup() {
     err = Online.err ? `<p class="bad m0">${esc(Online.err)}</p>` : '';
   let h;
   if (!S || S.phase === 'end') {
-    h = `<div class="onrow"><button type="button" class="hot" id="oncreate">ルームを作成</button><span class="mute fs13">ルームIDが出るので、相手に伝えてください</span></div>
+    h = `<div class="onrow"><button type="button" class="hot" id="oncreate">ルームを作成</button><span class="mute fs13">出てきたルームIDを、相手に伝えてください</span></div>
 <div class="onrow"><input id="oncode" type="text" maxlength="12" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="ルームID（6文字）" inputmode="text" /><button type="button" class="pri" id="onjoin">ルームに参加</button></div>`;
   } else if (S.phase === 'creating') {
     h = `<p class="m0">${S.role === 'host' ? 'ルームを作っています…' : 'ルームに参加しています…'}</p><div class="onrow"><button type="button" id="oncancel">やめる</button></div>`;
   } else if (S.phase === 'wait') {
-    h = `<p class="m0">ルームID</p><p class="oncode" aria-label="ルームID">${esc(S.code)}</p><div class="onrow"><button type="button" class="pri" id="oncopy">ルームIDをコピー</button><button type="button" data-view="friend">アプリ内で誘う</button><button type="button" id="onsns">SNSで誘う</button></div><p class="mute m0">このIDを相手に伝えてください。相手が参加すると対戦が始まります。${ON_NOTE}</p><div class="onrow"><button type="button" id="oncancel">ルームを閉じる</button></div>`;
+    h = `<p class="m0">ルームID</p><p class="oncode" aria-label="ルームID">${esc(S.code)}</p><div class="onrow"><button type="button" class="pri" id="oncopy">ルームIDをコピー</button><button type="button" data-view="friend">アプリ内で誘う</button><button type="button" id="onsns">SNSで誘う</button></div><p class="mute m0">相手がこのIDで参加すると、対戦が始まります。${ON_NOTE}</p><div class="onrow"><button type="button" id="oncancel">ルームを閉じる</button></div>`;
   } else if (S.phase === 'join') {
-    h = `<p class="m0">ルーム ${esc(S.code)} の相手を待っています…（相手がアプリを開いていると始まります）</p><div class="onrow"><button type="button" id="oncancel">やめる</button></div>`;
+    h = `<p class="m0">ルーム ${esc(S.code)} の相手を待っています…</p><div class="onrow"><button type="button" id="oncancel">やめる</button></div>`;
   } else if (!G || !G.online) {
     h = `<p class="m0">とちゅうの対戦に戻っています…</p><div class="onrow"><button type="button" id="oncancel">退出する</button></div>`;
   } else {

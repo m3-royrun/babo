@@ -152,7 +152,7 @@ function recFltDlg(k) {
     unit = recUnit(k),
     note = recNote(k);
   openDlg(
-    `<h3>${esc((REC_F[k] || REC_G[k])[0])}</h3><p class="mute m0 fs13">いくつでも選べます。何も選ばなければ、すべて出ます。${esc(note)}</p>${O.length > 8 ? '<input type="search" id="rpq" maxlength="60" placeholder="名前で探す" autocomplete="off">' : ''}
+    `<h3>${esc((REC_F[k] || REC_G[k])[0])}</h3><p class="mute m0 fs13">いくつでも選べます。選ばなければ、すべて出ます。${esc(note)}</p>${O.length > 8 ? '<input type="search" id="rpq" maxlength="60" placeholder="名前で探す" autocomplete="off">' : ''}
 <div class="rpick2">${O.map(([v, n]) => `<label><input type="checkbox" value="${esc(v)}"${on.includes(v) ? ' checked' : ''}><span>${esc(v)}</span><small class="mute">${n}${unit}</small></label>`).join('')}</div>
 <div class="row"><button class="hot f1" value="ok">決定</button><button type="button" id="rpclr">全部はずす</button><button value="x">やめる</button></div>`,
     v => {
