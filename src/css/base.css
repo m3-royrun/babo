@@ -551,6 +551,35 @@ ul.fanmade li + li {
   font-size: 16px;
   overflow-wrap: anywhere;
 }
+/* フレンドの名前（押すとお気に入り）・並べ替え */
+.fi .fn {
+  justify-self: start;
+  max-width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.fi .fn i {
+  margin-right: 4px;
+  color: #ffc531;
+  font-style: normal;
+}
+.rtabs.frs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0 0 10px;
+}
+.frh {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
 .fi small {
   color: var(--mute);
   font-size: 13px;
