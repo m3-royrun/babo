@@ -629,6 +629,26 @@ ul.fanmade li + li {
   font-size: 22px;
   line-height: 1;
 }
+/* デッキ画面から開いた時は小さく（デッキの枚数のほうを大きく出す） */
+.ownr.sm {
+  grid-template-columns: auto 42px auto 42px;
+  justify-content: start;
+  padding: 0 10px;
+  border: 0;
+}
+.ownr.sm .ownl {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--mute);
+}
+.ownr.sm > b {
+  min-width: 2em;
+  font-size: 17px;
+}
+.ownr.sm button {
+  min-height: 40px;
+  font-size: 18px;
+}
 .arow {
   position: relative;
 }

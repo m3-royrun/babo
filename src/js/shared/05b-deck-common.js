@@ -340,7 +340,7 @@ function poolTile(c, d) {
   const n = d.cards[c.id] || 0;
   return `<div class="ct${n ? ' in' : ''}"><button class="cti${IMG[c.id] ? ' pic' : ''}" data-ci="${esc(c.id)}" style="${imgCss(c.id)}" aria-label="${esc(c.name)}">${IMG[c.id] ? '' : `<b>${esc(c.name)}</b><span>${esc(DV.st(c))}</span>`}${n ? `<span class="ctn">${n}</span>` : ''}${ownTagOf(c, d)}</button>${cntH(c.id, n, ' sm')}</div>`;
 }
-/* カード1種類の設定（持っている枚数・デッキの枚数。「デッキの中身」から開いた時は、キーカードとラベルも） */
+/* カード1種類の設定（デッキの枚数を大きく、持っている枚数は下に小さく。「デッキの中身」から開いた時は、キーカードとラベルも） */
 function tileDlg(id) {
   const d = edDeck(),
     c = card(id);
@@ -348,7 +348,7 @@ function tileDlg(id) {
   const n = d.cards[id] || 0,
     full = deckTab === 'deck'; /* 探す画面からは枚数だけ（続けて押せるように、ボタンの位置を動かさない） */
   openDlg(`${cardInfo(c)}
-${full && DV.dlg ? DV.dlg(d, c) + '\n' : ''}${typeof Own === 'undefined' ? '' : Own.row(c)}<div class="ownr"><span class="ownl">デッキの枚数<small class="bad" id="dnmsg" role="status"></small></span><button type="button" data-tn="-1" aria-label="デッキから1枚減らす"${n ? '' : ' disabled'}>−</button><b aria-live="polite">${n}<small>枚</small></b><button type="button" class="hot" data-tn="1" aria-label="デッキに1枚増やす">＋</button></div>${full ? `<button type="button" data-tk="1">${keyCard(d)?.id === id ? '★ キーカード' : '☆ キーカードにする'}</button>` : ''}
+${full && DV.dlg ? DV.dlg(d, c) + '\n' : ''}<div class="ownr"><span class="ownl">デッキの枚数<small class="bad" id="dnmsg" role="status"></small></span><button type="button" data-tn="-1" aria-label="デッキから1枚減らす"${n ? '' : ' disabled'}>−</button><b aria-live="polite">${n}<small>枚</small></b><button type="button" class="hot" data-tn="1" aria-label="デッキに1枚増やす">＋</button></div>${typeof Own === 'undefined' ? '' : Own.row(c, true)}${full ? `<button type="button" data-tk="1">${keyCard(d)?.id === id ? '★ キーカード' : '☆ キーカードにする'}</button>` : ''}
 <button value="x" class="pri">閉じる</button>`);
   dlgf.onclick = e => {
     const b = e.target.closest('[data-setr],[data-prim],[data-tn],[data-tk]');
