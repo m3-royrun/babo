@@ -1,5 +1,4 @@
 /* デッキを組むカードゲームの共通部分 — d-publish.js：下書きとマスタの公開（管理者用） */
-const saveDR = () => { store.set('draft', DR); if (canon(store.get('draft', null)) !== canon(DR)) toast('下書きをこの端末に保存できませんでした。先に公開してください'); drawBack(); };
 const drN = () => Object.keys(DR.cards).length + (DR.decks ? 1 : 0) + (DR.back !== undefined ? 1 : 0);
 const isDirty = () => drN() > 0; // デッキ配布（22-dist.js）が使う
 const pure = e => { const { up, ...x } = e || {}; return canon(x); };
@@ -25,40 +24,24 @@ const setPresets = L => { DR.decks = canon(L) === canon(MA.decks) ? undefined : 
 $('#apub').addEventListener('click', e => {
   const t = e.target, d = PRESETS.find(d => d.id === t.dataset.pdel), x = t.id === 'pbadd' && DECKS.find(d => d.id === $('#pbsel').value);
   if (t.id === 'pbgo') publish();
-  if (t.id === 'pbdrop') confirmDlg('まだ公開していない変更を、全部捨てますか？元に戻せません。', () => { DR = { cards: {} }; saveDR(); buildDB(); loadImgs(); renderPublish(); });
+  if (t.id === 'pbdrop') dropDraft();
   if (d) confirmDlg(`「${d.n}」を外しますか？公開すると、新しくはじめる人には入らなくなります。`, () => setPresets(PRESETS.filter(p => p !== d)));
   if (x) setPresets([...PRESETS.filter(p => p.n !== x.name), { id: 'p' + Date.now().toString(36), n: x.name, cards: { ...x.cards } }]);
 });
-let pubBusy = false;
-async function publish() {
-  if (pubBusy) return; pubBusy = true;
-  openDlg('<h3>マスタに公開</h3><p id="pbm" role="status">準備中…</p><p class="mute">終わるまで、この画面を閉じないでください。</p>', () => false);
-  const step = t => { if ($('#pbm')) $('#pbm').textContent = t; }, stay = e => e.preventDefault(), end = t => { dlg.removeEventListener('cancel', stay); openDlg(`<p>${esc(t)}</p><button value="x" class="pri">閉じる</button>`); adminDraw(); };
-  dlg.addEventListener('cancel', stay);
-  try {
-    if (!(await initMaster())) throw new Error('通信できません');
-    const todo = Object.entries(ENT).filter(([, e]) => e.up), all = todo.length; let i = 0; const bad = [], sent = new Map(); // 同じ絵を使うレアリティは、1回だけ送る
-    await Promise.all([0, 1, 2].map(async () => {
-      while (todo.length) {
-        const [id, e] = todo.shift(); step(`画像を送っています… ${++i} / ${all}`);
-        try {
-          if (!sent.has(e.img)) sent.set(e.img, (async () => {
-            const b = await idb('readonly', s => s.get(e.img)); if (!b) throw new Error('この端末に画像がありません');
-            try { await SB.upload(CFG.game + '/img/' + e.img, b, false); } catch (x) { if (!(x.status === 409 || /duplicate|exists/i.test(x.message))) throw x; }
-          })());
-          await sent.get(e.img);
-          delete e.up; if (i % 10 === 0) saveDR(); // 途中で止まっても、続きから送れるように
-        } catch (x) { bad.push(id); if (x.status === 401 || x.status === 403) todo.length = 0; }
-      }
-    }));
-    saveDR(); if (bad.length) throw new Error(`送れなかった画像があります（${bad.slice(0, 5).join('、')}${bad.length > 5 ? ' ほか' : ''}）。もう一度押すと続きから送ります`);
-    if (DR.back) { step('カード裏面を送っています…'); await sendBack(); }
-    step('カードの一覧を送っています…');
-    const prev = Object.keys(MA.cards), changed = Object.keys(DR.cards), cards = Object.fromEntries(Object.entries(ENT).filter(([id, e]) => okEnt(id, e))), decks = PRESETS, bk = backKey() ? { back: backKey() } : {}, ver = await SB.rpc(CFG.game + '_master_put', { p_base: MA.version, p_data: { v: 1, cards, decks, ...bk } });
-    MA = { version: +ver, cards, decks, ...bk }; store.set('master', MA); DR = { cards: {} }; saveDR(); buildDB();
-    logMasterPublish(prev, changed);
-    end(`公開しました（版 ${ver}・カード${cntText()}${all ? `・画像${all}枚` : ''}）。スマホの${CFG.name}を開き直すと届きます。`);
-  } catch (e) {
-    end(e.message === 'conflict' ? 'ちょうどほかの端末で公開されました。もう一度「マスタに公開」を押してください。' : e.status === 403 ? '公開する権限がありません。' : `公開できませんでした：${e.message}。下書きは残っています。`);
-  } finally { pubBusy = false; }
-}
+const publish = () => pubRun(async step => {
+  const todo = Object.entries(ENT).filter(([, e]) => e.up), all = todo.length; let i = 0; const bad = [], sent = new Map(); // 同じ絵を使うレアリティは、1回だけ送る
+  await Promise.all([0, 1, 2].map(async () => {
+    while (todo.length) {
+      const [id, e] = todo.shift(); step(`画像を送っています… ${++i} / ${all}`);
+      try {
+        if (!sent.has(e.img)) sent.set(e.img, upImg(e.img));
+        await sent.get(e.img);
+        delete e.up; if (i % 10 === 0) saveDR(); // 途中で止まっても、続きから送れるように
+      } catch (x) { bad.push(id); if (x.status === 401 || x.status === 403) todo.length = 0; }
+    }
+  }));
+  saveDR(); if (bad.length) throw new Error(`送れなかった画像があります（${bad.slice(0, 5).join('、')}${bad.length > 5 ? ' ほか' : ''}）。もう一度押すと続きから送ります`);
+  if (DR.back) { step('カード裏面を送っています…'); await sendBack(); }
+  const ver = await putMaster(step, { cards: Object.fromEntries(Object.entries(ENT).filter(([id, e]) => okEnt(id, e))), decks: PRESETS, ...(backKey() ? { back: backKey() } : {}) });
+  return `公開しました（版 ${ver}・カード${cntText()}${all ? `・画像${all}枚` : ''}）。スマホの${CFG.name}を開き直すと届きます。`;
+});

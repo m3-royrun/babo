@@ -47,7 +47,7 @@ function renderSettings() {
     n = adm ? 0 : badgeCounts().log;
   el.innerHTML = `<div class="setg">${adm || typeof GUIDE === 'undefined' ? '' : setRow('setguide', 'guide', GUIDE.name)}${adm || typeof Tutor === 'undefined' ? '' : setRow('settut', 'tut', 'チュートリアル')}${adm ? '' : setRow('setlog', 'log', '更新履歴', n ? `<span class="nbdg" aria-label="新着${n}件">${n > 99 ? '99+' : n}</span>` : '')}
 ${adm && !auto ? setRow('ldopen', 'data', 'データの書き出し・バックアップ') : adm && CFG.nobk ? '' : setRow('bkopen', 'bk', 'バックアップ', auto ? (SY.ok ? '自動で保存中' : '保存できていません') : '', auto && !SY.ok ? 'warn' : '')}${adm || typeof Friend === 'undefined' ? '' : setRow('sethide', 'friend', 'オンライン状態を隠す', Friend.hide ? 'オン' : 'オフ')}</div>
-${!adm && shownApps().length > 1 ? `<h3>ほかのアプリに切り替え</h3><div class="setapps">${shownApps().map(a => `<a href="${esc(a.url)}" data-app="${esc(a.id)}"${a.now ? ' class="on" aria-current="page"' : ''}><img src="${esc(a.icon)}" alt=""><b>${esc(a.name)}</b>${a.now ? '<small>いまここ</small>' : isClosed(a.id) ? '<small>調整中</small>' : ''}</a>`).join('')}</div>` : ''}
+${!adm && shownApps().length > 1 ? `<h3>ほかのアプリに切り替え</h3><div class="setapps">${shownApps().map(a => `<a href="${esc(a.url)}" data-app="${esc(a.id)}"${a.now ? ' class="on" aria-current="page"' : ''}><img src="${esc(a.icon)}" alt=""><b>${esc(a.name).replace(/[ァ-ー](?=[ぁ-ん])|の(?=[ァ-ー])/g, '$&<wbr>')}</b>${!a.now && isClosed(a.id) ? '<small>調整中</small>' : ''}</a>`).join('')}</div>` : ''}
 ${adm || typeof Snd === 'undefined' ? '' : Snd.sliders()}<div class="setg">${setRow('sethome', 'home', adm ? '管理者用ホームに戻る' : 'ホームに戻る', adm ? '' : 'ちゃむげーむ')}${setRow('logout', 'out', 'ログアウト')}</div>`;
 }
 /* ほかのアプリ・ホームへ移る。オンライン対戦の途中なら確かめる */

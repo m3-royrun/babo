@@ -257,3 +257,12 @@
 .endl {
   height: 60px;
 }
+/* タブの画面の上に出す枚数・個数（見出しは、開いているタブに出ているので付けない） */
+.vcnt {
+  margin: -6px 0 4px;
+  font-size: 13px;
+  text-align: right;
+}
+.vcnt:empty {
+  display: none;
+}

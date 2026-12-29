@@ -36,4 +36,3 @@ const Tutor = (() => {
   };
   function quit() { M.id++; M.req = null; M.G = G = null; Coach.close(); show('set'); }
 })();
-document.addEventListener('click', e => { if (e.target.closest('#settut')) Tutor.start(); });

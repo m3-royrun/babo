@@ -1,12 +1,8 @@
 /* オートリカ — admin.js（管理者用だけ）：カードの編集・画像・公開・引っ越しファイル・点検・自己テスト
  * 直した内容はまずこの端末の下書き（DR）に入り、「マスタに公開」で全員に届く。書き込めるのは管理者だけ（Supabase の関数で守っている） */
-let adminTab = 'cards';
 const ATABS = { cards: ['acards', () => renderCards()], pub: ['apub', () => renderPublish()], plog: ['aplog', () => renderPlayLog()], check: ['achk', () => renderCheck()], test: ['atest', () => renderSelfTest()] };
-const adminDraw = () => ATABS[adminTab][1]();
-$('#atabs').addEventListener('click', e => { const b = e.target.closest('[data-at]'); if (!b) return; adminTab = b.dataset.at; document.querySelectorAll('#atabs [data-at]').forEach(x => x.classList.toggle('on', x === b)); for (const [k, [id]] of Object.entries(ATABS)) $('#' + id).hidden = k !== adminTab; adminDraw(); });
 
 /* ---- 下書き ---- */
-const saveDR = () => { store.set('draft', DR); if (canon(store.get('draft', null)) !== canon(DR)) toast('下書きをこの端末に保存できませんでした。先に公開してください'); drawBack(); drawBoard(); };
 const drN = () => Object.keys(DR.cards).length + (DR.back !== undefined ? 1 : 0) + (DR.board !== undefined ? 1 : 0);
 function setEnt(id, e) { if (e) e = pickKeys(e); if (e ? MA.cards[id] && canon(pickKeys(MA.cards[id])) === canon(e) : !MA.cards[id]) delete DR.cards[id]; else DR.cards[id] = e; }
 const msHTML = () => { const n = drN(), un = DB.filter(c => !c.e.ok).length; return `<span class="tag">公開中の版 ${MA.version}</span><span class="tag">カード${DB.length}種類</span>${un ? `<span class="tag">見くらべがまだ ${un}種類</span>` : ''}${n ? `<span class="tag kw">未公開の変更 ${n}件</span>` : ''}`; };
@@ -38,7 +34,6 @@ function editCard(id, t = 'A') {
   };
   if ($('#e-rs')) $('#e-rs').onclick = () => { delete DR.cards[id]; done(); }; if ($('#e-rm')) $('#e-rm').onclick = () => confirmDlg(`《${c.n}》を消しますか？公開すると、全員のアプリから消えます。`, () => { setEnt(id, null); saveDR(); buildDB(); adminDraw(); });
 }
-async function shrinkImg(f) { const b = await createImageBitmap(f), c = document.createElement('canvas'), s = Math.min(1, 480 / b.width); c.width = Math.round(b.width * s); c.height = Math.round(b.height * s); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); return new Promise((r, x) => c.toBlob(o => (o ? r(o) : x()), 'image/jpeg', 0.86)); }
 async function keepImg(blob) { const key = `${await sha256Hex(await blob.arrayBuffer())}.jpg`; await idb('readwrite', s => { s.put(blob, key); }); return key; } // 名前は中身の sha256。送るのは公開の時
 
 /* ---- 舞台の絵（対戦画面の「狂 ↔ 煌」のゲージの背景）。横長の盤の写真を、そのままの形で使う ---- */
@@ -59,21 +54,15 @@ async function setBoard(blob) { const key = blob ? await keepImg(blob) : ''; DR.
 function renderPublish() {
   const n = drN(); $('#apub').innerHTML = `<div class="box"><h3 class="mb6">マスタに公開</h3><p class="mb6">${msHTML()}</p><p class="mute fs14">カードを直すと、まずこの端末の下書きに入ります。「マスタに公開」を押すと、全員のアプリに届きます。</p><div class="row"><button type="button" class="hot" id="pbgo"${n ? '' : ' disabled'}>${n ? 'マスタに公開' : '公開ずみ ✓'}</button>${n ? '<button type="button" class="ng" id="pbdrop">下書きを捨てる</button>' : ''}</div></div>`;
 }
-$('#apub').addEventListener('click', e => { if (e.target.id === 'pbgo') publish(); if (e.target.id === 'pbdrop') confirmDlg('まだ公開していない変更を、全部捨てますか？元に戻せません。', () => { DR = { cards: {} }; saveDR(); buildDB(); loadImgs(); renderPublish(); }); });
-let pubBusy = false;
-async function publish() {
-  if (pubBusy) return; pubBusy = true; openDlg('<h3>マスタに公開</h3><p id="pbm" role="status">準備中…</p><p class="mute">終わるまで、この画面を閉じないでください。</p>', () => false);
-  const step = t => { if ($('#pbm')) $('#pbm').textContent = t; }, end = t => { openDlg(`<p>${esc(t)}</p><button value="x" class="pri">閉じる</button>`); adminDraw(); };
-  try {
-    if (!(await initMaster())) throw new Error('通信できません');
-    const old = new Set(Object.values(MA.cards).flatMap(e => [e.img, e.img2])), todo = [...new Set(imgWant().map(x => x[1]))].filter(k => !old.has(k)); let i = 0;
-    for (const k of todo) { step(`画像を送っています… ${++i} / ${todo.length}`); const b = await idb('readonly', s => s.get(k)); if (!b) throw new Error('この端末に画像がありません。もう一度付けてください'); try { await SB.upload('autorica/img/' + k, b, false); } catch (x) { if (!(x.status === 409 || /duplicate|exists/i.test(x.message))) throw x; } }
-    if (DR.back) { step('カード裏面を送っています…'); await sendBack(); }
-    if (DR.board) { step('舞台の絵を送っています…'); await sendBack('board'); }
-    step('カードの一覧を送っています…'); const bk = { ...(backKey() ? { back: backKey() } : {}), ...(boardKey() ? { board: boardKey() } : {}) }, prev = Object.keys(MA.cards), changed = Object.keys(DR.cards), cards = { ...ENT }, ver = await SB.rpc('autorica_master_put', { p_base: MA.version, p_data: { v: 1, cards, ...bk } });
-    MA = { version: +ver, cards, ...bk }; store.set('master', MA); DR = { cards: {} }; saveDR(); buildDB(); logMasterPublish(prev, changed); end(`公開しました（版 ${ver}・カード${DB.length}種類）。アプリを開き直すと届きます。`);
-  } catch (e) { end(e.message === 'conflict' ? 'ちょうどほかの端末で公開されました。もう一度「マスタに公開」を押してください。' : e.status === 403 ? '公開する権限がありません。' : `公開できませんでした：${e.message}。下書きは残っています。`); } finally { pubBusy = false; }
-}
+$('#apub').addEventListener('click', e => { if (e.target.id === 'pbgo') publish(); if (e.target.id === 'pbdrop') dropDraft(); });
+const publish = () => pubRun(async step => {
+  const old = new Set(Object.values(MA.cards).flatMap(e => [e.img, e.img2])), todo = [...new Set(imgWant().map(x => x[1]))].filter(k => !old.has(k)); let i = 0;
+  for (const k of todo) { step(`画像を送っています… ${++i} / ${todo.length}`); await upImg(k); }
+  if (DR.back) { step('カード裏面を送っています…'); await sendBack(); }
+  if (DR.board) { step('舞台の絵を送っています…'); await sendBack('board'); }
+  const ver = await putMaster(step, { cards: { ...ENT }, ...(backKey() ? { back: backKey() } : {}), ...(boardKey() ? { board: boardKey() } : {}) });
+  return `公開しました（版 ${ver}・カード${DB.length}種類）。アプリを開き直すと届きます。`;
+});
 
 /* ---- 引っ越しファイル（開発 ⇔ 本番）。外から来たデータなので、形と画像の中身（sha256）を確かめたものだけ下書きに入れる ---- */
 const moveMsg = t => openDlg(`<p role="status">${esc(t)}</p><button value="x" class="pri">閉じる</button>`);
