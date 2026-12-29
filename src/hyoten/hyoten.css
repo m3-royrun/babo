@@ -2008,6 +2008,9 @@ dialog {
 .btn.sw b {
   color: var(--fire);
 }
+.spd input {
+  accent-color: var(--fire);
+}
 @media (max-height: 720px) {
   .title .hero0 {
     bottom: 34vh;

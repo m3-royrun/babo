@@ -227,7 +227,10 @@ const VB = (() => {
     });
   return { look, serve, spike, roof, judge, whistle, setOn, rare, reset: () => (seen = new Set()), kit: { fly, arc, smash, drop, thud, crack, lines } };
 })();
-Fx.set({ sp: () => (NOFX.on() ? 0 : G && G.fast ? 0.6 : 1), look: VB.look });
+/* 対戦の準備で選んだこと。sp … 演出の時間にかける数（バーは 16l-nofx.js の SPD） */
+const OPT = Object.assign({ sp: '1' }, store.get('opt', {}));
+SPD.draw();
+Fx.set({ sp: () => (NOFX.on() ? 0 : +OPT.sp), look: VB.look });
 /* 演出が終わる時刻。CPU の次の手（08-engine.js の cpuDelay）と「LOST！」は、これを待つ */
 let fxEnd = 0;
 const fxLeft = () => Math.max(0, fxEnd - Date.now());
@@ -317,10 +320,11 @@ async function lostFlash(ix) {
   d.setAttribute('aria-live', 'assertive');
   d.innerHTML = `<div><b>LOST！</b><span>${esc(winLabel(ix).replace(/（.*）$/, ''))}</span></div>`;
   d.addEventListener('animationend', e => e.target === d && d.remove());
+  if (!off) d.style.animationDuration = 1.5 * OPT.sp + 's';
   document.body.appendChild(d);
   VB.whistle(slotEl(ix, 'receive'));
   Snd.se('lost');
-  return FXSKIP.wait(off ? 600 : 1100);
+  return FXSKIP.wait(off ? 600 : 1100 * OPT.sp);
 }
 /* 決着の演出。renderGame の最後に呼ぶ */
 const winFx = () => {

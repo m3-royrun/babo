@@ -3,7 +3,7 @@ let G = null;
 const view = 'game'; // 00-auth.js が見る名前（調整中になっても、遊んでいる間は止めない）
 function backupOffer() {}
 const $$ = s => [...document.querySelectorAll(s)], app = $('#app'), ic = Art.ic, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const pace = () => (still ? 0.35 : META?.fast ? 0.55 : 1), wait = ms => new Promise(r => setTimeout(r, ms * pace()));
+const pace = () => (still ? 0.35 : 10 / (META?.spd || 10)), wait = ms => new Promise(r => setTimeout(r, ms * pace()));
 let S = null, scr = 'title', busy = false, sel = null, lastBg = '', pre = { mt: 0, hero: 0, lv: 0, trek: 0 }, tab = 'card';
 const saveRun = () => store.set(Save.key('run'), S && S.ph !== 'end' ? S : null);
 const ALT = (l, mt = S ? S.mt : 0) => (l < 0 ? HD.M[mt].h - 200 : HD.M[mt].h + l * 240), nowL = () => (S && S.at ? S.at[0] : -1);
@@ -263,7 +263,8 @@ const CBH = `<b>かけ合わせ</b>ちがう種類のカードを続けて使う
 const HOW = `<h2>遊び方</h2><ul class="hw"><li><b>山を登る</b>道をえらんで進み、頂上の主をたおせば登頂。戦いに勝つと、カードとコインがもらえます。</li><li><b>カードを使う</b>左上の数字だけ気力を使います（毎番3つ）。タップでえらんで敵をタップするか、敵へドラッグ。残った手札は、番の終わりに捨てます。</li><li><b>1手戻る</b>いちばん下のボタンで、カードや持ちものを使う前に戻れます。番を終えると戻れません。</li><li><b>言葉の説明</b>点線のついた言葉をタップすると、説明が出ます。手札は、カードをえらんでからタップします。</li><li><b>敵の次の動き</b>敵の上に出ます。攻撃は「守り」で防げます（次の番のはじめに消えます）。敵をタップすると、特ちょうが見られます。</li><li>${TEMPH}</li><li>${CBH}</li><li><b>霜</b>敵の下の目もりがいっぱいになると、こおって1回動けません。</li><li><b>積雪</b>敵が動く前に、その数のダメージ。敵の守りでは防げません。ふつうは2ずつへります。</li><li><b>弱気・ひるみ</b>弱気の敵は、攻撃が25%下がります。ひるみの敵は、受ける攻撃のダメージが1.5倍です。</li><li><b>持ちもの</b>右上の絵をタップして、1回だけ使えます。気力はいりません。</li><li><b>登るほど広がる</b>高く登ると新しいカードが見つかり、登頂すると次の山やきびしい山に行けます。3つの山を登頂すると「縦走」が開きます。</li></ul>${OK}`;
 function newGame(o) { UN = []; S = Hy.newRun(o.seed ?? (Math.random() * 2 ** 31) | 0, { unl: o.day ? Hy.LOCKED.length : META.unl, ...o }); META.lastH = S.hero; Save.put(); saveRun(); scr = 'game'; draw(); }
 const ask = (o, f) => (S && S.ph !== 'end' ? confirmDlg('途中の冒険をやめて、ふもとから登りますか？', () => f(o)) : f(o));
-const optDlg = () => openDlg(`<h2>設定</h2>${[['mute', '効果音', 1], ['nobgm', 'BGM', 1], ['novib', '振動（対応している端末だけ）', 1], ['fast', '演出を速くする', 0]].map(([k, n, inv]) => `<button type="button" class="btn sw" data-sw="${k}"><span>${n}</span><b>${!!META[k] !== !!inv ? 'あり' : 'なし'}</b></button>`).join('')}${OK}`);
+const optDlg = () => openDlg(`<h2>設定</h2>${[['mute', '効果音', 1], ['nobgm', 'BGM', 1], ['novib', '振動（対応している端末だけ）', 1]].map(([k, n, inv]) => `<button type="button" class="btn sw" data-sw="${k}"><span>${n}</span><b>${!!META[k] !== !!inv ? 'あり' : 'なし'}</b></button>`).join('')}<label class="spd"><span>演出速度<output>${(META.spd / 10).toFixed(1)}倍</output></span><input type="range" data-spd min="10" max="20" value="${META.spd}"></label>${OK}`);
+document.addEventListener('input', e => { if (!e.target.matches('[data-spd]') || !META) return; META.spd = +e.target.value; e.target.closest('.spd').querySelector('output').textContent = (META.spd / 10).toFixed(1) + '倍'; Save.put(); });
 const ACT = {
   cont() { scr = 'game'; draw(); }, setup() { pre = { mt: META.lastM ?? 0, hero: META.lastH || 0, lv: 99, trek: 0 }; pre.lv = Math.max(0, META.top[pre.mt] < 0 ? 0 : Math.min(META.top[pre.mt] + 1, META.lastL || 0)); scr = 'setup'; draw(); }, daily() { scr = 'daily'; draw(); }, book() { scr = 'book'; draw(); }, rec() { scr = 'rec'; draw(); },
   start() { ask(null, () => { META.lastM = pre.mt; META.lastL = pre.lv; newGame({ hero: pre.hero, mt: pre.trek ? 0 : pre.mt, lv: pre.lv, trek: pre.trek }); }); }, dstart() { ask(null, () => newGame(dayRun())); }, again() { const o = S; S = null; o.day ? ACT.daily() : ACT.setup(); },

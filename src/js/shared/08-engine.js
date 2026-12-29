@@ -122,7 +122,7 @@ function hasOpts(p) {
 }
 let cpuT = null,
   cpuAt = 0; /* 次に CPU が動く時刻（演出をタップで飛ばした時に、早めてよいか見る） */
-const cpuDelay = () => Math.max(G && G.fast ? 180 : 700, fxLeft()); // 演出（14b-fx.js）が終わってから
+const cpuDelay = () => Math.max(G && G.fast ? 180 : 700 * OPT.sp, fxLeft()); // 演出（14b-fx.js）が終わってから。fast は自己テスト用
 function schedCpu(ms = cpuDelay()) {
   clearTimeout(cpuT);
   cpuT = setTimeout(cpuStep, ms);

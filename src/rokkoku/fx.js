@@ -4,7 +4,7 @@
 const RFX = (() => {
   const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
   const MAXP = 620, TAU = Math.PI * 2;
-  let cv, c, W = 0, H = 0, raf = 0, last = 0, fx = [], ps = [];
+  let cv, c, W = 0, H = 0, raf = 0, last = 0, X = 1, fx = [], ps = [];
   const R = (a = 1, b = 0) => b + Math.random() * (a - b), cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   const eo = p => 1 - (1 - p) ** 3, ei = p => p * p * p, mix = (a, b, p) => a + (b - a) * p;
   const fade = (p, a = .15, b = .65) => p < a ? p / a : p > b ? cl((1 - p) / (1 - b)) : 1;
@@ -15,7 +15,7 @@ const RFX = (() => {
     if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop) }
   }
   function loop(now) {
-    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    const dt = Math.min(.05, (now - last) / 1000) * X; last = now;
     c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, H);
     fx = fx.filter(e => now < e.t0 + e.d);
     for (const e of fx) if (now >= e.t0) { c.save(); c.globalCompositeOperation = e.dark ? 'source-over' : 'lighter'; e.f((now - e.t0) / e.d); c.restore() }
@@ -38,7 +38,7 @@ const RFX = (() => {
     const s = document.createElement('canvas'); s.width = s.height = 48; const g = s.getContext('2d'), r = g.createRadialGradient(24, 24, 0, 24, 24, 24);
     r.addColorStop(0, '#fff'); r.addColorStop(.18, col); r.addColorStop(.45, col + '55'); r.addColorStop(1, col + '00'); g.fillStyle = r; g.fillRect(0, 0, 48, 48); return SP[col] = s;
   }
-  const add = (d, f, o = {}) => fx.push({ t0: performance.now() + (o.at || 0), d, f, dark: o.dark });
+  const add = (d, f, o = {}) => fx.push({ t0: performance.now() + (o.at || 0) / X, d: d / X, f, dark: o.dark });
   const part = o => { if (ps.length < MAXP) ps.push({ t: -(o.at || 0) / 1000, l: .8, vx: 0, vy: 0, g: 0, dr: .97, s: 3, c: '#ffffff', r: 0, vr: 0, arc: 0, ax: 0, ay: 0, x0: o.x, y0: o.y, ...o }) };
   /* ---------- 部品 ---------- */
   const burst = (x, y, n, cols, sp = 260, o = {}) => { for (let i = 0; i < n; i++) { const a = R(TAU), v = sp * R(1, .25); part({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: cols[i % cols.length], s: R(5, 2), l: R(.9, .45), dr: .94, ...o }) } };
@@ -64,7 +64,7 @@ const RFX = (() => {
   }
   function jolt(px = 5, ms = 240, at = 0) {
     if (calm()) return; const v = document.getElementById('view'); if (!v || !v.animate) return;
-    v.animate([0, 1, -1, .7, -.5, 0].map((k, i) => ({ translate: `${k * px}px ${(i % 2 ? -k : k) * px * .7}px` })), { duration: ms, delay: at });
+    v.animate([0, 1, -1, .7, -.5, 0].map((k, i) => ({ translate: `${k * px}px ${(i % 2 ? -k : k) * px * .7}px` })), { duration: ms / X, delay: at / X });
   }
   // カードの絵と名前が、祭壇の真ん中を走る
   const IMG = {};
@@ -217,6 +217,7 @@ const RFX = (() => {
   const play = (k, h) => { if (!A || !A.on || !A.ctx) return; try { (SND[k] || SND.any)(h) } catch (e) { /* 音が出なくてもゲームは続ける */ } };
   const show = f => { on(); if (calm()) return; try { f() } catch (e) { console.warn(e) } };
   return {
+    speed: v => (X = v), // 演出速度（game.js の SPX）
     audio(a) { A = a },
     // 効果が出る時
     cast(k, o) {

@@ -347,10 +347,6 @@ $('#game').addEventListener('click', e => {
       if (!G.pause) schedCpu(60);
       return;
     }
-    if (k === 'speed') {
-      G.fast = !G.fast;
-      return renderGame();
-    }
     if (k === 'lim')
       return openDlg(
         `<h3>${esc(cp().name)}にかかっている相手の効果</h3><p class="mute m0">このターンが終わると消えます</p><p>${esc(
