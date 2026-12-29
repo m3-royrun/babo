@@ -1,4 +1,4 @@
-/* にじるーむ — tutor.js：チュートリアルの台本（動かすしくみは card/d-tutor.js）。カードは本物（ここには番号だけを書く）
+/* にじなな — tutor.js：チュートリアルの台本（動かすしくみは card/d-tutor.js）。カードは本物（ここには番号だけを書く）
  * 自分：NJ-SD03-002 笹木咲・BP01-071 城瀬いすみ・SD03-012 と BP01-080 魔界ノりりむ ／ 相手：SD01-007・006 月ノ美兎 */
 const TUPAY = ['NJ-SD03-014', 'NJ-BP01-077'], TUPAID = o => o.k === 'hand' && TUPAY.includes(o.c.id); // コストで払うカード
 const TUTOR = {

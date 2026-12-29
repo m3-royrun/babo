@@ -1,4 +1,4 @@
-/* おとるーむ — auto.css：ばぼるーむの見た目（src/css/）に、オートリカ用の部品を足す。書体・配置はばぼるーむと同じ。色は、本番が青と灰色、開発が黄と灰色（管理者用は共通のまま）
+/* オートリカ — auto.css：バボカの見た目（src/css/）に、オートリカ用の部品を足す。書体・配置はバボカと同じ。色は、本番が青と灰色、開発が黄と灰色（管理者用は共通のまま）
  * 煌（こう）＝白、狂（きょう）＝黒、創生・原初＝あめ色 */
 :root{--kK:#f3f1fb;--iK:#2b2a55;--kC:#1b1922;--iC:#efeaff;--kX:#c4793a;--gold:#d9b25c}
 :root:root:root:not([data-app=admin]){--bg:light-dark(#e6e9ed,#24282e);--panel:light-dark(#ffffff,#31373f);--ink:light-dark(#1c2229,#f2f4f7);--mute:light-dark(#525c68,#b3bcc8);--line:light-dark(#c6cdd6,#4a525d);--court:light-dark(#1f63d6,#6ea3ff);--sel:light-dark(#1f63d6,#6ea3ff);--accent-rgb:58,122,232;--on-accent:light-dark(#ffffff,#0d1a30);--head-bg:#3f4751;--head-ink:#fff;--head-chip:#ffffff1f;--head-mute:#ffffffc4;--head-line:#4f8df5;--logo:#8fb8ff;--logo2:#fff;--nav-on-bg:#2f6fe0;--nav-on-ink:#fff}

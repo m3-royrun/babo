@@ -1,4 +1,4 @@
-/* おとるーむ — snd.js：BGMと効果音（歯車とオルゴールのワルツ。しくみは shared/16m-snd.js）。鳴らすのは play.js の banner（名前は、大きな知らせの種類と同じ） */
+/* オートリカ — snd.js：BGMと効果音（歯車とオルゴールのワルツ。しくみは shared/16m-snd.js）。鳴らすのは play.js の banner（名前は、大きな知らせの種類と同じ） */
 {
   /* 歯車がかみ合う音・金属の音・蒸気 */
   const gear = (K, t, v = 0.12) => (K.noise(t, 0.025, v, 3200, 'bandpass', { q: 4 }), K.tone(t, 1450, 0.03, v * 0.5, 'square', { lp: 4000 }));

@@ -13,7 +13,7 @@ const DIMG_SCALE = 3.4,
 async function deckImage(d, noImg, all = false, own = false) {
   const V = DIMG;
   const isSide = c => !!DV.side?.is(c),
-    sides = deckCards(d).filter(isSide), /* 上に分けて出すカード（にじるーむのチャンネル） */
+    sides = deckCards(d).filter(isSide), /* 上に分けて出すカード（にじななのチャンネル） */
     list = deckCards(d).filter(c => !isSide(c));
   const uniq = all ? list.flatMap(c => Array(d.cards[c.id]).fill(c)) : list;
   const k = deckCheck(d),

@@ -34,7 +34,7 @@ const isFirst = r => r.first === true,
   isSecond = r => r.first === false,
   firstLabel = r => (r.first == null ? '先後不明' : r.first ? '先攻' : '後攻');
 RECS = RECS.map(normRec).filter(Boolean);
-/* 登録・編集・削除を、アカウントへの保存（16r-merge.js の recPut・recDel）に知らせる。管理者用のばぼるーむには無い
+/* 登録・編集・削除を、アカウントへの保存（16r-merge.js の recPut・recDel）に知らせる。管理者用のバボカには無い
    ここに同じ名前の空の関数を置かない（あとから読まれるので、本物を消してしまう） */
 const recDeckName = r => {
   const d = DECKS.find(x => x.id === r.deckId);
@@ -64,7 +64,7 @@ const AGG = {
   oppname: { label: '相手の名前', key: r => r.name },
   env: { label: '環境', key: r => r.env },
 };
-/* 環境の欄がないゲーム（おとるーむ）では、環境の項目も出さない */
+/* 環境の欄がないゲーム（オートリカ）では、環境の項目も出さない */
 const recEnv = () => !$('#renv').closest('label').hidden;
 /* 絞り込みの項目：[名前, 記録から取り出す値]。同じ項目の中は「どれか」、ちがう項目どうしは「すべて」に合うもの */
 const REC_F = {

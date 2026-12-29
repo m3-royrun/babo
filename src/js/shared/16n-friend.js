@@ -6,7 +6,7 @@
  *   ・「オンライン状態を隠す」（設定の中）：サーバーが状態を残さず、だれにも教えない
  * サーバーから届く名前・デッキは、ほかの人が書いた「データ」：esc() を通し、形を確かめてから使う（supabase/migrations の friends） */
 const Friend = (() => {
-  const TICK = 20 * 1000, HAS_DECK = !!document.getElementById('v-decks'); // おとるーむは、デッキを組まない
+  const TICK = 20 * 1000, HAS_DECK = !!document.getElementById('v-decks'); // オートリカは、デッキを組まない
   const uuid = v => typeof v === 'string' && /^[0-9a-f-]{36}$/.test(v);
   const game = CFG.game || 'app', txt = (v, n, d = '') => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, n) || d, num = v => (Number.isInteger(v) && v > 0 ? v : 0);
   let L = null, decks = [], inv = [], nDeck = 0, hide = !!store.get('friend.hide', false), err = '', busy = false, last = 0, joining = null, link = null, linkN = 0; // link … リンク（#room=）で届いた誘い、linkN … デッキの用意ができるのを待った秒数 ／ joining … 参加しようとしている誘い（断られた時は、選び直してもう一度参加できるように残す）
@@ -79,7 +79,7 @@ ${!L ? (err ? '' : '<p class="mute m0">読み込み中…</p>') : rows.length ? 
   /* SNSで誘う：共有シートは、押した直後でないと開けないので、ルームができてから「送る」を押してもらう */
   function sns() {
     const c = Online.state?.phase === 'wait' && Online.state.role === 'host' && Online.state.code; if (!c) return;
-    const t = `「${appOf(game)?.sub || CFG.name || 'ばぼるーむ'}」で対戦しよう！\nルームID：${c}（ルームを作ってから30分以内）\n${new URL('.', location.href).href.split('#')[0]}#room=${c}`;
+    const t = `「${appOf(game)?.name || CFG.name || 'バボカ'}」で対戦しよう！\nルームID：${c}（ルームを作ってから30分以内）\n${new URL('.', location.href).href.split('#')[0]}#room=${c}`;
     openDlg(`<h3>SNSで誘う</h3><p class="frmsg">${esc(t)}</p><p class="mute m0">相手がリンクを開くと、対戦に参加できます（アカウントを持っている人だけ）</p><div class="row wrapb"><button type="button" class="pri" id="frsend">${navigator.share ? 'アプリを選んで送る' : '文章をコピー'}</button>${navigator.share ? '<button type="button" id="frcopy">文章をコピー</button>' : ''}<button value="no">閉じる</button></div>`);
     const copy = () => copyCode(t, '文章');
     $('#frsend').onclick = async () => { if (!navigator.share) return copy(); try { await navigator.share({ text: t }); } catch (e) { if (e?.name !== 'AbortError') copy(); } };

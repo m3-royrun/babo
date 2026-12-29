@@ -1,4 +1,4 @@
-/* ほろるーむ — deck.js：デッキの決まり（50枚・同じ名前は4枚まで）と、デッキ画面の言葉・色
+/* ホロビート — deck.js：デッキの決まり（50枚・同じ名前は4枚まで）と、デッキ画面の言葉・色
  * 画面の本体は shared/05b-deck-common.js と card/d-deck.js、デッキ画像は shared/05c-deck-image.js、絞り込みは filter.js */
 function deckCheck(d) {
   let n = 0, e = 0, miss = 0;

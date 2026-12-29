@@ -1,8 +1,8 @@
-/* ばぼるーむ — 24-playlog.js（管理者用アプリだけ）
+/* バボカ — 24-playlog.js（管理者用アプリだけ）
  * 「ログ」タブ：だれが・どのモードで・何回対戦したか（16f-playlog.js が送った記録）。
  * 管理者用ホーム（CFG.logAll）では、全部のゲームのログを1つにまとめて出す（1行＝人×アプリ。play_stats・horo_play_stats などを順に読む）。
- * 「最近の対戦」には、プレイ学習の記録（ばぼるーむ＝learn_games_all、ほか＝○○_learn_page）から、使ったデッキ・相手のデッキ・スコアをつないで出す（plogJoin）。
- *   オンライン対戦・おとるーむ・（ばぼるーむ以外の）途中でやめた対戦は、デッキの記録がないので出ない
+ * 「最近の対戦」には、プレイ学習の記録（バボカ＝learn_games_all、ほか＝○○_learn_page）から、使ったデッキ・相手のデッキ・スコアをつないで出す（plogJoin）。
+ *   オンライン対戦・オートリカ・（バボカ以外の）途中でやめた対戦は、デッキの記録がないので出ない
  * 読めるのは管理者だけ（Supabase の関数 play_stats / play_recent で守っている）。表示名などは人が書いたデータなので esc() を通す */
 
 /* 勝ち抜きバトルは、エンドレスだけ分けて記録される（回数を決めたものは「自分 vs CPU」に入る） */
@@ -12,7 +12,7 @@ let plogDays = 7,
   plogApp = ''; /* ホーム：しぼりこむアプリの id（'' は全部） */
 /* 読む先：ゲームの中ならそのゲームだけ、ホームなら全部のゲーム */
 const PLOG_FN = ['play_stats', 'play_recent'];
-const PLOG_SRC = CFG.logAll ? CFG.apps.filter(a => !a.solo).map(a => ({ id: a.id, name: a.sub, pre: a.id === 'app' ? '' : a.id + '_' })) : [{ id: CFG.game || 'app', name: '', pre: '' }];
+const PLOG_SRC = CFG.logAll ? CFG.apps.filter(a => !a.solo).map(a => ({ id: a.id, name: a.name, pre: a.id === 'app' ? '' : a.id + '_' })) : [{ id: CFG.game || 'app', name: '', pre: '' }];
 const PLOG_STEP = 50; /* 「最近の対戦」を1度に出す数 */
 let plogMax = PLOG_STEP;
 function renderPlayLog() {

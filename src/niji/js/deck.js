@@ -1,4 +1,4 @@
-/* にじるーむ — deck.js：デッキの決まり（チャンネル1枚＋50枚・同じ番号は4枚まで・クラスと限定）と、デッキ画面の言葉・色
+/* にじなな — deck.js：デッキの決まり（チャンネル1枚＋50枚・同じ番号は4枚まで・クラスと限定）と、デッキ画面の言葉・色
  * 画面の本体は shared/05b-deck-common.js と card/d-deck.js、デッキ画像は shared/05c-deck-image.js、絞り込みは filter.js */
 const chanOf = d => Object.keys(d.cards).map(card).find(c => c && c.k === 'C') || null;
 /* そのデッキのチャンネルで使えるカードか（同じクラス・限定） */

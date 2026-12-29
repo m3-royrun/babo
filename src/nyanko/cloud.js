@@ -1,5 +1,5 @@
 /* ドロボーにゃんこ — cloud.js
- * ログインとセーブデータの置き場所（Supabase）。ばぼるーむと同じアカウントで遊べる（招待制）
+ * ログインとセーブデータの置き場所（Supabase）。バボカと同じアカウントで遊べる（招待制）
  *   ・profiles に行があり、止められていない人だけが遊べる
  *   ・セーブデータは本人の分だけ。表は直接さわらず、関数 nyanko_load / nyanko_save だけを通す
  *   ・一度ログインした端末は、通信できないときも前回の情報で遊べる（その間は端末にだけ保存）
@@ -63,7 +63,7 @@ const NYA = {
     l2.append(pw);
     const err = el('p', { class: 'bad' }, msg || '');
     const go = el('button', { class: 'go' }, 'ログイン');
-    f.append(l1, l2, err, go, el('p', { class: 'note' }, 'ばぼるーむと同じIDとパスワードで遊べます。IDは管理者から受け取ってください。'));
+    f.append(l1, l2, err, go, el('p', { class: 'note' }, 'バボカと同じIDとパスワードで遊べます。IDは管理者から受け取ってください。'));
     f.addEventListener('submit', async e => {
       e.preventDefault();
       go.disabled = true;

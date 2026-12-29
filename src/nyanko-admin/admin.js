@@ -1,5 +1,5 @@
 /* ドロボーにゃんこ 管理者用 — admin.js
- *   ・ログイン：ばぼるーむと同じアカウントで、role = admin の人だけ
+ *   ・ログイン：バボカと同じアカウントで、role = admin の人だけ
  *   ・ユーザー：一覧（最後にクラウドへ保存されたコインなど）と、コインの調整（渡す・引く）
  *   ・ログ：ステージ・ガチャ・調整・金額変更の記録と、人ごとのまとめ
  *   ・ガチャ金額：猫ガチャ・衣装ガチャの1回の金額
@@ -54,7 +54,7 @@
     box.innerHTML = `<form autocomplete="on"><h1>ドロボーにゃんこ<br>管理者用${CFG.env !== 'prod' ? '<span class="envtag">開発用</span>' : ''}</h1>
       <label>ID<input name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="80" required></label>
       <label>パスワード<input name="password" type="password" autocomplete="current-password" maxlength="72" required></label>
-      <p class="msg"></p><button class="btn">ログイン</button><p class="sub">ばぼるーむの管理者アカウントで入れます</p></form>`;
+      <p class="msg"></p><button class="btn">ログイン</button><p class="sub">バボカの管理者アカウントで入れます</p></form>`;
     const f = box.querySelector('form');
     f.querySelector('.msg').textContent = msg || '';
     f.addEventListener('submit', async e => {

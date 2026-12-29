@@ -39,7 +39,7 @@ function drawPanel() {
   const a = CFG.apps.find(x => x.id === gOpen),
     x = accOf(a.id),
     us = ACCU.filter(u => x.users.includes(u.id));
-  $('#gpin').innerHTML = `<div class="gh"><img src="${esc(a.icon)}" alt=""><span><b id="gpt">${esc(a.name)}</b><small>${esc(a.sub)}</small></span><button type="button" class="gx" data-gx aria-label="閉じる">×</button></div>
+  $('#gpin').innerHTML = `<div class="gh"><img src="${esc(a.icon)}" alt=""><span><b id="gpt">${esc(a.name)}</b></span><button type="button" class="gx" data-gx aria-label="閉じる">×</button></div>
 ${a.url ? `<a class="btnlike" href="${esc(a.url)}">管理する</a>` : ''}
 ${
   accOk

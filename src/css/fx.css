@@ -1,5 +1,5 @@
 /* 対戦の派手な演出の、共通の見た目。動かすのは shared/16k-fx.js の Fx
- * ゲームごとの絵は、ばぼるーむ＝fx-ball.css、ほか＝各ゲームの css の「演出」
+ * ゲームごとの絵は、バボカ＝fx-ball.css、ほか＝各ゲームの css の「演出」
  * 動かすのは transform・opacity・clip-path だけ（スマホでも重くならないように） */
 .fxl {
   position: fixed;

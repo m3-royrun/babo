@@ -4,7 +4,7 @@ const ADMIN = CFG.app === 'admin';
 let imT;
 /* カード裏面の画像の名前（管理者の下書き → 公開中 の順。なければ ''）と、使う画像ぜんぶ */
 const backKey = () => { const k = ADMIN && DR.back !== undefined ? DR.back : MA.back; return okImgName(k) ? k : ''; };
-/* 対戦画面のゲージの絵（おとるーむの舞台。マスタの board） */
+/* 対戦画面のゲージの絵（オートリカの舞台。マスタの board） */
 const boardKey = () => { const k = ADMIN && DR.board !== undefined ? DR.board : MA.board; return okImgName(k) ? k : ''; };
 const wantAll = () => [...imgWant(), ...(backKey() ? [['@back', backKey()]] : []), ...(boardKey() ? [['@board', boardKey()]] : [])];
 const okImgName = k => typeof k === 'string' && /^[0-9a-f]{64}\.(jpg|png|webp)$/.test(k);

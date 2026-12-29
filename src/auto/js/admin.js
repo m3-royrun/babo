@@ -1,4 +1,4 @@
-/* おとるーむ — admin.js（管理者用だけ）：カードの編集・画像・公開・引っ越しファイル・点検・自己テスト
+/* オートリカ — admin.js（管理者用だけ）：カードの編集・画像・公開・引っ越しファイル・点検・自己テスト
  * 直した内容はまずこの端末の下書き（DR）に入り、「マスタに公開」で全員に届く。書き込めるのは管理者だけ（Supabase の関数で守っている） */
 let adminTab = 'cards';
 const ATABS = { cards: ['acards', () => renderCards()], pub: ['apub', () => renderPublish()], plog: ['aplog', () => renderPlayLog()], check: ['achk', () => renderCheck()], test: ['atest', () => renderSelfTest()] };
@@ -82,7 +82,7 @@ async function moveOut() {
   try { const imgs = {}; for (const [, k] of wantAll()) { if (imgs[k]) continue; const b = (await idb('readonly', s => s.get(k)).catch(() => null)) || (await SB.download('autorica/img/' + k)); imgs[k] = await new Promise((ok, ng) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = () => ng(r.error); r.readAsDataURL(b); }); } saveFile(`autorica-move-${today()}.json`, new Blob([JSON.stringify({ app: 'autorica-move', v: 1, cards: ENT, back: backKey() || undefined, board: boardKey() || undefined, imgs })], { type: 'application/json' })); moveMsg(`カード${DB.length}種類・画像${Object.keys(imgs).length}枚を書き出しました。`); } catch (e) { moveMsg('書き出せませんでした。電波のよいところで、もう一度試してください。'); }
 }
 async function moveIn(f) {
-  if (f.size > 40 * 1024 * 1024) return moveMsg('ファイルが大きすぎます。'); let D; try { D = JSON.parse(await f.text()); if (D.app !== 'autorica-move' || !D.cards || typeof D.cards !== 'object') throw 0; } catch { return moveMsg('おとるーむの引っ越しファイルではありません。'); }
+  if (f.size > 40 * 1024 * 1024) return moveMsg('ファイルが大きすぎます。'); let D; try { D = JSON.parse(await f.text()); if (D.app !== 'autorica-move' || !D.cards || typeof D.cards !== 'object') throw 0; } catch { return moveMsg('オートリカの引っ越しファイルではありません。'); }
   let n = 0; const bad = []; for (const [id, x] of Object.entries(D.cards).slice(0, 200)) {
     if (cardErr(id, x).length) { bad.push(id.slice(0, 20)); continue; } const e = pickKeys(x);
     for (const k of ['img', 'img2']) if (e[k] && MA.cards[id]?.[k] !== e[k]) try { const buf = Uint8Array.from(atob(String(D.imgs?.[e[k]] || '')), c => c.charCodeAt(0)); if (await sha256Hex(buf) !== e[k].slice(0, 64)) throw 0; await idb('readwrite', s => { s.put(new Blob([buf], { type: 'image/jpeg' }), e[k]); }); } catch { bad.push(id + 'の画像'); delete e[k]; }

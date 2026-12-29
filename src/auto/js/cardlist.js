@@ -1,4 +1,4 @@
-/* おとるーむ — cardlist.js：機士・オートリカ一覧（ユーザー用） */
+/* オートリカ — cardlist.js：機士・オートリカ一覧（ユーザー用） */
 const CLT = [['', 'すべて'], ['M', '機士'], ['K', '煌属性'], ['C', '狂属性'], ['O', '創生・原初']];
 let clT0 = '';
 const clHit = c => !clT0 || (clT0 === 'O' ? 'XG'.includes(c.e.t) : clT0 === 'M' ? c.e.t === 'M' : c.e.t === 'A' && c.e.at === clT0);

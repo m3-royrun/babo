@@ -70,7 +70,7 @@ const zoneBox = (title, L0, put = '置いた順') => {
 const infoDlg = id => { const c = gameCard(id); if (c) cardDlg(c); };
 Object.assign(GACT, {
   zinfo: b => zoneDlg(b.dataset.z),
-  mok() { const r = M.req?.r, o = r && r.opts.find(o => okey(o) === M.ms[0]); if (!o || !msOk(r)) return; M.plan = Object.assign(M.ms.slice(1), { act: r.act }); answer(o); }, // まとめて選んだ時（ほろるーむ）
+  mok() { const r = M.req?.r, o = r && r.opts.find(o => okey(o) === M.ms[0]); if (!o || !msOk(r)) return; M.plan = Object.assign(M.ms.slice(1), { act: r.act }); answer(o); }, // まとめて選んだ時（ホロビート）
   again() { if (G.tut) return Tutor.start(); if (G.gt) return gtNext(); const f = M.cfg.from, m = M.cfg.mode; if (!f || startFrom(f.sel, m, f.nm)) { startGame({ ...M.cfg, gid: newGid(), seed: newSeed(), first: pickFirst(OPT.fst) }); playStart(m); } renderGame(); },
 });
 if (OPT.sp === '0') { OPT.sp = '1'; NOFX.set(true); store.set('opt', OPT); } // 前の「演出なし」を引きつぐ
@@ -90,7 +90,7 @@ const firstBig = id => { const g = M.cfg?.gid || 'on'; if (BIGS.g !== g) Object.
 const placeFx = (d, c, col, big, label) => (c.cost >= big && firstBig(c.id) ? Fx.show({ img: IMG[c.id], name: c.n, label, c: col, flip: isDuo() && OPT.face && viewer() === 1 }) : Fx.land(lineEl(d.p, d.l), col));
 let dragged = false;
 
-/* ========== 対戦画面（ほろるーむ・にじるーむで同じ部分。ゲームごとの値は play.js の PL） ========== */
+/* ========== 対戦画面（ホロビート・にじななで同じ部分。ゲームごとの値は play.js の PL） ========== */
 function startGame(cfg, log = []) {
   const id = ++M.id, db = Object.fromEntries(cfg.cards.map(parseCardLine).map(c => [c.id, c])), rep = log.slice(); let quiet = rep.length > 0; // quiet … 入れ直した手のあと、次に選ぶ場面までは、演出をくり返さない
   Object.assign(M, { cfg, log: [], req: null, sel: null, holder: cfg.first, curtain: false, peek: false, hide: false, hideWin: false, recd: false, first0: cfg.first });

@@ -1,4 +1,4 @@
-/* ほろるーむ — ui.js：カードの見せ方（ばぼるーむの 03-ui-common.js の同じ名前の関数を、ホロビート用に置きかえる） */
+/* ホロビート — ui.js：カードの見せ方（バボカの 03-ui-common.js の同じ名前の関数を、ホロビート用に置きかえる） */
 const KIND = { H: 'ホロビト', W: 'ワザ' };
 function raceN(r) { return r ? r + (RACES[r]?.[0] ? '・' + RACES[r][0] : '') : ''; }
 const powS = c => (c.k === 'W' ? '+' : '') + c.pow;

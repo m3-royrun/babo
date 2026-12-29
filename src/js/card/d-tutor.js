@@ -3,7 +3,7 @@
  *   decks … 2人のデッキ（番号と枚数だけ。カードの名前・数値・絵は、ユーザーに届いているマスタの本物を使う）／ draw … 引く順番 ／ prep(X) … ほかの仕込み
  *   steps … { p: 0 自分・1 CPU, a: 場面（ask の act）, f: 選ばせる物, say: [先に読む説明], do: 操作の案内, at: 説明の時に照らす場所 }
  * 場面が台本の次の段と合えば説明して、合わなければ自動で「しない」を選ぶ。台本が終わったら、続きを自由に遊べる
- * おとるーむは auto/js/tutor.js、ばぼるーむは user/92-tutor.js が動かす。練習の対戦は、途中の試合・ログ・プレイ学習・プレイ履歴・対戦記録のどれにも残さない（G.tut） */
+ * オートリカは auto/js/tutor.js、バボカは user/92-tutor.js が動かす。練習の対戦は、途中の試合・ログ・プレイ学習・プレイ履歴・対戦記録のどれにも残さない（G.tut） */
 const Tutor = (() => {
   let i = 0, free = false;
   const skip = r => { const n = r.opts.findIndex(o => o.k === 'no'), y = r.opts.findIndex(o => o.k === 'yes'); return Math.max(0, n >= 0 ? n : y); };

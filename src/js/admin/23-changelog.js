@@ -1,4 +1,4 @@
-/* ばぼるーむ — 23-changelog.js（管理者用アプリだけ。ほかのゲームと共用）
+/* バボカ — 23-changelog.js（管理者用アプリだけ。ほかのゲームと共用）
  * 更新履歴の自動の下書き：マスタを公開したとき・デッキを配布したときに、そのゲームの更新履歴へ下書きを入れる。
  * 見る・書く・公開するのは、管理者用ホームの「更新履歴」（src/admin-home/changelog.js） */
 async function autoLogDraft(kind, title, body) {
