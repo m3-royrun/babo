@@ -231,6 +231,12 @@ Fx.set({ sp: () => (NOFX.on() ? 0 : G && G.fast ? 0.6 : 1), look: VB.look });
 /* 演出が終わる時刻。CPU の次の手（08-engine.js の cpuDelay）と「LOST！」は、これを待つ */
 let fxEnd = 0;
 const fxLeft = () => Math.max(0, fxEnd - Date.now());
+/* タップで飛ばした時（16l-nofx.js）：CPUの次の手も待たせない */
+FXSKIP.on(() => {
+  if (SIM || G?.online || !fxLeft()) return;
+  fxEnd = 0;
+  if (cpuAt > Date.now() + 250 && G?.wait && !G.tut && !G.busy && G.p[G.wait.who].cpu) schedCpu(250);
+});
 /* ド派手な演出を出すカードのレアリティ：イベントは S・SP（使った時）、どのカードでも 頂・頂P（スキルを使った時）。ちがえば '' */
 const rareOf = c => {
   const r = String((c && c.rar) || '').normalize('NFKC').replace(/\s/g, '').toUpperCase();
@@ -279,7 +285,7 @@ function playFx(k, d) {
 async function rareFx(ix, c) {
   if (!rareOf(c) || fxHide()) return true;
   const g0 = G,
-    wait = () => fxLeft() && new Promise(r => setTimeout(r, fxLeft()));
+    wait = () => fxLeft() && FXSKIP.wait(fxLeft());
   await wait(); /* 前の演出（登場など） */
   if (G !== g0) return false;
   playFx('rare', { ix, id: c.id });
@@ -303,7 +309,7 @@ async function lostFlash(ix) {
   const w = fxLeft(),
     g0 = G,
     off = NOFX.on();
-  if (w) await new Promise(r => setTimeout(r, w)); /* ジャッジの演出を見せてから */
+  if (w) await FXSKIP.wait(w); /* ジャッジの演出を見せてから */
   if (!G || !sameGame(g0) || view !== 'game') return;
   document.querySelector('.lostfx')?.remove();
   const d = document.createElement('div');
@@ -314,7 +320,7 @@ async function lostFlash(ix) {
   document.body.appendChild(d);
   VB.whistle(slotEl(ix, 'receive'));
   Snd.se('lost');
-  return new Promise(r => setTimeout(r, off ? 600 : 1100));
+  return FXSKIP.wait(off ? 600 : 1100);
 }
 /* 決着の演出。renderGame の最後に呼ぶ */
 const winFx = () => {

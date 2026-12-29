@@ -101,7 +101,7 @@ function startGame(cfg, log = []) {
       if (quiet) return;
       renderGame(); let t = 0; if (CUT_MS[k]) { t = cutin(k, d); Online.sendCut(k, d); } // t … 演出の長さ（ミリ秒）。決まっていなければ CUT_MS
       if (k === 'note') { toast(d.m); Online.sendCut(k, d); }
-      await (t > 0 ? new Promise(r => setTimeout(r, t)) : wait((NOFX.on() && !G.online ? 0 : CUT_MS[k]) || PL.ev[k] || (CUT_MS[k] ? 250 : 60))); // 表示しない時も、盤面が変わったことがわかる間はあける（オンラインは相手に合わせる）
+      await FXSKIP.wait(t > 0 ? t : ((NOFX.on() && !G.online ? 0 : CUT_MS[k]) || PL.ev[k] || (CUT_MS[k] ? 250 : 60)) * +OPT.sp); // 表示しない時も、盤面が変わったことがわかる間はあける（オンラインは相手に合わせる）
       if (!live()) return never;
     },
   };

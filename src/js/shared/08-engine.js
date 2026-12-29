@@ -120,11 +120,13 @@ function hasOpts(p) {
   if (G.phase === 'attack' || G.phase === 'serve') return true;
   return p.hand.some(i => evPlayable(p, i)) || handSkills(p).length > 0;
 }
-let cpuT = null;
+let cpuT = null,
+  cpuAt = 0; /* 次に CPU が動く時刻（演出をタップで飛ばした時に、早めてよいか見る） */
 const cpuDelay = () => Math.max(G && G.fast ? 180 : 700, fxLeft()); // 演出（14b-fx.js）が終わってから
 function schedCpu(ms = cpuDelay()) {
   clearTimeout(cpuT);
   cpuT = setTimeout(cpuStep, ms);
+  if (!SIM) cpuAt = Date.now() + ms;
 }
 function ask(who, kind, x = {}) {
   CUR_SELF = null;
