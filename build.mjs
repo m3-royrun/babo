@@ -459,7 +459,7 @@ const DB_NAMES = { '16d-dist': ['dist_decks'], '16e-changelog': ['changelog'], '
 const dbSwap = id => Object.fromEntries(Object.entries(DB_NAMES).map(([f, L]) => [f, L.map(n => [`'${n}'`, `'${id}_${n}'`])]));
 const GAMES = [
   {
-    id: 'horo', dir: 'horo', name: 'ホロビート', maker: MAKER, short: 'ホロビート', ver: '2.32.1', prod: true, font: true, js: withLook(withTutor(DECK_GAME_JS)), page: { FONT: 'Yuji+Boku', EXDECK: '例：赤単七尾', FIRST: '先手', SECOND: '後手' }, theme: '#1a1127', bg: '#251a35',
+    id: 'horo', dir: 'horo', name: 'ホロビート', maker: MAKER, short: 'ホロビート', ver: '2.32.2', prod: true, font: true, js: withLook(withTutor(DECK_GAME_JS)), page: { FONT: 'Yuji+Boku', EXDECK: '例：赤単七尾', FIRST: '先手', SECOND: '後手' }, theme: '#1a1127', bg: '#251a35',
     swap: {
       ...dbSwap('horo'),
       '01-core': [['（オフライン）', '']],
@@ -468,14 +468,14 @@ const GAMES = [
     },
   },
   {
-    id: 'niji', dir: 'niji', name: 'にじなな', maker: MAKER + '・ANYCOLOR株式会社', short: 'にじなな', ver: '0.30.1', prod: true, font: true, js: withLook(withTutor(DECK_GAME_JS)), page: { FONT: 'Mochiy+Pop+One', EXDECK: '例：月ノ美兎', FIRST: '先攻', SECOND: '後攻' }, theme: '#0b132c', bg: '#101a3a',
+    id: 'niji', dir: 'niji', name: 'にじなな', maker: MAKER + '・ANYCOLOR株式会社', short: 'にじなな', ver: '0.30.2', prod: true, font: true, js: withLook(withTutor(DECK_GAME_JS)), page: { FONT: 'Mochiy+Pop+One', EXDECK: '例：月ノ美兎', FIRST: '先攻', SECOND: '後攻' }, theme: '#0b132c', bg: '#101a3a',
     swap: {
       ...dbSwap('niji'),
       '01-core': [['（オフライン）', '']],
     },
   },
   {
-    id: 'autorica', dir: 'auto', nobk: true, name: 'オートリカ', maker: 'amii games. ', short: 'オートリカ', ver: '0.19.1', prod: true, font: false, js: AUTO_JS, theme: '#3f4751', bg: '#24282e',
+    id: 'autorica', dir: 'auto', nobk: true, name: 'オートリカ', maker: 'amii games. ', short: 'オートリカ', ver: '0.19.2', prod: true, font: false, js: AUTO_JS, theme: '#3f4751', bg: '#24282e',
     swap: {
       '06-records': [['デッキ', '機士']],
       '16g-playhist': [['デッキ', '機士']],
