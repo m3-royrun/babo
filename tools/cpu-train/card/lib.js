@@ -3,7 +3,7 @@ const fs=require('fs'),vm=require('vm');
 module.exports=(g,opt={})=>{
  const R=(opt.root||process.env.SRC||__dirname+'/../../..')+'/src/',strip=s=>s.replace(/^if \(typeof module.*$/mg,'');
  const rd=f=>strip(fs.readFileSync(R+f,'utf8'));
- const src=[g+'/js/data.js','js/card/d-engine.js',g+'/js/engine.js'].map(rd).join('\n')+`
+ const src=['js/shared/01b-rand.js',g+'/js/data.js','js/card/d-engine.js',g+'/js/engine.js'].map(rd).join('\n')+`
  ;globalThis.API={Game,GameBase,GameOver,parseFx,parseCardLine,tagsOf:typeof tagsOf==='function'?tagsOf:null,limOk:typeof limOk==='function'?limOk:null,clsHit:typeof clsHit==='function'?clsHit:null};
  globalThis.mkCpu=(code)=>(0,eval)('(()=>{'+code+';return Cpu})()');`;
  const c=vm.createContext({console,Math,performance,setTimeout,cnLinks:()=>undefined,cnPut:(c,n)=>n??c});new vm.Script(src,{filename:g+'.js'}).runInContext(c);

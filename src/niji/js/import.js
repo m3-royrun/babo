@@ -1,31 +1,15 @@
 /* にじなな — import.js（管理者用だけ）：公式カード検索の取り込み。ブックマークレット本体、効果文→効果コードの変換、取り込み画面 */
 
 /* ---- ブックマークレット本体（公式の「カード検索」の上で動く） ----
- * この関数を文字にして javascript: の URL にする。改行が消えても動くよう、行コメントは使わず、文は ; で終える。
+ * 画面・画像・保存などの共通部分は card/d-import.js の bmKit。この関数も文字にして URL にするので、行コメントは使わず、文は ; で終える。
  * 公式ページのしくみ（2026-12 に作りかえられた形）：カードはサーバーから何枚かずつ届く。token.json で合言葉（csrf）をもらい、result に条件とページを送ると { cards, count, totalPages } が返る。
  * 1枚 ＝ card_no・management_no・card_name・rarity・card_type・level・power・card_text・limited と、illustrators・set_names・tags・classifications（名前の一覧）・colors（code）。レアリティごとに別の1枚になっている。
  * 絵は images/card/（management_no）.png（番号のうしろに、★は S、★★は SS が付く） */
-function njBookmarklet() {
-  var OLD = document.getElementById('nj-pick'); if (OLD) { OLD.remove(); return; }
-  var PATH = '/products/nijisanji-7colors/card-search', IW = 480, stop = false, out = '', count = 0;
-  var box = document.createElement('div'); box.id = 'nj-pick';
-  box.style.cssText = 'position:fixed;z-index:2147483647;right:12px;bottom:12px;width:min(340px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;background:#142044;color:#fff;border-radius:14px;padding:16px;font:15px/1.6 sans-serif;box-shadow:0 6px 30px #000a;text-align:left';
-  var el = function (tag, text, css) { var e = document.createElement(tag); if (text) { e.textContent = text; } if (css) { e.style.cssText = css; } return e; };
-  var BT = 'min-height:44px;padding:6px 14px;margin:8px 8px 0 0;border:0;border-radius:8px;font:bold 15px sans-serif;cursor:pointer;';
-  var btn = function (text, hot, fn) { var b = el('button', text, BT + (hot ? 'background:#7fd8ff;color:#0b1735' : 'background:#33457d;color:#fff')); b.type = 'button'; b.onclick = fn; return b; };
-  var msg = el('div', '', 'margin-top:10px'); msg.setAttribute('role', 'status');
-  var say = function (t) { msg.textContent = t; };
-  box.append(el('b', 'にじなな カード取り込み', 'display:block;font-size:17px'));
-  document.body.append(box);
-  if (location.hostname !== 'www.takaratomy.co.jp' || location.pathname.indexOf(PATH) !== 0) {
-    var a = el('a', 'にじなな公式のカード検索を開く', 'color:#7fd8ff;font-weight:bold'); a.href = 'https://www.takaratomy.co.jp' + PATH + '/';
-    box.append(el('div', '公式の「カード検索」のページで、もう一度押してください。'), a, el('br'), btn('閉じる', false, function () { box.remove(); }));
-    return;
-  }
-  var row = function (type, name, label, on) { var l = el('label', '', 'display:flex;gap:8px;align-items:center;min-height:36px;color:#fff'), i = document.createElement('input'); i.type = type; i.name = name; i.checked = on; i.style.cssText = 'width:20px;height:20px;flex:none;appearance:auto;opacity:1;position:static;margin:0'; l.append(i, el('span', label)); box.append(l); return i; };
-  box.append(el('div', '全部のカードを、レアリティごとに1枚ずつ集めます。'));
-  var pic = row('checkbox', 'nj-i', 'カード画像も入れる（自分用・数分かかります）', true);
-  var act = el('div'); box.append(act, msg);
+function njBookmarklet(kit) {
+  var PATH = '/products/nijisanji-7colors/card-search', K = kit({ id: 'nj-pick', name: 'にじなな', path: PATH, link: 'にじなな公式のカード検索を開く', ask: '公式の「カード検索」のページで、もう一度押してください。', app: 'nijiroom', bg: '#142044', ink: '#fff', hot: '#7fd8ff', hotInk: '#0b1735', cold: '#33457d' }); if (!K) { return; }
+  var say = K.say;
+  K.box.append(K.el('div', '全部のカードを、レアリティごとに1枚ずつ集めます。'));
+  var pic = K.row('checkbox', 'nj-i', 'カード画像も入れる（自分用・数分かかります）', true);
   var API = '/products/nijisanji-7colors/api1.0/card-search', DIR = PATH + '/images/card/', HD = { 'X-Requested-With': 'XMLHttpRequest' };
   var str = function (v) { return v === null || v === undefined ? '' : String(v).trim(); };
   var names = function (L, k) { return (Array.isArray(L) ? L : []).map(function (x) { return str(x && x[k || 'name']); }).filter(Boolean); };
@@ -33,58 +17,42 @@ function njBookmarklet() {
   var read = async function () {
     var t = await fetch(API + '/token.json', { headers: HD }); if (!t.ok) { throw new Error('公式ページを読めませんでした（' + t.status + '）'); }
     var key = (await t.json()).csrf, L = [];
-    for (var n = 1; n <= 200 && !stop; n++) {
+    for (var n = 1; n <= 200 && !K.stop; n++) {
       say(n + 'ページ目を読んでいます…（' + L.length + '枚）');
       var r = await fetch(API + '/result', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json', 'X-CSRF-Token': key }, HD), body: JSON.stringify({ search_type: 'card-search', per_page: 40, page: n }) });
       if (!r.ok) { throw new Error('公式ページを読めませんでした（' + r.status + '）'); }
       var j = await r.json(), C = Array.isArray(j.cards) ? j.cards : []; L = L.concat(C);
-      if (!C.length || n >= j.totalPages) { if (!stop && j.count && L.length < j.count) { throw new Error(j.count + '枚のうち' + L.length + '枚しか読めませんでした。もう一度ためしてください'); } break; }
+      if (!C.length || n >= j.totalPages) { if (!K.stop && j.count && L.length < j.count) { throw new Error(j.count + '枚のうち' + L.length + '枚しか読めませんでした。もう一度ためしてください'); } break; }
     }
-    if (!stop) { if (!L.length) { throw new Error('カードが見つかりませんでした。公式ページの作りが変わったのかもしれません'); } var no = NEED.filter(function (k) { return !(k in L[0]); }); if (no.length) { throw new Error('公式ページの作りが変わったようです。この文字をスクショで送ってください：' + no.join('・')); } }
+    if (!K.stop) { if (!L.length) { throw new Error('カードが見つかりませんでした。公式ページの作りが変わったのかもしれません'); } var no = NEED.filter(function (k) { return !(k in L[0]); }); if (no.length) { throw new Error('公式ページの作りが変わったようです。この文字をスクショで送ってください：' + no.join('・')); } }
     return L;
   };
   var urlsOf = function (c) { var n = encodeURIComponent(str(c.management_no) || str(c.card_no)); return [DIR + n + '.png', DIR + 'thumb/' + n + '.png'].map(function (u) { return new URL(u, location.href).href; }); };
-  var shrink = async function (u) {
-    var r = await fetch(u); if (!r.ok) { throw new Error(r.status); }
-    var b = await createImageBitmap(await r.blob()), s = Math.min(1, IW / b.width), v = document.createElement('canvas');
-    v.width = Math.round(b.width * s); v.height = Math.round(b.height * s); var x = v.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, v.width, v.height);
-    return v.toDataURL('image/jpeg', 0.85);
-  };
-  var run = async function () {
+  K.start(async function () {
     var map = {}, bad = 0, wantPic = pic.checked;
-    stop = false; act.replaceChildren(btn('やめる', false, function () { stop = true; }));
-    try {
-      (await read()).forEach(function (c) {
-        var m = str(c.card_no).normalize('NFKC').toUpperCase().match(/^NJ-[A-Z0-9]+-\d{2,3}$/), type = str(c.card_type); if (!m || c.is_delete || /COLOR|カラー/i.test(type)) { return; }
-        var rar = str(c.rarity), k = 1, id = m[0] + '|' + rar; while (map[id]) { k++; id = m[0] + '|' + rar + k; }
-        map[id] = { no: m[0], name: str(c.card_name), kana: '', type: type, cls: names(c.classifications).join('|'), level: str(c.level), power: str(c.power), color: names(c.colors, 'code').join('|'), tag: names(c.tags).join('|'), limit: str(c.limited), text: str(c.card_text), src: c, rar: [rar + (k > 1 ? k : '')], illust: names(c.illustrators), set: names(c.set_names) };
-      });
-      if (stop) { say('やめました。'); menu(); return; }
-      var A = Object.values(map); if (!A.length) { throw new Error('カードが見つかりませんでした'); }
-      var why = '';
-      if (wantPic) {
-        for (var i = 0; i < A.length && !stop; i++) {
-          say('画像を入れています… ' + (i + 1) + ' / ' + A.length + (bad ? '（失敗' + bad + '）' : '')); var us = urlsOf(A[i].src);
-          for (var q = 0; q < us.length && !A[i].img; q++) { try { A[i].img = await shrink(us[q]); } catch (e) { why = e.message + ' ' + us[q]; } }
-          if (!A[i].img) { bad++; if (i > 11 && bad === i + 1) { break; } }
-        }
+    K.begin();
+    (await read()).forEach(function (c) {
+      var m = str(c.card_no).normalize('NFKC').toUpperCase().match(/^NJ-[A-Z0-9]+-\d{2,3}$/), type = str(c.card_type); if (!m || c.is_delete || /COLOR|カラー/i.test(type)) { return; }
+      var rar = str(c.rarity), k = 1, id = m[0] + '|' + rar; while (map[id]) { k++; id = m[0] + '|' + rar + k; }
+      map[id] = { no: m[0], name: str(c.card_name), kana: '', type: type, cls: names(c.classifications).join('|'), level: str(c.level), power: str(c.power), color: names(c.colors, 'code').join('|'), tag: names(c.tags).join('|'), limit: str(c.limited), text: str(c.card_text), src: c, rar: [rar + (k > 1 ? k : '')], illust: names(c.illustrators), set: names(c.set_names) };
+    });
+    if (K.halt()) { return; }
+    var A = Object.values(map); if (!A.length) { throw new Error('カードが見つかりませんでした'); }
+    var why = '';
+    if (wantPic) {
+      for (var i = 0; i < A.length && !K.stop; i++) {
+        say('画像を入れています… ' + (i + 1) + ' / ' + A.length + (bad ? '（失敗' + bad + '）' : '')); var us = urlsOf(A[i].src);
+        for (var q = 0; q < us.length && !A[i].img; q++) { try { A[i].img = await K.shrink(us[q]); } catch (e) { why = e.message + ' ' + us[q]; } }
+        if (!A[i].img) { bad++; if (i > 11 && bad === i + 1) { break; } }
       }
-      if (stop) { say('やめました。'); menu(); return; }
-      A.forEach(function (o) { delete o.src; }); A.sort(function (a, b) { return a.no < b.no ? -1 : a.no > b.no ? 1 : 0; });
-      count = A.length; out = JSON.stringify({ app: 'nijiroom', v: 2, bm: 3, at: new Date().toISOString(), cards: A });
-      say(count + '枚を集めました（' + (out.length / 1048576).toFixed(1) + 'MB' + (wantPic ? '・画像' + A.filter(function (o) { return o.img; }).length + '枚' : '') + '）。' + (wantPic ? 'ファイルに保存して、' : 'コピーかファイル保存をして、') + 'にじななで取り込んでください。');
-      if (bad) { msg.append(el('div', '画像が入らなかったカードが' + bad + '枚あります。この下の文字をスクショで送ってください：' + why, 'margin-top:8px;font-size:12px;word-break:break-all;background:#0006;padding:8px;border-radius:8px')); }
-      done(wantPic);
-    } catch (e) { say('うまくいきませんでした：' + e.message); menu(); }
-  };
-  var file = function () { var d = document.createElement('a'), u = URL.createObjectURL(new Blob([out], { type: 'application/json' })); d.href = u; d.download = 'nijiroom-cards.json'; document.body.append(d); d.click(); d.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); say('ファイル「nijiroom-cards.json」を保存しました。'); };
-  var copy = async function () { try { await navigator.clipboard.writeText(out); say(count + '枚をコピーしました。にじななに貼り付けてください。'); } catch (e) { say('コピーできませんでした。「ファイルに保存」を使ってください。'); } };
-  var shut = function () { return btn('閉じる', false, function () { stop = true; box.remove(); }); };
-  var menu = function () { act.replaceChildren(btn('カードを集める', true, run), shut()); };
-  var done = function (p) { act.replaceChildren.apply(act, (p ? [] : [btn('コピー', true, copy)]).concat([btn('ファイルに保存', p, file), btn('もう一度', false, function () { say(''); menu(); }), shut()])); };
-  menu();
+    }
+    if (K.halt()) { return; }
+    A.forEach(function (o) { delete o.src; });
+    K.finish(A, { bm: 3 }, wantPic ? '・画像' + A.filter(function (o) { return o.img; }).length + '枚' : '', wantPic);
+    if (bad) { K.msg.append(K.el('div', '画像が入らなかったカードが' + bad + '枚あります。この下の文字をスクショで送ってください：' + why, 'margin-top:8px;font-size:12px;word-break:break-all;background:#0006;padding:8px;border-radius:8px')); }
+  });
 }
-const bmURL = () => 'javascript:' + encodeURIComponent('(' + njBookmarklet.toString() + ')();void 0');
+const bmURL = () => bmMake(njBookmarklet);
 
 /* ---- 効果文 → 効果コード。わからない文は miss に入れて、人が確かめる ---- */
 const text2fx = (() => {

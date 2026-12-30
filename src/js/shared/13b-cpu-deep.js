@@ -150,8 +150,8 @@ async function deepRace(real, w, L, W) {
     for (let k = Math.min(...alive.map(x => x.n)); k < n && (k < 4 || performance.now() - t0 < W.deepMs); k++)
       for (const x of alive) {
         if (x.n > k) continue;
-        const r = await simRun(simClone(real, who, simRand(base + k)), {
-          rnd: simRand(base + k + 7777),
+        const r = await simRun(simClone(real, who, rng(base + k)), {
+          rnd: rng(base + k + 7777),
           first: () => deepGo(who, x.o),
           stop: y => y.setNo !== setNo || !!y.over,
         });

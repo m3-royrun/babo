@@ -6,10 +6,9 @@
  * ゲームごとの部分は cpu.js の Cpu.look：waste（候補から外すむだな手。on＝調べる手か、bad＝進めた結果がむだか）・cands（候補。なければ lookCands と、同じ手かを見る key）・deal（配り直し。mix はカードをまぜる関数）・fit（答えの確かめ。なければそのまま）・n（試す回数）・min・z（外す厳しさ）
  *   deep（何ターン先まで進めるか）・feat（見きわめに入れる数）・side（手番も見るか）。net.js（自己対戦で覚えた値）があるゲームだけ、deep ターン先で止めて、その盤面の見きわめ（0〜1）を使う */
 const LOOK_MS = 1000; // 1手に使う時間の上限（ミリ秒）
-const lookRng = s => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 /* 結果（0〜1）。引き分けは 2 */
 const lookValue = (g, p) => (g.winner === p ? 1 : g.winner === 2 ? 0.5 : 0);
-const lookDeal = (g, p, seed) => { const rnd = lookRng(seed); Cpu.look.deal(g, p, rnd, a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }); };
+const lookDeal = (g, p, seed) => { const rnd = rng(seed); Cpu.look.deal(g, p, rnd, a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }); };
 /* 試す手：ふだんの手を先頭に、同じ手をまとめて、よさそうな順に。「終わる」はいつも試す */
 function lookCands(X, r) {
   const K = Cpu.look; Cpu.pts = []; const h = Cpu.pick(X, r, 1), S = Cpu.pts; if (r.opts.length < 2 || !K.acts.includes(r.act)) return [h];
@@ -34,7 +33,7 @@ function netGuess(g, p) {
 const LOOK_STOP = new Error('stop');
 async function lookFork(G, p, a, seed) {
   const K = Cpu.look, guess = K.guess || (NETW && netGuess), end = K.deep && guess ? G.round + K.deep : 1e9; let first = true;
-  const g = G.fork(null, lookRng(seed ^ 0x5bd1e995)); g.io = { ask: r => { if (first) { first = false; g.sim = 1; lookDeal(g, p, seed); return a; } if (g.round >= end) throw LOOK_STOP; return Cpu.pick(g, r, 1); } };
+  const g = G.fork(null, rng(seed ^ 0x5bd1e995)); g.io = { ask: r => { if (first) { first = false; g.sim = 1; lookDeal(g, p, seed); return a; } if (g.round >= end) throw LOOK_STOP; return Cpu.pick(g, r, 1); } };
   try { await g.resume(); } catch (e) { if (e !== LOOK_STOP) throw e; return guess(g, p); }
   return lookValue(g, p);
 }
@@ -48,7 +47,7 @@ function worse(a, b, z) {
 }
 /* その手を1回だけ進めて、次に行動・手番の終わりを選ぶ所で止めた盤面（K.waste のあるゲームだけ。相手はブロックしないものとする） */
 async function lookStep(G, p, a, seed) {
-  let first = true; const g = G.fork(null, lookRng(seed ^ 0x5bd1e995));
+  let first = true; const g = G.fork(null, rng(seed ^ 0x5bd1e995));
   g.io = { ask: r => { if (first) { first = false; g.sim = 1; lookDeal(g, p, seed); return a; } if (['main', 'act', 'set'].includes(r.act)) throw LOOK_STOP; const n = r.act === 'block' ? r.opts.findIndex(o => o.k === 'no') : -1; return n >= 0 ? n : Cpu.pick(g, r, 1); } };
   try { await g.resume(); } catch (e) { if (e !== LOOK_STOP) throw e; } return g;
 }

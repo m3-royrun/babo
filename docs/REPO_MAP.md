@@ -37,7 +37,6 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 │   ├── nyanko-admin/       ドロボーにゃんこの管理者用
 │   ├── hyoten/             氷点（1人用の冒険カードゲーム）
 │   ├── rokkoku/            六刻の魔宴（オリジナルの2人用カードゲーム）
-│   ├── biel/               嘘つきのリボン（オリジナルのBL恋愛シミュレーション）
 │   ├── home/               全体のホーム「ちゃむげーむ」（ユーザー用。`ui.js` は管理者用ホームと共用）
 │   ├── admin-home/         管理者用ホーム
 │   ├── horo/               ホロビートカードゲーム（ユーザー用・管理者用）
@@ -64,7 +63,6 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | にゃんこ管理者用 | `/nyanko-admin/`・`/dev/nyanko-admin/` | `src/nyanko-admin/` | Supabase |
 | 氷点 | `/hyoten/`・`/dev/hyoten/` | `src/hyoten/`（`data.js` カード・敵・山・できごと・実績の一覧 ／ `engine.js` ルール ／ `art.js` 絵 ／ `fx.js` エフェクト・効果音・BGM ／ `save.js` 記録と同期 ／ `app.js` 画面と操作） | Supabase（記録） |
 | 六刻の魔宴 | `/rokkoku/`・`/dev/rokkoku/` | `src/rokkoku/`（`game.js` ゲーム全部とBGM ／ `fx.js` カードごとの演出と効果音 ／ `index.html` 画面の土台と見た目 ／ `app.js` ログインとのつなぎ ／ `rokkoku.css` ログイン画面の色 ／ `img/` カードの絵） | ログインだけ（記録は端末の中） |
-| 嘘つきのリボン | `/biel/`・`/dev/biel/` | `src/biel/`（`app.js` 画面と操作 ／ `parts.js` 画面の部品（立ち絵・飾り・服の決まり・呼び名） ／ `engine.js` 進み方のルールと物語の読みとり ／ `main1.js`・`main2.js` 本編 ／ `side.js` 自由時間の場面 ／ `ura.js` 裏の章 ／ `data.js` 人物・表情・エモート・メッセージ・手がかり・人と言葉・称号・ギャラリーの一覧 ／ `scene.js` 背景と、音楽・環境音・効果音を鳴らす所・ライブの曲の旋律と歌詞 ／ `live.js` ライブのリズムゲーム ／ `snd/` 音楽 ／ `img/` 立ち絵・背景・1枚絵（`cg-`）とその小さい絵（`gt-`） ／ `index.html` 見た目 ／ `later/` 絵がそろったら戻す7人・アプリには入れない） | ログインだけ（記録は端末の中） |
 | ホロビート（ユーザー用） | `/horo/`・`/dev/horo/` | `src/horo/` | Supabase |
 | ホロビート（管理者用） | `/admin/horo/`・`/dev/admin/horo/` | 同上 | Supabase |
 | にじなな（ユーザー用） | `/niji/`・`/dev/niji/` | `src/niji/` | Supabase |
@@ -111,7 +109,13 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | デッキ画面の本体（一覧・編集・保存・並べ方・デッキ画像の書き出し） | `shared/05b-deck-common.js`。ゲームごとの決まりと言葉は `DV`（ばぼは `shared/05-deck.js`、ほろ・にじは `card/d-deck.js` と各ゲームの `deck.js` の `DG`） | ばぼ・ほろ・にじ |
 | デッキの保存・カードリスト・対戦の準備・バックアップの画面 | `card/d-base.js`・`d-cardlist.js`・`d-play.js`・`d-ui.js` | ほろ・にじ |
 | カードの管理（番号＋レアリティで1枚ずつ。ID は「番号」か「番号_レアリティ」） | `card/d-base.js` の `splitRar`・`buildDB`・`sibs`・`oneNo`、`card/d-engine.js` の `noOf`・`sameNo` | ほろ・にじ |
-| 対戦エンジンの土台（選択・シャッフル・ログ・乱数） | `card/d-engine.js` の `GameBase` | ほろ・にじ |
+| 対戦エンジンの土台（選択・シャッフル・ログ） | `card/d-engine.js` の `GameBase` | ほろ・にじ |
+| 種から作る乱数（`rng`。1手戻す・再開・先読み・自己テスト） | `shared/01b-rand.js` | 対戦ゲーム全部 |
+| CPUの手の選び方の計算（`pnBest`） | `card/d-engine.js` | ほろ・にじ |
+| カードを選ぶ大きな画面（`pickBox`）・カードを並べて見せる（`cardsH`） | `card/d-play.js` | ほろ・にじ |
+| 公式カードを集めるブックマークレットの共通部分（`bmKit`・`bmMake`） | `card/d-import.js` | ほろ・にじの管理者用 |
+| 「マスタに公開」の箱（`pubBox`） | `card/c-admin.js` | ほろ・にじ・おとの管理者用 |
+| カードゲーム3つで同じ見た目 | `css/card.css`（ほろ・にじだけなら `css/deck-game.css`） | ほろ・にじ・おと |
 | 公式カードの取り込み（確認 → 下書き） | `card/d-import.js`（ゲームごとは `import.js` のブックマークレット・`fromOfficial`・`IMP`） | ほろ・にじ |
 | カードの編集画面 | `card/d-admin.js` の `editCard`（ゲームごとの項目は `admin.js` の `AD`） | ほろ・にじ |
 | デッキ画像 | `shared/05c-deck-image.js`（色と内訳は各ゲームの `DIMG`。にじのチャンネルのように、デッキと別に出すカードは `DV.side`、色ごとの枚数は `tally`） | ばぼ・ほろ・にじ |
@@ -159,7 +163,7 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | 更新履歴 | `shared/16e-changelog.js`（表示）・`src/admin-home/changelog.js`（管理。管理者用ホームで全部のゲームをまとめて）・`admin/23-changelog.js`（自動の下書き） |
 | プレイ履歴（対戦の「履歴」のタブ。自動でこの端末に残る。4つのゲームで共用） | `shared/16g-playhist.js`（並べ替え `PLH_SORT`・絞り込み `PLH_FLT`・削除 `plhDelete`）。スコアなどゲームごとの値は `playInfo`・`PLH_UNIT`（バボカは `07-setup.js`、ほかは各ゲームの `play.js`） |
 | 対戦のログ | `shared/16f-playlog.js`（送信）・`admin/24-playlog.js`（閲覧。まとめ方は `PLOG_BY`＝名前・アプリ・モード・名前×アプリ、しぼりこみは `plogF`。管理者用ホームの「ログ」では全部のゲームをまとめて出す。使ったデッキ・スコア・1試合の内容は、プレイ学習の記録とつないで出す＝`plogJoin`。オンライン対戦とオートリカは記録がないので出ない） |
-| プレイ学習（1試合のまとめだけ。1手ごとの記録はやめた） | `shared/18-learn-rec.js`（記録）・`admin/18-learn.js`（閲覧・前の記録の書き出し） |
+| プレイ学習（1試合のまとめだけ。1手ごとの記録はやめた） | `shared/18-learn-rec.js`（記録）・`admin/18-learn.js`（閲覧） |
 | 起動 | `shared/17-main.js` |
 | カード管理・点検 | `admin/04-admin.js` |
 | 自己テスト | `admin/16-selftest.js` |

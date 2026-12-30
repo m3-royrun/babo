@@ -6,13 +6,12 @@
  *   { act:'pick', from:'hand'|'ene'|'oene'|'stage'|'ostage'|'trash', us:[選べるカード], n:枚数 } … 答え { u:[…] }
  *   { act:'choice', opts:[{ v, label }] } … 答え { v }
  * ルールの出どころ：公式ルールブック ver.1.0、公式サイトのエラッタとQ&A */
-const rngOf = seed => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const ORIGIN = db => Object.keys(db).find(id => db[id].t === 'G');
 /* 先攻：速度の高い機士を使うプレイヤー */
 const firstOf = (db, k) => ((db[k[1]].sp || 0) > (db[k[0]].sp || 0) ? 1 : 0);
 class Game {
   constructor(cfg, db, io) {
-    this.db = db; this.io = io; this.rnd = rngOf(cfg.seed); this.names = cfg.names; this.first = firstOf(db, cfg.kishi);
+    this.db = db; this.io = io; this.rnd = rng(cfg.seed); this.names = cfg.names; this.first = firstOf(db, cfg.kishi);
     let u = 1; this.deck = []; this.trash = []; this.out = [];
     for (const id of Object.keys(db).sort()) if (db[id].t === 'A' || db[id].t === 'X') for (let i = 0; i < (db[id].q || 0); i++) this.deck.push({ u: u++, id });
     const g = ORIGIN(db);

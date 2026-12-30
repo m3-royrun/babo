@@ -57,15 +57,14 @@ function spotH(r) {
 }
 function pickH() {
   const r = bigPick(); if (!r || M.board) return ''; if (r.act === 'trigger') return spotH(r);
-  const X = M.G, mu = multiR(r), ord = r.act === 'order'; if (mu) msInit(r);
-  const can = r.opts.filter(o => o.k === 'ena' || o.k === 'card'), so = mu ? can.find(o => okey(o) === M.msl) : selOpts()[0], sd = so?.c && X.d(so.c), show = r.show || [];
-  const it = (c, o) => `<div>${cardH(X.d(c), { cls: o ? ((mu ? msOn(okey(o)) : okey(o) === M.sel) ? 'sel' : '') : can.length ? 'no' : '', attr: o ? `data-pk="${okey(o)}"` : `data-gi="${esc(c.id)}"` })}${ord && msOn(okey(o)) ? `<i class="ordn">${M.ms.indexOf(okey(o)) + 1}</i>` : ''}<span>${esc(o?.k === 'ena' && !mu ? (o.e ? (o.e.used ? '使用済み' : '未使用') : (/（(使用済み|未使用)）$/.exec(o.label) || [])[1] || '') : X.d(c).n)}</span></div>`;
-  const L = [...show.map(c => it(c, can.find(o => o.c === c))), ...can.filter(o => !show.includes(o.c)).sort((a, b) => (ord ? 0 : cardOrd(X.d(a.c), X.d(b.c)))).map(o => it(o.c, o))];
-  const hint = !mu ? 'カードをタップして選んでください' : ord ? 'タップした順に番号がつきます。1が一番上、残った1枚が一番下です' : `${M.ms.length}/${r.n}枚${msCol(r, M.ms) ? '。タップで入れかえられます' : `。${COLN[r.need]}のエナが1枚は必要です`}`;
-  return `${pkOpen(r, 'カードを選ぶ')}<h3>${whoQ(r)}${esc(r.text)}</h3>
-<div class="pkgrid">${L.join('')}</div>
-<div class="pktx">${sd ? `<b>${esc(sd.n)}</b>　${esc((gameCard(sd.id)?.text || '効果なし').replace(/\n/g, '　'))}` : can.length ? `<span class="mute">${hint}</span>` : ''}</div>
-<div class="btns">${mu ? `<button class="hot" data-g="mok"${msOk(r) ? '' : ' disabled'}>${ord ? (msOk(r) ? 'この順番で置く' : `あと${r.opts.length - 1 - M.ms.length}枚選ぶ`) : M.ms.length < r.n ? `あと${r.n - M.ms.length}枚選ぶ` : msOk(r) ? `エナ${r.n}枚を使う` : `${COLN[r.need]}が1枚必要`}</button>${!ord && canUndo() ? '<button data-g="undo">やめる</button>' : ''}` : can.length ? `<button class="hot" ${so ? `data-o="${r.opts.indexOf(so)}"` : 'disabled'}>これにする</button><button ${sd ? `data-gi="${esc(sd.id)}"` : 'disabled'}>ⓘ 詳細</button>` : ''}${r.opts.filter(o => !can.includes(o)).map(o => `<button data-o="${r.opts.indexOf(o)}"${can.length ? '' : ' class="hot"'}>${esc(o.label)}</button>`).join('')}<button data-g="board">盤面を確認</button></div></div></div>`;
+  const can = r.opts.filter(o => o.k === 'ena' || o.k === 'card'), mu = multiR(r), ord = r.act === 'order';
+  const name = (c, o) => (o?.k === 'ena' && !mu ? (o.e ? (o.e.used ? '使用済み' : '未使用') : (/（(使用済み|未使用)）$/.exec(o.label) || [])[1] || '') : M.G.d(c).n);
+  if (!mu) return pickBox(r, can, { name }); msInit(r);
+  return pickBox(r, can, {
+    name, ord, so: can.find(o => okey(o) === M.msl) || null, on: o => msOn(okey(o)), badge: o => (ord && msOn(okey(o)) ? `<i class="ordn">${M.ms.indexOf(okey(o)) + 1}</i>` : ''),
+    hint: ord ? 'タップした順に番号がつきます。1が一番上、残った1枚が一番下です' : `${M.ms.length}/${r.n}枚${msCol(r, M.ms) ? '。タップで入れかえられます' : `。${COLN[r.need]}のエナが1枚は必要です`}`,
+    ok: `<button class="hot" data-g="mok"${msOk(r) ? '' : ' disabled'}>${ord ? (msOk(r) ? 'この順番で置く' : `あと${r.opts.length - 1 - M.ms.length}枚選ぶ`) : M.ms.length < r.n ? `あと${r.n - M.ms.length}枚選ぶ` : msOk(r) ? `エナ${r.n}枚を使う` : `${COLN[r.need]}が1枚必要`}</button>${!ord && canUndo() ? '<button data-g="undo">やめる</button>' : ''}`,
+  });
 }
 /* 出せる場所が多い時（ダブルオーバービートなど）：先にラインを選び、そのラインでの出し方（3通りまで）を選ぶ。盤面が隠れないようにするため */
 const spotNow = r => (M.spot && M.spot.r === r && M.spot.sel === M.sel ? M.spot.l : null);
@@ -102,7 +101,7 @@ function tapLine(p, l) {
     const s = r.p === p ? selOpts().filter(o => o.k === 'play' && o.l === l) : []; if (s.length === 1) return answer(s[0]); if (s.length) return setSpot(l); // 出し方が2つ以上あれば、下の欄で選ぶ
   }
   const st = X.P[p].line[l]; if (!st) return; const k = gameCard(X.top(p, l).id);
-  openDlg(`${k ? cardInfo(k) : ''}<p class="m0">いまのパワー <b>${X.pw(p, l)}</b>・コスト <b>${X.cost(p, l)}</b>・${st.down ? 'ダウンしている' : 'ダウンしていない'}</p>${st.cs.length > 1 ? `<b>下に重なっているカード</b><div class="zgrid">${st.cs.slice(0, -1).reverse().map(c => `<div>${cardH(X.d(c), { attr: `data-gi="${esc(c.id)}"` })}</div>`).join('')}</div>` : ''}<button value="x" class="pri">閉じる</button>`);
+  openDlg(`${k ? cardInfo(k) : ''}<p class="m0">いまのパワー <b>${X.pw(p, l)}</b>・コスト <b>${X.cost(p, l)}</b>・${st.down ? 'ダウンしている' : 'ダウンしていない'}</p>${st.cs.length > 1 ? `<b>下に重なっているカード</b>${cardsH(st.cs.slice(0, -1).reverse())}` : ''}<button value="x" class="pri">閉じる</button>`);
 }
 /* 選んでいる手札をエナゾーンに置く（スワイプで離した時・選んでからエナゾーンをタップした時） */
 function toEna(z) {

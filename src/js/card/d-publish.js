@@ -14,9 +14,8 @@ async function putImg(id, blob) { // 名前は中身の sha256。同じ画像は
 }
 const msHTML = () => { const n = drN(); return `<span class="tag">公開中の版 ${MA.version}</span><span class="tag">カード${cntText()}</span><span class="tag">画像${new Set(DB.map(c => ENT[c.id].img).filter(Boolean)).size}枚</span>${n ? `<span class="tag kw">未公開の変更 ${n}件</span>` : ''}`; };
 function renderPublish() {
-  const n = drN(), own = sortedDecks().filter(d => !deckCheck(d).errs.length);
-  $('#apub').innerHTML = `<div class="box"><h3 class="mb6">マスタに公開</h3><p class="mb6">${msHTML()}</p><p class="mute fs14">カードを直したり取り込んだりすると、まずこの端末の下書きに入ります。「マスタに公開」を押すと、カードの一覧と画像が全員のアプリに届きます。</p>
-<div class="row"><button type="button" class="hot" id="pbgo"${n ? '' : ' disabled'}>${n ? 'マスタに公開' : '公開ずみ ✓'}</button>${n ? '<button type="button" class="ng" id="pbdrop">下書きを捨てる</button>' : ''}</div></div>
+  const own = sortedDecks().filter(d => !deckCheck(d).errs.length);
+  $('#apub').innerHTML = `${pubBox('カードを直したり取り込んだりすると、まずこの端末の下書きに入ります。「マスタに公開」を押すと、カードの一覧と画像が全員のアプリに届きます。')}
 <div class="box mt6"><h3 class="mb6">はじめのデッキ</h3><p class="mute fs14">全員のアプリに、はじめから入るデッキです。ユーザーは自由に編集・削除できます（一度消したデッキは、公開し直しても勝手に戻りません）。</p>${PRESETS.map(d => `<div class="urow"><div><b>${esc(d.n)}</b> <span class="mute">${Object.values(d.cards).reduce((a, b) => a + b, 0)}枚</span></div><div class="row"><button type="button" class="ng" data-pdel="${esc(d.id)}">外す</button></div></div>`).join('') || '<p class="mute">まだありません。</p>'}
 <div class="row mt6"><select id="pbsel" class="grow" aria-label="自分のデッキ">${own.map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('')}</select><button type="button" id="pbadd"${own.length ? '' : ' disabled'}>自分のデッキから足す</button></div></div>`;
 }
