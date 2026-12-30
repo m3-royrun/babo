@@ -178,14 +178,14 @@ const Online = (() => {
     sentN = ++seq; send({ t: 'state', no: S.no, n: sentN, s: onEncode(M.G), un: +(undoAt(1) >= 0), f0: M.first0, ask: ask && { id: ask.id, r: ONG.reqEnc(ask.r) } });
   }
   /* ---- 1手戻る：p（0 親・1 子）が選んだばかりの1手の前まで、2人とも戻す ---- */
-  /* 戻せるのは、いまも自分の番で、同じターンの中で、あとに相手が何も選んでいない時。続けて UNDO_MAX 回まで（次の手を選ぶと、また最初から数える） */
+  /* 戻せるのは、いまも自分の番で、同じターンの中の手。自分のターンなら、間に相手が選んだもの（ブロック・トリガーなど）も、いっしょに戻す。相手のターンに選んだ手は、あとに相手が何も選んでいない時だけ。続けて UNDO_MAX 回まで（次の手を選ぶと、また最初から数える） */
   let back = { cfg: null, at: 0, n: 0 }; // 続けて戻した回数 n と、戻した所 at（それより後に手があれば、次の手を選んだということ）。cfg … どの試合か
   const backs = i => (back.cfg === M.cfg && i < back.at ? back.n : 0);
   const askNow = () => (ask ? 1 : M.req ? 0 : -1); // いま選んでいる人
   const undoAt = p => {
     if (!G?.online || G.over || G.online.ended || M.G?.winner !== null || askNow() !== p) return -1;
-    const i = M.log.findLastIndex(x => x[1] === 1), x = M.log[i];
-    return i >= 0 && backs(i) < UNDO_MAX && x[3] === M.G.turn && M.log.slice(i).every(y => y[2] === p) ? i : -1;
+    const t = M.G.turn, i = M.log.findLastIndex(x => x[1] === 1 && x[2] === p), x = M.log[i];
+    return i >= 0 && backs(i) < UNDO_MAX && x[3] === t && M.log.slice(i).every(y => y[2] === p || (t === p && y[3] === t)) ? i : -1;
   };
   const canUndo = () => !!S && S.phase === 'play' && !!G?.online && !G.over && !G.online.ended && (S.role === 'host' ? undoAt(0) >= 0 : !!G.online.un);
   function undo(p) {
