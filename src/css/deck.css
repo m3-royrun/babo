@@ -828,3 +828,18 @@ html.sorting * {
   width: 100%;
   border-radius: 6px;
 }
+/* 配布デッキを受け取るか選ぶ画面（16d-dist.js） */
+#dwait {
+  display: block;
+  width: 100%;
+  margin: 0 0 10px;
+}
+.dwl {
+  display: grid;
+  gap: 12px;
+}
+.dwi {
+  display: grid;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}

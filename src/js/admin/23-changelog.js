@@ -31,5 +31,5 @@ function logMasterPublish(prevIds, changedIds) {
 }
 /* 22-dist.js から：デッキを配布したとき */
 function logDistDeck(name) {
-  autoLogDraft('deck', `配布デッキ「${String(name || '無題').slice(0, 40)}」`, `デッキ一覧に「${DIST_PREFIX}${String(name || '無題').slice(0, 40)}」が追加されます。`);
+  autoLogDraft('deck', `配布デッキ「${String(name || '無題').slice(0, 40)}」`, `配布デッキ「${String(name || '無題').slice(0, 40)}」が届きます。アプリを開くと、受け取るかどうかを選べます。`);
 }
