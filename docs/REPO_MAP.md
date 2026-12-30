@@ -159,7 +159,7 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | 端末データの書き出し・読み込み | `shared/16b-localdata.js`（管理者用だけに入る） |
 | オンライン対戦 | `shared/16c-online.js` |
 | オンライン対戦の「デッキ確定」（デッキ・名前・モードの固定。ホロビートと共用） | `shared/16b-deck-lock.js`（`deckLock`。見た目は `records.css` の `.sdlock`） |
-| 配布デッキ | `shared/16d-dist.js`（受け取り）・`admin/22-dist.js`（配布） |
+| 配布デッキ | `shared/16d-dist.js`（受け取るかどうかを1つずつ選ぶ）・`admin/22-dist.js`（配布） |
 | 更新履歴 | `shared/16e-changelog.js`（表示）・`src/admin-home/changelog.js`（管理。管理者用ホームで全部のゲームをまとめて）・`admin/23-changelog.js`（自動の下書き） |
 | プレイ履歴（対戦の「履歴」のタブ。自動でこの端末に残る。4つのゲームで共用） | `shared/16g-playhist.js`（並べ替え `PLH_SORT`・絞り込み `PLH_FLT`・削除 `plhDelete`）。スコアなどゲームごとの値は `playInfo`・`PLH_UNIT`（バボカは `07-setup.js`、ほかは各ゲームの `play.js`） |
 | 対戦のログ | `shared/16f-playlog.js`（送信）・`admin/24-playlog.js`（閲覧。まとめ方は `PLOG_BY`＝名前・アプリ・モード・名前×アプリ、しぼりこみは `plogF`。管理者用ホームの「ログ」では全部のゲームをまとめて出す。使ったデッキ・スコア・1試合の内容は、プレイ学習の記録とつないで出す＝`plogJoin`。オンライン対戦とオートリカは記録がないので出ない） |

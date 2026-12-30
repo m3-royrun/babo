@@ -1,6 +1,6 @@
 /* バボカ — 22-dist.js（管理者用アプリだけ）
  * デッキの配布：この端末のデッキを選んで配布すると、全ユーザーのアプリに「（配布）デッキ名」で届く
- * （ユーザーが次にアプリを開いたとき。1つのデッキは1人1回だけ届く）
+ * （ユーザーが次にアプリを開いたとき。受け取るかどうかは、ユーザーが1つずつ選ぶ）
  * 書き込めるのは管理者だけ（Supabase の権限で守っている） */
 
 async function renderDist() {
@@ -8,7 +8,7 @@ async function renderDist() {
   const okDeck = d => Object.keys(d.cards || {}).length > 0;
   el.innerHTML = `<div class="box">
 <h3 class="mb6">デッキを配布</h3>
-<p class="mute fs14">この端末のデッキを選んで「配布」を押すと、全ユーザーのアプリに「${esc(DIST_PREFIX)}デッキ名」で追加されます（次にアプリを開いたとき）。</p>
+<p class="mute fs14">この端末のデッキを選んで「配布」を押すと、全ユーザーのアプリに届きます（次にアプリを開いたとき）。受け取るかどうかは、ユーザーが1つずつ選びます。受け取ると「${esc(DIST_PREFIX)}デッキ名」で追加されます。</p>
 <div class="ulist">${
     DECKS.filter(okDeck)
       .map(
@@ -37,7 +37,7 @@ async function loadDist() {
           r =>
             `<div class="urow${r.active ? '' : ' off'}"><div><b>${esc(DIST_PREFIX + r.name)}</b> <span class="mute">${fmtDate(r.created_at, 'md')}${r.active ? '' : '・取り下げ中'}</span></div><div class="row"><button type="button" data-dact="${r.active ? 'off' : 'on'}" data-did="${esc(r.id)}">${r.active ? '取り下げ' : '配布を再開'}</button><button type="button" class="ng" data-dact="del" data-did="${esc(r.id)}">削除</button></div></div>`,
         )
-        .join('')}</div><p class="mute fs13">「取り下げ」にすると、まだ受け取っていない人には届かなくなります。もう届いたデッキは、それぞれの端末に残ります。</p>`
+        .join('')}</div><p class="mute fs13">「取り下げ」にすると、まだ受け取っていない人には届かなくなります。もう受け取ったデッキは、それぞれの端末に残ります。</p>`
     : '<p class="mute">まだ配布していません。</p>';
 }
 document.addEventListener('click', e => {
@@ -60,7 +60,7 @@ document.addEventListener('click', e => {
     }
   };
   if (act === 'del')
-    confirmDlg('この配布を削除しますか？（もう届いたデッキは、それぞれの端末に残ります）', () =>
+    confirmDlg('この配布を削除しますか？（もう受け取ったデッキは、それぞれの端末に残ります）', () =>
       run(() => SB.rpc('dist_del', { p_id: id })),
     );
   else run(() => SB.rpc('dist_set', { p_id: id, p_active: act === 'on' }));
@@ -72,7 +72,7 @@ function distDeck(d) {
   const miss = Object.keys(d.cards).filter(id => !card(id));
   if (isDirty()) toast('未公開のカードがあります。先に「公開」タブでマスタを公開してください');
   confirmDlg(
-    `「${d.name}」を全ユーザーに配布しますか？ みんなのアプリに「${DIST_PREFIX}${d.name}」で追加されます。${miss.length ? `（マスタにないカードが${miss.length}種類あります）` : ''}`,
+    `「${d.name}」を全ユーザーに配布しますか？ 受け取った人のデッキに「${DIST_PREFIX}${d.name}」で追加されます。${miss.length ? `（マスタにないカードが${miss.length}種類あります）` : ''}`,
     async () => {
       const data = { cards: d.cards };
       if (d.key) data.key = d.key;
