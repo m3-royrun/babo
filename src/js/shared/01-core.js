@@ -163,3 +163,6 @@ function whenBack(f) {
   });
   addEventListener('online', f);
 }
+/* キーボードで動かしている間だけ html.kbd を付ける（選んでいる場所の枠を出すかどうか。base.css） */
+addEventListener('keydown', () => document.documentElement.classList.add('kbd'), true);
+addEventListener('pointerdown', () => document.documentElement.classList.remove('kbd'), true);

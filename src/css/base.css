@@ -147,6 +147,16 @@ textarea:focus-visible {
   outline: 3px solid var(--sel);
   outline-offset: 2px;
 }
+/* 盤面のマスなど：iPhone は、カードの詳細を閉じると最後にさわった場所を選び直して、標準の青い枠を出す。
+   指やマウスで遊んでいる時は出さず、キーボードで動かしている時（html.kbd … 01-core.js）だけ出す。
+   :where なので、「選んだ印」などのふつうの枠は消さない */
+:where([role='button'], [tabindex]):where(:focus) {
+  outline: none;
+}
+:where(html.kbd) :where([role='button'], [tabindex]):where(:focus-visible) {
+  outline: 3px solid var(--sel);
+  outline-offset: 2px;
+}
 input,
 select,
 textarea {
