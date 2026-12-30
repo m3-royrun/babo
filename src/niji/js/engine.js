@@ -232,7 +232,7 @@ class Game extends GameBase {
       case 'pkup': case 'pkany': case 'pkbot': {
         const L = x.pk || []; x.pk = []; if (!L.length) { this.peeking = null; return true; } let up = k.a === 'pkup'; const top = P.deck.length && k.a === 'pkbot';
         if (k.a === 'pkany') up = (await this.ask(p, 'btn', `${me}：${L.length}枚を、デッキの上と下のどちらに置きますか？`, [{ k: 'btn', v: 'top', label: 'デッキの上' }, { k: 'btn', v: 'bot', label: 'デッキの下' }], { show: L.slice(), bad: 'pkany' })).v === 'top';
-        if (this.v >= 5 && !up) L.push(...(await this.bottomOrder(p, me, L.splice(0)))); const S = []; while (L.length > 1 && !top && (up || this.v < 5)) { const o = await this.ask(p, 'card', `${me}：${up ? '上' : '下に置くカードのうち、先に引くほう'}から順に選んでください（${S.length + 1}枚目）`, L.map(h => ({ k: 'card', u: h.u, c: h, label: this.d(h).n })), { bad: up ? 'look' : 'botlog' }); S.push(this.take(L, o.c)); } S.push(...L);
+        if (this.v >= 5 && !up) L.push(...(await this.bottomOrder(p, me, L.splice(0)))); const S = []; while (L.length > 1 && !top && (up || this.v < 5)) { const o = await this.ask(p, 'card', `${me}：${up ? '上' : '下に置くカードのうち、先に引くほう'}から順にタップしてください`, L.map(h => ({ k: 'card', u: h.u, c: h, label: this.d(h).n })), { bad: up ? 'look' : 'botlog', ord: S.length + 1 }); S.push(this.take(L, o.c)); } S.push(...L);
         if (up) P.deck.push(...S.reverse()); else P.deck.unshift(...S.reverse()); this.say(`${this.names[p]}：${S.length}枚をデッキの${up ? '上' : '下'}に置いた`, p); this.peeking = null; this.deckOut(); return true;
       }
       case 'useit': case 'sumit': case 'handit': {
@@ -291,7 +291,7 @@ class Game extends GameBase {
   async bottomOrder(p, me, L) {
     const R = L.slice(), S = []; if (this.v < 5 || this.sim || p === this.auto) return R;
     while (R.length > 1 && R.some(c => !sameNo(c.id, R[0].id))) {
-      const o = await this.ask(p, 'card', `${me}：デッキの下に置く順番を決めます。先に引きたいカードから選んでください（${S.length + 1}枚目）`, [...R.map(h => ({ k: 'card', u: h.u, c: h, label: this.d(h).n })), { k: 'no', label: S.length ? '残りはこの順のまま' : 'この順のまま' }], { show: R.slice(), bad: 'order' });
+      const o = await this.ask(p, 'card', `${me}：デッキの下に置く順番を、先に引きたいカードからタップしてください`, [...R.map(h => ({ k: 'card', u: h.u, c: h, label: this.d(h).n })), { k: 'no', label: S.length ? '残りはこの順のまま' : 'この順のまま' }], { show: R.slice(), bad: 'order', ord: S.length + 1 });
       if (o.k === 'no') break; S.push(this.take(R, o.c));
     }
     return [...S, ...R];
