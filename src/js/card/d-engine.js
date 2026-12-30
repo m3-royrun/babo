@@ -4,9 +4,16 @@
 const noOf = id => String(id).split('_')[0], sameNo = (a, b) => noOf(a) === noOf(b);
 class GameOver extends Error {}
 const CDEF = Symbol('def');
-function rng(seed) {
-  let a = seed >>> 0;
-  return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+/* CPUの手の選び方（各ゲームの cpu.js の PN）：手ごとの数（F）を小さな計算に通して、点のいちばん高い手 b と、手ごとの点 S を返す。skip … 選ばない手 */
+function pnBest(N, F, skip) {
+  const { h, w } = N, S = []; let b = 0, bv = -1e9;
+  for (let i = 0; i < F.length; i++) {
+    if (skip?.(i)) continue;
+    const x = F[i], n = x.length, t = h * (n + 1); let z = 0;
+    for (let a = 0; a < h; a++) { const u = a * (n + 1); let y = w[u + n]; for (let j = 0; j < n; j++) y += w[u + j] * x[j]; if (y > 0) z += w[t + a] * y; }
+    S[i] = z; if (z > bv) { bv = z; b = i; }
+  }
+  return { b, S };
 }
 /* 盤面の写し。同じものを指しているところは、写しの中でも同じものになる */
 function cloneIn(o, m) {

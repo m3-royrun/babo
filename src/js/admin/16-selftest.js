@@ -16,7 +16,7 @@ function stEnter(seed) {
   const S = { G, HIST, uidc, random: Math.random, timeout: window.setTimeout, ask2 };
   clearTimeout(cpuT);
   window.selfTestBusy = true;
-  Math.random = simRand(seed); // 同じ seed なら同じ乱数の並び（結果を再現できる）
+  Math.random = rng(seed); // 同じ seed なら同じ乱数の並び（結果を再現できる）
   window.setTimeout = (f, t, ...a) => realTimeout(f, 0, ...a);
   /* CPUが答える質問のうち、「条件が読めない」「コストが読めない」ものを記録する */
   ask2 = (who, q, ...rest) => {

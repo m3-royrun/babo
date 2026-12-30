@@ -138,6 +138,19 @@ function placePk(root = $('#game')) {
 /* だれの操作か（CPU戦・オンラインでは出さない） */
 const whoQ = r => (G.mode === 'cpu' || G.online ? '' : esc(M.G.names[r.p]) + '：');
 /* 選ぶ画面の外わく（閉じるのは各ゲームの pickH） */
+/* カードを選ぶ大きな画面の中身。can：選べるもの／so：いま選んでいるもの／on：選んだ印をつけるか／hint：まだ選んでいない時の言葉
+   ほかは、ゲームごとに足す所（badge：カードの角の印・name：カードの下の文・ord：並べかえない・ok：いちばん左の決定ボタン） */
+function pickBox(r, can, { so = selOpts()[0], on = o => okey(o) === M.sel, hint = 'カードをタップして選んでください', badge = () => '', name = null, ord = false, ok = '' } = {}) {
+  const X = M.G, sd = so?.c && X.d(so.c), show = r.show || [], ix = o => r.opts.indexOf(o);
+  const it = (c, o) => `<div>${cardH(X.d(c), { cls: o ? (on(o) ? 'sel' : '') : can.length ? 'no' : '', attr: o ? `data-pk="${okey(o)}"` : `data-gi="${esc(c.id)}"` })}${badge(o)}<span>${esc(name ? name(c, o) : X.d(c).n)}</span></div>`;
+  const L = [...show.map(c => it(c, can.find(o => o.c === c))), ...can.filter(o => !show.includes(o.c)).sort((a, b) => (ord ? 0 : cardOrd(X.d(a.c), X.d(b.c)))).map(o => it(o.c, o))];
+  return `${pkOpen(r, 'カードを選ぶ')}<h3>${whoQ(r)}${esc(r.text)}</h3>
+<div class="pkgrid">${L.join('')}</div>
+<div class="pktx">${sd ? `<b>${esc(sd.n)}</b>　${esc((gameCard(sd.id)?.text || '効果なし').replace(/\n/g, '　'))}` : can.length ? `<span class="mute">${hint}</span>` : ''}</div>
+<div class="btns">${ok || (can.length ? `<button class="hot" ${so ? `data-o="${ix(so)}"` : 'disabled'}>これにする</button><button ${sd ? `data-gi="${esc(sd.id)}"` : 'disabled'}>ⓘ 詳細</button>` : '')}${r.opts.filter(o => !can.includes(o)).map(o => `<button data-o="${ix(o)}"${can.length ? '' : ' class="hot"'}>${esc(o.label)}</button>`).join('')}<button data-g="board">盤面を確認</button></div></div></div>`;
+}
+/* カードを並べて見せる（重なっているカードなど。タップで詳細） */
+const cardsH = L => `<div class="zgrid">${L.map(c => `<div>${cardH(M.G.d(c), { attr: `data-gi="${esc(c.id)}"` })}</div>`).join('')}</div>`;
 const pkOpen = (r, label, cls) => `<div class="winov pkov" role="dialog" aria-label="${label}"${isDuo() && OPT.face && r.p === 1 ? ' style="rotate:180deg"' : ''}><div class="pkcard${cls ? ' ' + cls : ''}">${clockHTML()}`;
 /* 操作欄のうち、全ゲームで同じもの：対戦終了・決着・相手を待つ間・盤面を見ている間。ふつうの操作の時は空（続きは各ゲームの actH） */
 function actTop(r) {

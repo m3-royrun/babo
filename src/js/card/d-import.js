@@ -2,6 +2,52 @@
  * ゲームごとの import.js が、ブックマークレット（bmURL）・1枚の読み取り（fromOfficial）と、下の IMP を用意する
  *   { app: データの印, title, url, link: 公式ページの名前, open・save: 手順の文, field: くらべる項目, val(k, c): 項目の見せ方, bad(c): 数字がおかしい時の文, bm: いまのブックマークレットの版,
  *     keepFx: 登録ずみの効果コードを優先するか, more(x, m): 一緒に入れる項目, plan(x, ex, E, P)・head(P, j)・lists(P)・done(): 画面に足すもの } */
+/* ---- ブックマークレットの共通部分（公式ページの上で動く） ----
+ * 各ゲームの import.js の本体に、この関数をそのまま渡す（bmMake）。文字にして URL にするので、外のものは使わない。行コメントも使わず、文は ; で終える。
+ * o … { id: 画面の id, name: ゲームの名前, path: 公式ページの場所, link・ask: ちがうページで押した時の言葉, app: ファイルの名前, bg・ink・hot・hotInk・cold: 色 }
+ * 使う順：K = kit(o)（もう出ている時・ちがうページの時は null）→ K.box に入力欄を足す → K.start(run)。run の中は K.begin → 集める → K.finish */
+function bmKit(o) {
+  var OLD = document.getElementById(o.id); if (OLD) { OLD.remove(); return null; }
+  var K = { stop: false }, IW = 480, out = '', count = 0, run = null, FN = o.app + '-cards.json';
+  var box = K.box = document.createElement('div'); box.id = o.id;
+  box.style.cssText = 'position:fixed;z-index:2147483647;right:12px;bottom:12px;width:min(340px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;background:' + o.bg + ';color:' + o.ink + ';border-radius:14px;padding:16px;font:15px/1.6 sans-serif;box-shadow:0 6px 30px #000a;text-align:left';
+  var el = K.el = function (tag, text, css) { var e = document.createElement(tag); if (text) { e.textContent = text; } if (css) { e.style.cssText = css; } return e; };
+  var BT = 'min-height:44px;padding:6px 14px;margin:8px 8px 0 0;border:0;border-radius:8px;font:bold 15px sans-serif;cursor:pointer;';
+  var btn = function (text, hot, fn) { var b = el('button', text, BT + (hot ? 'background:' + o.hot + ';color:' + o.hotInk : 'background:' + o.cold + ';color:#fff')); b.type = 'button'; b.onclick = fn; return b; };
+  var msg = K.msg = el('div', '', 'margin-top:10px'), act = el('div'); msg.setAttribute('role', 'status');
+  var say = K.say = function (t) { msg.textContent = t; };
+  box.append(el('b', o.name + ' カード取り込み', 'display:block;font-size:17px'));
+  document.body.append(box);
+  if (location.hostname !== 'www.takaratomy.co.jp' || location.pathname.indexOf(o.path) !== 0) {
+    var a = el('a', o.link, 'color:' + o.hot + ';font-weight:bold'); a.href = 'https://www.takaratomy.co.jp' + o.path.replace(/\/?$/, '/');
+    box.append(el('div', o.ask), a, el('br'), btn('閉じる', false, function () { box.remove(); }));
+    return null;
+  }
+  K.row = function (type, name, label, on) { var l = el('label', '', 'display:flex;gap:8px;align-items:center;min-height:36px;color:' + o.ink), i = document.createElement('input'); i.type = type; i.name = name; i.checked = on; i.style.cssText = 'width:20px;height:20px;flex:none;appearance:auto;opacity:1;position:static;margin:0'; l.append(i, el('span', label)); box.append(l); return i; };
+  K.shrink = async function (u) {
+    var r = await fetch(u); if (!r.ok) { throw new Error(r.status); }
+    var b = await createImageBitmap(await r.blob()), s = Math.min(1, IW / b.width), v = document.createElement('canvas');
+    v.width = Math.round(b.width * s); v.height = Math.round(b.height * s); var x = v.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, v.width, v.height);
+    return v.toDataURL('image/jpeg', 0.85);
+  };
+  var file = function () { var d = document.createElement('a'), u = URL.createObjectURL(new Blob([out], { type: 'application/json' })); d.href = u; d.download = FN; document.body.append(d); d.click(); d.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); say('ファイル「' + FN + '」を保存しました。'); };
+  var copy = async function () { try { await navigator.clipboard.writeText(out); say(count + '枚をコピーしました。' + o.name + 'に貼り付けてください。'); } catch (e) { say('コピーできませんでした。「ファイルに保存」を使ってください。'); } };
+  var shut = function () { return btn('閉じる', false, function () { K.stop = true; box.remove(); }); };
+  var menu = function () { act.replaceChildren(btn('カードを集める', true, async function () { try { await run(); } catch (e) { say('うまくいきませんでした：' + e.message); menu(); } }), shut()); };
+  K.start = function (f) { run = f; box.append(act, msg); menu(); };
+  K.begin = function () { K.stop = false; act.replaceChildren(btn('やめる', false, function () { K.stop = true; })); };
+  K.halt = function () { if (K.stop) { say('やめました。'); menu(); } return K.stop; };
+  /* L：集めたカード / more：いっしょに入れる印 / note：枚数のうしろに足す言葉 / pic：画像も入れたか */
+  K.finish = function (L, more, note, pic) {
+    L.sort(function (a, b) { return a.no < b.no ? -1 : a.no > b.no ? 1 : 0; });
+    count = L.length; out = JSON.stringify(Object.assign({ app: o.app, v: 2 }, more, { at: new Date().toISOString(), cards: L }));
+    say(count + '枚を集めました（' + (out.length / 1048576).toFixed(1) + 'MB' + note + '）。' + (pic ? 'ファイルに保存して、' : 'コピーかファイル保存をして、') + o.name + 'で取り込んでください。');
+    act.replaceChildren.apply(act, (pic ? [] : [btn('コピー', true, copy)]).concat([btn('ファイルに保存', pic, file), btn('もう一度', false, function () { say(''); menu(); }), shut()]));
+  };
+  return K;
+}
+const bmMake = f => 'javascript:' + encodeURIComponent(`(${f})(${bmKit});void 0`);
+
 const str = (v, n) => String(v ?? '').normalize('NFC').replace(/[|\r\n]/g, ' ').trim().slice(0, n), arr = v => (Array.isArray(v) ? v : [v]).map(x => str(x, 80)).filter(Boolean).slice(0, 12);
 function planImport(text) {
   const j = JSON.parse(text); if (!j || j.app !== IMP.app || !Array.isArray(j.cards)) throw new Error(CFG.name + '用のブックマークレットのデータではありません');

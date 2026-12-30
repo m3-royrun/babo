@@ -1,5 +1,5 @@
 /* バボカ!!BREAK 対戦シミュレーター — 18-learn.js（管理者用アプリだけ）
- * 「プレイ学習」タブ：全員の記録（Supabase）と、旧アプリから引き継いだ記録（この端末）をまとめて見る・書き出す・片付ける */
+ * 「プレイ学習」タブ：全員の記録（Supabase）と、旧アプリから引き継いだ記録（この端末）をまとめて見る */
 
 const LDB = (() => {
   let dbp = null;
@@ -41,7 +41,6 @@ const LDB = (() => {
   return {
     doc: path => ({
       set: data => tx('readwrite', st => st.put(JSON.parse(JSON.stringify(data)), path)),
-      delete: () => tx('readwrite', st => st.delete(path)),
     }),
     collection: col => ({
       get: async () => ({ docs: (await all(col)).map(([id, v]) => ({ id, data: () => v })) }),
@@ -56,72 +55,25 @@ function renderLearn() {
 <p class="mute fs13">・ユーザー用アプリの対戦も、ここに集まります（試合ごとの一覧の太字がプレイした人のID）</p>
 <p class="mute fs13">・いっぱいになると、古い記録から自動で消えます（1人2,000試合まで）</p>
 </div>
-<div class="box mt10"><h3 class="mb6">記録</h3><div id="lstat"><p class="mute">読み込み中…</p></div></div>
-<div class="box mt10"><h3 class="mb6">前の記録（1手ごと）</h3><p class="mute fs13">やめる前に記録した手と盤面が残っていれば、すべて1つのテキストファイル（learn.txt）に保存します。</p><div class="row"><button type="button" id="lexp" class="hot">記録を書き出す</button><button type="button" id="lpurge" class="ng">1手ごとの記録を消す</button></div><p class="mute fs13">「1手ごとの記録を消す」を押しても、試合ごとの記録（デッキ・スコア・勝敗）は残ります。</p></div>`;
-  $('#lexp').onclick = learnExport;
-  $('#lpurge').onclick = learnPurge;
+<div class="box mt10"><h3 class="mb6">記録</h3><div id="lstat"><p class="mute">読み込み中…</p></div></div>`;
   learnStatus();
 }
 /* 「場面」の表の並び順：key = 'kind'（いつもの順）| 'n'（手）| 'rate'（CPUと同じ）、dir = 1 / -1 */
 let ksort = store.get('vbsim.ksort', { key: 'kind', dir: 1 });
-/* 記録をすべて書き出す（learn.txt。Claudeに渡すと学習に使える） */
-async function learnExport() {
-  toast('記録を読み込んでいます…');
-  let docs, games;
-  try {
-    ({ docs, games } = await learnAll(n => toast(`記録を読み込んでいます… ${n}手`)));
-  } catch (e) {
-    return toast('記録を読み込めませんでした');
-  }
-  if (!docs.length) return toast('書き出す記録がありません');
-  /* cards：学習でCPU同士を戦わせるための、カードの一覧（記録の盤面には番号だけが入っている） */
-  const txt = JSON.stringify({ v: LEARN_VER, at: Date.now(), cards: DB, games, recs: docs });
-  saveFile('learn.txt', new Blob([txt], { type: 'text/plain' }));
-  toast(`${docs.length}手（${Math.round(txt.length / 1024)}KB）を保存しました`);
-}
 /* 全員の記録（サーバー）と、この端末に引き継いだ記録をまとめて読む */
-async function learnAll(onPage, gamesOnly) {
+async function learnAll() {
   const games = (await SB.rpc('learn_games_all', {})) || [];
-  const docs = [];
-  if (!gamesOnly)
-    for (let off = 0; ; off += 500) {
-      const page = (await SB.rpc('learn_moves_page', { p_offset: off, p_limit: 500 })) || [];
-      docs.push(...page);
-      if (onPage) onPage(docs.length);
-      if (page.length < 500) break;
-    }
   try {
     games.push(...(await LDB.collection('learnGames').get()).docs.map(d => d.data()));
-    if (!gamesOnly) docs.push(...(await LDB.collection('learn').get()).docs.map(d => d.data()));
   } catch (e) {}
-  return { docs, games };
-}
-/* 学習に使い終わった記録（1手ごとの盤面）を消す。試合ごとの累計（learnGames）は残す */
-function learnPurge() {
-  confirmDlg(
-    '学習に使った記録（1手ごとの盤面）を消します。試合ごとの累計は残ります。よろしいですか？',
-    async () => {
-      toast('記録を消しています…');
-      try {
-        /* サーバーの全員分（管理者は消せる）と、この端末に引き継いだ分 */
-        await SB.rpc('learn_purge', {});
-        const s = await LDB.collection('learn').get();
-        for (let k = 0; k < s.docs.length; k += 20)
-          await Promise.all(s.docs.slice(k, k + 20).map(d => LDB.doc('learn/' + d.id).delete()));
-        toast('学習に使った記録を消しました（累計は残っています）');
-      } catch (e) {
-        toast('消せませんでした。もう一度試してください');
-      }
-      learnStatus();
-    },
-  );
+  return games;
 }
 async function learnStatus() {
   const el = $('#lstat');
   if (!el) return;
   let games = [];
   try {
-    games = (await learnAll(null, true)).games.filter(g => g && g.n > 0);
+    games = (await learnAll()).filter(g => g && g.n > 0);
   } catch (e) {
     el.innerHTML = '<p class="bad">記録を読み込めませんでした。</p>';
     return;

@@ -51,9 +51,7 @@ async function pickBoard(f) {
 async function setBoard(blob) { const key = blob ? await keepImg(blob) : ''; DR.board = key === (MA.board || '') ? undefined : key; saveDR(); await loadImgs(); adminDraw(); toast(blob ? '舞台の絵を下書きに入れました' : '舞台の絵を外しました（下書き）'); }
 
 /* ---- 公開 ---- */
-function renderPublish() {
-  const n = drN(); $('#apub').innerHTML = `<div class="box"><h3 class="mb6">マスタに公開</h3><p class="mb6">${msHTML()}</p><p class="mute fs14">カードを直すと、まずこの端末の下書きに入ります。「マスタに公開」を押すと、全員のアプリに届きます。</p><div class="row"><button type="button" class="hot" id="pbgo"${n ? '' : ' disabled'}>${n ? 'マスタに公開' : '公開ずみ ✓'}</button>${n ? '<button type="button" class="ng" id="pbdrop">下書きを捨てる</button>' : ''}</div></div>`;
-}
+function renderPublish() { $('#apub').innerHTML = pubBox('カードを直すと、まずこの端末の下書きに入ります。「マスタに公開」を押すと、全員のアプリに届きます。'); }
 $('#apub').addEventListener('click', e => { if (e.target.id === 'pbgo') publish(); if (e.target.id === 'pbdrop') dropDraft(); });
 const publish = () => pubRun(async step => {
   const old = new Set(Object.values(MA.cards).flatMap(e => [e.img, e.img2])), todo = [...new Set(imgWant().map(x => x[1]))].filter(k => !old.has(k)); let i = 0;

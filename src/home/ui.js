@@ -2,14 +2,14 @@
 /* 共用ファイル（ダイアログ・表示名）が使う名前 */
 let G = null;
 function backupOffer() {}
-/* やめたゲーム（まべるーむ）が端末に残した控えを消す。ホームを開いた時に毎回見る（無ければ何もしない） */
+/* やめたゲーム（まべるーむ・嘘つきのリボン）が端末に残した控えを消す。ホームを開いた時に毎回見る（無ければ何もしない） */
 (async () => {
-  const env = CFG.env === 'dev' ? 'dev' : 'prod', old = ['marvel', 'marvel-admin'].map(a => `babo:${env}:${a}:`), mine = k => old.some(o => k.startsWith(o));
+  const env = CFG.env === 'dev' ? 'dev' : 'prod', old = ['marvel', 'marvel-admin', 'biel'].map(a => `babo:${env}:${a}:`), mine = k => old.some(o => k.startsWith(o));
   try {
     Object.keys(localStorage).filter(mine).forEach(k => localStorage.removeItem(k));
     for (const o of old) for (const n of ['img', 'vbsim', 'online', 'learn']) indexedDB.deleteDatabase(o + n);
     if (window.caches) for (const k of await caches.keys()) if (mine(k)) await caches.delete(k);
-    const at = new URL((CFG.app === 'admin' ? '../' : './') + 'marvel/', location.href).href;
-    if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) if (r.scope === at) await r.unregister();
+    const at = ['marvel/', 'biel/'].map(a => new URL((CFG.app === 'admin' ? '../' : './') + a, location.href).href);
+    if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) if (at.includes(r.scope)) await r.unregister();
   } catch {}
 })();

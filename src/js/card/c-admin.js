@@ -25,6 +25,8 @@ async function putMaster(step, data) {
   step('カードの一覧を送っています…'); const prev = Object.keys(MA.cards), changed = Object.keys(DR.cards), ver = +(await SB.rpc(CFG.game + '_master_put', { p_base: MA.version, p_data: { v: 1, ...data } }));
   MA = { version: ver, ...data }; store.set('master', MA); DR = { cards: {} }; saveDR(); buildDB(); logMasterPublish(prev, changed); return ver;
 }
+/* 「マスタに公開」の箱。lead … 説明の文 */
+const pubBox = lead => { const n = drN(); return `<div class="box"><h3 class="mb6">マスタに公開</h3><p class="mb6">${msHTML()}</p><p class="mute fs14">${lead}</p><div class="row"><button type="button" class="hot" id="pbgo"${n ? '' : ' disabled'}>${n ? 'マスタに公開' : '公開ずみ ✓'}</button>${n ? '<button type="button" class="ng" id="pbdrop">下書きを捨てる</button>' : ''}</div></div>`; };
 let pubBusy = false;
 /* 公開の外わく：進みぐあいを出し、終わるまで閉じない。send(step) … 送る中身。終わりの文を返す */
 async function pubRun(send) {

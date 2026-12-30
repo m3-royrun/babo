@@ -813,16 +813,6 @@ const simTick = f => {
   simChan.port2.postMessage(0);
 };
 /* 決まった乱数の並び（同じ seed なら同じ結果） */
-function simRand(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 /* 対戦の中身のコピー。カードそのもの（c）は対戦中に書きかえないので共有し、ログは写さない（structuredClone より速い） */
 function simCopy(src) {
   const seen = new Map(),

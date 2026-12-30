@@ -20,7 +20,6 @@ ${backupBox()}
   $('#ldexp').onclick = async () => {
     const o = { v: LOCAL_V, at: new Date().toISOString(), decks: DECKS, recs: RECS };
     if (CFG.app === 'admin' && typeof LDB !== 'undefined') {
-      o.learn = (await LDB.collection('learn').get()).docs.map(d => ({ id: d.id, data: d.data() }));
       o.learnGames = (await LDB.collection('learnGames').get()).docs.map(d => ({ id: d.id, data: d.data() }));
     }
     const d = new Date();
@@ -42,19 +41,16 @@ async function localImport(f) {
   }
   const decks = Array.isArray(j.decks) ? j.decks : [];
   const recs = Array.isArray(j.recs) ? j.recs : [];
-  const learn = CFG.app === 'admin' && Array.isArray(j.learn) ? j.learn : [];
   const games = CFG.app === 'admin' && Array.isArray(j.learnGames) ? j.learnGames : [];
   confirmDlg(
-    `デッキ${decks.length}個・対戦記録${recs.length}件${learn.length ? `・プレイ学習${learn.length}手` : ''}を読み込みます。同じものはファイルの内容で上書きし、ほかはそのまま残します。よろしいですか？`,
+    `デッキ${decks.length}個・対戦記録${recs.length}件を読み込みます。同じものはファイルの内容で上書きし、ほかはそのまま残します。よろしいですか？`,
     async () => {
       mergeLocal({ decks, recs });
-      let ln = 0;
       if (typeof LDB !== 'undefined') {
         const ok = x => x && typeof x.id === 'string' && /^[\w\-+.~:@]{1,190}$/.test(x.id) && x.data && typeof x.data === 'object';
-        for (const x of learn) if (ok(x)) (await LDB.doc('learn/' + x.id).set(x.data), ln++);
         for (const x of games) if (ok(x)) await LDB.doc('learnGames/' + x.id).set(x.data);
       }
-      toast(`デッキ${decks.length}個・対戦記録${recs.length}件${ln ? `・プレイ学習${ln}手` : ''}を読み込みました`);
+      toast(`デッキ${decks.length}個・対戦記録${recs.length}件を読み込みました`);
     },
   );
 }

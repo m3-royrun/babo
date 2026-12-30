@@ -27,16 +27,7 @@ function handH(p, open) {
 }
 /* デッキ・ログなどからカードを選ぶ場面は、盤面の上に大きく出す */
 const bigPick = () => { const r = M.curtain || G.over || G.online?.ended ? null : M.req?.r; return r && ((r.show || []).length || r.opts.some(o => o.k === 'card')) ? r : null; };
-function pickH() {
-  const r = bigPick(); if (!r || M.board) return '';
-  const X = M.G, can = r.opts.filter(o => o.k === 'card'), so = selOpts()[0], sd = so?.c && X.d(so.c), show = r.show || [];
-  const it = (c, o) => `<div>${cardH(X.d(c), { cls: o ? (okey(o) === M.sel ? 'sel' : '') : can.length ? 'no' : '', attr: o ? `data-pk="${okey(o)}"` : `data-gi="${esc(c.id)}"` })}<span>${esc(X.d(c).n)}</span></div>`;
-  const L = [...show.map(c => it(c, can.find(o => o.c === c))), ...can.filter(o => !show.includes(o.c)).sort((a, b) => cardOrd(X.d(a.c), X.d(b.c))).map(o => it(o.c, o))];
-  return `${pkOpen(r, 'カードを選ぶ')}<h3>${whoQ(r)}${esc(r.text)}</h3>
-<div class="pkgrid">${L.join('')}</div>
-<div class="pktx">${sd ? `<b>${esc(sd.n)}</b>　${esc((gameCard(sd.id)?.text || '効果なし').replace(/\n/g, '　'))}` : can.length ? '<span class="mute">カードをタップして選んでください</span>' : ''}</div>
-<div class="btns">${can.length ? `<button class="hot" ${so ? `data-o="${r.opts.indexOf(so)}"` : 'disabled'}>これにする</button><button ${sd ? `data-gi="${esc(sd.id)}"` : 'disabled'}>ⓘ 詳細</button>` : ''}${r.opts.filter(o => !can.includes(o)).map(o => `<button data-o="${r.opts.indexOf(o)}"${can.length ? '' : ' class="hot"'}>${esc(o.label)}</button>`).join('')}<button data-g="board">盤面を確認</button></div></div></div>`;
-}
+const pickH = () => { const r = bigPick(); return !r || M.board ? '' : pickBox(r, r.opts.filter(o => o.k === 'card')); };
 /* 操作の欄 */
 function actH() {
   const X = M.G, r = M.req?.r;
@@ -62,7 +53,7 @@ function zoneDlg(z) {
     const can = r && !M.board && r.p === +p && r.opts.some(o => o.u === c.u && ['play', 'use'].includes(o.k));
     return openDlg(`<p class="mute m0">セットしているカード（相手には裏向き）</p>${cardInfo(g)}<div class="row">${can ? '<button value="use" class="hot">このカードを使う</button>' : ''}<button value="x" class="pri">閉じる</button></div>`, v => { if (v === 'use') { M.sel = 'h' + c.u; renderGame(); } });
   }
-  if (k !== 'grave') { const s = P[k]; if (!s) return; const c = gameCard(s.c.id); return skillDlg(`${c ? cardInfo(c) : ''}${s.un.length ? `<b>下のカード（${s.un.length}）</b><div class="zgrid">${s.un.map(c => `<div>${cardH(X.d(c), { attr: `data-gi="${esc(c.id)}"` })}</div>`).join('')}</div>` : ''}`, s.c); }
+  if (k !== 'grave') { const s = P[k]; if (!s) return; const c = gameCard(s.c.id); return skillDlg(`${c ? cardInfo(c) : ''}${s.un.length ? `<b>下のカード（${s.un.length}）</b>${cardsH(s.un)}` : ''}`, s.c); }
   const L = P.grave.map(c => [c, '']);
   zoneBox(`${esc(X.names[p])}のログ`, L, '落とした順');
 }

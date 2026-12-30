@@ -1,32 +1,16 @@
 /* ホロビート — import.js（管理者用だけ）：公式カードリストの取り込み。ブックマークレット本体、効果文→効果コードの変換、取り込み画面 */
 
 /* ---- ブックマークレット本体（公式カードリストの上で動く） ----
- * この関数を文字にして javascript: の URL にする。改行が消えても動くよう、行コメントは使わず、文は ; で終える。
+ * 画面・画像・保存などの共通部分は card/d-import.js の bmKit。この関数も文字にして URL にするので、行コメントは使わず、文は ; で終える。
  * 公式ページのしくみ：1枚 = li.hb_card_item、くわしい中身はその中の template。ページは ?page=N（最後を超えると最後のページが返る） */
-function hbBookmarklet() {
-  var OLD = document.getElementById('hb-pick'); if (OLD) { OLD.remove(); return; }
-  var PATH = '/products/horobeat-cardgame/cardlist/', IW = 480, stop = false, out = '', count = 0;
-  var box = document.createElement('div'); box.id = 'hb-pick';
-  box.style.cssText = 'position:fixed;z-index:2147483647;right:12px;bottom:12px;width:min(340px,calc(100vw - 24px));background:#34264a;color:#fff7f0;border-radius:14px;padding:16px;font:15px/1.6 sans-serif;box-shadow:0 6px 30px #000a;text-align:left';
-  var el = function (tag, text, css) { var e = document.createElement(tag); if (text) { e.textContent = text; } if (css) { e.style.cssText = css; } return e; };
-  var BT = 'min-height:44px;padding:6px 14px;margin:8px 8px 0 0;border:0;border-radius:8px;font:bold 15px sans-serif;cursor:pointer;';
-  var btn = function (text, hot, fn) { var b = el('button', text, BT + (hot ? 'background:#ffb0c0;color:#3a1024' : 'background:#59467a;color:#fff')); b.type = 'button'; b.onclick = fn; return b; };
-  var msg = el('div', '', 'margin-top:10px'); msg.setAttribute('role', 'status');
-  var say = function (t) { msg.textContent = t; };
-  box.append(el('b', 'ホロビート カード取り込み', 'display:block;font-size:17px'));
-  document.body.append(box);
-  if (location.hostname !== 'www.takaratomy.co.jp' || location.pathname.indexOf(PATH) !== 0) {
-    var a = el('a', 'ホロビート公式カードリストを開く', 'color:#ffb0c0;font-weight:bold'); a.href = 'https://www.takaratomy.co.jp' + PATH;
-    box.append(el('div', '公式カードリストのページで、もう一度押してください。'), a, el('br'), btn('閉じる', false, function () { box.remove(); }));
-    return;
-  }
-  var row = function (type, name, label, on) { var l = el('label', '', 'display:flex;gap:8px;align-items:center;min-height:36px;color:#fff7f0'), i = document.createElement('input'); i.type = type; i.name = name; i.checked = on; i.style.cssText = 'width:20px;height:20px;flex:none;appearance:auto;opacity:1;position:static;margin:0'; l.append(i, el('span', label)); box.append(l); return i; };
+function hbBookmarklet(kit) {
+  var PATH = '/products/horobeat-cardgame/cardlist/', K = kit({ id: 'hb-pick', name: 'ホロビート', path: PATH, link: 'ホロビート公式カードリストを開く', ask: '公式カードリストのページで、もう一度押してください。', app: 'hororoom', bg: '#34264a', ink: '#fff7f0', hot: '#ffb0c0', hotInk: '#3a1024', cold: '#59467a' }); if (!K) { return; }
+  var say = K.say;
   var q = new URLSearchParams(location.search); q.delete('page');
   var filtered = Array.from(q.values()).some(function (v) { return v && v !== 'all'; });
-  var all = row('radio', 'hb-r', '全部のカード', !filtered);
-  row('radio', 'hb-r', filtered ? 'いまの検索結果だけ' : 'いまの検索結果だけ（先に公式の検索で絞る）', filtered).disabled = !filtered;
-  var pic = row('checkbox', 'hb-i', 'カード画像も入れる（自分用・数分かかります）', true);
-  var act = el('div'); box.append(act, msg);
+  var all = K.row('radio', 'hb-r', '全部のカード', !filtered);
+  K.row('radio', 'hb-r', filtered ? 'いまの検索結果だけ' : 'いまの検索結果だけ（先に公式の検索で絞る）', filtered).disabled = !filtered;
+  var pic = K.row('checkbox', 'hb-i', 'カード画像も入れる（自分用・数分かかります）', true);
   var text = function (n) { return n ? n.textContent.replace(/\s+/g, ' ').trim() : ''; };
   var kana = function (n) { var c = n.cloneNode(true); c.querySelectorAll('ruby').forEach(function (r) { r.textContent = r.getAttribute('data-ruby') || text(r.querySelector('rt')); }); return text(c); };
   var plain = function (n) { var c = n.cloneNode(true); c.querySelectorAll('rt,rp').forEach(function (r) { r.remove(); }); c.querySelectorAll('img').forEach(function (i) { i.replaceWith(i.alt || ''); }); return c.textContent.replace(/\s*\n\s*/g, '').trim(); };
@@ -38,43 +22,27 @@ function hbBookmarklet() {
     c.querySelectorAll('.hb_cardlist_detail_txt_item').forEach(function (d) { var h = d.querySelector('h3'); if (h && plain(h).indexOf('能力') >= 0) { body = Array.from(d.querySelectorAll('p')).map(plain).join(''); } });
     return { key: src.split('/').pop(), src: new URL(src, location.href).href, no: (m[1] + '-' + m[2]).toUpperCase(), name: ttl ? plain(ttl) : img.alt, kana: ttl ? kana(ttl) : '', type: g['カードタイプ'] || '', color: g['色'] || '', cost: g['コスト'] || '', power: g['パワー'] || g['ワザのパワー'] || '', boost: g['ブースト'] || '', race: g['種族'] || '', keyword: g['キーワード能力'] || '', trigger: g['トリガー'] || '', text: body, rar: g['レアリティ'] || (m[3] || '').toUpperCase(), illust: g['イラストレーター'] || '', set: g['収録先'] || '' };
   };
-  var shrink = async function (u) {
-    var r = await fetch(u); if (!r.ok) { throw new Error(r.status); }
-    var b = await createImageBitmap(await r.blob()), s = Math.min(1, IW / b.width), v = document.createElement('canvas');
-    v.width = Math.round(b.width * s); v.height = Math.round(b.height * s); var x = v.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, v.width, v.height);
-    return v.toDataURL('image/jpeg', 0.85);
-  };
-  var run = async function () {
+  K.start(async function () {
     var seen = {}, map = {}, prm = new URLSearchParams(all.checked ? '' : q.toString()), wantPic = pic.checked, bad = 0;
-    stop = false; act.replaceChildren(btn('やめる', false, function () { stop = true; }));
-    try {
-      for (var n = 1; n <= 200 && !stop; n++) {
-        say(n + 'ページ目を読んでいます…（' + Object.keys(map).length + '枚）'); prm.set('page', n);
-        var r = await fetch(PATH + '?' + prm.toString()); if (!r.ok) { throw new Error('公式ページを読めませんでした（' + r.status + '）'); }
-        var fresh = 0; new DOMParser().parseFromString(await r.text(), 'text/html').querySelectorAll('li.hb_card_item').forEach(function (li) {
-          var c = read(li); if (!c || seen[c.key]) { return; } seen[c.key] = 1; fresh++;
-          var k = 1, id = c.no + '|' + c.rar; while (map[id]) { k++; id = c.no + '|' + c.rar + k; } /* 同じレアリティで絵がちがうもの（SEC が2種類など）は、SEC2 のように番号を付けて分ける */
-          if (k === 1 || c.rar) { map[id] = Object.assign({}, c, { rar: c.rar ? [c.rar + (k > 1 ? k : '')] : [], illust: c.illust ? [c.illust] : [], set: c.set ? [c.set] : [] }); }
-        });
-        if (!fresh) { break; }
-      }
-      var L = Object.values(map); if (!L.length && !stop) { throw new Error('カードが見つかりませんでした。公式ページの作りが変わったのかもしれません'); }
-      if (wantPic) { for (var i = 0; i < L.length && !stop; i++) { say('画像を入れています… ' + (i + 1) + ' / ' + L.length); try { L[i].img = await shrink(L[i].src); } catch (e) { bad++; } } }
-      if (stop) { say('やめました。'); menu(); return; }
-      L.forEach(function (o) { delete o.key; delete o.src; }); L.sort(function (a, b) { return a.no < b.no ? -1 : a.no > b.no ? 1 : 0; });
-      count = L.length; out = JSON.stringify({ app: 'hororoom', v: 2, bm: 3, part: all.checked ? 0 : 1, at: new Date().toISOString(), cards: L });
-      say(count + '枚を集めました（' + (out.length / 1048576).toFixed(1) + 'MB' + (bad ? '・画像の失敗' + bad + '枚' : '') + '）。' + (wantPic ? 'ファイルに保存して、' : 'コピーかファイル保存をして、') + 'ホロビートで取り込んでください。');
-      done(wantPic);
-    } catch (e) { say('うまくいきませんでした：' + e.message); menu(); }
-  };
-  var file = function () { var d = document.createElement('a'), u = URL.createObjectURL(new Blob([out], { type: 'application/json' })); d.href = u; d.download = 'hororoom-cards.json'; document.body.append(d); d.click(); d.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000); say('ファイル「hororoom-cards.json」を保存しました。'); };
-  var copy = async function () { try { await navigator.clipboard.writeText(out); say(count + '枚をコピーしました。ホロビートに貼り付けてください。'); } catch (e) { say('コピーできませんでした。「ファイルに保存」を使ってください。'); } };
-  var shut = function () { return btn('閉じる', false, function () { stop = true; box.remove(); }); };
-  var menu = function () { act.replaceChildren(btn('カードを集める', true, run), shut()); };
-  var done = function (p) { act.replaceChildren.apply(act, (p ? [] : [btn('コピー', true, copy)]).concat([btn('ファイルに保存', p, file), btn('もう一度', false, function () { say(''); menu(); }), shut()])); };
-  menu();
+    K.begin();
+    for (var n = 1; n <= 200 && !K.stop; n++) {
+      say(n + 'ページ目を読んでいます…（' + Object.keys(map).length + '枚）'); prm.set('page', n);
+      var r = await fetch(PATH + '?' + prm.toString()); if (!r.ok) { throw new Error('公式ページを読めませんでした（' + r.status + '）'); }
+      var fresh = 0; new DOMParser().parseFromString(await r.text(), 'text/html').querySelectorAll('li.hb_card_item').forEach(function (li) {
+        var c = read(li); if (!c || seen[c.key]) { return; } seen[c.key] = 1; fresh++;
+        var k = 1, id = c.no + '|' + c.rar; while (map[id]) { k++; id = c.no + '|' + c.rar + k; } /* 同じレアリティで絵がちがうもの（SEC が2種類など）は、SEC2 のように番号を付けて分ける */
+        if (k === 1 || c.rar) { map[id] = Object.assign({}, c, { rar: c.rar ? [c.rar + (k > 1 ? k : '')] : [], illust: c.illust ? [c.illust] : [], set: c.set ? [c.set] : [] }); }
+      });
+      if (!fresh) { break; }
+    }
+    var L = Object.values(map); if (!L.length && !K.stop) { throw new Error('カードが見つかりませんでした。公式ページの作りが変わったのかもしれません'); }
+    if (wantPic) { for (var i = 0; i < L.length && !K.stop; i++) { say('画像を入れています… ' + (i + 1) + ' / ' + L.length); try { L[i].img = await K.shrink(L[i].src); } catch (e) { bad++; } } }
+    if (K.halt()) { return; }
+    L.forEach(function (o) { delete o.key; delete o.src; });
+    K.finish(L, { bm: 3, part: all.checked ? 0 : 1 }, bad ? '・画像の失敗' + bad + '枚' : '', wantPic);
+  });
 }
-const bmURL = () => 'javascript:' + encodeURIComponent('(' + hbBookmarklet.toString() + ')();void 0');
+const bmURL = () => bmMake(hbBookmarklet);
 
 /* ---- 効果文 → 効果コード。わからない文は miss に入れて、人が確かめる ---- */
 const text2fx = (() => {

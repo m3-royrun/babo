@@ -1,0 +1,24 @@
+/* カードゲーム3つ（ホロビート・にじなな・オートリカ）で同じ見た目 — card.css。このあとに、それぞれの見た目（deck-game.css・horo.css・niji.css・auto.css）を重ねる */
+.fchip.on{background:var(--court);color:var(--on-accent);box-shadow:none}
+.tag.kw{background:var(--court);color:var(--on-accent)}
+.hopt{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:8px}
+.ckl{display:flex;gap:10px;align-items:center;min-height:44px}
+.hlog{font-size:14px;line-height:1.45}
+.hlog>div{padding:3px 8px;border-left:4px solid transparent}
+.hlog .p0{border-color:var(--court)}
+.zgrid .cd{width:100%}
+.tb>*{min-width:0}
+.tb .sb .pn.now{color:var(--court)}
+.hh>*{width:var(--hw);aspect-ratio:.716;flex:none}
+.tb .actbar .btns{flex-wrap:wrap;overflow:visible;padding:0}
+.actbar .opq{justify-content:flex-start}
+.side{display:none}
+.tb.face{rotate:180deg}
+.tb .cd,.pkov .cd{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.pkov{padding:10px;grid-template:minmax(0,1fr)/minmax(0,1fr)}
+.pkcard:has(.tclk){grid-template-rows:auto auto minmax(0,1fr) auto auto}
+.pkgrid .cd{width:100%}
+.pkcard .btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.okc{color:var(--ok)}
+.wbar i{height:16px;border-radius:8px;background:var(--line);overflow:hidden}
+.wbar em{display:block;height:100%;background:var(--court)}
