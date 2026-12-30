@@ -112,7 +112,7 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | 対戦エンジンの土台（選択・シャッフル・ログ） | `card/d-engine.js` の `GameBase` | ほろ・にじ |
 | 種から作る乱数（`rng`。1手戻す・再開・先読み・自己テスト） | `shared/01b-rand.js` | 対戦ゲーム全部 |
 | CPUの手の選び方の計算（`pnBest`） | `card/d-engine.js` | ほろ・にじ |
-| カードを選ぶ大きな画面（`pickBox`）・カードを並べて見せる（`cardsH`） | `card/d-play.js` | ほろ・にじ |
+| カードを選ぶ大きな画面（`pickBox`）・置く順番を番号をつけて1回で決める画面（`orderBox`。エンジンの `ask` に `ord` を付けた場面）・カードを並べて見せる（`cardsH`） | `card/d-play.js` | ほろ・にじ |
 | 公式カードを集めるブックマークレットの共通部分（`bmKit`・`bmMake`） | `card/d-import.js` | ほろ・にじの管理者用 |
 | 「マスタに公開」の箱（`pubBox`） | `card/c-admin.js` | ほろ・にじ・おとの管理者用 |
 | カードゲーム3つで同じ見た目 | `css/card.css`（ほろ・にじだけなら `css/deck-game.css`） | ほろ・にじ・おと |

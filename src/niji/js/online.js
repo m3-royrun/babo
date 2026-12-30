@@ -28,11 +28,11 @@ function onDecode(s) { // 形がおかしければ null
   } catch (e) { return null; }
 }
 /* 選ぶ場面を送る形に（カードは番号だけ） */
-const reqEnc = r => ({ p: r.p, act: r.act, text: r.text, opts: r.opts.map(o => ({ ...o, c: o.c && [o.c.u, o.c.id] })), show: (r.show || []).map(c => [c.u, c.id]), sel: r.sel || [] });
+const reqEnc = r => ({ p: r.p, act: r.act, text: r.text, opts: r.opts.map(o => ({ ...o, c: o.c && [o.c.u, o.c.id] })), show: (r.show || []).map(c => [c.u, c.id]), sel: r.sel || [], ord: r.ord || 0 });
 function reqDec(r, X) {
   if (!reqOk(r)) return null;
   const c = reqCard(X.P.flatMap(P => [...P.hand, ...P.grave, ...(P.set ? [P.set] : []), ...(P.ch ? [P.ch.c] : []), ...(P.stage ? [P.stage.c] : []), ...P.line.flatMap(s => (s ? [s.c] : []))])), n = v => (Number.isInteger(v) ? v : undefined);
-  return { p: 1, act: onStr(r.act, 20), text: onStr(r.text), show: (Array.isArray(r.show) ? r.show : []).slice(0, 20).map(c).filter(Boolean), sel: (Array.isArray(r.sel) ? r.sel : []).slice(0, 20).map(n), opts: r.opts.map(o => ({ k: onStr(o?.k, 8), u: n(o?.u), l: n(o?.l), l2: n(o?.l2), p: n(o?.p), i: n(o?.i), v: COLN[o?.v] ? o.v : '', up: o?.up === 1 ? 1 : 0, pay: n(o?.pay), label: onStr(o?.label, 80), c: c(o?.c) })) };
+  return { p: 1, ord: onInt(r.ord ?? 0, 0, 60), act: onStr(r.act, 20), text: onStr(r.text), show: (Array.isArray(r.show) ? r.show : []).slice(0, 20).map(c).filter(Boolean), sel: (Array.isArray(r.sel) ? r.sel : []).slice(0, 20).map(n), opts: r.opts.map(o => ({ k: onStr(o?.k, 8), u: n(o?.u), l: n(o?.l), l2: n(o?.l2), p: n(o?.p), i: n(o?.i), v: COLN[o?.v] ? o.v : '', up: o?.up === 1 ? 1 : 0, pay: n(o?.pay), label: onStr(o?.label, 80), c: c(o?.c) })) };
 }
 
 const ONG = {

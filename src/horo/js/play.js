@@ -8,33 +8,13 @@ const PLH_UNIT = { name: '残りハート', label: '残りハートの枚数' };
 const PL = {
   score: p => p.hearts.length, gc: e => ({ aff: raceN(e.r) }),
   turn: 'ラウンド', slow: ['main', 'battle'], fast: 200, ev: { note: 450, waza: 550, turn: 250 },
-  more: r => multiR(r), skip: () => planNext(),
+  more: r => multiR(r),
   sub: X => (X.bl >= 0 ? `第${X.bl + 1}ラインのバトル` : X.phase),
   mid: X => LN.map(l => `<div class="${X.bl === l ? 'on' : ''}">${X.bl === l ? 'バトル' : `第${l + 1}ライン`}</div>`).join(''),
   grab: e => { const h = e.target.closest('[data-h]'); return h && [h, 'h' + h.dataset.h]; }, drag: (o, r) => o.k === 'play' || (o.k === 'hand' && r.act === 'charge'),
   drop: at => { const z = at.closest('.ez.go'); return z && (toEna(z), true); },
-  tapPk: k => multiR(M.req.r) && (msTap(M.req.r, k), true), tapZone: z => z && toEna(z),
+  tapZone: z => z && toEna(z),
 };
-/* まとめて選ぶ場面（使うエナ・山札の下に置く順番）。エンジンは1枚ずつ聞くので、まとめて選んだ残り（M.plan）は続けて自動で答える */
-const multiR = r => (['pay', 'order'].includes(r?.act) ? r : null);
-const msOn = k => !!multiR(M.req?.r) && M.msr === M.req.r && M.ms.includes(k);
-const msCol = (r, L) => !r.need || L.some(k => M.G.d(r.opts.find(o => okey(o) === k).c).c === r.need); // 必要な色が入っているか
-const msOk = r => (r.act === 'pay' ? M.ms.length === r.n && msCol(r, M.ms) : M.ms.length >= r.opts.length - 1);
-function msInit(r) { // はじめは、エナなら自動の払い方を選んだ状態にしておく
-  if (M.msr === r) return; const X = M.G; M.msr = r; M.msl = '';
-  M.ms = r.act === 'pay' ? X.autoPay(r.p, r.n, r.need, !r.need).map(e => 'e' + X.P[r.p].ena.indexOf(e)) : [];
-}
-function msTap(r, k) {
-  const at = M.ms.indexOf(k); M.msl = k;
-  if (at >= 0) M.ms.splice(at, 1);
-  else { if (r.act === 'pay' && M.ms.length >= r.n) { const j = M.ms.findIndex((_, j) => msCol(r, [...M.ms.filter((_, i) => i !== j), k])); M.ms.splice(Math.max(0, j), 1); } M.ms.push(k); } // 枚数がいっぱいなら、先に選んだものと入れかえる
-  renderGame();
-}
-/* まとめて選んだ残りを答える。答えたら true */
-function planNext() {
-  const r = M.req?.r, o = M.plan?.length && multiR(r) && r.act === M.plan.act && r.opts.find(o => okey(o) === M.plan[0]); if (!o) { if (r) M.plan = null; return false; }
-  M.plan.shift(); answer(o); return true;
-}
 const okey = o => (o.k === 'ena' ? 'e' + o.i : o.u ? 'h' + o.u : o.c ? 'c' + o.c.u : '');
 function handH(p, open) {
   const X = M.G, r = M.curtain ? null : M.req?.r, can = new Set(r && r.p === p ? r.opts.filter(o => o.u && ['hand', 'sk', 'play'].includes(o.k)).map(o => o.u) : []);
@@ -57,13 +37,13 @@ function spotH(r) {
 }
 function pickH() {
   const r = bigPick(); if (!r || M.board) return ''; if (r.act === 'trigger') return spotH(r);
-  const can = r.opts.filter(o => o.k === 'ena' || o.k === 'card'), mu = multiR(r), ord = r.act === 'order';
-  const name = (c, o) => (o?.k === 'ena' && !mu ? (o.e ? (o.e.used ? '使用済み' : '未使用') : (/（(使用済み|未使用)）$/.exec(o.label) || [])[1] || '') : M.G.d(c).n);
+  const can = r.opts.filter(o => o.k === 'ena' || o.k === 'card'); if (isOrd(r)) return orderBox(r, can);
+  const mu = multiR(r), name = (c, o) => (o?.k === 'ena' && !mu ? (o.e ? (o.e.used ? '使用済み' : '未使用') : (/（(使用済み|未使用)）$/.exec(o.label) || [])[1] || '') : M.G.d(c).n);
   if (!mu) return pickBox(r, can, { name }); msInit(r);
   return pickBox(r, can, {
-    name, ord, so: can.find(o => okey(o) === M.msl) || null, on: o => msOn(okey(o)), badge: o => (ord && msOn(okey(o)) ? `<i class="ordn">${M.ms.indexOf(okey(o)) + 1}</i>` : ''),
-    hint: ord ? 'タップした順に番号がつきます。1が一番上、残った1枚が一番下です' : `${M.ms.length}/${r.n}枚${msCol(r, M.ms) ? '。タップで入れかえられます' : `。${COLN[r.need]}のエナが1枚は必要です`}`,
-    ok: `<button class="hot" data-g="mok"${msOk(r) ? '' : ' disabled'}>${ord ? (msOk(r) ? 'この順番で置く' : `あと${r.opts.length - 1 - M.ms.length}枚選ぶ`) : M.ms.length < r.n ? `あと${r.n - M.ms.length}枚選ぶ` : msOk(r) ? `エナ${r.n}枚を使う` : `${COLN[r.need]}が1枚必要`}</button>${!ord && canUndo() ? '<button data-g="undo">やめる</button>' : ''}`,
+    name, so: can.find(o => okey(o) === M.msl) || null, on: o => msOn(okey(o)),
+    hint: `${M.ms.length}/${r.n}枚${msCol(r, M.ms) ? '。タップで入れかえられます' : `。${COLN[r.need]}のエナが1枚は必要です`}`,
+    ok: `<button class="hot" data-g="mok"${msOk(r) ? '' : ' disabled'}>${M.ms.length < r.n ? `あと${r.n - M.ms.length}枚選ぶ` : msOk(r) ? `エナ${r.n}枚を使う` : `${COLN[r.need]}が1枚必要`}</button>${canUndo() ? '<button data-g="undo">やめる</button>' : ''}`,
   });
 }
 /* 出せる場所が多い時（ダブルオーバービートなど）：先にラインを選び、そのラインでの出し方（3通りまで）を選ぶ。盤面が隠れないようにするため */
