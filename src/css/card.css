@@ -7,6 +7,8 @@
 .hlog>div{padding:3px 8px;border-left:4px solid transparent}
 .hlog .p0{border-color:var(--court)}
 .zgrid .cd{width:100%}
+/* ログ・墓地・捨て札の一覧で、まとめた枚数（c-play.js の zoneList） */
+.zc{position:relative}.zx{position:absolute;right:-2px;top:-2px;z-index:3;min-width:2em;padding:1px 6px;border-radius:99px;background:#fff;color:#111;box-shadow:0 0 0 2px #111,0 2px 6px #000a;font-size:16px;line-height:1.5;text-align:center;pointer-events:none}
 .tb>*{min-width:0}
 .tb .sb .pn.now{color:var(--court)}
 .hh>*{width:var(--hw);aspect-ratio:.716;flex:none}

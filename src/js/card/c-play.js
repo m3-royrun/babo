@@ -41,11 +41,14 @@ function resign(p) { const X = M.G; M.id++; X.winner = 1 - p; X.reason = `${X.na
 /* 対戦記録に1件残す（中身は各ゲームの recThis） */
 function keepRec(r) { RECS.push({ id: 'r' + Date.now() + Math.random().toString(36).slice(2, 6), t: Date.now(), date: today(), ...r }); saveRecs(); recPut(RECS.at(-1)); M.recd = true; renderGame(); toast('対戦記録に残しました'); }
 const NOGAME = '<div class="wrap"><p>試合がありません。</p><button data-view="play">ホームへ戻る</button></div>';
-/* 場所の中のカードの一覧。L0 … 置いた順 ／ put … 置いた順の呼び方 ／ d(x) … カードの情報 ／ by … ふだんの並べ方 ／ cell(x) … 1枚のHTML ／ again … 並べ方を変えた時に開き直す */
+/* 場所の中のカードの一覧。L0 … 置いた順 ／ put … 置いた順の呼び方 ／ d(x) … カードの情報 ／ by … ふだんの並べ方 ／ cell(x) … 1枚のHTML ／ again … 並べ方を変えた時に開き直す
+ * ログ・墓地・捨て札（落とした順のある場所）は、種類順と名前順では同じカードを1枚にまとめて「×枚数」を付ける（バボカの 14-render.js と同じ） */
 function zoneList(title, L0, put, { d, by, cell, again }) {
   const ORD = [['kind', '種類順'], ['name', '名前順'], ['new', put]], o = zoneOrd(ORD), many = L0.length > 1;
   const L = o === 'new' ? L0.slice().reverse() : L0.slice().sort((a, b) => (o === 'name' ? d(a).n.localeCompare(d(b).n, 'ja') : 0) || by(a, b));
-  openDlg(`<h3>${title}（${L.length}枚）</h3>${many ? zoneOrdH(ORD) : ''}${many && o === 'new' ? '<p class="mute m0 fs13">左上が新しい順</p>' : ''}<div class="zgrid">${L.map(cell).join('') || 'まだありません。'}</div><button value="x" class="pri">閉じる</button>`);
+  const N = new Map(), sum = o !== 'new' && put === '落とした順'; for (const x of L) { const h = cell(x); N.set(sum ? h : N.size, sum ? [h, (N.get(h)?.[1] || 0) + 1] : [h, 1]); }
+  const C = [...N.values()], kinds = C.length < L.length ? `・${C.length}種類` : '';
+  openDlg(`<h3>${title}（${L.length}枚${kinds}）</h3>${many ? zoneOrdH(ORD) : ''}${many && o === 'new' ? '<p class="mute m0 fs13">左上が新しい順</p>' : ''}<div class="zgrid">${C.map(([h, n]) => (n > 1 ? `<div class="zc">${h}<b class="zx" aria-label="${n}枚">×${n}</b></div>` : h)).join('') || 'まだありません。'}</div><button value="x" class="pri">閉じる</button>`);
   if (many) zoneOrdOn(again);
 }
 /* 下側に見せるプレイヤー。1台で2人分を動かす時は、いま操作する人の盤面が下に来る */
