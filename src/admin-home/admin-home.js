@@ -41,6 +41,7 @@ function drawPanel() {
     us = ACCU.filter(u => x.users.includes(u.id));
   $('#gpin').innerHTML = `<div class="gh"><img src="${esc(a.icon)}" alt=""><span><b id="gpt">${esc(a.name)}</b></span><button type="button" class="gx" data-gx aria-label="閉じる">×</button></div>
 ${a.url ? `<a class="btnlike" href="${esc(a.url)}">管理する</a>` : ''}
+${REC_GAMES[a.id] ? `<button type="button" data-rec="${esc(a.id)}">成績を見る</button>` : ''}
 ${
   accOk
     ? `<div class="gacc" role="group" aria-label="${esc(a.name)}の公開のしかた">${Object.entries(ACC_MODE)

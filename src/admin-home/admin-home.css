@@ -446,3 +446,30 @@
   background: #3b2614;
   color: #ffd91a;
 }
+/* 成績（records.js） */
+.recp {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.recp summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.recp summary > span {
+  display: block;
+}
+.recl {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+}
+.recl li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 0;
+  font-size: 14px;
+}
+.recl b {
+  text-align: right;
+}

@@ -1,4 +1,4 @@
-/* 六刻の魔宴 — game.js（ゲーム本体。対戦は端末の中だけで進み、どこにも送らない）
+/* 六刻の魔宴 — game.js（ゲーム本体。対戦は端末の中だけで進む。送るのは、だれが・いつ・どのモードで遊んだかと勝ち負けだけ）
  * ログインと公開スイッチは共用の 00-auth.js。確かめ終わると startApp() が呼ばれる（中の名前は外に出ない）
  * 保存は全部この端末の localStorage（キーの頭は babo:環境:rokkoku:）：
  *   edits:v1 図鑑で変えた数値／custom:v1 自作カード／wip:v1 「調整中」タグ／supply:v1 サプライ記録／history:v1 対戦履歴／speed 演出速度
@@ -363,6 +363,7 @@ function newGame(){
   for(let i=0;i<10;i++){G.xx.push(mk('XX'));G.zz.push(mk('ZZ'))}
   S.viewer=cfg.mode==='cpu'?0:G.first;S.sel=null;
   S.view='play';
+  SoloLog.start({cpu:'cpu',hot:'duo',solo:'hot'}[cfg.mode]); // 管理者用ホームの「ログ」（hot は「自分 vs 自分」の意味でそろえる）
   log(`ゲーム開始！先攻は ${G.P[G.first].name}`,1);
   render();
   run().catch(e=>{if(e!=='stale')console.error(e)});
@@ -426,6 +427,7 @@ async function run(resume){
     G.first=1-G.first;G.turn++;
   }
   saveHist();
+  SoloLog.end(G.win==='draw'?'draw':G.cfg.mode==='cpu'?(G.win===1?'win':'lose'):{1:'p1',2:'p2'}[G.win]??null);
   render();RFX.win(boxOf('#game .mat'),typeof G.win!=='number');
   await sleep(300);
   const r=await modal({peek:1,title:'決着',msg:`<div class="win">${winText()}</div>${G.why}`,buttons:[{label:'再び魔宴へ',v:'re',pri:1},...(undoable()?[{label:'↶ 1手戻る',v:'undo'}]:[]),{label:'閉じる'}]});

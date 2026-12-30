@@ -109,12 +109,12 @@ function csp(conf, mirror) {
  * 管理者用は1つのアプリ：admin/ が管理者用ホーム、admin/app/・admin/horo/ などが各ゲームの管理（上のタブ #apps で切り替え） */
 const MAKER = '株式会社タカラトミー';
 const allApps = env => [{ id: 'app', name: 'バボカ' }, ...GAMES.filter(g => gameOn(g, env)).map(g => ({ id: g.id, name: g.name }))];
-// カードのマスタを持たない、オリジナルのゲーム（solo … 対戦のログ・バックアップの一覧・更新履歴には出さない / admin … 管理の画面の場所。なければ公開スイッチだけ）
+// カードのマスタを持たない、オリジナルのゲーム（solo … バックアップの一覧・更新履歴には出さない / log … プレイのログを残す（shared/16s-sololog.js。管理者用ホームの「ログ」に出る） / admin … 管理の画面の場所。なければ公開スイッチだけ）
 // 本番にも載せる。見せたくない時は、管理者用ホームの公開スイッチで「限定公開（ゲームを隠す）」にする
 const SOLO_GAMES = [
   { id: 'nyanko', name: 'ドロボーにゃんこ', solo: true, admin: 'nyanko-admin/' },
-  { id: 'hyoten', name: '氷点', solo: true },
-  { id: 'rokkoku', name: '六刻の魔宴', solo: true },
+  { id: 'hyoten', name: '氷点', solo: true, log: true },
+  { id: 'rokkoku', name: '六刻の魔宴', solo: true, log: true },
 ];
 const gameOn = (g, env) => (g.prod || env === 'dev') && existsSync(join(SRC, g.dir));
 const adminPath = id => `admin/${id}/`;
@@ -362,8 +362,8 @@ function buildNyankoAdmin(env) {
 // ログインは共用の画面（00-auth.js）、中身は自分のファイルだけのゲーム（src/<id>/）
 //   js … 読み込む順（/ があるものは src/js/ の共用、ないものは src/<id>/ の中）／ css … 共用の見た目（そのあとに <id>.css）／ img … カードの絵（src/<id>/img/）
 const PLAIN_GAMES = [
-  { id: 'hyoten', ver: '0.4.1', lead: '一人用カードゲーム', short: '氷点', bg: '#07182c', css: ['base', 'dialog', 'utils', 'auth'], js: ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'shared/03b-dialog.js', 'data.js', 'engine.js', 'art.js', 'fx.js', 'save.js', 'boot/00-auth.js', 'app.js'] },
-  { id: 'rokkoku', ver: '1.6.1', lead: '2人用カードゲーム', short: '六刻', bg: '#0c0911', img: true, css: ['auth'], js: ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'fx.js', 'game.js', 'boot/00-auth.js', 'app.js'] },
+  { id: 'hyoten', ver: '0.5.0', lead: '一人用カードゲーム', short: '氷点', bg: '#07182c', css: ['base', 'dialog', 'utils', 'auth'], js: ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'shared/03b-dialog.js', 'data.js', 'engine.js', 'art.js', 'fx.js', 'save.js', 'boot/00-auth.js', 'shared/16s-sololog.js', 'app.js'] },
+  { id: 'rokkoku', ver: '1.7.0', lead: '2人用カードゲーム', short: '六刻', bg: '#0c0911', img: true, css: ['auth'], js: ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'fx.js', 'game.js', 'boot/00-auth.js', 'shared/16s-sololog.js', 'app.js'] },
 ];
 function buildPlain(g, env) {
   const conf = ENVS[env];
@@ -540,7 +540,7 @@ function buildGame(g, env, isAdmin) {
 }
 
 // ホーム：ユーザー用（src/home/）は環境のいちばん上（/ と /dev/）、管理者用（src/admin-home/）は admin/ に置く。2つはつながない
-const HOME_VERSION = '1.16.0';
+const HOME_VERSION = '1.17.0';
 function buildHome(env, isAdmin) {
   const conf = ENVS[env];
   noSecrets(env, conf);
@@ -551,11 +551,11 @@ function buildHome(env, isAdmin) {
   const ns = `babo:${env}:${main}:`;
   const maker = [...new Set([MAKER, ...GAMES.filter(g => gameOn(g, env)).flatMap(g => g.maker.split('・'))])].join('・');
   const files = [];
-  const list = ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'shared/03b-dialog.js', 'shared/16a-backup.js', 'shared/16o-avatar.js', 'boot/00-auth.js', 'ui.js', ...(isAdmin ? ['users.js', 'admin/24-playlog.js', 'changelog.js'] : []), main + '.js'];
+  const list = ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'shared/03b-dialog.js', 'shared/16a-backup.js', 'shared/16o-avatar.js', 'boot/00-auth.js', 'ui.js', ...(isAdmin ? ['users.js', 'admin/24-playlog.js', 'changelog.js', 'hyoten/data.js', 'records.js'] : []), main + '.js'];
   const links = site(env, at, main, isAdmin);
   const cfg = configJs({ env, app: isAdmin ? 'admin' : 'home', url: conf.url, key: conf.key, ns, title: isAdmin ? '管理者用' : 'カードゲームのあつまり', sub: 'ちゃむげーむ', maker, ...(isAdmin ? { logAll: true } : {}), ...links });
   const js = f => 'js/' + f.split('/').pop();
-  const read = f => (f === 'boot/00-config.js' ? cfg : readFileSync(f === 'ui.js' ? join(SRC, 'home', f) : f === 'users.js' || f === 'changelog.js' || f === main + '.js' ? join(N, f) : join(SRC, 'js', f), 'utf8'));
+  const read = f => (f === 'boot/00-config.js' ? cfg : readFileSync(f === 'ui.js' ? join(SRC, 'home', f) : f === 'hyoten/data.js' ? join(SRC, f) : ['users.js', 'changelog.js', 'records.js', main + '.js'].includes(f) ? join(N, f) : join(SRC, 'js', f), 'utf8'));
   const R = putAssets(dir, [
     ...list.map(f => [js(f), read(f)]),
     ...['base', 'dialog', 'utils', 'auth'].map(c => [`css/${c}.css`, readFileSync(join(SRC, 'css', c + '.css'), 'utf8')]),
