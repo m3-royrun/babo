@@ -1,0 +1,9 @@
+// node coll2.js game 秒 out  環境: SRC, MIX(割合), EX(わざと別の手)
+const {Worker,isMainThread,parentPort,workerData}=require('worker_threads'),fs=require('fs');
+const [,,g,sec,out]=isMainThread?process.argv:[,,...workerData];
+if(isMainThread){const fd=fs.openSync(out,process.env.APP?'a':'w');let n=0,d=0,gm=0;for(let i=0;i<2;i++){const w=new Worker(__filename,{workerData:[g,sec,out]});w.on('message',b=>{if(b.err){console.log(b.err);return}fs.writeSync(fd,Buffer.from(b.b));n+=b.n;gm++;});w.on('exit',()=>{if(++d===2)console.log(g,'試合',gm,'場面',n,'大きさ',b0);});w.on('message',b=>{if(b.sz)b0=b.sz});}var b0;}
+else (async()=>{const A=require('/home/claude/w/lib.js')(g,{root:process.env.SRC}),C=A.mkCpu(process.env.CPUF),K=C.look,D=A.pool().map(x=>x[1]);
+const {mix}=require('./mix.js')(A,g);const MIX=+(process.env.MIX||.25),EX=+(process.env.EX||.05);
+const end=Date.now()+sec*1000,Z=+(process.env.ZN||40);let first=1;while(Date.now()<end){const S=[];let rd=0;const pk=(G,r)=>{if(G.round!==rd&&G.round>1){rd=G.round;G.pure(()=>{const F=[0,1].map(p=>K.road?[...K.feat(G,p),...K.road(G,p)]:K.feat(G,p));for(const p of[0,1])S.push([p,[...F[p],...F[1-p],K.side?(G.turn===p?1:-1):0],K.zones(G,p)]);});}rd=G.round;if(Math.random()<EX){const o=r.opts.map((x,i)=>i).filter(i=>r.opts[i].k!=='man');return o[Math.random()*o.length|0];}return C.pick(G,r,1);};
+ const R=()=>{const d=D[Math.random()*D.length|0];return Math.random()<MIX?mix(d):d};
+ try{const G=A.playS([R(),R()],[pk,pk],Math.random()*1e9|0);if(G.winner==null)continue;const nd=S[0][1].length,sz=nd*4+Z*2+4,B=Buffer.alloc(sz*S.length,255);S.forEach(([p,x,z],i)=>{const o=i*sz;x.forEach((v,j)=>B.writeFloatLE(v,o+j*4));z.slice(0,Z).forEach((v,j)=>B.writeInt16LE(v,o+nd*4+j*2));B.writeFloatLE(G.winner===p?1:G.winner===2?.5:0,o+nd*4+Z*2);});parentPort.postMessage({b:B,n:S.length,sz:first&&[nd,sz]});first=0;}catch(e){if(first)parentPort.postMessage({err:e.stack});first=0;}}})();

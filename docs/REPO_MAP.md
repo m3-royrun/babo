@@ -109,7 +109,7 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | アプリに戻った時・通信が戻った時に呼ぶ（`whenBack`） | `shared/01-core.js` | 全部 |
 | 対戦モード・一手戻す・ログ・メニュー・画面切り替え・長押しで詳細・ボタンの動き（`GACT`）／起動 | `card/c-play.js`／`card/c-main.js` | ほろ・にじ・おと |
 | CPUの先読み（オートリカ・ホロビート。候補の手ごとに、盤面を写し（エンジンの `fork`・`resume`・`pt`）、見えていないカードを配り直して試す） | `card/c-look.js`（ゲームごとの部分は `cpu.js` の `Cpu.look`）・`card/c-play.js` の `cpuAnswer` | ほろ・にじ・おと |
-| CPUの先読み・にじなな（コストの払い方・対象・順番もふくめて、自分のターンの手順をまるごと試す） | `card/c-tree.js`（ゲームごとの部分は `cpu.js` の `Cpu.look`。同じターンの続きの手は、前に考えた分を引きつぐ）。選ぶ場面の写しは `card/d-play.js` の `ask` が控える。待たないエンジン（`GameS`）は `build.mjs` の `twinJs` が `engine.js` から作る |
+| CPUの先読み・ホロビートとにじなな（コストの払い方・対象・順番もふくめて、自分のターンの手順をまるごと試す） | `card/c-tree.js`（ゲームごとの部分は `cpu.js` の `Cpu.look`。同じターンの続きの手は、前に考えた分を引きつぐ）。選ぶ場面の写しは `card/d-play.js` の `ask` が控える。待たないエンジン（`GameS`）は `build.mjs` の `twinJs` が `engine.js` から作る |
 | CPUの見きわめ（数ターン先で止めた盤面が、勝ちそうかを出す） | 計算は `card/c-look.js` の `netGuess`、入れる数は各ゲームの `cpu.js` の `Cpu.look.feat`、覚えた値は各ゲームの `net.js`（手で直さない。`feat` を変えたら `tools/cpu-train/card/` で学習し直す） | ほろ・にじ。にじななは `card/c-tree.js` の `treeGuess`（入れる数は `feat`・`road`・`zones`、値は `net.js` の `NETT`。`feat`・`road`・`zones`・`IX` を変えたら学習し直す） |
 | CPUの手の選び方（先読みの答えを覚えた小さな計算） | 各ゲームの `cpu.js` の `pfeat`（入れる数）と `PN`（覚えた値。手で直さない。作り方は `tools/cpu-train/card/README.md`） | ホロビート・にじなな |
 | お知らせ（`toast`）・ダイアログ／配列をまぜる（`shuffle`）・対戦モードの名前（`MODE_NAME`） | `shared/03b-dialog.js`／`shared/01-core.js` | 全部とホーム |
