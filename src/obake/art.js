@@ -73,5 +73,24 @@ const Art = (() => {
     if (town === 2) { g.beginPath(); g.roundRect(-w, -h, w * 2, h, 0.14 * U); const c = g.createLinearGradient(-w, -h, w, 0); c.addColorStop(0, '#f3fcff'); c.addColorStop(0.5, '#a7ddf6'); c.addColorStop(1, '#6fbbe4'); g.fillStyle = c; g.fill(); g.stroke(); g.strokeStyle = '#ffffffcc'; g.lineWidth = 0.1 * U; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(-w * 0.7, -h * (0.12 + i * 0.24)); g.lineTo(w * (i % 2 ? 0.1 : -0.2), -h * (0.22 + i * 0.24)); g.stroke(); } }
     g.restore();
   }
-  return { reset, spr, put, at, person, ghost, raw, dish, leaf, stove, lantern, saw, big, rr, el, path, INK, RAWH, DISHH };
+  /* 大ダコの足：根もとから先へ、丸をつないで描く。tip … たたきつける先（なければ、ゆれている） */
+  function tentacle(g, x, y, k, t, { hit = 0, tip = null, w = 1 } = {}) {
+    const N = 17, P = [], L = 3.3 * k * w; for (let i = 0; i < N; i++) { const q = i / (N - 1); let a, b; if (tip) { const e = tip.k; a = (tip.x - x) * q * e + Math.sin(t * 5 + q * 5) * 0.12 * U * (1 - e); b = (tip.y - y) * q * e - Math.sin(q * Math.PI * (0.5 + e * 0.5)) * L * U * (1 - e * 0.45); } else { a = (Math.sin(t * 2.1 + q * 3.4) * 0.55 * q + Math.sin(t * 1.3) * 0.3 * q * q) * U * w; b = -q * L * U * (1 - 0.12 * Math.sin(t * 2.7)) + Math.max(0, q - 0.8) * U * 1.2 * w; } P.push([x + a, y + b, (0.46 * (1 - q) ** 0.8 + 0.1) * U * w]); }
+    for (const [c, e] of [[INK, 0.06 * U], [hit ? '#fff' : '#c43a4c', 0]]) { g.fillStyle = c; for (const [a, b, q] of P) { g.beginPath(); g.arc(a, b, q + e, 0, 7); g.fill(); } }
+    if (!hit) { g.fillStyle = '#ee6f74'; for (const [a, b, q] of P) { g.beginPath(); g.arc(a - q * 0.3, b - q * 0.12, q * 0.5, 0, 7); g.fill(); } g.fillStyle = '#ffd9d2'; for (let i = 1; i < N; i += 2) { const [a, b, q] = P[i]; g.beginPath(); g.ellipse(a + q * 0.55, b, q * 0.27, q * 0.34, 0, 0, 7); g.fill(); } }
+  }
+  const boss = m => spr('boss' + m, 6.6, 6.4, 5.8, x => {
+    path(x, 'M-2.3 -.3C-3.1 -2.2 -2.5 -5.5 0 -5.5S3.1 -2.2 2.3 -.3Q1.6 .4 1 -.1 .4 .5 0 0 -.4 .5 -1 -.1 -1.6 .4 -2.3 -.3z', m === 2 ? '#fff' : '#c43a4c', INK, 0.11); if (m === 2) return; el(x, -0.9, -4.2, 0.75, 0.55, '#ee6f74', null, 0, -0.5); for (const [a, b, q] of [[1.5, -3.9, 0.25], [1.9, -3.1, 0.17], [1.1, -4.6, 0.16]]) el(x, a, b, q, q * 0.8, '#a32c3d');
+    for (const s of [-1, 1]) { el(x, s * 0.85, -2, 0.62, 0.66, '#fff8df', INK, 0.09); el(x, s * 0.72, -1.9, 0.27, 0.34, INK); el(x, s * 0.72 - 0.08, -2.05, 0.09, 0.1, '#fff'); path(x, `M${s * 1.55} -2.95L${s * 0.25} -2.45`, null, INK, 0.2); } path(x, 'M-.42 -1.05Q0 -1.45 .42 -1.05 .5 -.5 0 -.48T-.42 -1.05z', '#7d2338', INK, 0.08); path(x, 'M-1.4 -5Q0 -5.75 1.4 -5L1.35 -4.6Q0 -5.3 -1.35 -4.6z', '#fff', INK, 0.08);
+  });
+  /* 雪だるまのおばけ */
+  const man = () => spr('man', 1.3, 1.6, 1.45, x => { el(x, 0, -0.38, 0.46, 0.4, '#fff', '#8fb2dc', 0.05); el(x, 0, -0.95, 0.34, 0.32, '#fff', '#8fb2dc', 0.05); el(x, -0.12, -0.98, 0.045, 0.06, INK); el(x, 0.12, -0.98, 0.045, 0.06, INK); path(x, 'M0 -.92 .26 -.86 0 -.82z', '#ff9f3a', INK, 0.025); path(x, 'M-.3 -.7Q0 -.56 .3 -.7L.28 -.58Q0 -.45 -.28 -.58zM.16 -.6 .3 -.3 .12 -.32z', '#d9363a', INK, 0.03); path(x, 'M-.42 -.45-.62 -.7M.42 -.45 .62 -.7', null, '#6b4a2c', 0.06); rr(x, -0.22, -1.42, 0.44, 0.2, 0.05, '#27407d', INK, 0.04); rr(x, -0.32, -1.25, 0.64, 0.08, 0.04, '#27407d', INK, 0.04); });
+  /* 雪玉：転がった分だけ、表面のもようを回す */
+  const DOT = Array.from({ length: 16 }, (_, i) => { const z = 1 - (2 * i + 1) / 16, a = i * 2.39996, q = Math.sqrt(1 - z * z); return [Math.cos(a) * q, Math.sin(a) * q, z]; });
+  function ball(g, x, y, R, roll, dir) {
+    const q = R * U, cy = y - q * 0.92, c = g.createRadialGradient(x - q * 0.35, cy - q * 0.4, q * 0.1, x, cy, q * 1.05); c.addColorStop(0, '#ffffff'); c.addColorStop(0.6, '#e6f1ff'); c.addColorStop(1, '#9dbfe8'); g.fillStyle = c; g.strokeStyle = '#5d86bd'; g.lineWidth = 0.06 * U; g.beginPath(); g.arc(x, cy, q, 0, 7); g.fill(); g.stroke();
+    const s = Math.sin(roll), k = Math.cos(roll), dx = Math.cos(dir), dy = Math.sin(dir); g.fillStyle = '#b3cdef'; for (const [a, b, z] of DOT) { const f = a * dx + b * dy, p = -a * dy + b * dx, f2 = f * k + z * s, z2 = -f * s + z * k; if (z2 < 0.12) continue; const X = f2 * dx - p * dy, Y = f2 * dy + p * dx; g.beginPath(); g.ellipse(x + X * q * 0.94, cy + Y * q * 0.94, q * 0.15 * (0.4 + z2 * 0.6), q * 0.11 * (0.4 + z2 * 0.6), Math.atan2(Y, X) + 1.57, 0, 7); g.fill(); }
+  }
+  const hopper = () => spr('hop', 4.4, 4.4, 3.2, x => { path(x, 'M-1.2 .5V-.6H1.2V.5z', '#2f6aa8', INK, 0.07); path(x, 'M-1.9 -2.1H1.9L1.15 -.5H-1.15z', '#3a7fc4', INK, 0.08); el(x, 0, -2.1, 1.9, 0.62, '#1d3f69', INK, 0.08); el(x, 0, -2.02, 1.6, 0.45, '#122a49'); for (let i = 0; i < 7; i++) path(x, `M${-1.3 + i * 0.43} -2.18l.17 -.36 .17 .36z`, '#dfe8f2', INK, 0.03); rr(x, -0.55, -1.55, 1.1, 0.72, 0.1, '#fff8ea', INK, 0.05); x.fillStyle = '#2f6aa8'; x.font = '900 .56px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('雪', 0, -1.17); });
+  return { reset, tentacle, boss, man, ball, hopper, spr, put, at, person, ghost, raw, dish, leaf, stove, lantern, saw, big, rr, el, path, INK, RAWH, DISHH };
 })();
