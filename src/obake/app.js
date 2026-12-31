@@ -1,5 +1,6 @@
 /* おばけ横丁 — app.js：画面と操作（店の動きは game.js、絵は art.js、音は snd.js） */
-const KEY = 'game', cv = $('#cv'), g = cv.getContext('2d');
+/* 途中の店は、この端末に、アカウントごとに分けて残す（KEY はログインのあとで決まる） */
+let KEY = 'game'; const cv = $('#cv'), g = cv.getContext('2d');
 let G = null; // 音のしくみ（16m-snd.js）が見る「いま遊んでいるか」
 let S = null, play = false, paused = false, sp = Math.min(2, Math.max(1, +store.get('sp', 1) || 1));
 Object.defineProperty(window, 'view', { get: () => (play ? 'game' : 'play') }); // 00-auth.js も見る（遊んでいる間は「調整中」に切りかえない）
@@ -190,6 +191,6 @@ document.addEventListener('input', e => { if (e.target.dataset.o === 'sp') { sp 
 $('#dlg').addEventListener('cancel', e => { e.preventDefault(); if ($('#dlg [data-a=back]')) ACT.back(); else if ($('#dlg [data-a=stay]')) shut(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); if (play && !paused) menu(); } });
 addEventListener('pagehide', save); addEventListener('resize', () => S && size());
-let begun = false; function startApp() { if (begun) return; begun = true; title(); requestAnimationFrame(frame); document.fonts?.load(`20px ${FONT}`, [...new Set(Ob.UP.map(u => u.n).join('') + 'まんぱいじゅんび中！+0123456789.,万億')].join('')).catch(() => {}); }
+let begun = false; function startApp() { if (begun) return; begun = true; const id = SB.session?.uid, old = store.get('game', null); if (id) { KEY = 'game.' + id; if (old) { if (!store.get(KEY, null)) store.set(KEY, old); store.set('game', null); } } title(); requestAnimationFrame(frame); document.fonts?.load(`20px ${FONT}`, [...new Set(Ob.UP.map(u => u.n).join('') + 'まんぱいじゅんび中！+0123456789.,万億')].join('')).catch(() => {}); }
 keepFresh(() => !play);
 authCheck();
