@@ -82,7 +82,7 @@ ${!L ? (err ? '' : '<p class="mute m0">読み込み中…</p>') : rows.length ? 
     $('#frdk').value = s.value;
   }
   async function sendInv(f) {
-    try { await SB.rpc('friend_invite', { p_game: game, p_to: f.id, p_code: Online.state.code }); sent.add(f.id); toast(`${f.name} さんを誘いました`); } catch (e) { toast(why(e) || '誘えませんでした。もう一度試してください'); }
+    try { await SB.rpc('friend_invite', { p_game: game, p_to: f.id, p_code: Online.state.code }); Push.invite(f.id); sent.add(f.id); toast(`${f.name} さんを誘いました`); } catch (e) { toast(why(e) || '誘えませんでした。もう一度試してください'); }
     render();
   }
   const BTNS = '<button value="ok" class="pri">アプリ内で誘う</button><button value="sns" class="pri">SNSで誘う</button>';

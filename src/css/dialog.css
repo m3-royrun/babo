@@ -132,3 +132,32 @@ dialog:focus {
 .pkg .pkcurt {
   margin-left: 6px;
 }
+
+/* 通知を受け取るアプリの一覧（16u-push.js） */
+.psl {
+  display: grid;
+  margin: 10px 0;
+}
+.psl label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  margin: 0;
+  font-weight: 700;
+}
+.psl label + label {
+  border-top: 1px solid rgba(128, 128, 128, 0.3);
+}
+.psl img {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+.psl span {
+  flex: 1;
+}
+.psl input {
+  width: 24px;
+  height: 24px;
+}
