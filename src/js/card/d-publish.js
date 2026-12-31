@@ -1,5 +1,5 @@
 /* デッキを組むカードゲームの共通部分 — d-publish.js：下書きとマスタの公開（管理者用） */
-const drN = () => Object.keys(DR.cards).length + (DR.decks ? 1 : 0) + (DR.back !== undefined ? 1 : 0);
+const drN = () => Object.keys(DR.cards).length + (DR.decks ? 1 : 0) + BACKS.filter(f => DR[f] !== undefined).length;
 const isDirty = () => drN() > 0; // デッキ配布（22-dist.js）が使う
 const pure = e => { const { up, ...x } = e || {}; return canon(x); };
 function setEnt(id, e) { // e = null で削除。公開中と同じ内容になったら下書きから外す
@@ -40,7 +40,7 @@ const publish = () => pubRun(async step => {
     }
   }));
   saveDR(); if (bad.length) throw new Error(`送れなかった画像があります（${bad.slice(0, 5).join('、')}${bad.length > 5 ? ' ほか' : ''}）。もう一度押すと続きから送ります`);
-  if (DR.back) { step('カード裏面を送っています…'); await sendBack(); }
-  const ver = await putMaster(step, { cards: Object.fromEntries(Object.entries(ENT).filter(([id, e]) => okEnt(id, e))), decks: PRESETS, ...(backKey() ? { back: backKey() } : {}) });
+  for (const f of BACKS) if (DR[f]) { step('カード裏面を送っています…'); await sendBack(f); }
+  const ver = await putMaster(step, { cards: Object.fromEntries(Object.entries(ENT).filter(([id, e]) => okEnt(id, e))), decks: PRESETS, ...backData() });
   return `公開しました（版 ${ver}・カード${cntText()}${all ? `・画像${all}枚` : ''}）。スマホの${CFG.name}を開き直すと届きます。`;
 });

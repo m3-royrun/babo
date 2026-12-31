@@ -10,7 +10,9 @@ const Friend = (() => {
   const uuid = v => typeof v === 'string' && /^[0-9a-f-]{36}$/.test(v);
   const game = CFG.game || 'app', txt = (v, n, d = '') => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, n) || d, num = v => (Number.isInteger(v) && v > 0 ? v : 0);
   let L = null, decks = [], inv = [], nDeck = 0, hide = !!store.get('friend.hide', false), err = '', sort = store.get('friend.sort', 'on'), busy = false, last = 0, joining = null, link = null, linkN = 0; // link … リンク（#room=）で届いた誘い、linkN … デッキの用意ができるのを待った秒数 ／ joining … 参加しようとしている誘い（断られた時は、選び直してもう一度参加できるように残す）
-  const gone = new Set(), sent = new Set(), over = new WeakSet(); // ことわった誘い・いまのルームに誘った人・結果を送った試合
+  const gone = new Map(), sent = new Map(), over = new WeakSet(); // ことわった誘い（いつまで出さないか）・誘った人（{ ルーム, いつ }）・結果を送った試合
+  /* 「誘う」ボタン：誘ってすぐ（20秒）は押せない。そのあとは、同じルームでも「もう一度誘う」。ルームが変わったら、はじめから */
+  const invSt = f => { const x = sent.get(f.id), S = Online.state; return !x || S?.phase !== 'wait' || x.code !== S.code ? 0 : Date.now() - x.at < 20000 ? 1 : 2; };
   const appOf = id => CFG.apps.find(a => a.id === id), ready = () => typeof ME !== 'undefined' && !!ME && !!SB.session && navigator.onLine;
   /* オンライン対戦の回数：{ ゲーム: 回数 }。前の版のサーバーなら、このゲームの分だけ */
   const cntOf = x => (x.n && typeof x.n === 'object' ? Object.fromEntries(CFG.apps.map(a => [a.id, num(x.n[a.id])]).filter(y => y[1])) : { [game]: num(x.w) + num(x.l) + num(x.d) }), sumOf = f => Object.values(f.n).reduce((a, b) => a + b, 0), hereOf = f => f.n[game] || 0;
@@ -44,13 +46,13 @@ const Friend = (() => {
   const recOf = f => `対戦 ${hereOf(f)}回`;
   function render() {
     const el = $('#friends'); if (!el || view !== 'friend') return;
-    const S = Online.state, wait = S?.phase === 'wait' && S.role === 'host'; if (!wait) sent.clear();
+    const S = Online.state, wait = S?.phase === 'wait' && S.role === 'host';
     /* お気に入り → 選んだ並べ方。同じなら、サーバーから届いた順（オンライン → 最後にいた時が新しい人）のまま */
     const rows = (L || []).slice().sort((a, b) => b.fav - a.fav || (sort === 'cnt' ? hereOf(b) - hereOf(a) || sumOf(b) - sumOf(a) : b.on - a.on || a.playing - b.playing));
     const h = `${err ? `<p class="bad m0">${esc(err)}</p>` : ''}${hide ? '<p class="mute m0">オンライン状態を隠しています（「設定」で変えられます）</p>' : ''}
 ${wait ? `<p class="m0">ルーム ${esc(S.code)} で待っています。「誘う」を押すと、相手に届きます</p>` : ''}
 ${decks.length ? `<h3>届いたデッキ</h3><div class="frl">${decks.map(d => `<div class="fr"><div class="fi"><b>${esc(d.name)}</b><small>${esc(d.from)} さんから</small></div><div class="fb"><button type="button" class="pri" data-fr="take" data-id="${d.id}">受け取る</button><button type="button" data-fr="drop" data-id="${d.id}">いらない</button></div></div>`).join('')}</div><h3>フレンド</h3>` : ''}
-${!L ? (err ? '' : '<p class="mute m0">読み込み中…</p>') : rows.length ? `<div class="mute vcnt">フレンド : ${rows.length}人　お気に入り : ${rows.filter(f => f.fav).length}人</div><div class="rtabs frs" role="group" aria-label="並べ替え">${[['on', 'オンライン'], ['cnt', '対戦回数']].map(([k, t]) => `<button type="button" data-frs="${k}" aria-pressed="${sort === k}"${sort === k ? ' class="on"' : ''}>${t}</button>`).join('')}</div><div class="frl">${rows.map(f => `<div class="fr fo${f.on ? ' on' : ''}${f.playing ? ' busy' : ''}" data-fid="${f.id}">${Avatar.html(f.id, f.name)}<div class="fi"><button type="button" class="fn" data-fr="fav" data-id="${f.id}">${f.fav ? '<i aria-label="お気に入り">★</i>' : ''}${esc(f.name)}</button><small>${esc(stOf(f))}</small><small>${esc(recOf(f))}</small></div><div class="fb"><button type="button" class="pri" data-fr="invite" data-id="${f.id}"${sent.has(f.id) ? ' disabled' : ''}>${sent.has(f.id) ? '誘いました' : '誘う'}</button>${HAS_DECK ? `<button type="button" data-fr="deck" data-id="${f.id}">デッキを送る</button>` : ''}</div></div>`).join('')}</div>` : '<p class="mute m0">まだほかの人がいません</p>'}`;
+${!L ? (err ? '' : '<p class="mute m0">読み込み中…</p>') : rows.length ? `<div class="mute vcnt">フレンド : ${rows.length}人　お気に入り : ${rows.filter(f => f.fav).length}人</div><div class="rtabs frs" role="group" aria-label="並べ替え">${[['on', 'オンライン'], ['cnt', '対戦回数']].map(([k, t]) => `<button type="button" data-frs="${k}" aria-pressed="${sort === k}"${sort === k ? ' class="on"' : ''}>${t}</button>`).join('')}</div><div class="frl">${rows.map(f => `<div class="fr fo${f.on ? ' on' : ''}${f.playing ? ' busy' : ''}" data-fid="${f.id}">${Avatar.html(f.id, f.name)}<div class="fi"><button type="button" class="fn" data-fr="fav" data-id="${f.id}">${f.fav ? '<i aria-label="お気に入り">★</i>' : ''}${esc(f.name)}</button><small>${esc(stOf(f))}</small><small>${esc(recOf(f))}</small></div><div class="fb"><button type="button" class="pri" data-fr="invite" data-id="${f.id}"${invSt(f) === 1 ? ' disabled' : ''}>${['誘う', '誘いました', 'もう一度誘う'][invSt(f)]}</button>${HAS_DECK ? `<button type="button" data-fr="deck" data-id="${f.id}">デッキを送る</button>` : ''}</div></div>`).join('')}</div>` : '<p class="mute m0">まだほかの人がいません</p>'}`;
     if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; }
   }
   /* フレンドの行を押した時（「誘う」「デッキを送る」のほかは、どこでも）：対戦回数と、お気に入りに入れる・外す */
@@ -61,7 +63,7 @@ ${!L ? (err ? '' : '<p class="mute m0">読み込み中…</p>') : rows.length ? 
     });
   }
   /* 新着の数（タブ）と、誘いのお知らせ（画面の上。対戦中・ルームにいる間は出さない） */
-  const live = () => (link ? [link] : []).concat(inv.filter(x => !gone.has(x.from + x.code) && x.code !== link?.code));
+  const live = () => (link ? [link] : []).concat(inv.filter(x => !(gone.get(x.from + x.code) > Date.now()) && x.code !== link?.code));
   function paint() {
     const b = document.querySelector('#nav [data-view="friend"]'), n = live().length + (HAS_DECK ? nDeck : 0); let s = b?.querySelector('.nbdg');
     if (b && n) { if (!s) { s = document.createElement('span'); s.className = 'nbdg'; b.appendChild(s); } s.textContent = n > 99 ? '99+' : n; s.setAttribute('aria-label', `新着${n}件`); } else s?.remove();
@@ -82,7 +84,7 @@ ${!L ? (err ? '' : '<p class="mute m0">読み込み中…</p>') : rows.length ? 
     $('#frdk').value = s.value;
   }
   async function sendInv(f) {
-    try { await SB.rpc('friend_invite', { p_game: game, p_to: f.id, p_code: Online.state.code }); Push.invite(f.id); sent.add(f.id); toast(`${f.name} さんを誘いました`); } catch (e) { toast(why(e) || '誘えませんでした。もう一度試してください'); }
+    try { await SB.rpc('friend_invite', { p_game: game, p_to: f.id, p_code: Online.state.code }); Push.invite(f.id); sent.set(f.id, { code: Online.state.code, at: Date.now() }); setTimeout(render, 20500); toast(`${f.name} さんを誘いました`); } catch (e) { toast(why(e) || '誘えませんでした。もう一度試してください'); }
     render();
   }
   const BTNS = '<button value="ok" class="pri">アプリ内で誘う</button><button value="sns" class="pri">SNSで誘う</button>';
@@ -99,9 +101,10 @@ ${!L ? (err ? '' : '<p class="mute m0">読み込み中…</p>') : rows.length ? 
     const S = Online.state;
     if (Online.active()) return S.phase === 'wait' && S.role === 'host' ? openDlg(`<h3>${esc(f.name)} さんを対戦に誘う</h3><p class="m0">ルーム ${esc(S.code)}</p><div class="row wrapb">${BTNS}<button value="no">やめる</button></div>`, v => { if (v === 'ok') sendInv(f); else if (v === 'sns') setTimeout(sns); }) : toast('いまは誘えません（ルームに入っています）');
     if (G && !G.over && !G.online?.ended) return toast('途中の試合があります。「対戦終了」してから誘ってください');
-    choose(`${f.name} さんを対戦に誘う`, BTNS, async v => { sent.clear(); await Online.create(); if (Online.state?.phase === 'wait') v === 'sns' ? sns() : sendInv(f); });
+    choose(`${f.name} さんを対戦に誘う`, BTNS, async v => { await Online.create(); if (Online.state?.phase === 'wait') v === 'sns' ? sns() : sendInv(f); });
   }
-  const drop = x => { if (x === link) { link = null; return paint(); } gone.add(x.from + x.code); paint(); SB.rpc('friend_invite_del', { p_from: x.from }).catch(() => {}); };
+  /* ことわった誘いは出さない。サーバーから消えたあとに、同じルームから誘い直された時は、また出す */
+  const drop = x => { if (x === link) { link = null; return paint(); } const k = x.from + x.code; gone.set(k, Infinity); paint(); SB.rpc('friend_invite_del', { p_from: x.from }).then(() => gone.set(k, Date.now() + 30000)).catch(() => {}); };
   function join(x) {
     if (G && !G.over && !G.online?.ended) return toast('途中の試合があります。「対戦終了」してから参加してください');
     choose(x === link ? `対戦に参加（ルーム ${x.code}）` : `${x.name} さんとの対戦に参加`, '<button value="ok" class="pri">参加する</button>', async () => { const c = $('#oncode'); if (!c) return; c.value = x.code; joining = x; await Online.join(); });
