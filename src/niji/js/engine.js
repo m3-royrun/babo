@@ -85,7 +85,7 @@ const NFO = new WeakMap(), nfo = d => { let v = NFO.get(d); if (!v) { const S = 
  NFO.set(d, v); } return v; };
 class Game extends GameBase {
   get fixed() { return true; }
-  // cfg: {decks:[{番号:枚数},…]（チャンネルも入っている）, names, seed, first?}   io: {ask(req)→番号, ev(種類)}
+  // cfg: {decks:[{番号:枚数},…]（チャンネルも入っている）, names, seed, first?, pick?}（pick … 先攻・後攻を選ぶ人。ある時は first を使わない）   io: {ask(req)→番号, ev(種類)}
   constructor(cfg, db, io) {
     super(cfg, db, io);
     this.bt = null; this.once = new Set(); this.depth = 0;
@@ -95,7 +95,7 @@ class Game extends GameBase {
       const all = Object.keys(d).sort().flatMap(id => Array.from({ length: d[id] }, () => ({ u: u++, id }))), ch = all.find(c => this.d(c).k === 'C');
       return { deck: this.shuffle(all.filter(c => this.d(c).k !== 'C')), hand: [], grave: [], line: [null, null, null, null, null], col: this.shuffle([...COLS7]).map(c => ({ c, up: false })), niji: [], ch: ch ? { c: ch, un: [] } : null, stage: null, set: null };
     });
-    this.first = this.pickFirst(cfg);
+    this.chooser = cfg.pick === 0 || cfg.pick === 1 ? cfg.pick : null; this.first = this.chooser === null ? this.pickFirst(cfg) : null; // null … まだ決まっていない
   }
   top(p, l) { return this.P[p].line[l]?.c || null; }
   find(c) { for (const p of [0, 1]) { const l = this.P[p].line.findIndex(s => s && s.c === c); if (l >= 0) return { p, l }; } return null; }
@@ -457,6 +457,11 @@ class Game extends GameBase {
   async play() { try { await this.main(); } catch (e) { if (!(e instanceof GameOver)) throw e; } this.phase = '決着'; await this.ev('over'); return this.winner; }
   async main(from) {
     if (from) { await this.turn1(this.turn, from); this.turn = 1 - this.turn; for (;;) { this.round++; await this.turn1(this.turn); this.turn = 1 - this.turn; } }
+    if (this.first === null) { // 無作為に選ばれた人が、手札を見る前に、先攻か後攻かを選ぶ
+      const p = this.chooser, n = this.names[p]; this.say(`無作為に${n}が選ばれた`, p);
+      const o = await this.ask(p, 'first', '無作為に選ばれました。先攻・後攻のどちらにしますか？', [{ k: 'btn', v: 'a', label: '先攻（手札5枚）' }, { k: 'btn', v: 'b', label: '後攻（手札7枚）' }], { force: true }), m = `${n}は${o.v === 'a' ? '先攻' : '後攻'}を選んだ`;
+      this.first = o.v === 'a' ? p : 1 - p; this.say(m, p); await this.ev('note', { m });
+    }
     this.turn = this.first; this.say(`先攻は${this.names[this.first]}`); const N = p => (p === this.first ? 5 : 7);
     for (const p of this.order()) this.draw(p, N(p), true);
     for (const p of this.order()) {

@@ -8,8 +8,8 @@ const MODES = {
 };
 const RANDOM = '__random', modeNow = () => document.querySelector('[name=mode]:checked')?.value || 'cpu';
 const myName0 = () => ((ME && (ME.display_name || ME.login_id)) || 'あなた').slice(0, 12);
-/* 対戦の準備で選んだこと。fst … 先手 ／ sp … 演出の時間にかける数（バーは shared/16l-nofx.js の SPD）／ face … 2人対面で上下逆に出す */
-const OPT = Object.assign({ fst: '', sp: '1', face: 0 }, store.get('opt', {}));
+/* 対戦の準備で選んだこと。sp … 演出の時間にかける数（バーは shared/16l-nofx.js の SPD）／ face … 2人対面で上下逆に出す */
+const OPT = Object.assign({ sp: '1', face: 0 }, store.get('opt', {}));
 if (OPT.sp === '.4') { OPT.sp = '.5'; store.set('opt', OPT); } // 前の「はやい」は「2.0倍」に
 if (OPT.sp === '0') { OPT.sp = '1'; NOFX.set(true); store.set('opt', OPT); } // 前の「演出なし」を引きつぐ
 const wait = ms => new Promise(r => setTimeout(r, ms * +OPT.sp));
@@ -97,10 +97,11 @@ function switchH() {
 function logDlg() { FLIPNEXT = isDuo() && !!OPT.face && viewer() === 1; openDlg('<h3>対戦ログ</h3><div class="hlog hlb hlv" id="hlogv"></div><button value="x" class="pri">閉じる</button>'); logFill(true); }
 function menuDlg() {
   openDlg(`<h3>メニュー</h3>${G.mode === 'hot' ? `<label class="ckl"><input type="checkbox" id="ghide"${M.hide ? ' checked' : ''}>操作していない側の手札を隠す</label>` : G.mode === 'cpu' ? `<label class="ckl"><input type="checkbox" id="gpeek"${M.peek ? ' checked' : ''}>CPUの手札を見る</label>` : isDuo() ? `<label class="ckl"><input type="checkbox" id="gface"${OPT.face ? ' checked' : ''}>向かい合って座る（P2の番は画面を上下逆にする）</label>` : ''}${PL.menu?.() || ''}${menuMid()}
-${Snd.checks()}<div class="row"><button value="x" class="pri">閉じる</button>${canUndo() ? '<button type="button" id="gundo">↶ 一手戻る</button>' : ''}<button type="button" id="gexit">${matchOn() ? '一時中断' : 'ホームへ戻る'}</button>${matchOn() ? '<button type="button" id="gquit">対戦終了</button>' : ''}${G.over || G.online?.ended || G.tut ? '' : '<button type="button" class="ng" id="gresign">投了</button>'}</div>`);
+${Snd.checks()}<div class="row"><button value="x" class="pri">閉じる</button>${canUndo() ? '<button type="button" id="gundo">↶ 一手戻る</button>' : ''}<button type="button" id="gexit">${matchOn() ? '一時中断' : 'ホームへ戻る'}</button>${redoH()}${matchOn() ? '<button type="button" id="gquit">対戦終了</button>' : ''}${G.over || G.online?.ended || G.tut ? '' : '<button type="button" class="ng" id="gresign">投了</button>'}</div>`);
   const l = $('#glog'), on = (id, f) => { if ($(id)) $(id).onclick = f; }; if (l) l.scrollTop = l.scrollHeight;
   on('#ghide', e => { M.hide = e.target.checked; renderGame(); }); on('#gface', e => { OPT.face = e.target.checked ? 1 : 0; store.set('opt', OPT); renderGame(); }); on('#gpeek', e => { M.peek = e.target.checked; renderGame(); });
   on('#gundo', () => { dlg.close(); undo(); }); on('#gexit', () => { dlg.close(); show('play'); if (G?.tut) { M.id++; M.G = G = null; } });
+  on('#gredo', () => redoDlg(() => { const { peek, hide, cfg } = M; startGame({ ...cfg, ...(cfg.gid && { gid: newGid() }), seed: newSeed(), ...(typeof firstCfg === 'function' && firstCfg()) }); Object.assign(M, { peek, hide }); playStart(cfg.mode); }));
   on('#gquit', () => quitDlg(() => { if (G.online) Online.leave(true); else store.set('game', null); M.id++; M.req = null; M.G = G = null; }));
   on('#gresign', () => confirmDlg('投了しますか？', () => { if (!G || G.over) return; if (G.online?.role === 'child') return Online.send({ t: 'resign' }); resign(G.mode === 'cpu' || G.online ? 0 : M.req ? M.req.r.p : M.G.turn); }));
 }

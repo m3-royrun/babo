@@ -7,26 +7,24 @@ function renderSetup() {
     $(`#sd${k}l`).textContent = X.label[k];
     drawName(k);
   });
-  $('#fsw').hidden = m === 'online'; SPD.draw();
-  $('#sfst').innerHTML = `<option value="">ランダム</option><option value="0">${X.names[0]}</option><option value="1">${X.names[1]}</option>`; $('#sfst').value = OPT.fst;
+  SPD.draw();
   drawResume();
   onlineSetup();
 }
-for (const [id, k] of [['#sfst', 'fst']]) $(id).addEventListener('change', e => { OPT[k] = e.target.value; store.set('opt', OPT); });
 function pickDeck(v) {
   if (v !== RANDOM) return DECKS.find(d => d.id === v) || null;
   const pool = DECKS.filter(d => !deckCheck(d).errs.length); return pool.length ? pool[(Math.random() * pool.length) | 0] : null;
 }
-const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8), pickFirst = f => (f === '' ? (Math.random() < 0.5 ? 0 : 1) : +f);
-function makeCfg(mode, d0, d1, names, first, gt) {
+const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8), firstCfg = () => ({ [PL.pick ? 'pick' : 'first']: Math.random() < 0.5 ? 0 : 1 }); // 先攻は、いつも無作為に決まる（準備の画面では選ばない）。PL.pick のあるゲーム（にじなな）は、無作為に選ばれた人（pick）が、先攻か後攻かを選ぶ
+function makeCfg(mode, d0, d1, names, gt) {
   const ids = [...new Set([...Object.keys(d0.cards), ...Object.keys(d1.cards)])];
-  return { v: 5, gid: newGid(), mode, lv: lvOf(mode, gt), seed: newSeed(), first: pickFirst(first), decks: [{ ...d0.cards }, { ...d1.cards }], did: [d0.id, d1.id], dn: [d0.name, d1.name], names, cards: ids.map(i => cardLine(card(i))) };
+  return { v: 5, gid: newGid(), mode, lv: lvOf(mode, gt), seed: newSeed(), ...firstCfg(), decks: [{ ...d0.cards }, { ...d1.cards }], did: [d0.id, d1.id], dn: [d0.name, d1.name], names, cards: ids.map(i => cardLine(card(i))) };
 }
 function startFrom(sel, mode, nm, gt) { // gt … 勝ち抜きバトルの状態（16j-gaunt.js）。 うまくいかない理由（文）を返す
   const d = sel.map(pickDeck);
   if (!d[0] || !d[1]) return sel.includes(RANDOM) ? 'ランダムで選べる、50枚そろったデッキがありません' : 'デッキを選んでください';
   for (const x of d) { const k = deckCheck(x); if (k.errs.length) return `「${x.name}」は構築条件を満たしていません：${k.errs.join('、')}`; }
-  startGame({ ...makeCfg(mode, d[0], d[1], [0, 1].map(k => nm[k] || (k === 0 && mode === 'cpu' ? myName0() : MODES[mode].names[k])), OPT.fst, gt), ...(gt ? { gt } : {}), from: { sel, nm } }); playStart(mode);
+  startGame({ ...makeCfg(mode, d[0], d[1], [0, 1].map(k => nm[k] || (k === 0 && mode === 'cpu' ? myName0() : MODES[mode].names[k])), gt), ...(gt ? { gt } : {}), from: { sel, nm } }); playStart(mode);
   if (sel[0] === RANDOM && mode === 'cpu') toast(`あなたのデッキ：${d[0].name}`);
   return '';
 }
@@ -58,7 +56,7 @@ const infoDlg = id => { const c = gameCard(id); if (c) cardDlg(c); };
 Object.assign(GACT, {
   zinfo: b => zoneDlg(b.dataset.z),
   mok() { const r = M.req?.r, o = r && r.opts.find(o => okey(o) === M.ms[0]); if (!o || !msOk(r)) return; M.plan = Object.assign(M.ms.slice(1), { act: r.act }); answer(o); }, // まとめて選んだ時
-  again() { if (G.tut) return Tutor.start(); if (G.gt) return gtNext(); const f = M.cfg.from, m = M.cfg.mode; if (!f || startFrom(f.sel, m, f.nm)) { startGame({ ...M.cfg, gid: newGid(), seed: newSeed(), first: pickFirst(OPT.fst) }); playStart(m); } renderGame(); },
+  again() { if (G.tut) return Tutor.start(); if (G.gt) return gtNext(); const f = M.cfg.from, m = M.cfg.mode; if (!f || startFrom(f.sel, m, f.nm)) { startGame({ ...M.cfg, gid: newGid(), seed: newSeed(), ...firstCfg() }); playStart(m); } renderGame(); },
 });
 Fx.set({ sp: () => (NOFX.on() ? 0 : +OPT.sp) });
 const FX_ONLY = ['result', 'place', 'hit', 'down', 'destroy', 'eff', 'glow']; // 帯（cutBand）を出さず、演出だけのもの
@@ -80,12 +78,12 @@ let dragged = false;
 /* ========== 対戦画面（ホロビート・にじななで同じ部分。ゲームごとの値は play.js の PL） ========== */
 function startGame(cfg, log = []) {
   const id = ++M.id, db = Object.fromEntries(cfg.cards.map(parseCardLine).map(c => [c.id, c])), rep = log.slice(); let quiet = rep.length > 0; // quiet … 入れ直した手のあと、次に選ぶ場面までは、演出をくり返さない
-  Object.assign(M, { cfg, log: [], req: null, sel: null, holder: cfg.first, curtain: false, peek: false, hide: false, hideWin: false, recd: false, first0: cfg.first });
+  Object.assign(M, { cfg, log: [], req: null, sel: null, holder: cfg.pick ?? cfg.first, curtain: false, peek: false, hide: false, hideWin: false, recd: false, first0: cfg.first ?? null });
   G = { mode: cfg.mode, tut: !!cfg.tut, gt: cfg.gt || null, over: null, online: cfg.mode === 'online' ? { role: 'host', me: 0, ended: '' } : null };
   const live = () => id === M.id, never = new Promise(() => {});
   const io = {
     async ask(r) {
-      if (!live()) return never;
+      if (!live()) return never; if (cfg.pick != null) M.first0 = M.G.first; // 先攻は、選んでから決まる
       if (rep.length) { const x = rep.shift(); if (cfg.mode === 'cpu' && typeof snapTake === 'function') { snapTake(M.G, r); snapPut(M.G, x[0]); } M.log.push(x); M.holder = r.p; return x[0]; }
       if (cfg.mode === 'cpu' && typeof snapTake === 'function') snapTake(M.G, r); // CPUの先読みで、ここから試すための写し（c-tree.js）
       quiet = false; let i; const cpu = cfg.mode === 'cpu' && r.p === 1;

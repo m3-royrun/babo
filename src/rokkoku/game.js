@@ -351,8 +351,8 @@ function logGet(i,cards,how='獲得'){
   if(G.cfg.mode==='cpu'&&p.cpu)toast(`${p.name} が${how}：${cards.map(c=>`【${D(c.k).n}】`).join('')}`);
 }
 
-function newGame(){
-  const cfg=structuredClone(S.cfg);
+function newGame(old){   // old … 「最初から」の時の、いまの対戦の設定
+  const cfg=structuredClone(old||S.cfg);
   UID=0;GEN++;S.hist=[];fxClear();RFX.clear();if(!BGM.on&&store.get(BGM_KEY,0)===1)toggleBgm();
   G={id:Date.now(),cfg,P:[mkPlayer(cleanName(cfg.names[0])||'P1',false),mkPlayer(cleanName(cfg.names[1])||'P2',cfg.mode==='cpu')],
     first:Math.random()<.5?0:1,turn:1,phase:'main',
@@ -1364,10 +1364,14 @@ function showTrash(){
 }
 function showLog(lines=G.log.slice(-200)){return modal({title:'記録',msg:`<div id="logm">${lines.map(l=>`<p class="${l.h==='g'?'g':l.h?'h':''}">${l.s}</p>`).join('')}</div>`,buttons:[{label:'閉じる'}]})}
 async function menu(){
-  const r=await modal({title:'メニュー',msg:spdBar(),buttons:[{label:'記録を見る',v:'log'},{label:'カード図鑑',v:'cards'},{label:'ルール',v:'rules'},{label:'ゲームをやめる',v:'quit'},{label:'閉じる',pri:1}]});
+  const r=await modal({title:'メニュー',msg:spdBar(),buttons:[{label:'記録を見る',v:'log'},{label:'カード図鑑',v:'cards'},{label:'ルール',v:'rules'},...(G.win?[]:[{label:'最初から',v:'redo'}]),{label:'ゲームをやめる',v:'quit'},{label:'閉じる',pri:1}]});
   if(r.v==='log')return showLog();
   if(r.v==='rules'){const q=await modal({title:'ルール',msg:rulesHTML(),buttons:[{label:'A4で印刷',v:'print'},{label:'閉じる'}]});if(q.v==='print')rulesPrint();return}
   if(r.v==='cards')return modal({title:'カード図鑑',msg:`<div class="gallery g2">${Object.keys(CARDS).map(cardFull).join('')}</div>`,buttons:[{label:'閉じる'}]});
+  if(r.v==='redo'){
+    if(await confirmBox('最初からやり直す？','サプライと設定は同じで、カードはまぜ直す。いまの対戦は履歴に残らない。','最初から')){$('#cover').classList.remove('on');newGame(G.cfg);toast('最初から始めた')}
+    return;
+  }
   if(r.v==='quit'){
     if(await confirmBox('ゲームをやめる？','途中の対戦は履歴に残らない。','ゲームをやめる')){GEN++;G=null;fxClear();$('#cover').classList.remove('on');render()}
   }

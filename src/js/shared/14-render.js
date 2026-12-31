@@ -687,7 +687,7 @@ ${free ? `<div><b>手動調整</b>（自動処理されないスキル用）<div
           .join('')}</div></div>` : ''}
 <div class="row">${G.mode === 'hot' ? `<label class="row"><input type="checkbox" id="ghide"${G.hide ? ' checked' : ''}>相手側の手札を隠す</label>` : G.mode !== 'cpu' ? '' : `<label class="row"><input type="checkbox" id="gpeek"${G.peek ? ' checked' : ''}>CPUの手札を見る</label>`}</div>
 <b>ログ</b><div class="log" id="glog">${logHTML(250)}</div>
-${Snd.checks()}<div class="row"><button value="x" class="pri">閉じる</button><button type="button" id="gexit">${matchOn() ? '一時中断' : 'ホームへ戻る'}</button>${matchOn() ? '<button type="button" id="gquit">対戦終了</button>' : ''}${G.over || G.mode === 'cvc' || lock ? '' : '<button type="button" class="ng" id="gresign">投了</button>'}</div>`);
+${Snd.checks()}<div class="row"><button value="x" class="pri">閉じる</button><button type="button" id="gexit">${matchOn() ? '一時中断' : 'ホームへ戻る'}</button>${redoH()}${matchOn() ? '<button type="button" id="gquit">対戦終了</button>' : ''}${G.over || G.mode === 'cvc' || lock ? '' : '<button type="button" class="ng" id="gresign">投了</button>'}</div>`);
   const lg = $('#glog');
   if (lg) lg.scrollTop = lg.scrollHeight;
   dlgf.querySelectorAll('[data-m]').forEach(
@@ -720,6 +720,18 @@ ${Snd.checks()}<div class="row"><button value="x" class="pri">閉じる</button>
     dlg.close();
     show('play');
   };
+  const rd = $('#gredo');
+  if (rd)
+    rd.onclick = () =>
+      redoDlg(() => {
+        const g = G,
+          [d0, d1] = g.p.map(p => ({ name: p.deckName, cards: p.deckCards, roles: p.deckRoles, key: p.deckKey }));
+        clearTimeout(cpuT);
+        startGame(d0, d1, g.mode, g.p.map(p => p.name));
+        for (const k of ['from', 'gt', 'lv', 'hide', 'peek']) if (g[k] !== undefined) G[k] = g[k];
+        playStart(g.mode);
+        if (g.learn) learnBegin();
+      });
   const qt = $('#gquit');
   if (qt)
     qt.onclick = () =>
