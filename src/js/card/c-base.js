@@ -13,19 +13,11 @@ const okImgName = k => typeof k === 'string' && /^[0-9a-f]{64}\.(jpg|png|webp)$/
 /* ---- 画像：置き場は master/（ゲームの名前）/img/（名前は中身の sha256）。一度受け取ったら端末の IndexedDB に置く ---- */
 const IMG = {}, imgOf = {};
 const imgCss = id => (IMG[id] ? `background-image:url('${IMG[id]}')` : '');
-const sha256Hex = async b => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('');
 function idb(mode, fn) { return new Promise((ok, ng) => { const q = indexedDB.open(CFG.ns + 'img', 1); q.onupgradeneeded = () => q.result.createObjectStore('img'); q.onerror = () => ng(q.error); q.onsuccess = () => { const t = q.result.transaction('img', mode), r = fn(t.objectStore('img')); t.oncomplete = () => { q.result.close(); ok(r && r.result); }; t.onabort = t.onerror = () => { q.result.close(); ng(t.error); }; }; }); }
 let imgT;
 let imBusy = false, imAgain = false;
 
-/* ---- マスタの状態の表示（画面の上の細い帯） ---- */
-let MS = 'local';
-function setMS(st, msg) {
-  MS = st;
-  const b = $('#mbar');
-  if (b) b.innerHTML = st === 'loading' ? '<span class="mute">カード情報を確認中…</span>' : st === 'busy' ? `<span class="mute">${esc(msg)}</span>` : st === 'error' ? `<span class="bad">${esc(msg)}</span>` : st === 'empty' ? '<span class="bad">まだカード情報が公開されていません</span>' : '';
-  const m = $('#mstat'); if (m && typeof msHTML === 'function') m.innerHTML = msHTML();
-}
+/* ---- マスタの受け取り（状態の表示 setMS は shared/02b-master-common.js） ---- */
 async function initMaster() {
   if (!DB.length) setMS('loading');
   try {
@@ -51,13 +43,6 @@ async function initMaster() {
     return false;
   }
 }
-function rerender() {
-  if (view === 'recs') renderRecs();
-  if (view === 'cards') { if (adminTab === 'cards') renderCards(); }
-  if (view === 'decks') renderDecksKeep();
-  if (view === 'play') renderSetup();
-  if (view === 'clist') renderCardList();
-}
 function hideImg(id) { if (IMG[id]) URL.revokeObjectURL(IMG[id]); delete IMG[id]; delete imgOf[id]; }
 async function loadImgs() {
   if (imBusy) { imAgain = true; return; } imBusy = true;
@@ -68,18 +53,16 @@ async function loadImgs() {
     for (const [id, key] of want) { if (imgOf[id] === key) continue; const b = have.has(key) && (await idb('readonly', s => s.get(key)).catch(() => null)); if (b) showImg(id, key, b); else wait.set(key, [...(wait.get(key) || []), id]); }
     applyBack();
     const keep = new Set(names.values()), old = [...have].filter(k => !keep.has(k)); if (old.length && want.length) await idb('readwrite', s => { old.forEach(k => s.delete(k)); }).catch(() => {});
-    const need = [...wait]; let done = 0, bad = 0; const n = need.length;
+    const n = wait.size; let done = 0, bad = 0;
     if (n && navigator.onLine) {
-      await Promise.all([0, 1, 2, 3].map(async () => {
-        while (need.length && bad < 8) {
-          const [key, ids] = need.shift(); setMS('busy', `カード画像を受け取り中 ${done + 1} / ${n}`);
-          try {
-            const buf = await (await SB.download(CFG.game + '/img/' + key)).arrayBuffer(); if (await sha256Hex(buf) !== key.slice(0, 64)) throw new Error('sha');
-            const b = new Blob([buf], { type: { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[key.split('.')[1]] });
-            await idb('readwrite', s => s.put(b, key)).catch(() => {}); const now = new Map(wantAll()); for (const id of ids) if (now.get(id) === key) showImg(id, key, b); done++;
-          } catch (e) { bad++; }
-        }
-      }));
+      await by4(wait, async ([key, ids]) => {
+        setMS('busy', `カード画像を受け取り中 ${done + 1} / ${n}`);
+        try {
+          const b = await getImgBlob(CFG.game + '/img/' + key);
+          await idb('readwrite', s => s.put(b, key)).catch(() => {}); const now = new Map(wantAll()); for (const id of ids) if (now.get(id) === key) showImg(id, key, b); done++;
+        } catch (e) { bad++; }
+        return bad < 8;
+      });
       setMS(bad ? 'error' : 'synced', '受け取れなかった画像があります。開き直すと続きから受け取ります');
     }
   } catch (e) { console.warn(e); }

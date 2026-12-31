@@ -60,31 +60,21 @@ $('#accols').addEventListener('click', e => {
   store.set('vbsim.acCols', acCols);
   renderCards();
 });
-let cardMax = 60,
-  adminTab = 'cards';
+let cardMax = 60;
 $('#cf').addEventListener('input', () => {
   cardMax = 60;
   renderCards();
 });
-$('#atabs').addEventListener('click', e => {
-  const b = e.target.closest('[data-at]');
-  if (!b) return;
-  adminTab = b.dataset.at;
-  document.querySelectorAll('#atabs [data-at]').forEach(x => x.classList.toggle('on', x === b));
-  $('#acards').hidden = adminTab !== 'cards';
-  $('#achk').hidden = adminTab !== 'check';
-  $('#atest').hidden = adminTab !== 'test';
-  $('#alearn').hidden = adminTab !== 'learn';
-  $('#apub').hidden = adminTab !== 'pub';
-  $('#adist').hidden = adminTab !== 'dist';
-  $('#aplog').hidden = adminTab !== 'plog';
-  if (adminTab === 'dist') renderDist();
-  if (adminTab === 'plog') renderPlayLog();
-  if (adminTab === 'pub') renderPublish();
-  if (adminTab === 'learn') renderLearn();
-  if (adminTab === 'check') renderCheck();
-  if (adminTab === 'test') renderSelfTest();
-});
+/* 「管理」の中のタブ（切り替えは 04a-admin-common.js） */
+const ATABS = {
+  cards: ['acards', () => renderCards()],
+  pub: ['apub', () => renderPublish()],
+  dist: ['adist', () => renderDist()],
+  plog: ['aplog', () => renderPlayLog()],
+  check: ['achk', () => renderCheck()],
+  test: ['atest', () => renderSelfTest()],
+  learn: ['alearn', () => renderLearn()],
+};
 /* ---------- 点検：マスタ（カード・デッキ・対戦記録）とコードの状態を一覧にする ---------- */
 const KNOWN_KW = [
   '登場',

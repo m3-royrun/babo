@@ -1,5 +1,5 @@
 /* バボカ!!BREAK 対戦シミュレーター — 07-setup.js
- * 対戦準備：対戦モードの表（MODES）と試合開始
+ * 対戦準備のうち、バボカの部分：対戦モードの表（MODES）と試合開始（デッキ・名前の欄などは 07b-setup-common.js）
  * ほかのファイルとは、トップレベルの変数・関数で共有しています（index.html に書いた順で読み込みます） */
 
 /* ========== 対戦準備 ========== */
@@ -24,50 +24,18 @@ const playInfo = () => ({ names: G.p.map(p => p.name), decks: G.p.map((p, k) => 
 const modeOf = m => MODES[m] || MODES.cpu;
 /* 2人対面で上側（P2）に見せるダイアログは180度回す */
 const flipFor = who => isDuo() && who === 1;
-const RANDOM = '__random';
 /* 手を集める（学習に使う）対戦モード */
 const LEARN_MODES = ['cpu', 'hot', 'duo'];
 function renderSetup() {
-  /* デッキ一覧と同じ並び順（デッキ画面で選んだ並べ方）にする */
-  const L = sortedDecks();
-  const opts =
-    (DECKS.length > 1 ? `<option value="${RANDOM}">ランダム</option>` : '') +
-    L.map(
-      d =>
-        `<option value="${esc(d.id)}">${esc(d.name)}${deckCheck(d).errs.length ? '（未完成）' : ''}</option>`,
-    ).join('');
-  const a = $('#sd0').value,
-    b = $('#sd1').value;
-  $('#sd0').innerHTML = opts;
-  $('#sd1').innerHTML = opts;
-  /* はじめはどちらも「ランダム」（デッキが1つだけならそのデッキ） */
-  const def = DECKS.length > 1 ? RANDOM : L[0]?.id || '';
-  /* 前に選んでいたデッキ（ランダム）がなくなっていたら、はじめの選び方に戻す */
-  const has = v => (v === RANDOM ? DECKS.length > 1 : L.some(d => d.id === v));
-  $('#sd0').value = has(a) ? a : def;
-  $('#sd1').value = has(b) ? b : def;
-  const LB = modeOf(document.querySelector('[name=mode]:checked').value).label;
-  $('#sd0l').textContent = LB[0];
-  $('#sd1l').textContent = LB[1];
-  /* プレイヤー名：空欄なら「P1」「CPU」など、対戦モードのいつもの名前 */
-  const M = modeOf(document.querySelector('[name=mode]:checked')?.value);
-  const nm = store.get('vbsim.pnames', ['', '']);
+  const M = modeOf(modeNow());
+  drawDecks();
   [0, 1].forEach(k => {
-    const el = $('#sn' + k);
-    el.placeholder = M.names[k];
-    if (document.activeElement !== el) el.value = nm[k] || '';
+    $(`#sd${k}l`).textContent = M.label[k];
+    drawName(k, M.names[k]);
   });
-  $('#resume').innerHTML = G && !G.over && !(G.online && G.online.ended) ? '<button data-view="game">対戦中の試合に戻る</button>' : '';
-  /* オンライン対戦を選んでいる時は、相手側の欄と「試合開始」を隠して、ルームの欄を出す（16c-online.js） */
+  drawResume();
+  /* オンライン対戦を選んでいる時は、相手側の欄と「試合開始」を隠して、ルームの欄を出す（16h-room.js） */
   onlineSetup();
-}
-document.querySelectorAll('[name=mode]').forEach(r => r.addEventListener('change', renderSetup));
-/* 選んだ値からデッキを決める。「ランダム」なら登録デッキから1つ
-   （練習用のチェックがなければ、構築条件を満たすデッキだけから選ぶ） */
-function pickDeck(v, free) {
-  if (v !== RANDOM) return DECKS.find(d => d.id === v) || null;
-  const pool = free ? DECKS : DECKS.filter(d => !deckCheck(d).errs.length);
-  return pool.length ? pool[(Math.random() * pool.length) | 0] : null;
 }
 /* 試合開始（「もう一度」でも使う。ランダムを選んでいたら、もう一度選び直す） */
 /* gt … 勝ち抜きバトルの状態（16j-gaunt.js） */
@@ -95,17 +63,17 @@ $('#sgo').addEventListener('click', () => {
   if (gtOn()) return gtGo();
   const names = [0, 1].map(k => $('#sn' + k).value.trim());
   store.set('vbsim.pnames', names);
-  if (document.querySelector('[name=mode]:checked').value === 'cpu') names[1] = ''; // CPUには名前を付けない（名前の場所は、強さのプルダウン。16t-cpulv.js）
+  if (modeNow() === 'cpu') names[1] = ''; // CPUには名前を付けない（名前の場所は、強さのプルダウン。16t-cpulv.js）
   const err = startFrom(
     [$('#sd0').value, $('#sd1').value],
-    document.querySelector('[name=mode]:checked').value,
+    modeNow(),
     false,
     names,
   );
   $('#serr').textContent = err;
   if (err) return;
   /* 学習に使う：人が操作した手を記録する（管理者用の「プレイ学習」で見られる） */
-  const md = document.querySelector('[name=mode]:checked').value;
+  const md = modeNow();
   const learn = CFG.app !== 'admin' && LEARN_MODES.includes(md);
   if (learn) learnBegin();
   show('game');

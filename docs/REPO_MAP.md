@@ -87,7 +87,7 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | オンライン対戦の通信・ルームを作る／入る画面・決着のあとの「もう一度対戦」（`onAgainH`）・ルームにいる間の移動を止める（`roomStop`） | `shared/16h-room.js`（`RT`・`onlineSetup`） | 全部 |
 | 持っている枚数（詳細の−／＋・カードリストの数字・絞り込み・デッキ画面の札 `tag` と切り替え `#down`。デッキ画像に出すのは `shared/05c-deck-image.js` の `ownTag`）。ユーザー用だけ | `shared/16p-own.js` | 全部 |
 | プロフィール画像（切り抜き・保存・丸い表示） | `shared/16o-avatar.js` | `0034_profile_images` |
-| フレンド（一覧・オンライン状態・対戦に誘う・デッキを送る・対戦した回数・並べ替え・お気に入り）。ユーザー用だけ | `shared/16n-friend.js` | `0033_friends`・`0035_friend_favs`・`0036_friend_counts`・`0037_friend_rematch` |
+| フレンド（一覧・オンライン状態・対戦に誘う・デッキを送る・対戦した回数・並べ替え・お気に入り）。ユーザー用だけ | `shared/16n-friend.js` | `0033_friends`・`0035_friend_favs`・`0036_friend_counts`・`0037_friend_rematch`・`…0047_friend_test`（テスト用のアカウントを一覧に出さない） |
 | スマホへの通知（対戦の誘い。ユーザー用だけ） | `shared/16u-push.js`（画面・はじめる・止める）・`src/push/sw.js`（受け取って出す） | `0040_push`・`0041_push_mute`・Edge Function `push`（送る） |
 | オンライン対戦の「あなたの番／相手の番」の帯と「〇〇が1手戻った」の表示（時間制限はない） | `shared/16i-clock.js`（見た目は `game.css` の `.tclk`・`#undocut`） | 全部 |
 | プレイ履歴 | `shared/16g-playhist.js` | 全部 |
@@ -96,12 +96,19 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | 対戦の準備の「演出を表示しない」と、演出速度のバー（1.0〜2.0倍）、画面をタップして演出を飛ばす | `shared/16l-nofx.js`（`NOFX.on()`・`SPD`。端末の中だけに控える。1人用のゲームのバーは、それぞれの設定の中にある。演出の間の待ちは `FXSKIP.wait` を使う） | 全部 |
 | CPU戦の「CPUの強さ」（普通・強い。勝ち抜きバトルはいつも強い） | `shared/16t-cpulv.js`（`CPULV`。端末の中だけに控える）。試合には `lv`（`n`＝普通）で残り、バボカは `13-cpu.js` の `cpuW`、カードゲームは `card/c-play.js` の `cpuAnswer`、六刻の魔宴は `game.js` の `cfg.lv` が見る |
 | 対戦の画面のタブ（ソロ・マルチ・履歴）と「勝ち抜きバトル」（エンドレス・休憩・過去の成績） | `shared/16j-gaunt.js`（試合の中身は「自分 vs CPU」と同じで、状態は `G.gt`。始めるのは各ゲームの `startFrom` の最後の引数） | 全部 |
-| マスタの受け取り・画像のキャッシュ | `card/c-base.js` | ほろ・にじ・おと |
+| マスタと画像の受け取りの同じ部分（中身の確かめ `sha256Hex`・`getImgBlob`、4つずつ進める `by4`、状態の表示 `setMS`・`mbarHTML`、描き直し `rerender`） | `shared/02b-master-common.js` | 全部 |
+| マスタの受け取り・画像のキャッシュ（端末への置き方がちがうので、ばぼとは分けたまま。そろえると、みんなの端末の画像と管理者の下書きを作り直すことになる） | `card/c-base.js`（ばぼは `shared/02-data.js`） | ほろ・にじ・おと |
 | アカウントへの自動保存（いつ・どこへ送るか＝`sync`・`saveSoon`・`SYNC`） | `shared/16q-sync.js`（ユーザー用。カードゲームは管理者用にも入る） | 全部 |
 | 自動保存の中身と、端末どうしの合わせ方（`packAll`・`mergeIn`・`markDead`・`recPut`・`ownerCheck`）・バックアップの画面（`syncDlg`） | `shared/16r-merge.js`（オートリカは `auto/js/base.js`・`ui.js`） | ばぼ・ほろ・にじ |
-| オンライン対戦の本体（ゲームごとの部分は各 `online.js` の `ONG`） | `card/c-online.js` | ほろ・にじ・おと |
-| 対戦の準備の同じ部分（`OPT`・`drawName`・`drawResume`）・決着と投了（`finish`・`resign`）・対戦記録に残す（`keepRec`）・場所の中のカードの一覧（`zoneList`） | `card/c-play.js` | ほろ・にじ・おと |
-| 管理者用：タブの切り替え・下書きの保存・公開の流れ（`pubRun`・`upImg`・`putMaster`）・画像を小さくする（`shrinkImg`） | `card/c-admin.js` | ほろ・にじ・おと |
+| オンライン対戦の土台（`makeOnline`。ルームの出入り・つなぎ直し・相手の見はり・開き直した時に戻る・もう一度対戦・「1手戻る」の約束） | `shared/16v-online-core.js` | 全部 |
+| オンライン対戦の盤面の送り方・選ぶ場面・1手戻る（ゲームごとの部分は各 `online.js` の `ONG`） | `card/c-online.js`（ばぼは `shared/16c-online.js`） | ほろ・にじ・おと |
+| 対戦の準備の同じ部分（`RANDOM`・`modeNow`・デッキの欄 `drawDecks`・`pickDeck`・名前の欄 `drawName`・`drawResume`） | `shared/07b-setup-common.js` | 全部（デッキの欄は、ばぼ・ほろ・にじ） |
+| 対戦画面の同じ部分（メニューの下のボタン `menuBtns`・`menuOn`、画面切り替え `switchCard`、決着 `winCard`、対戦終了 `endedH`、手札を収める `fitRow`） | `shared/16w-match-ui.js` | 全部 |
+| カードリストの本体（`renderCardList`・`cardTile`）。絞り込みと絵がない時の見せ方は `CLV`（ばぼは `shared/19-cardlist.js`、ほろ・にじは `card/d-cardlist.js`） | `shared/19b-cardlist-common.js` | ばぼ・ほろ・にじ |
+| プレイ学習の送信（ためておく・送り直す `learnAdd`・`learnFlush`）。送り先は `LEARN_OUT`（ばぼは `shared/18-learn-rec.js`、ほろ・にじは `card/d-learn.js`） | `shared/18b-learn-send.js` | ばぼ・ほろ・にじ |
+| 管理者用：タブの切り替え（`ATABS`・`adminDraw`）・画像を1つ送る（`upOnce`） | `admin/04a-admin-common.js` | 全部 |
+| 対戦の準備の同じ部分（`OPT`・`namePh`）・決着と投了（`finish`・`resign`）・対戦記録に残す（`keepRec`）・場所の中のカードの一覧（`zoneList`） | `card/c-play.js` | ほろ・にじ・おと |
+| 管理者用：下書きの保存・公開の流れ（`pubRun`・`upImg`・`putMaster`）・画像を小さくする（`shrinkImg`） | `card/c-admin.js` | ほろ・にじ・おと |
 | アプリに戻った時・通信が戻った時に呼ぶ（`whenBack`） | `shared/01-core.js` | 全部 |
 | 対戦モード・一手戻す・ログ・メニュー・画面切り替え・長押しで詳細・ボタンの動き（`GACT`）／起動 | `card/c-play.js`／`card/c-main.js` | ほろ・にじ・おと |
 | CPUの先読み（オートリカ・ホロビート。候補の手ごとに、盤面を写し（エンジンの `fork`・`resume`・`pt`）、見えていないカードを配り直して試す） | `card/c-look.js`（ゲームごとの部分は `cpu.js` の `Cpu.look`）・`card/c-play.js` の `cpuAnswer` | ほろ・にじ・おと |
@@ -150,9 +157,9 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | デッキの決まり・絞り込み・役割ラベル（バボカだけの部分） | `shared/05-deck.js`（`deckCheck`・`deckFilter`・`DV`。枚数は `DECK_N`）・デッキ画像は `shared/05c-deck-image.js` |
 | デッキ画面の本体（ホロビート・にじななと共用） | `shared/05b-deck-common.js`（`renderDecks`・`renderDeckList`・`deckTabHTML`・`tileDlg`・`saveDraft`・`showDeckImage` など） |
 | 一覧の並べ替え（つかんで動かす。ホロビートと共用） | `shared/05a-sortable.js`（`makeSortable`。見た目は `deck.css` の `.sorting`） |
-| カードリスト | `shared/19-cardlist.js` |
+| カードリスト（絞り込み。本体は `19b-cardlist-common.js`） | `shared/19-cardlist.js` |
 | 対戦記録（「登録」と「閲覧」。絞り込みは `REC_F`・`REC_G`、まとめ方は `AGG`、登録の入力候補は `recSuggest`） | `shared/06-records.js` |
-| 対戦の準備 | `shared/07-setup.js` |
+| 対戦の準備（対戦モードの表と始め方。同じ部分は `07b-setup-common.js`） | `shared/07-setup.js` |
 | ゲームの進行・一手戻す | `shared/08-engine.js` |
 | スキル | `shared/09-skill-base.js`（読み取り）・`10-skill-run.js`（条件・コスト）・`11-skill-effects.js`（効果）・`12-skill-trigger.js`（発動・誘発） |
 | CPU の判断 | `shared/13-cpu.js`（ふだんの考え方・裏で進める部品）・`13b-cpu-deep.js`（候補の手・学習した判断・先読み）・`13d-cpu-val.js`（試合に勝てそうかの見きわめ。先読みを4ターン先で止めて比べる）・`13c-cpu-net.js`・`13e-cpu-valnet.js`（学習した値。手で直さない） |
@@ -160,14 +167,14 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | 対戦画面 | `shared/14-render.js`（描画。手札が変わった時の描きなおし＝`handSoon`・光らせる＝`markHand`・選ぶ画面を手札によけて出す＝`placePick`）・`15-input.js`（操作） |
 | サーバーへのバックアップ（管理者用のボタン。ユーザー用の自動保存は `16q-sync.js`・`16r-merge.js`） | `shared/16a-backup.js` |
 | 端末データの書き出し・読み込み | `shared/16b-localdata.js`（管理者用だけに入る） |
-| オンライン対戦 | `shared/16c-online.js` |
+| オンライン対戦（盤面の送り方・子の手。土台は `16v-online-core.js`） | `shared/16c-online.js` |
 | オンライン対戦の「デッキ確定」（デッキ・名前・モードの固定。ホロビートと共用） | `shared/16b-deck-lock.js`（`deckLock`。見た目は `records.css` の `.sdlock`） |
 | 配布デッキ | `shared/16d-dist.js`（受け取るかどうかを1つずつ選ぶ）・`admin/22-dist.js`（配布） |
 | 更新履歴 | `shared/16e-changelog.js`（表示）・`src/admin-home/changelog.js`（管理。管理者用ホームで全部のゲームをまとめて）・`admin/23-changelog.js`（自動の下書き） |
 | プレイ履歴（対戦の「履歴」のタブ。自動でこの端末に残る。4つのゲームで共用） | `shared/16g-playhist.js`（並べ替え `PLH_SORT`・絞り込み `PLH_FLT`・削除 `plhDelete`）。スコアなどゲームごとの値は `playInfo`・`PLH_UNIT`（バボカは `07-setup.js`、ほかは各ゲームの `play.js`） |
 | 対戦のログ | `shared/16f-playlog.js`（送信）・`admin/24-playlog.js`（閲覧。まとめ方は `PLOG_BY`＝名前・アプリ・モード・名前×アプリ、しぼりこみは `plogF`。管理者用ホームの「ログ」では全部のゲームをまとめて出す。使ったデッキ・スコア・1試合の内容は、プレイ学習の記録とつないで出す＝`plogJoin`。オンライン対戦とオートリカは記録がないので出ない） |
 | 六刻の魔宴のログと成績 | `shared/16s-sololog.js`（送信）・`admin/24-playlog.js`（ログの閲覧）・`src/admin-home/records.js`（成績。ゲームのタイルから開く） |
-| プレイ学習（1試合のまとめだけ。1手ごとの記録はやめた） | `shared/18-learn-rec.js`（記録）・`admin/18-learn.js`（閲覧） |
+| プレイ学習（1試合のまとめだけ。1手ごとの記録はやめた） | `shared/18-learn-rec.js`（記録）・`18b-learn-send.js`（送信）・`admin/18-learn.js`（閲覧） |
 | 起動 | `shared/17-main.js` |
 | カード管理・点検 | `admin/04-admin.js` |
 | 自己テスト | `admin/16-selftest.js` |

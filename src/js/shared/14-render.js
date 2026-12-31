@@ -609,21 +609,15 @@ let pickWho = 0;
 /* 2人対面：操作する人が変わる時の「画面切り替え」（OKを押すまで両方の手札は隠す） */
 function switchHTML() {
   if (G.switchTo == null || G.over || G.picking) return '';
-  const n = esc(G.p[G.switchTo].name),
-    o = esc(G.p[G.switchTo ^ 1].name);
-  return `<div class="winov" role="dialog" aria-label="画面切り替え"><div class="wincard"${G.switchTo === 1 ? ' style="rotate:180deg"' : ''}><span class="wt">画面切り替え</span><b>${n} の番です</b><span class="sw">${o} は画面を見ないでね。<br>${n} が OK を押すと、手札が表示されます。</span><div class="btns"><button class="hot" data-g="swok">OK</button></div></div></div>`;
+  return switchCard(G.p[G.switchTo].name, G.p[G.switchTo ^ 1].name, G.switchTo === 1);
 }
 /* 決着の大きな表示（「盤面を見る」で閉じられる） */
 function winHTML() {
-  if (G.online && G.online.ended && !G.hideWin)
-    return `<div class="winov" role="dialog" aria-label="対戦終了"><div class="wincard"><span class="wt">対戦終了</span><b>${esc(G.online.ended)}</b><div class="btns"><button class="hot" data-g="exit">ホームへ戻る</button><button data-g="seeboard">盤面を見る</button></div></div></div>`;
-  if (!G.over || G.hideWin) return '';
-  const w = G.over.winner,
-    W = G.p[w],
-    L = G.p[w ^ 1],
-    who = winLabel(w),
-    msg = `<span class="wt">試合終了</span><b>${esc(who)}の勝利！</b><span class="ws">${W.taken} − ${L.taken}</span>${gtMsg()}`;
-  return `<div class="winov" role="dialog" aria-label="${esc(who)}の勝利"><div class="wincard">${isDuo() ? `<div class="wflip">${msg}</div>` : ''}${msg}<div class="btns">${againH()}<button data-g="exit"${exitCls()}>${exitN()}</button><button data-g="seeboard">盤面を見る</button>${canUndo() ? '<button data-g="undo" class="undo">↶ 一手戻る</button>' : ''}</div></div></div>`;
+  if (G.hideWin) return '';
+  if (G.online?.ended) return endedH();
+  if (!G.over) return '';
+  const w = G.over.winner;
+  return winCard({ who: winLabel(w), sub: `${G.p[w].taken} − ${G.p[w ^ 1].taken}`, flip: isDuo() });
 }
 /* 「P2（青葉城西_14）」。名前が「P2」以外なら「P2 たなか（青葉城西_14）」 */
 function winLabel(ix) {
@@ -659,19 +653,7 @@ function logHTML(n) {
   }
   return h + (open ? '</div>' : '');
 }
-function fitHands() {
-  document.querySelectorAll('#game .hand').forEach(h => {
-    const cs = [...h.children];
-    if (!cs.length) return;
-    const W = h.clientWidth,
-      cw = cs[0].offsetWidth,
-      n = cs.length,
-      gap = 4;
-    let step = cw + gap;
-    if (n > 1 && n * cw + (n - 1) * gap > W) step = (W - cw) / (n - 1);
-    cs.forEach((c, i) => (c.style.marginLeft = i ? step - cw + 'px' : '0'));
-  });
-}
+const fitHands = () => document.querySelectorAll('#game .hand').forEach(h => fitRow(h, 4));
 window.addEventListener('resize', () => {
   if (view === 'game') fitHands();
   if (G && G.picking && dlg.classList.contains('byhand')) placePick(pickWho);
@@ -687,9 +669,7 @@ ${free ? `<div><b>手動調整</b>（自動処理されないスキル用）<div
           .join('')}</div></div>` : ''}
 <div class="row">${G.mode === 'hot' ? `<label class="row"><input type="checkbox" id="ghide"${G.hide ? ' checked' : ''}>相手側の手札を隠す</label>` : G.mode !== 'cpu' ? '' : `<label class="row"><input type="checkbox" id="gpeek"${G.peek ? ' checked' : ''}>CPUの手札を見る</label>`}</div>
 <b>ログ</b><div class="log" id="glog">${logHTML(250)}</div>
-${Snd.checks()}<div class="row mrow"><button value="x" class="pri">閉じる</button><button type="button" id="gexit">${matchOn() ? '一時中断' : 'ホームへ戻る'}</button>${redoH()}</div><div class="row mrow">${matchOn() ? '<button type="button" id="gquit">対戦終了</button>' : ''}${G.over || G.mode === 'cvc' || lock ? '' : '<button type="button" class="ng" id="gresign">投了</button>'}</div>`);
-  const lg = $('#glog');
-  if (lg) lg.scrollTop = lg.scrollHeight;
+${Snd.checks()}${menuBtns(!G.over && G.mode !== 'cvc' && !lock)}`);
   dlgf.querySelectorAll('[data-m]').forEach(
     b =>
       (b.onclick = () => {
@@ -716,44 +696,31 @@ ${Snd.checks()}<div class="row mrow"><button value="x" class="pri">閉じる</bu
       G.peek = pk.checked;
       renderGame();
     };
-  $('#gexit').onclick = () => {
-    dlg.close();
-    show('play');
-  };
-  const rd = $('#gredo');
-  if (rd)
-    rd.onclick = () =>
-      redoDlg(() => {
-        const g = G,
-          [d0, d1] = g.p.map(p => ({ name: p.deckName, cards: p.deckCards, roles: p.deckRoles, key: p.deckKey }));
-        clearTimeout(cpuT);
-        startGame(d0, d1, g.mode, g.p.map(p => p.name));
-        for (const k of ['from', 'gt', 'lv', 'hide', 'peek']) if (g[k] !== undefined) G[k] = g[k];
-        playStart(g.mode);
-        if (g.learn) learnBegin();
-      });
-  const qt = $('#gquit');
-  if (qt)
-    qt.onclick = () =>
-      quitDlg(() => {
-        /* 途中の処理（演出待ち・CPUの手番）が残っていても止まるように、決着と同じ扱いにする。画面には出さない（renderGame の G.quit） */
-        clearTimeout(cpuT);
-        G.over = { winner: null, why: '' };
-        G.wait = null;
-        if (G.online) Online.leave(true);
-      });
-  const rs = $('#gresign');
-  if (rs)
-    rs.onclick = () => {
-      if (onlineChild()) {
-        dlg.close();
-        return Online.send({ t: 'resign' });
-      }
+  menuOn({
+    redo() {
+      const g = G,
+        [d0, d1] = g.p.map(p => ({ name: p.deckName, cards: p.deckCards, roles: p.deckRoles, key: p.deckKey }));
+      clearTimeout(cpuT);
+      startGame(d0, d1, g.mode, g.p.map(p => p.name));
+      for (const k of ['from', 'gt', 'lv', 'hide', 'peek']) if (g[k] !== undefined) G[k] = g[k];
+      playStart(g.mode);
+      if (g.learn) learnBegin();
+    },
+    quit() {
+      /* 途中の処理（演出待ち・CPUの手番）が残っていても止まるように、決着と同じ扱いにする。画面には出さない（renderGame の G.quit） */
+      clearTimeout(cpuT);
+      G.over = { winner: null, why: '' };
+      G.wait = null;
+      if (G.online) Online.leave(true);
+    },
+    resign() {
+      dlg.close();
+      if (onlineChild()) return Online.send({ t: 'resign' });
       const me = meIx();
       G.over = { winner: me ^ 1, why: '投了' };
       G.wait = null;
       log(`${G.p[me].name} 投了。${G.p[me ^ 1].name} の勝利`, 1);
-      dlg.close();
       renderGame();
-    };
+    },
+  });
 }

@@ -63,7 +63,6 @@ document.addEventListener('click', e => {
     });
 });
 
-const extOf = t => (t === 'image/png' ? 'png' : t === 'image/webp' ? 'webp' : 'jpg');
 const pubCard = c => {
   const o = masterCard({ ...c, imgKey: c.imgKey });
   return o;
@@ -94,9 +93,7 @@ async function publishMaster() {
         setMS('busy', 'カード裏面をアップロード中…');
         const blob = b64Blob(IMG['@back']);
         bk = `img/${await sha256Hex(await blob.arrayBuffer())}.${extOf(blob.type)}`;
-        await SB.upload(bk, blob, false).catch(e => {
-          if (!(e && (e.status === 409 || /duplicate|exists/i.test(e.message)))) throw e;
-        });
+        await upOnce(bk, blob);
         setImg('@back', IMG['@back'], bk);
       }
     }
@@ -108,12 +105,7 @@ async function publishMaster() {
       try {
         const blob = b64Blob(IMG[c.id]);
         const key = `img/${await sha256Hex(await blob.arrayBuffer())}.${extOf(blob.type)}`;
-        try {
-          await SB.upload(key, blob, false);
-        } catch (e) {
-          /* 同じ画像がもうある（409）ならそのまま使う */
-          if (!(e && (e.status === 409 || /duplicate|exists/i.test(e.message)))) throw e;
-        }
+        await upOnce(key, blob);
         c.imgKey = key;
         setImg(c.id, IMG[c.id], key);
         /* 途中で止まっても、やり直しのときに上げ終わった画像を飛ばせるよう、ときどき保存する */
@@ -224,14 +216,7 @@ async function mirrorToDev() {
     for (const k of need) {
       i++;
       step(`開発用に画像をコピー中 ${i}/${need.length}`);
-      const b = await (await SB.download(k)).arrayBuffer();
-      if (k.slice(4, 68) !== (await sha256Hex(b))) throw new Error(`画像の中身が名前と一致しません（${k}）`);
-      const t = /\.png$/.test(k) ? 'image/png' : /\.webp$/.test(k) ? 'image/webp' : 'image/jpeg';
-      try {
-        await SBDEV.upload(k, new Blob([b], { type: t }), false);
-      } catch (e) {
-        if (!(e && (e.status === 409 || /duplicate|exists/i.test(e.message)))) throw e;
-      }
+      await upOnce(k, await getImgBlob(k), SBDEV);
     }
     step('開発用にカードの一覧を置いています…');
     const jb = new Blob([buf], { type: 'application/json' });

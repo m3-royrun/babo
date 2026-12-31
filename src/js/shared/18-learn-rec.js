@@ -7,7 +7,12 @@
 const LEARN_VER = 1;
 /* いま記録している試合（G.learn にはこの試合のID と、何手目か だけを持たせる：一手戻ると一緒に戻る） */
 let LEARN = null;
-const learnQ = store.get('vbsim.learnQ', []).filter(x => x && /^learnGames\//.test(x.path)); // まだ送れていない書き込み（前の版が残した1手ごとの記録は捨てる）
+/* 送るもの（しくみは 18b-learn-send.js）。old … 前の版の控え { path, data } を読む（前の版が残した1手ごとの記録は捨てる） */
+const LEARN_OUT = {
+  max: 400,
+  put: (id, d) => SB.rpc('learn_put', { p_moves: [], p_games: [{ id, data: d }] }),
+  old: x => x && x.path && { id: /^learnGames\//.test(x.path) && x.path.slice(11), d: x.data },
+};
 
 /* ---------- 同じ場面でCPUならどうするか（実際には動かさない） ---------- */
 let CPU_DRY = null;
@@ -73,7 +78,7 @@ function learnSum() {
   };
   LEARN.sum = s;
   clearTimeout(LEARN.t);
-  LEARN.t = setTimeout(() => learnPut('learnGames/' + docId(s.id), s), 600);
+  LEARN.t = setTimeout(() => learnAdd(docId(s.id), s), 600);
 }
 const learnScore = () => `${G.p[0].taken}-${G.p[1].taken}`;
 const learnResult = () => (G.over && !G.quit ? (G.over.winner === 0 ? 'win' : 'lose') : null);
@@ -84,49 +89,6 @@ function learnTick() {
   if (s && s.result === learnResult() && s.score === learnScore() && (s.n || !G.learn.n)) return;
   learnSum();
 }
-
-/* ---------- サーバー（Supabase）への書き込み（つながらない時は端末にためて、あとで送る） ----------
- * 書けるのは自分の記録だけ（RLS）。読めるのは本人と管理者 */
-let learnBusy = false;
-function learnPut(path, data) {
-  /* 同じ場所への古い書き込みは捨てる */
-  const k = learnQ.findIndex(x => x.path === path);
-  if (k >= 0) learnQ.splice(k, 1);
-  learnQ.push({ path, data });
-  learnSave();
-  learnFlush();
-}
-function learnSave() {
-  try {
-    store.set('vbsim.learnQ', learnQ.slice(-400));
-  } catch (e) {}
-}
-/* 送るのは本人確認つきの関数だけ（learn_put）。表は直接書き換えない */
-async function learnSend(x) {
-  const [col, id] = x.path.split('/');
-  if (col === 'learnGames' && x.data) return SB.rpc('learn_put', { p_moves: [], p_games: [{ id, data: x.data }] });
-}
-async function learnFlush() {
-  if (learnBusy || !SB.session || !navigator.onLine) return;
-  learnBusy = true;
-  try {
-    while (learnQ.length) {
-      try {
-        await learnSend(learnQ[0]);
-      } catch (e) {
-        /* 通信できない時は待つ。形がおかしい・上限などで断られた記録は捨てる */
-        if (!e || e.code === 'offline' || e.status === 401 || e.status >= 500) break;
-      }
-      learnQ.shift();
-      learnSave();
-    }
-  } finally {
-    learnBusy = false;
-  }
-  if (typeof adminTab !== 'undefined' && adminTab === 'learn' && typeof learnStatus === 'function') learnStatus();
-}
-setInterval(() => learnQ.length && learnFlush(), 15000);
-window.addEventListener('online', () => learnQ.length && learnFlush());
 
 /* ---------- 記録する対戦を始める ---------- */
 function learnBegin() {

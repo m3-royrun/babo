@@ -37,9 +37,9 @@ function reqDec(r, X) {
 
 const ONG = {
   ...ONG_DECK, reqEnc,
-  cutEnc: (k, d) => ({ p: d.p, l: d.l, a: d.a, b: d.b, c: d.c, ok: d.ok, n: d.n, m: d.m, z: d.z, t: d.t }),
+  cutEnc: (k, d) => ({ p: d.p, l: d.l, a: d.a, b: d.b, c: d.c, ok: d.ok, n: d.n, m: d.m, z: d.z, tm: d.t }), // t は「届いたものの種類」に使うので、タイミングは tm で送る
   cutShow(m) {
     const n = v => Number.isSafeInteger(v) && v >= 0, p = m.p === 0 || m.p === 1; if (m.k === 'note') return toast(onStr(m.m, 120));
-    if ((m.k === 'turn' && p) || (['place', 'destroy'].includes(m.k) && p && n(m.l) && m.l < 5) || (m.k === 'battle' && n(m.a) && n(m.b)) || (m.k === 'color' && p && COLN[m.c] && n(m.n) && m.n <= 7) || (m.k === 'glow' && p && (m.l === -1 || (n(m.l) && m.l < 5))) || (m.k === 'eff' && p && ['ch', 'stage'].includes(m.z) && (m.t === 'tr' || Object.hasOwn(TIMING, m.t)))) cutin(m.k, { p: m.p, l: m.l, a: m.a, b: m.b, c: m.c, ok: m.ok === true, n: m.n, z: m.z, t: m.t, m: onStr(m.m, 120) });
+    if ((m.k === 'turn' && p) || (['place', 'destroy'].includes(m.k) && p && n(m.l) && m.l < 5) || (m.k === 'battle' && n(m.a) && n(m.b)) || (m.k === 'color' && p && COLN[m.c] && n(m.n) && m.n <= 7) || (m.k === 'glow' && p && (m.l === -1 || (n(m.l) && m.l < 5))) || (m.k === 'eff' && p && ['ch', 'stage'].includes(m.z) && (m.tm === 'tr' || Object.hasOwn(TIMING, m.tm)))) cutin(m.k, { p: m.p, l: m.l, a: m.a, b: m.b, c: m.c, ok: m.ok === true, n: m.n, z: m.z, t: m.tm, m: onStr(m.m, 120) });
   },
 };
