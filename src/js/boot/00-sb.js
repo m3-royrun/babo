@@ -209,6 +209,15 @@ function makeSB(C) {
     }
   }
 
+  /*ADMIN*/
+  /* 置き場のファイルをまとめて消す（管理者だけ。サーバーの決まりでも、管理者のほかは消せない） */
+  async function removeFiles(paths) {
+    if (!paths.every(okPath)) throw new SbError('bad path', 400);
+    for (let i = 0; i < paths.length; i += 100)
+      await req('/storage/v1/object/master', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: paths.slice(i, i + 100) }) });
+  }
+  /*/ADMIN*/
+
   /* ---- 管理者用の関数 ---- */
   async function fn(name, body) {
     const r = await req('/functions/v1/' + encodeURIComponent(name), {
@@ -240,6 +249,9 @@ function makeSB(C) {
     download,
     upload,
     list,
+    /*ADMIN*/
+    removeFiles,
+    /*/ADMIN*/
     fn,
     SbError,
     get session() {

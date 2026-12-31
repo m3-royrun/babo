@@ -167,9 +167,42 @@ $('#htabs').addEventListener('click', e => {
   if (h === 'hist') renderLogs();
   if (h === 'log') renderPlayLog();
 });
+/* やめたゲームの画像が置き場に残っていたら、消すボタンを出す（残っていなければ何も出さない）。やめたゲームに画像があったら、ここに足す */
+const OLD_IMG = [['marvel/img', 'まべるーむ']];
+async function drawOldImg() {
+  const el = $('#oldimg');
+  try {
+    for (const [dir, name] of OLD_IMG) {
+      const L = (await SB.list(dir)).filter(n => /^[A-Za-z0-9_.-]+$/.test(n));
+      if (!L.length) continue;
+      el.innerHTML = `<p>やめたゲーム「${esc(name)}」の画像が${L.length}枚残っています。</p><button type="button">画像を消す</button>`;
+      el.hidden = false;
+      el.querySelector('button').onclick = e => {
+        const b = e.currentTarget;
+        confirmDlg(`「${name}」の画像${L.length}枚を消しますか？（元に戻せません）`, async () => {
+          b.disabled = true;
+          b.textContent = '消しています…';
+          try {
+            await SB.removeFiles(L.map(n => `${dir}/${n}`));
+            toast(`「${name}」の画像を消しました`);
+          } catch (x) {
+            toast('消せませんでした。もう一度ためしてください');
+          }
+          el.hidden = true;
+          drawOldImg();
+        });
+      };
+      return;
+    }
+    el.hidden = true;
+  } catch (e) {
+    el.hidden = true;
+  }
+}
 function startApp() {
   drawHome();
   drawAccess();
+  drawOldImg();
 }
 $('#logout').addEventListener('click', logoutDlg);
 keepFresh(() => true);
