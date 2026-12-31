@@ -93,7 +93,7 @@ async function learnStatus() {
   const pct = (o, n) => (n ? Math.round((o / n) * 100) + '%' : '—');
   el.innerHTML =
     `<div class="tiles"><div><i>試合</i><b>${games.length}</b></div><div><i>手数</i><b>${tot.n}</b></div><div><i>CPUと同じ手</i><b>${pct(tot.ok, tot.m)}</b></div></div>` +
-    (learnQ.length ? `<p class="mute fs13">送信待ち ${learnQ.length}件</p>` : '') +
+    (learnList().length ? `<p class="mute fs13">送信待ち ${learnList().length}件</p>` : '') +
     `<p class="mute fs13 mt6">「CPUと同じ手」は、同じ場面でCPUも同じ手を選んだ割合です（1手ごとの記録をやめる前の試合だけ）。</p>` +
     (tot.m
       ? `<table class="ltab mt6"><tr>${[
