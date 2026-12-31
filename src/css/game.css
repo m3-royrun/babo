@@ -1738,10 +1738,10 @@ dialog.byhand::backdrop {
   font-size: 13px;
   font-weight: 500;
 }
-:is(#gtbox, #cpulv) .seg {
+#gtbox .seg {
   flex-wrap: wrap;
 }
-:is(#gtbox, #cpulv) .seg label {
+#gtbox .seg label {
   flex: 1 1 auto;
   min-width: 50px;
   padding-inline: 8px;
