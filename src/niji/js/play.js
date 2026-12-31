@@ -6,6 +6,7 @@
 const PLH_UNIT = { name: 'にじエリア', label: 'にじエリアの枚数（少ないほうが有利）', low: true };
 /* 共通の対戦画面（card/d-play.js）に渡す、このゲームだけの値：手番の呼び名・CPUの考える間・演出の間・上の帯と真ん中の表示 */
 const PL = {
+  pick: true, // 先攻・後攻は、無作為に選ばれた人が選ぶ（準備の画面の「先手」は出さない）
   score: p => p.niji.length, gc: e => ({ tags: tagsOf(e), sum: !e.id.startsWith('TR-') }), now: ['cost'],
   more: r => r.ord > 1, turn: 'ターン', slow: ['main', 'act', 'block'], fast: 160, ev: { note: 450, eff: 450, glow: 450, waza: 550, reveal: 400, atk: 450 },
   sub: X => (X.bt ? (X.bt.l2 === null ? 'カラーコール' : '攻撃') : X.phase),

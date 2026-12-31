@@ -4,7 +4,7 @@
 /* ========== 盤面を送る形にする（親）・もどす（子） ========== */
 const HID = { id: '?', n: '？', k: 'H', c: 'R', cost: 0, pow: 0, b: 0, r: '', tr: '', fx: '' };
 function onEncode(X) {
-  const c = x => (x.sil ? [x.u, x.id, x.sil] : [x.u, x.id]), P = p => ({
+  const c = x => (x.dr ? [x.u, x.id, x.sil || 0, x.dr] : x.sil ? [x.u, x.id, x.sil] : [x.u, x.id]), P = p => ({
     dk: X.P[p].deck.length, h: p === 1 ? X.P[p].hand.map(c) : X.P[p].hand.length, ht: X.P[p].hearts.map(h => +!!h.down), e: X.P[p].ena.map(e => [e.c.u, e.c.id, +!!e.used]), g: X.P[p].grave.map(c),
     l: X.P[p].line.map(s => s && [+!!s.down, s.cs.map(c)]), z: X.P[p].zone.map(z => z.map(q => [q.c.u, q.c.id, q.as === 'W' ? 1 : 0])),
   });

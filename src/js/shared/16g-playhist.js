@@ -99,8 +99,25 @@ function plhTick() {
    勝ち抜きバトルは負けにならず、いまの相手から続けられる。オンライン対戦は、相手の対戦も終わる */
 const matchOn = () => !!G && !G.over && !G.online?.ended && !G.tut;
 function quitDlg(end) {
-  const g = G,
-    more = G.online ? '相手の対戦も終わります。' : G.gt ? '勝ち抜きバトルは、いまの相手との対戦をはじめからやり直せます。' : 'この試合の続きはできなくなります。';
+  const more = G.online ? '相手の対戦も終わります。' : G.gt ? '勝ち抜きバトルは、いまの相手との対戦をはじめからやり直せます。' : 'この試合の続きはできなくなります。';
+  stopDlg(`対戦を終了しますか？　勝ち負けはつかず、中止になります。${more}`, () => {
+    end();
+    show('play');
+    toast('対戦を終了しました（勝ち負けなし）');
+  });
+}
+/* 対戦メニューの「最初から」：いまの試合を中止にして、同じデッキ・同じ設定で、はじめからやり直す（カードはまぜ直す。オンライン対戦とチュートリアルでは出さない）。start … ゲームごとの始め方 */
+const redoH = () => (matchOn() && !G.online ? '<button type="button" id="gredo">最初から</button>' : '');
+function redoDlg(start) {
+  stopDlg('この対戦を最初からやり直しますか？　デッキと設定は同じで、カードはまぜ直します。いまの試合には戻れません。', () => {
+    start();
+    show('game');
+    toast('最初から始めました');
+  });
+}
+function stopDlg(msg, then) {
+  if (typeof SIM !== 'undefined' && SIM) return void setTimeout(() => stopDlg(msg, then), 30); /* CPUが先読みしている間は、確かめる画面を出せない */
+  const g = G;
   const go = () => {
     /* CPUが先読みしている間は、G が先読み用の写しになっているので、終わるのを待つ */
     if (typeof SIM !== 'undefined' && SIM) return void setTimeout(go, 30);
@@ -111,11 +128,9 @@ function quitDlg(end) {
     } catch (e) {
       ERRLOG.push('プレイ履歴：' + (e?.message || e));
     }
-    end();
-    show('play');
-    toast('対戦を終了しました（勝ち負けなし）');
+    then();
   };
-  confirmDlg(`対戦を終了しますか？　勝ち負けはつかず、中止になります。${more}`, go);
+  confirmDlg(msg, go);
 }
 function plhWrite() {
   if (!G) return;

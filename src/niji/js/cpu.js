@@ -130,6 +130,7 @@ const Cpu = {
       const z = pnBest(Cpu.PN[act], F, i => opts[i].k === 'man'); Cpu.pts = z.S; return z.b;
     }
     switch (act) {
+      case 'first': return Math.random() < 0.5 ? 0 : 1; // 先攻・後攻：勝ちやすさはほぼ同じ（自動対戦 5,171試合で先攻 50.6%）なので、半々
       case 'mulligan': return P.hand.filter(c => G.d(c).k === 'L' && G.d(c).cost <= 3).length < 2 ? 1 : 0;
       case 'main': {
         const X = (G.cx ||= {}), n = (X.cnt = X.key === G.round ? X.cnt + 1 : 0); X.key = G.round; if (n > 25) return no; // 同じターンに選びすぎない（試合ごとに数える。先読みの写しにも引きつぐ）
