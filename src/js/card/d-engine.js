@@ -1,7 +1,7 @@
 /* デッキを組むカードゲームの共通部分 — d-engine.js：対戦エンジンの土台（画面とは独立）。各ゲームの engine.js の Game がこれを引きつぐ
  * 選択はすべて ask() を通る。同じ種（seed）と答えを入れ直すと同じ試合になる（1手戻す・再開・プレイ学習に使う） */
 /* カードのIDは「番号」か「番号_レアリティ」。レアリティがちがっても、番号が同じなら同じカード */
-const noOf = id => String(id).split('_')[0], sameNo = (a, b) => noOf(a) === noOf(b);
+const noMap = new Map(), noOf = id => { let v = noMap.get(id); if (v === undefined) noMap.set(id, (v = String(id).split('_')[0])); return v; }, sameNo = (a, b) => noOf(a) === noOf(b);
 class GameOver extends Error {}
 const CDEF = Symbol('def');
 /* CPUの手の選び方（各ゲームの cpu.js の PN）：手ごとの数（F）を小さな計算に通して、点のいちばん高い手 b と、手ごとの点 S を返す。skip … 選ばない手 */
@@ -23,7 +23,7 @@ function cloneIn(o, m) {
   v = {}; m.set(o, v); for (const k in o) v[k] = cloneIn(o[k], m); if (o[CDEF]) v[CDEF] = o[CDEF]; return v;
 }
 const stair = (v, n) => Array.from({ length: n }, (_, i) => (v > i ? 1 : 0)); // 数を階段の形に（3 → 1,1,1,0,…）。CPU の見きわめ用
-const NOFORK = new Set(['db', 'io', 'log', 'rand', 'names', 'mm']);
+const NOFORK = new Set(['db', 'io', 'log', 'rand', 'names', 'mm', 'snap', 'treeKeep']);
 class GameBase {
   constructor(cfg, db, io) {
     this.db = db; this.io = io; this.names = cfg.names; this.rand = rng(cfg.seed);
@@ -31,7 +31,7 @@ class GameBase {
   }
   /* CPUの先読み用：いまの盤面を写して、選ぶ場面（this.pt）から先を進められる試合を作る。ログは書かない。続きは resume() */
   fork(io, rand) {
-    const g = Object.create(Object.getPrototypeOf(this)), m = new Map(); m.fixed = !!this.fixed; if (m.fixed) for (const P of this.P) for (const c of P.deck) if (!c[CDEF]) this.d(c); // fixed … カード自体に印を書きこまないゲーム（カードは写さずに使い回せる）
+    const g = Object.create(this.syncTwin || Object.getPrototypeOf(this)), m = new Map(); m.fixed = !!this.fixed; if (m.fixed) for (const P of this.P) for (const c of P.deck) if (!c[CDEF]) this.d(c); // fixed … カード自体に印を書きこまないゲーム（カードは写さずに使い回せる）
     for (const k of Object.keys(this)) if (!NOFORK.has(k)) g[k] = cloneIn(this[k], m);
     g.db = this.db; g.io = io; g.names = this.names; g.rand = rand; g.log = []; g.mm = null; g.say = () => {}; g.nm = () => ''; return g;
   }

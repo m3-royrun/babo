@@ -31,7 +31,11 @@ const ACTN = {
 };
 /* ---- 対象の印 ---- */
 const FTOK = [[/^([lgepq])(\d+)$/, m => [m[1], +m[2]]], [/^n(\d+)$/, m => ['n', +m[1]]], [/^k([LESCA])$/, m => ['k', m[1]]], [/^c([ROYGBIV]+)$/, m => ['c', m[1]]], [/^#(.+)$/, m => ['#', m[1].split('|').map(nk)]], [/^=(.+)$/, m => ['=', m[1].split('|').map(nk)]], [/^~(.+)$/, m => ['~', m[1].split('|').map(nk)]], [/^d([ROYGBIV]+)$/, m => ['d', m[1]]], [/^(o|m|t|y|x|s|a|u|v|w|me|it|win|Y)$/, m => [m[1], 1]]];
+const fCache = new Map(); // 読みとった形を使い回す（中身は書きかえないこと）
 function parseF(s) {
+  let f = fCache.get(s); if (!f) fCache.set(s, (f = parseF0(s))); return f;
+}
+function parseF0(s) {
   const f = {}; for (const t of String(s || '').split('.').filter(Boolean)) { let ok = 0; for (const [re, g] of FTOK) { const m = re.exec(t); if (m) { const [k, v] = g(m); f[k] = v; ok = 1; break; } } if (!ok) f.bad = t; } return f;
 }
 function descF(s) {
@@ -77,7 +81,8 @@ const PHN = ['スタート', 'メイン', 'アクション', 'セット', 'エ�
 /* 「このカードを〜しますか？」の聞き方 */
 const WHAT = { log: 'をログに置きます', hand: 'を手札に戻します', tate: 'をタテにします', bottom: 'をデッキの下に置きます', yoko: 'をヨコにします' };
 /* カードごとに変わらない値（タグ・名前の読み）を控える */
-const NFO = new WeakMap(), nfo = d => { let v = NFO.get(d); if (!v) { v = { T: tagsOf(d).map(nk), nm: nk(d.n) }; NFO.set(d, v); } return v; };
+const NFO = new WeakMap(), nfo = d => { let v = NFO.get(d); if (!v) { const S = parseFx(d.fx).filter(f => !f.t); v = { T: tagsOf(d).map(nk), nm: nk(d.n), S, SP: S.filter(f => f.steps.some(k => k.a === 'P' || k.a === 'AP')) }; // S … いつも働く効果 ／ SP … そのうちパワーを変えるもの
+ NFO.set(d, v); } return v; };
 class Game extends GameBase {
   get fixed() { return true; }
   // cfg: {decks:[{番号:枚数},…]（チャンネルも入っている）, names, seed, first?}   io: {ask(req)→番号, ev(種類)}
@@ -124,13 +129,14 @@ class Game extends GameBase {
   ok(f, x) { return f.conds.every(c => this.cond(c, x)); }
   host(x) { const P = this.P[x.p]; return P.ch?.c === x.c ? P.ch : P.stage?.c === x.c ? P.stage : P.line.find(s => s && s.c === x.c) || null; }
   srcs(p) { const P = this.P[p]; return [P.ch?.c, P.stage?.c, ...P.line.map(s => s && s.c)].filter(Boolean); } // 効果が働いているカード
-  stat(p, l, key) { const c = this.top(p, l); return !!c && parseFx(this.d(c).fx).some(f => !f.t && f.a === key && this.ok(f, { p, c })); }
+  stat(p, l, key) { const c = this.top(p, l); return !!c && nfo(this.d(c)).S.some(f => f.a === key && this.ok(f, { p, c })); }
   pw(p, l) { if (!this.mm || this.inPw) return this.pw0(p, l); const k = p * 10 + l; let v = this.mm.get(k); if (v === undefined) this.mm.set(k, (v = this.pw0(p, l))); return v; }
   pw0(p, l) {
     const s = this.P[p].line[l]; if (!s) return 0;
     let v = this.d(s.c).pow + (s.tmp.pow || 0) + (s.tmp.bp || 0);
     if (this.inPw) return v; this.inPw = true; // 「パワー◯以上がいる場合」どうしで堂々めぐりしないように
-    for (const c of this.srcs(p)) for (const f of parseFx(this.d(c).fx)) if (!f.t && this.ok(f, { p, c })) for (const k of f.steps) if ((k.a === 'P' && c === s.c) || (k.a === 'AP' && this.hit(s.c, parseF(k.f), { p, c }, { p, l }))) v += +k.n || 0;
+    const Q = this.P[p], one = c => { for (const f of nfo(this.d(c)).SP) if (this.ok(f, { p, c })) for (const k of f.steps) if ((k.a === 'P' && c === s.c) || (k.a === 'AP' && this.hit(s.c, parseF(k.f), { p, c }, { p, l }))) v += +k.n || 0; };
+    if (Q.ch) one(Q.ch.c); if (Q.stage) one(Q.stage.c); for (const z of Q.line) if (z) one(z.c);
     this.inPw = false; return Math.max(0, v);
   }
   colors(p, l) { if (!this.mm || this.inPw) return this.colors0(p, l); const k = 20 + p * 10 + l; let v = this.mm.get(k); if (v === undefined) this.mm.set(k, (v = this.colors0(p, l))); return v; }

@@ -57,10 +57,12 @@ const logH = n => M.G.log.slice(-n).map(x => `<div class="p${x.p}${/^― /.test(
 addEventListener('resize', () => view === 'game' && fitHand());
 /* CPUの強さは選べない（いらないと言われた）。いつも先読み（c-look.js）で考える。先読みを入れていないビルドだけ、ふだんの考え方 */
 const hasLook = typeof lookPick === 'function', LV_TOP = hasLook ? '2' : '1'; // LV_TOP … プレイ学習に残す、考え方の印
+const lvOf = (mode, gt) => (typeof CPULV === 'object' && CPULV.of(mode, gt)) || LV_TOP; // その試合のCPUの強さ（'n'＝普通。16t-cpulv.js）
 /* CPUの答え。考えている間も、手の間（ms）だけは待つ */
 async function cpuAnswer(cfg, r, ms, live) {
-  if (!hasLook) { await wait(ms); return live() ? Cpu.pick(M.G, r, 1) : 0; }
-  const w = wait(ms), a = await lookPick(cfg, M.G, M.log.map(x => x[0]), r, LOOK_MS, live).catch(e => { console.error(e); ERRLOG.push(String(e?.message || e)); return Cpu.pick(M.G, r, 1); }); await w; return a;
+  const low = cfg.lv === 'n', K = Cpu.look; // 普通：木の先読みは試す回数を減らし（look.low）、ほかのゲームは先読みなし
+  if (!hasLook || (low && !K.low)) { await wait(ms); return live() ? Cpu.pick(M.G, r, 1) : 0; }
+  const w = wait(ms), a = await (K.tree ? treePick(M.G, r, K.ms || LOOK_MS, live, low ? K.low : K.tn) : lookPick(cfg, M.G, M.log.map(x => x[0]), r, LOOK_MS, live)).catch(e => { console.error(e); ERRLOG.push(String(e?.message || e)); return Cpu.pick(M.G, r, 1); }); await w; return a;
 }
 /* 直近のできごと。「戻る」は、ほかのボタンと離して、いつもこの右下に出す（押しまちがいを防ぐ） */
 const recentH = () => { const L = M.G.log.slice(-40), un = (M.req || G.online) && !M.curtain && canUndo() ? '<button type="button" data-g="undo" class="undo">↶ 戻る</button>' : ''; return L.length || un ? `<div class="rcw">${recentBox(L.map(x => `<div>${esc(x.t)}</div>`).join(''), 1)}${un}</div>` : ''; };

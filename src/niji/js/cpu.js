@@ -1,5 +1,6 @@
 /* にじなな — cpu.js：CPU の判断。見えている情報（自分の手札・盤面・表のカラーカード）だけで選ぶ */
 const Cpu = {
+  IX: new Map("BP01-001 BP01-002 BP01-003 BP01-004 BP01-005 BP01-006 BP01-007 BP01-008 BP01-009 BP01-010 BP01-011 BP01-012 BP01-013 BP01-014 BP01-015 BP01-016 BP01-017 BP01-018 BP01-019 BP01-020 BP01-021 BP01-022 BP01-023 BP01-024 BP01-025 BP01-026 BP01-027 BP01-028 BP01-029 BP01-030 BP01-031 BP01-032 BP01-033 BP01-034 BP01-035 BP01-036 BP01-037 BP01-038 BP01-039 BP01-040 BP01-041 BP01-042 BP01-043 BP01-044 BP01-045 BP01-046 BP01-047 BP01-048 BP01-049 BP01-050 BP01-051 BP01-052 BP01-053 BP01-054 BP01-055 BP01-056 BP01-057 BP01-058 BP01-059 BP01-060 BP01-061 BP01-062 BP01-063 BP01-064 BP01-065 BP01-066 BP01-067 BP01-068 BP01-069 BP01-070 BP01-071 BP01-072 BP01-073 BP01-074 BP01-075 BP01-076 BP01-077 BP01-078 BP01-079 BP01-080 BP01-081 BP01-082 BP01-083 BP01-084 BP01-085 BP01-086 BP01-087 BP01-088 BP01-089 BP01-090 BP01-091 BP01-092 BP01-093 BP01-094 BP01-095 BP01-096 BP01-097 BP01-098 BP01-099 BP01-100 BP01-101 BP01-102 BP01-103 BP01-104 BP01-105 BP01-106 BP01-107 BP01-108 BP01-109 BP01-110 BP01-111 BP01-112 BP01-113 BP01-114 BP01-115 BP01-116 BP01-117 BP01-118 BP01-119 BP01-120 BP01-121 BP01-122 BP01-123 BP01-124 BP01-125 BP01-126 SD01-001 SD01-002 SD01-003 SD01-004 SD01-005 SD01-006 SD01-007 SD01-008 SD01-009 SD01-010 SD01-011 SD01-012 SD01-013 SD01-014 SD01-015 SD01-016 SD02-001 SD02-002 SD02-003 SD02-004 SD02-005 SD02-006 SD02-007 SD02-008 SD02-009 SD02-010 SD02-011 SD02-012 SD02-013 SD02-014 SD02-015 SD02-016 SD03-001 SD03-002 SD03-003 SD03-004 SD03-005 SD03-006 SD03-007 SD03-008 SD03-009 SD03-010 SD03-011 SD03-012 SD03-013 SD03-014 SD03-015 SD03-016 SD04-001 SD04-002 SD04-003 SD04-004 SD04-005 SD04-006 SD04-007 SD04-008 SD04-009 SD04-010 SD04-011 SD04-012 SD04-013 SD04-014 SD04-015 SD04-016".split(' ').map((x, i) => ['NJ-' + x, i + 1])), // カードの順番（見きわめの学習に使った時の並び。変えない）
   /* 点の付け方。自己対戦で少しずつ変えて、前より勝てた値だけを残す（tools/cpu-train/README.md）
    * f_…＝効果のうれしさ / v…＝場のライバーの価値 / k…＝手札に残す度合い / p…＝出すか / e…＝イベント / a…＝攻撃 / c…＝カラーコール / b…＝ブロック
    * cu＝残っている色だけを数える度合い / mj＝コールを「加わるとふえる枚数」で見る度合い（どちらも 0 で前の考え方） */
@@ -21,7 +22,7 @@ const Cpu = {
   val(G, p, l, raw) { const s = G.P[p].line[l], d = G.d(s.c); return (G.pw(p, l) / 10000) * Cpu.W.vp + Cpu.ncl(G, p, d.cl, raw) * Cpu.W.vc + Cpu.bonus(G, d) * Cpu.W.vb; }, // 場のライバーの価値
   keep(G, p, c, raw) { // 手札に残したい度合い
     const d = G.d(c), P = G.P[p]; if (d.k !== 'L') return parseFx(d.fx).length ? Cpu.W.ke : 0.3;
-    const W = Cpu.W; return (d.pow / 10000) * W.kp + Cpu.ncl(G, p, d.cl, raw) * W.kc + Cpu.bonus(G, d) * W.kb - Math.max(0, d.cost - 5) * W.kl - P.hand.filter(x => sameNo(x.id, c.id)).length * W.kd;
+    const W = Cpu.W; return (d.pow / 10000) * W.kp + Cpu.ncl(G, p, d.cl, raw) * W.kc + Cpu.bonus(G, d) * W.kb - Math.max(0, d.cost - 5) * W.kl - P.hand.reduce((t, x) => t + (x.id === c.id || sameNo(x.id, c.id) ? 1 : 0), 0) * W.kd;
   },
   call(G, p, cols) { // カラーコールの当たりやすさと、いちばんよいねらい
     const O = G.P[1 - p], L = O.col.map((z, i) => ({ z, i })).filter(x => x.z), hid = L.filter(x => !x.z.up), up = L.find(x => x.z.up && cols.includes(x.z.c)); if (up) return { r: 1, i: up.i };
@@ -32,17 +33,33 @@ const Cpu = {
    * 外れても表になった色はあとのライバーが確実に取れるので、ねらいの広いライバーは最後に、色がほかと重なるライバーは先になりやすい。
    * cs＝ライバーごとの色、hid＝裏にある色（どこにあるかは見ない）、up＝表の色（どれも7ビットの数）。v＝見こめる枚数、i＝先にコールするライバー、c＝ねらう表の色（0は裏） */
   bits: cols => [...cols].reduce((t, c) => t | (1 << COLS7.indexOf(c)), 0),
+  /* 見こめる枚数。色ごとに「だれが取れるか」（5ビット）と表裏だけが大事なので、色を並べかえて同じ形なら、前の答えを使い回す */
   PM: new Map(),
+  planV(cs, n, hid, up) {
+    const all = hid | up; if (!all) return Cpu.WIN; if (!n) return 0;
+    let c0 = 0, c1 = 0, c2 = 0, c3 = 0, c4 = 0, c5 = 0, c6 = 0, m = 0; // 色ごとの印（小さい順にならべる）
+    for (let k = 1; k < 128; k <<= 1) {
+      if (!(all & k)) continue; let x = 0; for (let i = 0; i < n; i++) if (cs[i] & k) x |= 1 << i; x = (x << 1) | (up & k ? 1 : 0); x++; m++;
+      if (x > c0) { const t = c0; c0 = x; x = t; } if (x > c1) { const t = c1; c1 = x; x = t; } if (x > c2) { const t = c2; c2 = x; x = t; } if (x > c3) { const t = c3; c3 = x; x = t; } if (x > c4) { const t = c4; c4 = x; x = t; } if (x > c5) { const t = c5; c5 = x; x = t; } if (x > c6) c6 = x;
+    }
+    const key = ((((c0 * 128 + c1) * 128 + c2) * 128 + c3) * 128 + c4) * 131072 + (c5 * 128 + c6) * 8 + n, hit = Cpu.PM.get(key); if (hit !== undefined) return hit;
+    let b = 0, nh = 0; for (let h = hid; h; h &= h - 1) nh++;
+    for (let i = 0; i < n; i++) {
+      const x = cs[i]; let dup = false; for (let j = 0; j < i; j++) if (cs[j] === x) dup = true; if (dup) continue;
+      const R = []; for (let j = 0; j < n; j++) if (j !== i) R.push(cs[j]);
+      for (let k = 1; k < 128; k <<= 1) if (x & up & k) { const v = 1 + Cpu.planV(R, n - 1, hid, up ^ k); if (v > b) b = v; }
+      if (nh) { let v = 0; for (let k = 1; k < 128; k <<= 1) if (hid & k) v += x & k ? 1 + Cpu.planV(R, n - 1, hid ^ k, up) : Cpu.planV(R, n - 1, hid ^ k, up | k); v /= nh; if (v > b) b = v; }
+    }
+    if (Cpu.PM.size > 200000) Cpu.PM.clear(); Cpu.PM.set(key, b); return b;
+  },
   plan(cs, hid, up) {
-    if (!(hid | up)) return { v: Cpu.WIN, i: 0, c: 0 }; if (!cs.length) return { v: 0, i: 0, c: 0 };
-    const key = cs.join() + '/' + hid + '/' + up, m = Cpu.PM.get(key); if (m) return m;
-    let b = { v: -1, i: 0, c: 0 }; const n = [0, 1, 2, 3, 4, 5, 6].filter(k => hid & (1 << k)), put = (v, i, c) => { if (v > b.v + 1e-9) b = { v, i, c }; };
-    cs.forEach((x, i) => {
-      if (cs.indexOf(x) < i) return; const R = cs.filter((_, j) => j !== i);
-      for (let k = 1; k < 128; k <<= 1) if (x & up & k) put(1 + Cpu.plan(R, hid, up ^ k).v, i, k);
-      if (n.length) put(n.reduce((t, k) => { const z = 1 << k; return t + (x & z ? 1 + Cpu.plan(R, hid ^ z, up).v : Cpu.plan(R, hid ^ z, up | z).v); }, 0) / n.length, i, 0);
-    });
-    if (Cpu.PM.size > 60000) Cpu.PM.clear(); Cpu.PM.set(key, b); return b;
+    const n = cs.length, v0 = Cpu.planV(cs, n, hid, up); let i0 = 0;
+    if (n > 1 && hid | up) for (let i = 0, bv = -1; i < n; i++) {
+      const x = cs[i], R = cs.filter((_, j) => j !== i); let v = -1, nh = 0, t = 0;
+      for (let k = 1; k < 128; k <<= 1) { if (x & up & k) v = Math.max(v, 1 + Cpu.planV(R, n - 1, hid, up ^ k)); if (hid & k) { nh++; t += x & k ? 1 + Cpu.planV(R, n - 1, hid ^ k, up) : Cpu.planV(R, n - 1, hid ^ k, up | k); } }
+      if (nh) v = Math.max(v, t / nh); if (v > bv + 1e-9) { bv = v; i0 = i; }
+    }
+    return { v: v0, i: i0 };
   },
   WIN: 50, // 7色そろう（勝ち）うれしさ。枚数に足す
   colSt(G, p) { let hid = 0, up = 0; for (const z of G.P[1 - p].col) if (z) { if (z.up) up |= Cpu.bits(z.c); else hid |= Cpu.bits(z.c); } return [hid, up]; },
@@ -50,7 +67,7 @@ const Cpu = {
   aim(G, p, r) { // どのカラーカードをねらうか。表の色が何枚か取れる時は、あとのライバーが取れない色から
     const U = r.opts.map((o, i) => ({ o, i })).filter(x => x.o.up && (r.cols || '').includes(x.o.v)); if (!U.length) return r.opts.findIndex(o => o.k === 'color' && !o.up); if (U.length < 2 || G.turn !== p) return U[0].i;
     const cs = G.P[p].line.map((s, l) => (s && !s.yoko && !s.tmp.nocall ? Cpu.bits(G.colors(p, l)) : -1)).filter(x => x >= 0), [hid, up] = Cpu.colSt(G, p); let b = U[0].i, bv = -1;
-    for (const { o, i } of U) { const v = Cpu.plan(cs, hid, up & ~Cpu.bits(o.v)).v; if (v > bv + 1e-9) { bv = v; b = i; } } return b;
+    for (const { o, i } of U) { const v = Cpu.planV(cs, cs.length, hid, up & ~Cpu.bits(o.v)); if (v > bv + 1e-9) { bv = v; b = i; } } return b;
   },
   evt(G, p, d) { // イベント・起動の使いどき
     let v = 0; const q = 1 - p;
@@ -71,13 +88,13 @@ const Cpu = {
     const q = 1 - p, P = G.P[p], O = G.P[q], cov = new Set(), cs = []; let n = 0, m = 0, t = 0, ot = 0, mw = 0, ow = 0, ob = 0, mb = 0, rem = 0, up = 0, cv = 0;
     P.line.forEach((s, l) => { if (!s) return; n++; for (const x of G.colors(p, l)) cov.add(x); if (!s.yoko) { t++; if (!s.tmp.nocall) cs.push(Cpu.bits(G.colors(p, l))); } mw = Math.max(mw, G.pw(p, l)); if (G.stat(p, l, 'BLOCK')) mb++; });
     O.line.forEach((s, l) => { if (!s) return; m++; if (!s.yoko) { ot++; if (G.stat(q, l, 'BLOCK')) ob++; } ow = Math.max(ow, G.pw(q, l)); });
-    for (const z of O.col) if (z) { rem++; if (z.up) up++; if (cov.has(z.c)) cv++; } const pl = Cpu.plan(cs, ...Cpu.colSt(G, p)).v;
+    for (const z of O.col) if (z) { rem++; if (z.up) up++; if (cov.has(z.c)) cv++; } const pl = Cpu.planV(cs, cs.length, ...Cpu.colSt(G, p));
     return [P.niji.length / 7, O.niji.length / 7, P.niji.length > 4 ? 1 : 0, O.niji.length > 4 ? 1 : 0, P.hand.length / 8, O.hand.length / 8, n / 5, m / 5, t / 5, ot / 5, mw / 1e4, ow / 1e4, mb / 3, ob / 3, up / 3, cv / 7, Math.min(pl, rem) / 4, pl >= rem ? 1 : 0, G.round > 2 ? 0 : 1, P.stage ? 1 : 0];
   },
   pfeat(G, r) {
     const { p, act, opts } = r, q = 1 - p, P = G.P[p], O = G.P[q], cl = Cpu.clip, st = Cpu.pstate(G, p), X = G.cx, x0 = X && { ...X }, pn = Cpu.PN; Cpu.PN = null; Cpu.pts = []; const h = Cpu.pick1(G, r, 1), S = Cpu.pts; Cpu.PN = pn; if (x0) Object.assign(X, x0);
     const foe = O.line.map((s, l) => (s ? { l, w: G.pw(q, l), v: Cpu.val(G, q, l, 1), y: s.yoko, b: G.stat(q, l, 'BLOCK') } : null)).filter(Boolean), cs = P.line.map((s, l) => (s && !s.yoko && !s.tmp.nocall ? { l, b: Cpu.bits(G.colors(p, l)) } : null)).filter(Boolean), [hid, up] = Cpu.colSt(G, p), hn = [0, 1, 2, 3, 4, 5, 6].filter(k => hid & (1 << k)).length;
-    const cnt = b => { let n = 0; for (; b; b &= b - 1) n++; return n; }, plan = L => Math.min(8, Cpu.plan(L, hid, up).v), base = act === 'main' || act === 'act' ? plan(cs.map(x => x.b)) : 0, zero = n => Array(n).fill(0), has = i => (i === h ? 1 : 0), sc = i => cl(S[i] ?? 0, 6) / 3;
+    const cnt = b => { let n = 0; for (; b; b &= b - 1) n++; return n; }, plan = L => Math.min(8, Cpu.planV(L, L.length, hid, up)), base = act === 'main' || act === 'act' ? plan(cs.map(x => x.b)) : 0, zero = n => Array(n).fill(0), has = i => (i === h ? 1 : 0), sc = i => cl(S[i] ?? 0, 6) / 3;
     if (act === 'main') {
       const KP = P.hand.map(c => [c, Cpu.keep(G, p, c, 1)]).sort((a, b) => a[1] - b[1]), cov = cs.reduce((t, x) => t | x.b, 0), full = !P.line.includes(null);
       return opts.map((o, i) => {
@@ -123,11 +140,11 @@ const Cpu = {
           return (d.pow / 10000) * W.pp + Cpu.ncl(G, p, d.cl) * W.pcl + Cpu.bonus(G, d) * W.pb - price - (full ? Cpu.val(G, p, o.l) + W.pf : 0);
         }, W.mt);
       }
-      case 'cost': return best(o => (o.k === 'yes' ? 99 : o.k === 'hand' ? W.ch - Cpu.keep(G, p, o.c) : W.cl - Cpu.val(G, p, o.l) + (P.line[o.l].yoko ? W.cy : 0)));
+      case 'cost': return best(o => (o.k === 'yes' ? 99 : o.k === 'hand' ? W.ch - Cpu.keep(G, p, o.c) : W.cl - Cpu.val(G, p, o.l) + (P.line[o.l].yoko ? W.cy : 0) - (P.line[o.l].in === G.round ? 1 : 0)));
       case 'act': {
         const O = G.P[q], danger = P.niji.length >= 5;
-        const cl = W.mj ? [...new Set(opts.filter(o => o.k === 'call').map(o => o.l))] : [], cb = cl.map(l => Cpu.bits(G.colors(p, l))), st = W.mj ? Cpu.colSt(G, p) : 0, all = W.mj ? Cpu.plan(cb, ...st).v : 0;
-        const gain = l => all - Cpu.plan(cb.filter((_, i) => cl[i] !== l), ...st).v; // このライバーがコールに加わると、このターンに取れる枚数がどれだけふえるか
+        const cl = W.mj ? [...new Set(opts.filter(o => o.k === 'call').map(o => o.l))] : [], cb = cl.map(l => Cpu.bits(G.colors(p, l))), st = W.mj ? Cpu.colSt(G, p) : 0, all = W.mj ? Cpu.planV(cb, cb.length, ...st) : 0;
+        const gain = l => { const R = cb.filter((_, i) => cl[i] !== l); return all - Cpu.planV(R, R.length, ...st); }; // このライバーがコールに加わると、このターンに取れる枚数がどれだけふえるか
         const b = best(o => {
           const mine = Cpu.val(G, p, o.l), blk = G.stat(p, o.l, 'BLOCK') && (danger || P.niji.length >= 4) ? W.bh : 0;
           if (o.k === 'atk') { const a = G.pw(p, o.l), b = G.pw(q, o.l2), v = Cpu.val(G, q, o.l2); return (a > b ? W.ab + v * W.av - (a / 10000) * W.ap : a === b ? (v - mine) * W.ae : -3) - blk; }
@@ -149,9 +166,11 @@ const Cpu = {
     }
     const i = opts.findIndex(o => !['no', 'man'].includes(o.k)); return Math.max(0, i);
   },
-  /* 先読み（card/c-look.js）に渡すもの */
+  /* 先読み（card/c-tree.js・c-look.js）に渡すもの */
   look: {
-    deep: 2, n: 400, min: 6, z: 1, max: 12, acts: ['main', 'act', 'block', 'set'],
+    tree: 1, tdeep: 2, tn: 4000, ms: 1500, low: 150, tms: { cost: 0.3, tgt: 0.5, card: 0.4, color: 0.3, yn: 0.4, btn: 0.3, slot: 0.3, set: 0.6 }, c: 1.2, fpu: 0.05, hb: 0.3, exp: 2, temp: { pn: 1, w: 0.5 }, tacts: ['main', 'act', 'block', 'set', 'cost', 'tgt', 'card', 'color', 'yn', 'btn', 'slot'], // ターンの手順をまるごと試す先読み（tdeep … 何ターン先で止めるか。2＝相手の番の終わりまで）
+    /* 同じ手かどうかの印（配り直しても変わらないもの） */
+    akey: (X, r, o) => (o.k === 'no' ? 'no' : o.k === 'yes' || o.k === 're' ? o.k : r.act === 'main' ? o.k + noOf(o.c.id) + '/' + (o.i ?? '') + '/' + (o.k === 'play' && X.P[r.p].line[o.l] ? o.l : '') + (X.P[r.p].set === o.c ? 's' : '') : o.k === 'color' ? 'c' + o.p + (o.up ? o.v : '') : o.k === 'line' ? 'l' + o.p + o.l : o.c && (o.k === 'hand' || o.k === 'card') ? o.k + noOf(o.c.id) : o.k === 'atk' || o.k === 'call' ? o.k + o.l + '/' + (o.l2 ?? '') : o.k + (o.v ?? o.label ?? '')),
     /* 見えていないカード（2人のデッキ、相手の手札とセットカード）と、裏のカラーカードの色を配り直す */
     deal(g, p, rnd, mix) {
       for (const s of [0, 1]) {
@@ -160,11 +179,33 @@ const Cpu = {
         const H = P.col.filter(z => z && !z.up), c = mix(H.map(z => z.c)); H.forEach((z, i) => (z.c = c[i]));
       }
     },
-    key: (X, r, o) => (o.k === 'no' ? 'no' : r.act === 'main' ? [o.k, noOf(o.c.id), o.i, o.pay, X.P[r.p].line[o.l] ? o.l : ''].join() : r.act === 'set' ? noOf(o.c.id) : [o.k, o.l, o.l2].join()),
     /* 自分だけがログに置かれて相手が残る攻撃と、自分より強い相手への、倒せない攻撃はしない（先読みは、たまたま勝てた回数に引っぱられて選ぶことがあるため） */
+    /* どうやっても当たらず、めくっても新しくわかることのないカラーコールもしない（裏の色は、にじエリアと表のカードから消去法でわかる。ブロッカーなどを、むだにヨコにしないため）。コールした時に働く効果がある時は別 */
+    futile(X, p, o) {
+      if (o.k !== 'call') return false; const cl = X.colors(p, o.l), L = X.P[1 - p].col.filter(Boolean), hid = L.filter(z => !z.up);
+      return hid.length < 2 && !L.some(z => cl.includes(z.c)) && !X.srcs(p).some(c => parseFx(X.d(c).fx).some(f => f.t === 'ocalling'));
+    },
     waste: { on: o => o.k === 'atk', bad: (X, g, p, o) => { const t = X.P[1 - p].line[o.l2].c.u, on = (q, u) => g.P[q].line.some(s => s && s.c.u === u); return g.winner !== p && on(1 - p, t) && (!on(p, o.c.u) || X.pw(p, o.l) < X.pw(1 - p, o.l2)); } },
     /* 盤面の見きわめ（net.js）に入れる数。p の側だけを見たもの。項目や並びを変えたら、学習し直す */
     side: 1, // 手番も見る
+    /* 試合の見通し：p が勝つまでの道のり（色と残りのカードから）。相手側の分は、こちらが取られそうな度合いになる */
+    road(G, p) {
+      const q = 1 - p, P = G.P[p], O = G.P[q]; let hid = 0, up = 0, rem = 0; for (const z of O.col) if (z) { rem++; if (z.up) up |= Cpu.bits(z.c); else hid |= Cpu.bits(z.c); }
+      const need = hid | up, cnt = b => { let n = 0; for (; b; b &= b - 1) n++; return n; }, all = [], now = []; let cov = 0, res = 0, tall = 0;
+      P.line.forEach((s, l) => { if (!s) return; const b = Cpu.bits(G.colors(p, l)); all.push(b); cov |= b; res++; if (!s.yoko) { now.push(b); tall++; } });
+      const vA = Cpu.planV(all, all.length, hid, up), vN = Cpu.planV(now, now.length, hid, up), gap = need & ~cov; let hc = 0, big = 0, bc = 0, evs = 0; const pay = P.hand.length - 1 + res;
+      for (const c of P.hand) { const d = G.d(c); if (d.k !== 'L') { evs++; continue; } hc |= Cpu.bits(d.cl); if (d.cost <= pay && d.pow > big) { big = d.pow; bc = d.cost; } }
+      let hit = 0, nd = 0, gp = 0, lv = 0, pw = 0; const per = [0, 0, 0, 0, 0, 0, 0], g2 = gap & ~hc; for (const c of P.deck) { const d = G.d(c); if (d.k !== 'L') continue; lv++; pw += d.pow; const b = Cpu.bits(d.cl); if (b & need) nd += cnt(b & need); if (b & gap) hit++; if (b & g2) gp++; for (let k = 0; k < 7; k++) if (b & (1 << k)) per[k]++; }
+      const D = P.deck.length || 1, dr = Math.max(1, Math.min(5, 5 - P.hand.length)), pr = h => 1 - Math.pow(1 - h / D, dr); let lo = 1; for (let k = 0; k < 7; k++) if (need & (1 << k)) lo = Math.min(lo, per[k] / D);
+      let blk = 0, wall = 0; O.line.forEach((s, l) => { if (s && G.stat(q, l, 'BLOCK')) { blk++; if (!s.yoko) wall++; } });
+      const win = x => (x >= Cpu.WIN ? 1 : 0), cap = x => Math.min(x, rem); // 相手のブロッカーの数だけ、コールは止められる
+      return [cap(vA) / 4, cap(vN) / 4, win(vA), win(vN), (rem - cap(vA)) / 7, Math.max(0, cap(vA) - blk) / 4, Math.max(0, cap(vN) - wall) / 4, rem - cap(vA) < 1.5 ? 1 : 0, cnt(gap) / 7, cnt(gap & ~hc) / 7, gap ? pr(hit) : 1, g2 ? pr(gp) : 1, need ? lo * 2 : 1, nd / D / 2, lv / D, pw / D / 1e4, big / 1e4, bc / 5, pay / 8, Math.max(0, tall - now.length + res - 2) / 3, evs / 3];
+    },
+    /* どのカードがどこにあるか（場所 * 512 + カードの順番）。場所：手札・場（タテ）・場（ヨコ）・チャンネル・ステージ・セット。相手の分は +6 */
+    cix(G, c) { const d = G.d(c); return d.ix ?? (d.ix = Cpu.IX.get(noOf(d.id)) ?? 0); },
+    zones(G, p) {
+      const R = [], X = this; for (const k of [0, 1]) { const P = G.P[k ? 1 - p : p], b = k * 6, put = (z, c) => { if (c) R.push((b + z) * 512 + X.cix(G, c)); }; for (const s of P.line) if (s) put(s.yoko ? 2 : 1, s.c); put(3, P.ch?.c); put(4, P.stage?.c); put(5, P.set); for (const c of P.hand) put(0, c); } return R;
+    },
     feat(G, p) {
       const q = 1 - p, P = G.P[p], O = G.P[q], R = [], cov = new Set(), foe = O.line.map((s, m) => (s ? { w: G.pw(q, m), y: s.yoko, v: Cpu.val(G, q, m, 1) } : null)).filter(Boolean); let yk = 0, bl = 0, bn = 0, lv = 0, up = 0, rem = 0, cv = 0, kill = 0, safe = 0, none = 1;
       P.line.forEach((s, l) => {

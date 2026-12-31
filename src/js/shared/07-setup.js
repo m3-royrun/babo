@@ -83,6 +83,7 @@ function startFrom(sel, mode, free, names = [], gt = null) {
   startGame(d0, d1, mode, names);
   G.from = { sel, free, names };
   if (gt) G.gt = gt;
+  if (typeof CPULV === 'object' && CPULV.of(mode, gt)) G.lv = 'n'; // CPUの強さ：普通（16t-cpulv.js）
   playStart(mode);
   /* 自分 vs CPU では、ランダムで選ばれた自分のデッキだけ知らせる（CPUのデッキは秘密） */
   if (mode === 'cpu' && sel[0] === RANDOM) toast(`あなたのデッキ：${d0.name}`);

@@ -22,7 +22,7 @@ $('#khint').addEventListener('click', e => { const b = e.target.closest('[data-k
 function pickKishi(a, b) { const L = DECKS.map(d => d.id), rnd = no => { const R = L.filter(x => x !== no); return R[(Math.random() * R.length) | 0]; }; if (a === RANDOM && b === RANDOM) a = rnd(); if (a === RANDOM) a = rnd(b); if (b === RANDOM) b = rnd(a); return [a, b]; }
 function startFrom(sel, mode, nm, gt) { // gt … 勝ち抜きバトルの状態（16j-gaunt.js）。 うまくいかない理由（文）を返す
   if (DECKS.length < 2) return 'カード情報がまだ届いていません'; const k = pickKishi(...sel); if (!k.every(x => ENT[x]?.t === 'M')) return '機士を選んでください'; if (k[0] === k[1]) return '機士カードは1枚ずつなので、2人が同じ機士は選べません';
-  startGame({ mode, lv: LV_TOP, ...(gt ? { gt } : {}), seed: newSeed(), kishi: k, names: [0, 1].map(i => nm[i] || (i === 0 && mode === 'cpu' ? myName0() : MODES[mode].names[i])), cards: ENT, from: { sel, nm } }); playStart(mode); return '';
+  startGame({ mode, lv: lvOf(mode, gt), ...(gt ? { gt } : {}), seed: newSeed(), kishi: k, names: [0, 1].map(i => nm[i] || (i === 0 && mode === 'cpu' ? myName0() : MODES[mode].names[i])), cards: ENT, from: { sel, nm } }); playStart(mode); return '';
 }
 $('#sgo').addEventListener('click', () => {
   if (Online.active()) return; if (gtOn()) return gtGo(); const nm = [0, 1].map(k => cleanName($('#sn' + k).value)), sel = [$('#sd0').value, $('#sd1').value]; store.set('vbsim.pnames', nm); store.set('lastDecks', sel);
