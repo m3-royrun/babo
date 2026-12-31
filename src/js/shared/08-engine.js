@@ -680,7 +680,7 @@ async function manualMove(src, dst) {
 }
 
 /* 公開アクション */
-const ON_NOUNDO = new Set(['servechoice', 'mull']);
+const ON_NOUNDO = new Set(['servechoice', 'mulligan']);
 let HIST = [],
   actDepth = 0;
 function snap() {
