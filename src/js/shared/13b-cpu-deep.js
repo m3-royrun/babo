@@ -130,19 +130,26 @@ function deepGo(who, o) {
   return act(o.a, o.v);
 }
 /* ---------- 先読み（deep） ----------
- * 手の候補を、いまのセットの終わりまで裏で進めて、セットを取れた割合で比べる。
+ * 手の候補を裏で進めて比べる（4ターン先の盤面から、試合に勝てそうかを見きわめる。「普通」は、いまのセットを取れた割合）。
  *   ・学習した判断の見積もり（手札・山札・ガッツ・イベントエリア・ドロップの残りと、試合の勝ちにつながるか）を、はじめの点として足す
  *   ・はじめは全部の候補を少しずつ試し、悪い候補から外して、残った候補をくわしく試す
  *   ・手の途中の選択（何を捨てるか・どのガッツを払うか・使うかどうか）は、学習した判断で決める（netItems） */
-/* 候補ごとに、いまのセットの終わりまで進めて、セットを取れた回数を数える。悪い候補から半分ずつ外す（どの候補にも同じ乱数の並びを使う） */
+/* 裏の試合で、次のターンが始まった時に呼ばれる（08-engine.js の beginTurn）。決めたターン数だけ進んだか、セットが終わったら、そこで見きわめる */
+function simTurn() {
+  if (SIM.left > 0 && (SIM.set !== G.setNo || --SIM.left <= 0) && SIM.val === null) SIM.val = valGuess(SIM.who);
+}
+/* 候補ごとに裏で進めて、点の平均で比べる。悪い候補から半分ずつ外す（どの候補にも同じ乱数の並びを使う）
+ *   val … 1：valT ターン先（かセットの終わり）で止めて、試合に勝てそうかの見きわめ（0〜1）が点／0：セットの終わりまで進めて、取れたら1点 */
 async function deepRace(real, w, L, W) {
   const who = w.who,
+    V = W.val,
     setNo = real.setNo,
     before = real.p[who].taken,
     base = Math.floor(Math.random() * 1e9),
     t0 = performance.now(),
-    val = x => (x.w + x.pr * W.deepPrior) / (x.n + W.deepPrior),
-    order = (a, b) => val(b) - val(a) || a.i - b.i;
+    N = V ? W.valN : W.deepN,
+    prior = V ? W.valPrior : W.deepPrior,
+    p0 = L.reduce((s, x) => s + x.pr, 0) / L.length;
   let alive = L.slice(),
     used = 0,
     n = W.deepMin;
@@ -153,16 +160,22 @@ async function deepRace(real, w, L, W) {
         const r = await simRun(simClone(real, who, rng(base + k)), {
           rnd: rng(base + k + 7777),
           first: () => deepGo(who, x.o),
-          stop: y => y.setNo !== setNo || !!y.over,
+          who,
+          turns: V ? W.valT : 0,
+          stop: V ? y => !!y.over : y => y.setNo !== setNo || !!y.over,
         });
         /* 先読みの途中で本物の試合が変わっていたら（中断・終了など）やめる */
         if (G !== real || G.wait !== w) return null;
         x.n++;
         used++;
-        if (r.g.p[who].taken > before) x.w++;
+        x.w += V ? (r.val ?? (r.g.over ? (r.g.over.winner === who ? 1 : 0) : 0.5)) : r.g.p[who].taken > before ? 1 : 0;
       }
-    alive.sort(order);
-    if (used >= W.deepN || performance.now() - t0 > W.deepMs) return alive[0];
+    /* はじめの点：val の時は、点の平均に、学習した判断の差だけを足す（ものさしがちがうため） */
+    const m = L.reduce((s, x) => s + x.w, 0) / Math.max(1, L.reduce((s, x) => s + x.n, 0)),
+      pr = x => (V ? m + (x.pr - p0) * W.valK : x.pr),
+      val = x => (x.w + pr(x) * prior) / (x.n + prior);
+    alive.sort((a, b) => val(b) - val(a) || a.i - b.i);
+    if (used >= N || performance.now() - t0 > W.deepMs) return alive[0];
     if (alive.length > 2) alive = alive.slice(0, Math.max(2, Math.ceil(alive.length / 2)));
     n = Math.ceil(n * 1.6);
   }
@@ -190,7 +203,7 @@ async function cpuDeep0(w) {
     const h = netBase(netState(who, netKind(w)));
     for (const x of L) x.pr = 1 / (1 + Math.exp(-netVal(h, netAct(w, x.o, p, !x.i)) - (x.i ? 0 : NET.bias)));
     L.sort((a, b) => b.pr - a.pr);
-    L = L.filter((x, k) => k < W.deepTop && x.pr > L[0].pr - W.deepGap);
+    L = L.filter((x, k) => k < (W.val ? W.valTop : W.deepTop) && x.pr > L[0].pr - (W.val ? W.valGap : W.deepGap));
   }
   if (L.length < 2) return deepGo(who, L.length ? L[0].o : { a: 'pass', v: null });
   if (w.kind === 'choose' && !p.cpuW && view === 'game') toast('CPUが考え中…');

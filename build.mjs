@@ -20,7 +20,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // アプリの版（直したら上げる。画面の左上に「Ver.」で出る）
-const APP_VERSION = '1.29.2';
+const APP_VERSION = '1.30.0';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ROOT, 'src');
@@ -48,6 +48,8 @@ const JS = {
     'shared/13-cpu.js',
     'shared/13b-cpu-deep.js',
     'shared/13c-cpu-net.js',
+    'shared/13d-cpu-val.js',
+    'shared/13e-cpu-valnet.js',
     'shared/16i-clock.js',
     'shared/16l-nofx.js',
     'shared/16k-fx.js',

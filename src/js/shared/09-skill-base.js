@@ -670,7 +670,8 @@ function pick(who, title, items, min, max, mode) {
     Online.paint();
   });
 }
-function ask2(who, q, yes = 'はい', no = 'いいえ', cpuDef = true) {
+function ask2(who, q, yes = 'はい', no = 'いいえ', cpuDef = true, fix = false) {
+  if (G.p[who].cpu && fix) return Promise.resolve(cpuDef); // fix … CPUは、考えずに cpuDef を選ぶ
   if (G.p[who].cpu) return Promise.resolve(cpuPickN(who, [{ val: true, label: yes }, { val: false, label: no }], 1, 1, { cpuVal: cpuDef })[0]);
   return pick(
     who,

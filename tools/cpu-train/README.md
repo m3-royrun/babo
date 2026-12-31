@@ -12,3 +12,12 @@ CPU同士を画面なしで戦わせて、「この手は勝ちにつながる�
 `load.js`・`gen.js` は、学習用の写し（`NET` を差しかえられる版）を `src/` に置いて使う。入力の並び（`NZ`・`NC`・`ND`・`NZS`）を変えたら、`13b-cpu-deep.js`・`train.c`・`export.py` をそろえること。
 
 2026-12-24：37デッキ・約15万試合。先読みなしどうしで、元の考え方に 全デッキ平均 68%・音駒 84%。
+
+## バボカの「試合に勝てそうか」の見きわめ（`babo-val/`。できた値が `src/js/shared/13e-cpu-valnet.js`）
+
+1. `gen2.js`：CPU同士（`13b-cpu-deep.js` の先読みなし）を戦わせて、ターンのはじめの盤面と、試合の勝ち負けを書き出す
+2. `vfit.c`：学習する。`gcc -O3 -march=native -ffast-math -DSH=10 -o vfit vfit.c -lm -lpthread`
+3. `export.js`：学習した値を `13e-cpu-valnet.js` に書き出す
+4. `arena.js`：新しいCPUと前のCPUを戦わせて、勝率を測る（1手ずつ時間いっぱい考えるので、25分で約55試合）
+
+`load.js`・`api2.js` は、共用ファイルを画面なしで読み込む部品。使うデッキ（`decks.json`）とカード（`babo-cards.json`）は、リポジトリに入れない。入力の並び（`valFeat`・`valZones`）を変えたら、学習し直す。

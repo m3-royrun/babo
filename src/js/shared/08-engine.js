@@ -184,6 +184,7 @@ function beginTurn(serve) {
     G.phase = 'start';
     ask(G.turn, 'choose');
   }
+  if (SIM) simTurn(); // 先読み中なら、決めたターン数で見きわめる
 }
 
 function validAppear(area, list) {

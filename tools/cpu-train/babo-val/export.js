@@ -1,0 +1,3 @@
+const fs=require('fs'),[,,f,out]=process.argv,[nd,nc,nz,e,h,h2]=JSON.parse(fs.readFileSync(f+'.json')),b=fs.readFileSync(f),w=new Float32Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.length)),I=nd+nz*e,O=[0,nc*e,nc*e+(I+1)*h,nc*e+(I+1)*h+(h+1)*h2,w.length];
+const s=[0,1,2,3].map(k=>{let m=0;for(let i=O[k];i<O[k+1];i++)m=Math.max(m,Math.abs(w[i]));return +(m*1.0001).toPrecision(6);}),B=Buffer.alloc(w.length*2);for(let k=0;k<4;k++)for(let i=O[k];i<O[k+1];i++)B.writeInt16LE(Math.round(w[i]/s[k]*32767),i*2);
+fs.writeFileSync(out,`const VALN = { nd: ${nd}, nc: ${nc}, nz: ${nz}, e: ${e}, h: ${h}, h2: ${h2}, s: [${s}],\n  no: '${JSON.parse(fs.readFileSync(__dirname+'/nos.json')).join(' ')}',\n  w: '${B.toString('base64')}' };\n`);console.log(w.length,fs.statSync(out).size);
