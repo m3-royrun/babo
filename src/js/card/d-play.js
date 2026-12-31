@@ -18,15 +18,15 @@ function pickDeck(v) {
   const pool = DECKS.filter(d => !deckCheck(d).errs.length); return pool.length ? pool[(Math.random() * pool.length) | 0] : null;
 }
 const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8), pickFirst = f => (f === '' ? (Math.random() < 0.5 ? 0 : 1) : +f);
-function makeCfg(mode, d0, d1, names, first) {
+function makeCfg(mode, d0, d1, names, first, gt) {
   const ids = [...new Set([...Object.keys(d0.cards), ...Object.keys(d1.cards)])];
-  return { v: 5, gid: newGid(), mode, lv: LV_TOP, seed: newSeed(), first: pickFirst(first), decks: [{ ...d0.cards }, { ...d1.cards }], did: [d0.id, d1.id], dn: [d0.name, d1.name], names, cards: ids.map(i => cardLine(card(i))) };
+  return { v: 5, gid: newGid(), mode, lv: lvOf(mode, gt), seed: newSeed(), first: pickFirst(first), decks: [{ ...d0.cards }, { ...d1.cards }], did: [d0.id, d1.id], dn: [d0.name, d1.name], names, cards: ids.map(i => cardLine(card(i))) };
 }
 function startFrom(sel, mode, nm, gt) { // gt … 勝ち抜きバトルの状態（16j-gaunt.js）。 うまくいかない理由（文）を返す
   const d = sel.map(pickDeck);
   if (!d[0] || !d[1]) return sel.includes(RANDOM) ? 'ランダムで選べる、50枚そろったデッキがありません' : 'デッキを選んでください';
   for (const x of d) { const k = deckCheck(x); if (k.errs.length) return `「${x.name}」は構築条件を満たしていません：${k.errs.join('、')}`; }
-  startGame({ ...makeCfg(mode, d[0], d[1], [0, 1].map(k => nm[k] || (k === 0 && mode === 'cpu' ? myName0() : MODES[mode].names[k])), OPT.fst), ...(gt ? { gt } : {}), from: { sel, nm } }); playStart(mode);
+  startGame({ ...makeCfg(mode, d[0], d[1], [0, 1].map(k => nm[k] || (k === 0 && mode === 'cpu' ? myName0() : MODES[mode].names[k])), OPT.fst, gt), ...(gt ? { gt } : {}), from: { sel, nm } }); playStart(mode);
   if (sel[0] === RANDOM && mode === 'cpu') toast(`あなたのデッキ：${d[0].name}`);
   return '';
 }
@@ -86,13 +86,15 @@ function startGame(cfg, log = []) {
   const io = {
     async ask(r) {
       if (!live()) return never;
-      if (rep.length) { const x = rep.shift(); M.log.push(x); M.holder = r.p; return x[0]; }
+      if (rep.length) { const x = rep.shift(); if (cfg.mode === 'cpu' && typeof snapTake === 'function') { snapTake(M.G, r); snapPut(M.G, x[0]); } M.log.push(x); M.holder = r.p; return x[0]; }
+      if (cfg.mode === 'cpu' && typeof snapTake === 'function') snapTake(M.G, r); // CPUの先読みで、ここから試すための写し（c-tree.js）
       quiet = false; let i; const cpu = cfg.mode === 'cpu' && r.p === 1;
       if (cpu) { renderGame(); const ms = PL.slow.includes(r.act) ? 450 : PL.fast; if (cfg.tut) { await wait(ms); if (!live()) return never; i = await Tutor.cpu(r); } else i = await cpuAnswer(cfg, r, ms, live); }
       else if (cfg.tut) i = await Tutor.ask(r);
       else if (G.online && r.p === 1) i = await Online.askRemote(r);
       else i = await new Promise(res => { M.req = { r, res }; M.sel = null; M.board = false; M.curtain = cfg.mode === 'duo' && M.holder !== r.p; keepGame(); Online.asked(); renderGame(); });
       if (!live()) return never;
+      if (cfg.mode === 'cpu' && typeof snapPut === 'function') snapPut(M.G, i);
       M.req = null; M.sel = null; M.log.push([i, cpu ? 0 : PL.more?.(r) ? 2 : 1, ...(G.online ? [r.p, M.G.turn] : [])]); keepGame(); return i;
     },
     async ev(k, d) {

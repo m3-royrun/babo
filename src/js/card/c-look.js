@@ -31,11 +31,14 @@ function netGuess(g, p) {
 }
 /* 盤面の写しから進める。deep ターン先で止めて、そこの見きわめを使う */
 const LOOK_STOP = new Error('stop');
-async function lookFork(G, p, a, seed) {
+/* 待たない写し（GameS。build.mjs の twinJs が作る）があるゲームでは、resume は約束（Promise）を返さず、その場で終わる */
+function lookGo(g, ok, stop) {
+  try { const r = g.resume(); if (!r?.then) return ok(); return r.then(ok, e => { if (e !== LOOK_STOP) throw e; return stop(); }); } catch (e) { if (e !== LOOK_STOP) throw e; return stop(); }
+}
+function lookFork(G, p, a, seed) {
   const K = Cpu.look, guess = K.guess || (NETW && netGuess), end = K.deep && guess ? G.round + K.deep : 1e9; let first = true;
   const g = G.fork(null, rng(seed ^ 0x5bd1e995)); g.io = { ask: r => { if (first) { first = false; g.sim = 1; lookDeal(g, p, seed); return a; } if (g.round >= end) throw LOOK_STOP; return Cpu.pick(g, r, 1); } };
-  try { await g.resume(); } catch (e) { if (e !== LOOK_STOP) throw e; return guess(g, p); }
-  return lookValue(g, p);
+  return lookGo(g, () => lookValue(g, p), () => guess(g, p));
 }
 /* 画面を動かすために、ひと息つく（setTimeout は何度も続けると1回4ミリ秒以上待たされるので、MessageChannel を使う） */
 const lookCh = typeof MessageChannel === 'function' ? new MessageChannel() : null;
@@ -46,10 +49,10 @@ function worse(a, b, z) {
   return m < -z * Math.sqrt((v + 0.02) / n);
 }
 /* その手を1回だけ進めて、次に行動・手番の終わりを選ぶ所で止めた盤面（K.waste のあるゲームだけ。相手はブロックしないものとする） */
-async function lookStep(G, p, a, seed) {
+function lookStep(G, p, a, seed) {
   let first = true; const g = G.fork(null, rng(seed ^ 0x5bd1e995));
   g.io = { ask: r => { if (first) { first = false; g.sim = 1; lookDeal(g, p, seed); return a; } if (['main', 'act', 'set'].includes(r.act)) throw LOOK_STOP; const n = r.act === 'block' ? r.opts.findIndex(o => o.k === 'no') : -1; return n >= 0 ? n : Cpu.pick(g, r, 1); } };
-  try { await g.resume(); } catch (e) { if (e !== LOOK_STOP) throw e; } return g;
+  return lookGo(g, () => g, () => g);
 }
 /* むだな手（K.waste）を候補から外す。見えていないカードで結果が変わることがあるので、3通りの配り方で見て、2回以上むだなら外す。全部外れたら「終わる」 */
 async function lookTrim(X, r, C) {

@@ -271,7 +271,7 @@ function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clea
 const cleanName=v=>String(v??'').replace(/[<>&"'`\\]/g,'').replace(/\s+/g,' ').trim().slice(0,16);
 const NAMES={cpu:['あなた','CPU魔導士'],hot:['プレイヤー1','プレイヤー2'],solo:['光の魔導士','影の魔導士']};
 const S={view:'play',viewer:0,sel:null,
-  cfg:{mode:'cpu',names:[...NAMES.cpu],types:[...DEFAULT_SUPPLY],mpWin:MP_WIN}};
+  cfg:{mode:'cpu',lv:store.get('rokkoku:cpulv','s')==='n'?'n':'s',names:[...NAMES.cpu],types:[...DEFAULT_SUPPLY],mpWin:MP_WIN}};
 let G=null;
 
 /* =====================================================
@@ -562,7 +562,7 @@ async function cpuPlay(i,n){
   let best=null,bs=-1e9;
   for(const c of p.hand){
     if(!canUp(p,c.k,n))continue;
-    let s=D(c.k).mp*10+Math.random()*6;
+    let s=D(c.k).mp*10+Math.random()*(G.cfg.lv==='n'?32:6);   // 強さ「普通」は、選び方のゆらぎを大きくする
     if(['FF','HH','II','OO','KK','MM','JJ'].includes(c.k))s+=12;
     switch(c.k){
       case'XX':s=(xxIn>=2||p.xx>=1)?100:-5;break;
@@ -1009,6 +1009,7 @@ function renderSetup(){
   <div class="panel"><h3>対戦モード</h3>
     <div class="seg">${seg('m',[['cpu','CPUと対戦'],['hot','1台で2人対戦'],['solo','自分vs自分']],c.mode)}</div>
     <div class="names"><input type="text" id="n0" value="${cleanName(c.names[0])}" maxlength="16" aria-label="プレイヤー1の名前"><input type="text" id="n1" value="${cleanName(c.names[1])}" maxlength="16" aria-label="プレイヤー2の名前"></div></div>
+  ${c.mode==='cpu'?`<div class="panel"><h3>CPUの強さ</h3><div class="seg">${seg('lv',[['n','普通'],['s','強い']],c.lv)}</div></div>`:''}
   <div class="panel"><h3>MP勝利<span class="note2">アクションフェイズでMP合計がこの数以上なら勝ち</span></h3>
     <div class="seg">${seg('mw',MP_WINS.map(x=>[x,x||'なし']),c.mpWin)}</div></div>
   <div class="panel">${spdBar()}</div>
@@ -1028,10 +1029,11 @@ function renderSetup(){
   const ACT={rec:()=>setSupply(DEFAULT_SUPPLY),fill:fillRandom,rnd:()=>{c.types=[];fillRandom()},clr:()=>{c.types=[]}};
   v.onclick=async e=>{
     const t=e.target.closest('button,[data-k]');if(!t)return;
-    const{m,k,mw,act,set,j}=t.dataset;
+    const{m,k,mw,act,set,j,lv}=t.dataset;
     if(act==='start')return newGame();
     if(onSort(t)||onCols(t,'setup')){}
     else if(m){c.mode=m;c.names=[...NAMES[m]]}
+    else if(lv){c.lv=lv;store.set('rokkoku:cpulv',lv)}   // この端末に控える
     else if(mw!=null)c.mpWin=+mw;
     else if(act)ACT[act]();
     else if(set)await onSet(set,+j);

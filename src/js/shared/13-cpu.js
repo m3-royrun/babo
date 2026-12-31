@@ -252,7 +252,9 @@ const CPU_W = {
   deepMs: 900, // 先読みにかける時間の上限（ミリ秒）
   evCond: 1, // 1なら、「自分の手札が4枚以下の場合、…」のような、効果ぜんぶにかかる条件を満たさないイベントは使わない（みんなのプレイ199試合から。同じ手 約75.5%→約76.2%、強さ 約53%）
 };
-const cpuW = p => p.cpuW || CPU_W;
+/* 「CPUの強さ」が普通の時（16t-cpulv.js）：先読みをせず、学習した判断だけで決める */
+const CPU_W_N = { ...CPU_W, deep: 0 };
+const cpuW = p => p.cpuW || (G && G.lv === 'n' ? CPU_W_N : CPU_W);
 /* 登場時スキルでそのポイントがどれだけ上がりそうかの見込み（コストを払えそうにない時は0）。
    area：出すエリア（serve / block / receive / toss / attack）、k：見たいポイント */
 const GAIN_CACHE = new Map();

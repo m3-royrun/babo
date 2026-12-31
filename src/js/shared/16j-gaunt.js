@@ -57,6 +57,7 @@ let gtN = GT_NS.includes(store.get('gaunt.n', 3)) ? store.get('gaunt.n', 3) : 3;
 function gtSetup() {
   ptRender();
   const box = $('#gtbox');
+  CPULV.show(); // 「CPUの強さ」（16t-cpulv.js）は、勝ち抜きバトルでは出さない
   if (!box) return;
   const on = gtOn();
   box.hidden = !on;
