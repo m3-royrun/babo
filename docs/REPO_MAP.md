@@ -35,10 +35,8 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 │   │   └── user/           ユーザー用だけ（管理者機能の空の呼び出し口）
 │   ├── nyanko/             ドロボーにゃんこ
 │   ├── nyanko-admin/       ドロボーにゃんこの管理者用
-│   ├── hyoten/             氷点（1人用の冒険カードゲーム）
 │   ├── rokkoku/            六刻の魔宴（オリジナルの2人用カードゲーム）
 │   ├── debate/             こじつけ総選挙（1台を囲んで2〜8人で話すゲーム）
-│   ├── obake/              おばけ横丁（切る→運ぶ→料理→行列に出す→店を広げる、1人用のゲーム）
 │   ├── home/               全体のホーム「ちゃむげーむ」（ユーザー用。`ui.js` は管理者用ホームと共用）
 │   ├── admin-home/         管理者用ホーム
 │   ├── horo/               ホロビートカードゲーム（ユーザー用・管理者用）
@@ -63,10 +61,8 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | バボカ（管理者用） | `/admin/app/`・`/dev/admin/app/` | 同上＋`src/js/admin/` | Supabase |
 | ドロボーにゃんこ | `/nyanko/`・`/dev/nyanko/` | `src/nyanko/` | Supabase |
 | にゃんこ管理者用 | `/nyanko-admin/`・`/dev/nyanko-admin/` | `src/nyanko-admin/` | Supabase |
-| 氷点 | `/hyoten/`・`/dev/hyoten/` | `src/hyoten/`（`data.js` カード・敵・山・できごと・実績の一覧 ／ `engine.js` ルール ／ `art.js` 絵 ／ `fx.js` エフェクト・効果音・BGM ／ `save.js` 記録と同期 ／ `app.js` 画面と操作） | Supabase（記録） |
 | 六刻の魔宴 | `/rokkoku/`・`/dev/rokkoku/` | `src/rokkoku/`（`game.js` ゲーム全部とBGM ／ `fx.js` カードごとの演出と効果音 ／ `index.html` 画面の土台と見た目 ／ `app.js` ログインとのつなぎ ／ `rokkoku.css` ログイン画面の色 ／ `img/` カードの絵） | ログインだけ（記録は端末の中） |
 | こじつけ総選挙 | `/debate/`・`/dev/debate/` | `src/debate/`（`game.js` 進み方と数え方 ／ `data.js` 単語とテーマ ／ `app.js` 画面・音・顔の絵 ／ `debate.css` 見た目） |
-| おばけ横丁 | `/obake/`・`/dev/obake/` | `src/obake/`（`game.js` 店の動きと値段 ／ `art.js` 絵 ／ `app.js` 画面・操作・動き ／ `snd.js` 音 ／ `save.js` 保存 ／ `obake.css` 見た目） |
 | ホロビート（ユーザー用） | `/horo/`・`/dev/horo/` | `src/horo/` | Supabase |
 | ホロビート（管理者用） | `/admin/horo/`・`/dev/admin/horo/` | 同上 | Supabase |
 | にじなな（ユーザー用） | `/niji/`・`/dev/niji/` | `src/niji/` | Supabase |
@@ -170,7 +166,7 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | 更新履歴 | `shared/16e-changelog.js`（表示）・`src/admin-home/changelog.js`（管理。管理者用ホームで全部のゲームをまとめて）・`admin/23-changelog.js`（自動の下書き） |
 | プレイ履歴（対戦の「履歴」のタブ。自動でこの端末に残る。4つのゲームで共用） | `shared/16g-playhist.js`（並べ替え `PLH_SORT`・絞り込み `PLH_FLT`・削除 `plhDelete`）。スコアなどゲームごとの値は `playInfo`・`PLH_UNIT`（バボカは `07-setup.js`、ほかは各ゲームの `play.js`） |
 | 対戦のログ | `shared/16f-playlog.js`（送信）・`admin/24-playlog.js`（閲覧。まとめ方は `PLOG_BY`＝名前・アプリ・モード・名前×アプリ、しぼりこみは `plogF`。管理者用ホームの「ログ」では全部のゲームをまとめて出す。使ったデッキ・スコア・1試合の内容は、プレイ学習の記録とつないで出す＝`plogJoin`。オンライン対戦とオートリカは記録がないので出ない） |
-| 氷点・六刻の魔宴のログと成績 | `shared/16s-sololog.js`（送信）・`admin/24-playlog.js`（ログの閲覧）・`src/admin-home/records.js`（成績。ゲームのタイルから開く） |
+| 六刻の魔宴のログと成績 | `shared/16s-sololog.js`（送信）・`admin/24-playlog.js`（ログの閲覧）・`src/admin-home/records.js`（成績。ゲームのタイルから開く） |
 | プレイ学習（1試合のまとめだけ。1手ごとの記録はやめた） | `shared/18-learn-rec.js`（記録）・`admin/18-learn.js`（閲覧） |
 | 起動 | `shared/17-main.js` |
 | カード管理・点検 | `admin/04-admin.js` |
@@ -295,8 +291,7 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | 対戦のログ | `play_log` | `play_start`・`play_end`・`play_stats`・`play_recent` | `…0013_play_log`・`…0030_play_log_endless`（モードに「エンドレス」を足す。全部のゲーム） |
 | にゃんこのセーブ | `nyanko_saves` | `nyanko_save`・`nyanko_load` | `…0015_nyanko_saves` |
 | にゃんこの管理 | `nyanko_config`・`nyanko_log`・`nyanko_grants` | `nyanko_config_*`・`nyanko_log_*`・`nyanko_grant*`・`nyanko_claim`・`nyanko_stats`・`nyanko_admin_users` | `…0016_nyanko_admin` |
-| 氷点の記録 | `hyoten_saves` | `hyoten_save`・`hyoten_load` | `…0026_hyoten` |
-| 氷点・六刻の魔宴のログ、氷点の成績 | `hyoten_play_log`・`rokkoku_play_log` | `○○_play_start`・`○○_play_end`・`○○_play_stats`・`○○_play_recent`・`hyoten_records` | `…0039_solo_play_log` |
+| 六刻の魔宴のログ | `rokkoku_play_log` | `○○_play_start`・`○○_play_end`・`○○_play_stats`・`○○_play_recent` | `…0039_solo_play_log` |
 | ホロビート（カードの一覧・公開の控え・デッキと記録） | `horo_master`・`horo_master_history`・`horo_saves` | `horo_master_get`・`horo_master_put`・`horo_save`・`horo_load` | `…0018_horo` |
 | ホロビート（配布デッキ・更新履歴・対戦のログ・ルーム・プレイ学習） | `horo_dist_decks`・`horo_changelog`・`horo_play_log`・`horo_rooms`・`horo_learn` | `horo_dist_*`・`horo_log_*`・`horo_play_*`・`horo_create_room`・`horo_join_room`・`horo_close_room`・`horo_learn_*`・`horo_save_times` | `…0019_horo_all` |
 | オートリカ | `autorica_master`・`autorica_master_history`・`autorica_saves`・`autorica_changelog`・`autorica_play_log`・`autorica_rooms` | `autorica_master_*`・`autorica_save`・`autorica_load`・`autorica_save_times`・`autorica_log_*`・`autorica_play_*`・`autorica_create_room`・`autorica_join_room`・`autorica_close_room` | `…0020_autorica` |
