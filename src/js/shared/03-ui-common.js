@@ -206,19 +206,21 @@ window.addEventListener('resize', () =>
 
 /* ========== カード裏面（全部のゲームで共用） ==========
  * 管理者がマスタに入れた裏面の画像（IMG['@back']）を、デッキ・手札の裏・セットカード・ハートなどにあてる。
- * 画像がなければ、もとのデザインのまま。見た目は game.css の .hasback、管理者用の画面は 25-back.js */
-let backSrc = '',
-  backUrl = '';
+ * 画像がなければ、もとのデザインのまま。見た目は game.css の .hasback、管理者用の画面は 25-back.js
+ * 2つ目（IMG['@back2']。にじななのカラーカード）は .hasback2 と --cbk2 で、使う所は各ゲームの css に書く */
+const backNow = {}; // { '@back': { src, url } }
 function applyBack() {
-  const d = IMG['@back'] || '',
-    el = document.documentElement;
-  if (d !== backSrc) {
-    if (backUrl) URL.revokeObjectURL(backUrl);
-    backUrl = d.startsWith('data:') ? URL.createObjectURL(b64Blob(d)) : '';
-    backSrc = d;
-    el.classList.toggle('hasback', !!d);
-    if (d) el.style.setProperty('--cbk', `url("${backUrl || d}")`);
-    else el.style.removeProperty('--cbk');
+  const el = document.documentElement;
+  for (const [id, n] of [['@back', ''], ['@back2', '2']]) {
+    const d = IMG[id] || '',
+      o = (backNow[id] = backNow[id] || { src: '', url: '' });
+    if (d === o.src) continue;
+    if (o.url) URL.revokeObjectURL(o.url);
+    o.url = d.startsWith('data:') ? URL.createObjectURL(b64Blob(d)) : '';
+    o.src = d;
+    el.classList.toggle('hasback' + n, !!d);
+    if (d) el.style.setProperty('--cbk' + n, `url("${o.url || d}")`);
+    else el.style.removeProperty('--cbk' + n);
   }
   if (typeof drawBack === 'function') drawBack();
 }

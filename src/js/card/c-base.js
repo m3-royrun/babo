@@ -3,10 +3,12 @@
 const ADMIN = CFG.app === 'admin';
 let imT;
 /* カード裏面の画像の名前（管理者の下書き → 公開中 の順。なければ ''）と、使う画像ぜんぶ */
-const backKey = () => { const k = ADMIN && DR.back !== undefined ? DR.back : MA.back; return okImgName(k) ? k : ''; };
+const backKey = (f = 'back') => { const k = ADMIN && DR[f] !== undefined ? DR[f] : MA[f]; return okImgName(k) ? k : ''; };
+/* 裏面の種類（マスタでの名前）。にじななは、カラーカードだけ裏面がちがうので2つ（build.mjs の GAMES の back2） */
+const BACKS = CFG.back2 ? ['back', 'back2'] : ['back'], backData = () => Object.fromEntries(BACKS.map(f => [f, backKey(f)]).filter(x => x[1]));
 /* 対戦画面のゲージの絵（オートリカの舞台。マスタの board） */
 const boardKey = () => { const k = ADMIN && DR.board !== undefined ? DR.board : MA.board; return okImgName(k) ? k : ''; };
-const wantAll = () => [...imgWant(), ...(backKey() ? [['@back', backKey()]] : []), ...(boardKey() ? [['@board', boardKey()]] : [])];
+const wantAll = () => [...imgWant(), ...BACKS.filter(f => backKey(f)).map(f => ['@' + f, backKey(f)]), ...(boardKey() ? [['@board', boardKey()]] : [])];
 const okImgName = k => typeof k === 'string' && /^[0-9a-f]{64}\.(jpg|png|webp)$/.test(k);
 /* ---- 画像：置き場は master/（ゲームの名前）/img/（名前は中身の sha256）。一度受け取ったら端末の IndexedDB に置く ---- */
 const IMG = {}, imgOf = {};
@@ -29,7 +31,7 @@ async function initMaster() {
   try {
     const r = await SB.rpc(CFG.game + '_master_get', { p_have: MA.version });
     if (r?.data?.cards) {
-      MA = { version: +r.version, cards: r.data.cards, decks: Array.isArray(r.data.decks) ? r.data.decks : [], ...(okImgName(r.data.back) ? { back: r.data.back } : {}), ...(okImgName(r.data.board) ? { board: r.data.board } : {}) };
+      MA = { version: +r.version, cards: r.data.cards, decks: Array.isArray(r.data.decks) ? r.data.decks : [], ...Object.fromEntries(BACKS.filter(f => okImgName(r.data[f])).map(f => [f, r.data[f]])), ...(okImgName(r.data.board) ? { board: r.data.board } : {}) };
       store.set('master', MA); buildDB();
       const had = store.get('masterIds', null), old = had && !had.some(i => i.includes('_')); // レアリティ別に分ける前の控えなら、分かれただけのカードを「新着」にしない
       noteNewCards(had, old ? DB.filter(c => !c.id.includes('_')) : DB);

@@ -1,27 +1,34 @@
-/* 管理者用（全部のゲームで共用） — 25-back.js：カード裏面（「カード一覧」のいちばん上）
+/* 管理者用（全部のゲームで共用） — 25-back.js：カード裏面（「カード一覧」のいちばん上。にじななは、デッキのカードとカラーカードの2つ）
  * 端末の画像を選ぶと、カードの形（5:7）に切りぬいて下書きに入る。「マスタに公開」で全員のデッキ・手札の裏・セットカード・ハートなどに出る。
  * 置き場はカード画像と同じ（名前は中身の sha256）。マスタの back にその名前を入れる。あてるのは 03-ui-common.js の applyBack */
-const backDirty = () => (CFG.game ? DR.back !== undefined : pubBack);
+/* 選べる裏面：[マスタでの名前, 見出し, 説明]。2つ目は、裏面が2種類あるゲームだけ（CFG.back2 … そのカードの名前。にじななのカラーカード） */
+const BACK_KIND = [
+  ['back', CFG.back2 ? 'デッキのカードの裏面' : 'カード裏面', 'デッキ・手札の裏などのデザインになります。'],
+  ...(CFG.back2 ? [['back2', CFG.back2 + 'の裏面', CFG.back2 + 'の裏のデザインになります。']] : []),
+];
+const backDirty = f => (CFG.game ? DR[f] !== undefined : pubBack);
 function drawBack() {
-  let el = $('#backbox');
-  if (!el) {
-    el = document.createElement('div');
-    el.id = 'backbox';
-    el.className = 'box backbox';
-    $('#acards').prepend(el);
-    el.addEventListener('change', e => e.target.files && e.target.files[0] && pickBack(e.target.files[0]));
-    el.addEventListener('click', e => {
-      if (e.target.id === 'bkdel')
-        confirmDlg('カード裏面の画像を外しますか？公開すると、全員のアプリがもとのデザインに戻ります。', () => setBack(null));
-    });
+  for (const [f, name, say] of BACK_KIND.slice().reverse()) {
+    let el = $('#' + f + 'box');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = f + 'box';
+      el.className = 'box backbox';
+      $('#acards').prepend(el);
+      el.addEventListener('change', e => e.target.files && e.target.files[0] && pickBack(e.target.files[0], f));
+      el.addEventListener('click', e => {
+        if (e.target.matches('[data-bkdel]'))
+          confirmDlg(`${name}の画像を外しますか？公開すると、全員のアプリがもとのデザインに戻ります。`, () => setBack(null, f));
+      });
+    }
+    const on = !!IMG['@' + f];
+    el.innerHTML = `<div class="bkpv${on ? ' on' : ''}"${on && f === 'back2' ? ' style="background:var(--cbk2) center/cover no-repeat!important"' : ''} role="img" aria-label="${on ? 'いまの' + esc(name) : '画像なし（もとのデザイン）'}">${on ? '' : '画像なし'}</div>
+<div><b>${esc(name)}</b>${backDirty(f) ? ' <span class="tag kw">未公開</span>' : ''}<p class="mute fs13 m0">${esc(say)}${backDirty(f) ? '「マスタに公開」で全員に届きます。' : ''}</p>
+<div class="row mt4"><label class="filebtn">端末から画像を選ぶ<input type="file" accept="image/*"></label>${on ? '<button type="button" class="ng" data-bkdel="1">外す</button>' : ''}</div></div>`;
   }
-  const on = !!IMG['@back'];
-  el.innerHTML = `<div class="bkpv${on ? ' on' : ''}" role="img" aria-label="${on ? 'いまのカード裏面' : '画像なし（もとのデザイン）'}">${on ? '' : '画像なし'}</div>
-<div><b>カード裏面</b>${backDirty() ? ' <span class="tag kw">未公開</span>' : ''}<p class="mute fs13 m0">デッキ・手札の裏などのデザインになります。${backDirty() ? '「マスタに公開」で全員に届きます。' : ''}</p>
-<div class="row mt4"><label class="filebtn">端末から画像を選ぶ<input type="file" id="bkf" accept="image/*"></label>${on ? '<button type="button" class="ng" id="bkdel">外す</button>' : ''}</div></div>`;
 }
 /* 選んだ画像を、まん中から 5:7 に切りぬいて 500×700 にする */
-async function pickBack(f) {
+async function pickBack(f, kind) {
   try {
     if (f.size > 40 * 1024 * 1024) return toast('画像が大きすぎます（40MBまで）');
     const b = await createImageBitmap(f),
@@ -33,20 +40,20 @@ async function pickBack(f) {
     x.fillStyle = '#fff';
     x.fillRect(0, 0, 500, 700);
     x.drawImage(b, (500 - b.width * s) / 2, (700 - b.height * s) / 2, b.width * s, b.height * s);
-    await setBack(await new Promise((ok, ng) => cv.toBlob(o => (o ? ok(o) : ng(new Error('blob'))), 'image/jpeg', 0.88)));
+    await setBack(await new Promise((ok, ng) => cv.toBlob(o => (o ? ok(o) : ng(new Error('blob'))), 'image/jpeg', 0.88)), kind);
   } catch (e) {
     toast('画像を読み込めませんでした。ほかの画像で試してください');
   }
 }
 /* 下書きに入れる（null なら外す） */
-async function setBack(blob) {
+async function setBack(blob, f = 'back') {
   if (CFG.game) {
     const key = blob ? `${await sha256Hex(await blob.arrayBuffer())}.jpg` : '';
     if (blob)
       await idb('readwrite', s => {
         s.put(blob, key);
       });
-    DR.back = key === (MA.back || '') ? undefined : key;
+    DR[f] = key === (MA[f] || '') ? undefined : key;
     saveDR();
     await loadImgs();
     adminDraw();
@@ -59,7 +66,8 @@ async function setBack(blob) {
     if (adminTab === 'pub') renderPublish();
   }
   applyBack();
-  toast(blob ? 'カード裏面を下書きに入れました' : 'カード裏面を外しました（下書き）');
+  const n = BACK_KIND.find(k => k[0] === f)[1];
+  toast(blob ? `${n}を下書きに入れました` : `${n}を外しました（下書き）`);
 }
 /* カードゲーム：公開の時に、裏面の画像を送る（d-publish.js・オートリカの admin.js から。f … 'back' か 'board'） */
 async function sendBack(f = 'back') {
