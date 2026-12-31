@@ -250,10 +250,14 @@ const CPU_W = {
   deepMin: 12, // はじめに、残った候補をこの回数ずつ試す
   deepN: 65, // 1つの手を決めるまでの先読みの回数（候補ぜんぶの合計）
   deepMs: 900, // 先読みにかける時間の上限（ミリ秒）
+  val: 1, // 1なら、先読みを valT ターン先で止めて、「試合に勝てそうか」（13d-cpu-val.js の valGuess）で比べる。0なら、いまのセットを取れた割合で比べる（前のCPUとの対戦 約64%・111試合）
+  valT: 4, valN: 400, // 何ターン先で止めるか／先読みの回数の上限
+  valTop: 5, valGap: 0.2, valPrior: 10, valK: 0.4, // 読む候補の数／外す差／はじめの点を何回分として足すか／学習した判断の差をどれだけ信じるか
+  lostPay: 1, // 1なら、守りで、払っても止められない時はガッツ・手札を払わない（10-skill-run.js の lostPay。国見の例）
   evCond: 1, // 1なら、「自分の手札が4枚以下の場合、…」のような、効果ぜんぶにかかる条件を満たさないイベントは使わない（みんなのプレイ199試合から。同じ手 約75.5%→約76.2%、強さ 約53%）
 };
-/* 「CPUの強さ」が普通の時（16t-cpulv.js）：先読みをせず、学習した判断だけで決める */
-const CPU_W_N = { ...CPU_W, deep: 0 };
+/* 「CPUの強さ」が普通の時（16t-cpulv.js）：ひとつ前のCPU。先読みは、いまのセットを取れたかだけを見る */
+const CPU_W_N = { ...CPU_W, val: 0 };
 const cpuW = p => p.cpuW || (G && G.lv === 'n' ? CPU_W_N : CPU_W);
 /* 登場時スキルでそのポイントがどれだけ上がりそうかの見込み（コストを払えそうにない時は0）。
    area：出すエリア（serve / block / receive / toss / attack）、k：見たいポイント */
@@ -906,6 +910,8 @@ function simRun(g, opt = {}) {
     cpuT,
     uidc,
     actDepth,
+    self: CUR_SELF,
+    why: LOG_WHY,
     random: Math.random,
     setTimeout: window.setTimeout,
     clearTimeout: window.clearTimeout,
@@ -917,18 +923,20 @@ function simRun(g, opt = {}) {
   /* 本物の試合のCPUのタイマーは止めておき、終わったらかけ直す（コピーに本物の手が入らないように） */
   const hadTimer = !!save.cpuT;
   save.clearTimeout.call(window, save.cpuT);
-  const me = (SIM = { steps: 0, dead: false });
+  const me = (SIM = { steps: 0, dead: false, left: opt.turns || 0, who: opt.who, set: g.setNo, val: null }); // left … あと何ターン進めて見きわめるか（0なら見きわめない）／val … 見きわめた値
   let finish;
   const result = new Promise(r => (finish = r));
   const end = reason => {
     if (me.dead) return;
     me.dead = true;
-    const out = { g: G, steps: me.steps, reason };
+    const out = { g: G, steps: me.steps, reason, val: me.val };
     G = save.G;
     HIST = save.HIST;
     cpuT = save.cpuT;
     uidc = save.uidc;
     actDepth = save.actDepth;
+    CUR_SELF = save.self;
+    LOG_WHY = save.why;
     Math.random = save.random;
     window.setTimeout = save.setTimeout;
     window.clearTimeout = save.clearTimeout;
@@ -944,6 +952,7 @@ function simRun(g, opt = {}) {
   G = g;
   HIST = [];
   actDepth = 0;
+  LOG_WHY = '';
   if (opt.rnd) Math.random = opt.rnd;
   renderGame = () => {};
   toast = () => {};
@@ -954,7 +963,7 @@ function simRun(g, opt = {}) {
     if (f !== cpuStep) return save.setTimeout.call(window, f, t, ...a);
     const tok = { sim: true, off: false };
     simTick(() => {
-      if (tok.off || me.dead) return;
+      if (tok.off || me.dead || me.val !== null) return;
       me.steps++;
       try {
         cpuStep();
@@ -971,9 +980,12 @@ function simRun(g, opt = {}) {
   };
   /* 見張り：止める条件・手数の上限・何も進まない状態を毎回確かめる */
   let lastLog = -1,
+    wait = 0,
     idle = 0;
   const watch = () => {
     if (me.dead) return;
+    /* 止めると決めたあとも、いまの手の後始末が終わるまで少し待つ（本物の試合にさわらないように） */
+    if (me.val !== null) return ++wait > 6 ? end('val') : simTick(watch);
     if (stop(G)) return end('stop');
     if (G.over) return end('over');
     if (me.steps > maxSteps) return end('maxSteps');

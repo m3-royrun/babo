@@ -520,13 +520,15 @@ async function gate(ctx, s) {
   }
   if (!costs.every(c => c.free)) {
     /* 払っても種類が足りない時は、払う前に知らせる */
-    const lack = dropKindsLack(ctx, normT((ctx.self && ctx.self.c.text) || ''));
+    const lack = dropKindsLack(ctx, normT((ctx.self && ctx.self.c.text) || '')),
+      no = ctx.p.cpu && lostPay(ctx);
     const ok = await ask2(
       ctx.pi,
       `${ctx.self ? `「${ctx.self.c.name}」：` : ''}${t}ば使えます。使いますか？${lack ? `\n※${lack}` : ''}`,
       '使う',
       '使わない',
-      cpuWants(ctx, costs),
+      no ? false : cpuWants(ctx, costs),
+      no,
     );
     if (!ok) {
       ctx.stop = true;
@@ -534,6 +536,16 @@ async function gate(ctx, s) {
     }
   }
   for (const c of costs) await c.pay();
+}
+/* 守りで、ガッツや手札を払っても止められないか（lostPay）。払うだけムダなので、先読みもせずに払わない（国見のガッツを払っても1点足りずに取られ、次のサーブも取れなかった例）
+ *   手札の守りのカードを全部使っても届かない時。ただし、落としたら負けのセットで、引けば届くカードが残っている時は、引くほうにかける */
+function lostPay(ctx) {
+  const p = ctx.p,
+    b = normT((ctx.self && ctx.self.c.text) || '');
+  if (!cpuW(p).lostPay || !inDef(p) || !ctx.self || /ワンタッチ|登場させ|ドローフェイズ|ブロックフェイズを終了|オフェンス|失敗|にする/.test(b.replace(/手札が\d+枚になるように/, ''))) return false;
+  const need = G.inc.off - defWithSkill(p) - p.hand.reduce((s, i) => s + (defCard(i.c) ? defGain(i.c, true) : 0), 0);
+  if (need <= 0) return false;
+  return !(p.set.length === 0 && /引/.test(b) && p.deck.some(i => defCard(i.c) && defGain(i.c, true) >= need));
 }
 function cpuWants(ctx, costs) {
   const p = ctx.p,

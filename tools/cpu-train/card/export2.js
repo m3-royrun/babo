@@ -1,0 +1,5 @@
+// 盤面の見きわめ（vfit の出力）を、アプリ用の net.js に書き出す: node export2.js game vfitの出力
+const fs=require('fs');const [,,g,f]=process.argv,[nd,nc,nz,e,h,h2]=JSON.parse(fs.readFileSync(f+'.json')),b=fs.readFileSync(f),w=new Float32Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.length)),I=nd+nz*e,O=[0,nc*e,nc*e+(I+1)*h,nc*e+(I+1)*h+(h+1)*h2,w.length];
+const s=[0,1,2,3].map(k=>{let m=0;for(let i=O[k];i<O[k+1];i++)m=Math.max(m,Math.abs(w[i]));return +(m*1.0001).toPrecision(6);}),B=Buffer.alloc(w.length*2);for(let k=0;k<4;k++)for(let i=O[k];i<O[k+1];i++)B.writeInt16LE(Math.round(w[i]/s[k]*32767),i*2);
+const N={niji:'にじなな',horo:'ホロビート'}[g],out=(process.env.SRC||__dirname+'/../../..')+'/src/'+g+'/js/net.js';
+fs.writeFileSync(out,`/* ${N} — net.js：CPU が盤面を見きわめる値（使う所は card/c-tree.js の treeGuess、入れる数は cpu.js の Cpu.look の feat・road・zones）\n * 自己対戦で覚えさせたもの。手で直さない（作り方は tools/cpu-train/card/README.md） */\nconst NETT = { nd: ${nd}, nc: ${nc}, nz: ${nz}, e: ${e}, h: ${h}, h2: ${h2}, s: [${s}], w: '${B.toString('base64')}' };\n`);console.log(g,w.length,fs.statSync(out).size);
