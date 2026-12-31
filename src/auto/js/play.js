@@ -6,10 +6,10 @@ function renderSetup() {
   const m = modeNow(), X = MODES[m], last = store.get('lastDecks', ['alberio', 'richelle']), opts = `<option value="${RANDOM}">ランダム</option>` + DECKS.map(d => `<option value="${esc(d.id)}">${esc(d.name)}（難易度${'✦'.repeat(Math.min(5, ENT[d.id].lv || 1))}）</option>`).join('');
   [0, 1].forEach(k => {
     const e = $('#sd' + k), v = (e.options.length > 1 && e.value) || last[k]; e.innerHTML = opts; e.value = DECKS.some(d => d.id === v) ? v : RANDOM; $(`#sd${k}l`).textContent = X.label[k];
-    drawName(k);
+    drawName(k, namePh(k));
   });
   SPD.draw();
-  drawResume();
+  drawResume(!!store.get('game', null));
   setupHint(); onlineSetup();
 }
 function setupHint() { // 選んだ機士の効果と、先攻
@@ -119,11 +119,11 @@ function actH() {
 }
 function winH() {
   if (M.hideWin) return ''; if (G.online?.ended) return endedH();
-  if (!G.over) return ''; const X = M.G, w = G.over.winner, dr = w === 2, msg = `<span class="wt">試合終了</span><b>${dr ? '引き分け' : esc(X.names[w]) + 'の勝利！'}</b><span class="ws">${esc(X.reason)}</span>${gtMsg()}`;
-  return `<div class="winov" role="dialog" aria-label="試合終了"><div class="wincard">${isDuo() && OPT.face ? `<div class="wflip">${msg}</div>` : ''}${msg}<div class="btns">${againH()}<button data-g="exit"${exitCls()}>${exitN()}</button><button data-g="seeboard">盤面を見る</button>${G.mode === 'hot' || dr || G.tut ? '' : `<button data-g="rec"${M.recd ? ' disabled' : ''}>${M.recd ? '記録しました' : '対戦記録に残す'}</button>`}${canUndo() ? '<button data-g="undo" class="undo">↶ 一手戻る</button>' : ''}</div></div></div>`;
+  if (!G.over) return ''; const X = M.G, dr = G.over.winner === 2;
+  return winCard({ label: '試合終了', who: dr ? '' : X.names[G.over.winner], sub: esc(X.reason), flip: isDuo() && OPT.face, rec: dr ? '' : recBtn() });
 }
 /* 手札を必ず画面に収める：入りきらないときは、同じ幅ずつ重ねる */
-function fitHand() { document.querySelectorAll('#game .hh').forEach(h => { const cs = [...h.children]; if (!cs.length) return; const W = h.clientWidth - 6, w = cs[0].offsetWidth, n = cs.length, st = n > 1 ? Math.min(w + 4, (W - w) / (n - 1)) : 0; h.classList.toggle('ov', st < w - 1 && n > 1); h.style.setProperty('--vis', Math.min(w, st || w) + 'px'); cs.forEach((c, i) => (c.style.marginLeft = i ? st - w + 'px' : '0')); }); }
+function fitHand() { document.querySelectorAll('#game .hh').forEach(h => { const [st, w, n] = fitRow(h, 4, 6) || []; if (!n) return; h.classList.toggle('ov', st < w - 1 && n > 1); h.style.setProperty('--vis', Math.min(w, st || w) + 'px'); }); }
 function renderGame() {
   if (view !== 'game') return; const root = $('#game'), X = M.G;
   if (!X || !G) { root.innerHTML = NOGAME; return; }

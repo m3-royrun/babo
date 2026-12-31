@@ -39,6 +39,7 @@ const JS = {
     'shared/19-cardlist.js',
     'shared/19b-cardlist-common.js',
     'shared/06-records.js',
+    'shared/07b-setup-common.js',
     'shared/07-setup.js',
     'shared/08-engine.js',
     'shared/09-skill-base.js',
@@ -57,6 +58,7 @@ const JS = {
     'shared/14c-fx-cards.js',
     'shared/16m-snd.js',
     'shared/14d-snd.js',
+    'shared/16w-match-ui.js',
     'shared/14-render.js',
     'shared/15-input.js',
     'shared/16a-backup.js',
@@ -424,7 +426,7 @@ const DECK_GAME_JS = {
   head: ['=boot/00-config', '=boot/00-sb', '=shared/01-core', '=shared/01b-rand', 'data', '=card/d-engine', 'engine', 'cpu', '=card/c-base', '=shared/16q-sync', 'base', '=card/d-base', '=shared/16r-merge', '=shared/03-ui-common', '=shared/03c-nav', '=shared/03b-dialog', 'filter', '=card/d-filter'],
   user: ['=user/90-stubs', '=shared/16u-push', '=shared/16n-friend', '=shared/16p-own'],
   mid: ['=shared/05a-sortable', '=shared/05b-deck-common', '=shared/05c-deck-image', '=shared/05d-deck-many', 'deck', '=card/d-deck', '=card/d-cardlist', '=shared/19b-cardlist-common', '=shared/06-records', '=shared/16a-backup', '=shared/16o-avatar', '=shared/16d-dist', '=shared/16e-changelog'],
-  userB: ['=shared/16f-playlog', '=shared/16i-clock', '=shared/16l-nofx', '=shared/16m-snd', 'snd', '=shared/16k-fx', 'fx', 'board', 'cutin', '=card/c-play', 'play', '=card/d-play', '=shared/16g-playhist', '=shared/16t-cpulv', '=shared/16j-gaunt', '=shared/16b-deck-lock', '=card/d-online', 'online', '=shared/16v-online-core', '=card/c-online', '=shared/16h-room', '=card/d-learn', '=shared/18b-learn-send'],
+  userB: ['=shared/16f-playlog', '=shared/16i-clock', '=shared/16l-nofx', '=shared/16m-snd', 'snd', '=shared/16k-fx', 'fx', 'board', 'cutin', '=shared/07b-setup-common', '=shared/16w-match-ui', '=card/c-play', 'play', '=card/d-play', '=shared/16g-playhist', '=shared/16t-cpulv', '=shared/16j-gaunt', '=shared/16b-deck-lock', '=card/d-online', 'online', '=shared/16v-online-core', '=card/c-online', '=shared/16h-room', '=card/d-learn', '=shared/18b-learn-send'],
   adminB: ['=card/c-admin', '=card/d-publish', 'import', '=card/d-import', 'admin', '=card/d-admin', '=admin/22-dist', '=admin/23-changelog', '=admin/24-playlog', '=admin/25-back'],
   tail: ['=boot/00-auth', 'ui', '=card/d-ui', '=card/c-main'],
 };
@@ -439,7 +441,7 @@ const AUTO_JS = {
   head: ['=boot/00-config', '=boot/00-sb', '=shared/01-core', '=shared/01b-rand', 'data', 'engine', 'cpu', '=card/c-base', '=shared/16q-sync', 'base', '=shared/03-ui-common', '=shared/03c-nav', '=shared/03b-dialog'],
   user: ['=user/90-stubs', '=shared/16u-push', '=shared/16n-friend', '=shared/16p-own', ...GUIDE_JS],
   mid: ['cardlist', '=shared/06-records', '=shared/16a-backup', '=shared/16o-avatar', '=shared/16e-changelog'],
-  userB: [LOOK_JS, '=shared/16f-playlog', '=shared/16i-clock', '=shared/16l-nofx', '=shared/16m-snd', 'snd', '=card/c-play', 'play', '=shared/03f-coach', 'tutor', '=shared/16g-playhist', '=shared/16t-cpulv', '=shared/16j-gaunt', 'online', '=shared/16v-online-core', '=card/c-online', '=shared/16h-room'],
+  userB: [LOOK_JS, '=shared/16f-playlog', '=shared/16i-clock', '=shared/16l-nofx', '=shared/16m-snd', 'snd', '=shared/07b-setup-common', '=shared/16w-match-ui', '=card/c-play', 'play', '=shared/03f-coach', 'tutor', '=shared/16g-playhist', '=shared/16t-cpulv', '=shared/16j-gaunt', 'online', '=shared/16v-online-core', '=card/c-online', '=shared/16h-room'],
   adminB: ['=admin/23-changelog', '=admin/24-playlog', '=card/c-admin', 'admin', '=admin/25-back'],
   tail: ['=boot/00-auth', 'ui', '=card/c-main'],
 };

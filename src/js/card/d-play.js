@@ -1,19 +1,8 @@
 /* デッキを組むカードゲームの共通部分 — d-play.js：対戦の準備・決着・メニュー */
 function renderSetup() {
-  const L = sortedDecks(), any = DECKS.length > 1, opts = (any ? `<option value="${RANDOM}">ランダム</option>` : '') + L.map(d => `<option value="${esc(d.id)}">${esc(d.name)}${deckCheck(d).errs.length ? '（未完成）' : ''}</option>`).join('');
-  const last = store.get('lastDecks', []), m = modeNow(), X = MODES[m];
-  [0, 1].forEach(k => {
-    const e = $('#sd' + k), v = e.value || last[k]; e.innerHTML = opts; e.value = L.some(d => d.id === v) || (v === RANDOM && any) ? v : any ? RANDOM : L[0]?.id || '';
-    $(`#sd${k}l`).textContent = X.label[k];
-    drawName(k);
-  });
-  SPD.draw();
-  drawResume();
-  onlineSetup();
-}
-function pickDeck(v) {
-  if (v !== RANDOM) return DECKS.find(d => d.id === v) || null;
-  const pool = DECKS.filter(d => !deckCheck(d).errs.length); return pool.length ? pool[(Math.random() * pool.length) | 0] : null;
+  const X = MODES[modeNow()]; drawDecks(store.get('lastDecks', []));
+  [0, 1].forEach(k => { $(`#sd${k}l`).textContent = X.label[k]; drawName(k, namePh(k)); });
+  SPD.draw(); drawResume(!!store.get('game', null)); onlineSetup();
 }
 const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8), firstCfg = () => ({ [PL.pick ? 'pick' : 'first']: Math.random() < 0.5 ? 0 : 1 }); // 先攻は、いつも無作為に決まる（準備の画面では選ばない）。PL.pick のあるゲーム（にじなな）は、無作為に選ばれた人（pick）が、先攻か後攻かを選ぶ
 function makeCfg(mode, d0, d1, names, gt) {
@@ -36,14 +25,7 @@ $('#sgo').addEventListener('click', () => {
 const answer = o => { const q = M.req; if (!q) return; const i = q.r.opts.indexOf(o); if (i < 0) return; M.req = null; M.curtain = false; M.holder = q.r.p; q.res(i); };
 const selOpts = () => (M.req && M.sel ? M.req.r.opts.filter(o => okey(o) === M.sel) : []);
 
-/* 手札を必ず画面に収める：入りきらないときは、同じ幅ずつ重ねる */
-function fitHand() {
-  document.querySelectorAll('#game .hh, #game .picks').forEach(h => {
-    const cs = [...h.children]; if (!cs.length) return;
-    const W = h.clientWidth - 6, w = cs[0].offsetWidth, n = cs.length, step = n > 1 ? Math.min(w + 5, (W - w) / (n - 1)) : 0;
-    cs.forEach((c, i) => (c.style.marginLeft = i ? step - w + 'px' : '0'));
-  });
-}
+const fitHand = () => document.querySelectorAll('#game .hh, #game .picks').forEach(h => fitRow(h, 5, 6)); // 手札を必ず画面に収める
 /* メニューの真ん中に出すもの（c-play.js の menuDlg） */
 const menuMid = () => `\n<b>ログ</b><div class="hlog hlb" id="glog">${logH(400) || '<div>まだありません</div>'}</div>`;
 /* プレイ履歴（16g-playhist.js）に出す値 */
@@ -113,8 +95,7 @@ function winH() {
   if (M.hideWin) return '';
   if (G.online?.ended) return endedH();
   if (!G.over) return '';
-  const X = M.G, w = G.over.winner, msg = `<span class="wt">試合終了</span><b>${esc(X.names[w])}の勝利！</b><span class="ws">${esc(X.reason)}・${X.round}${PL.turn}</span>${gtMsg()}`;
-  return `<div class="winov" role="dialog" aria-label="${esc(X.names[w])}の勝利"><div class="wincard">${isDuo() && OPT.face ? `<div class="wflip">${msg}</div>` : ''}${msg}<div class="btns">${againH()}<button data-g="exit"${exitCls()}>${exitN()}</button><button data-g="seeboard">盤面を見る</button>${G.mode === 'hot' || G.tut ? '' : `<button data-g="rec"${M.recd ? ' disabled' : ''}>${M.recd ? '記録しました' : '対戦記録に残す'}</button>`}${canUndo() ? '<button data-g="undo" class="undo">↶ 一手戻る</button>' : ''}</div></div></div>`;
+  const X = M.G; return winCard({ who: X.names[G.over.winner], sub: `${esc(X.reason)}・${X.round}${PL.turn}`, flip: isDuo() && OPT.face, rec: recBtn() });
 }
 /* 手札に新しく入ったカードを光らせる（増えた・減ったことがすぐわかるように）。描きなおしても続きから動く */
 const HM = { g: null, seen: new Set(), n: [], at: new Map() };

@@ -6,21 +6,14 @@ const MODES = {
   duo: { label: ['P1', 'P2'], names: ['P1', 'P2'] },
   online: { label: ['あなた', '相手'], names: ['あなた', '相手'] },
 };
-const RANDOM = '__random', modeNow = () => document.querySelector('[name=mode]:checked')?.value || 'cpu';
-const myName0 = () => ((ME && (ME.display_name || ME.login_id)) || 'あなた').slice(0, 12);
 /* 対戦の準備で選んだこと。sp … 演出の時間にかける数（バーは shared/16l-nofx.js の SPD）／ face … 2人対面で上下逆に出す */
 const OPT = Object.assign({ sp: '1', face: 0 }, store.get('opt', {}));
 if (OPT.sp === '.4') { OPT.sp = '.5'; store.set('opt', OPT); } // 前の「はやい」は「2.0倍」に
 if (OPT.sp === '0') { OPT.sp = '1'; NOFX.set(true); store.set('opt', OPT); } // 前の「演出なし」を引きつぐ
 const wait = ms => new Promise(r => setTimeout(r, ms * +OPT.sp));
 const newSeed = () => (Math.random() * 2 ** 32) >>> 0;
-/* 対戦の準備：名前の欄（k 0・1）と、途中の試合に戻るボタン */
-function drawName(k) {
-  const m = modeNow(), n = $('#sn' + k); n.placeholder = k === 0 && ['cpu', 'gaunt', 'online'].includes(m) ? myName0() : MODES[m].names[k];
-  if (document.activeElement !== n) n.value = store.get('vbsim.pnames', ['', ''])[k] || '';
-}
-const drawResume = () => ($('#resume').innerHTML = G && !G.over && !G.online?.ended ? '<button data-view="game">対戦中の試合に戻る</button>' : store.get('game', null) ? '<button id="regame">途中の試合を再開</button>' : '');
-document.querySelectorAll('[name=mode]').forEach(r => r.addEventListener('change', () => renderSetup()));
+/* 名前の欄が空の時の名前（欄・途中の試合に戻るボタンなどは shared/07b-setup-common.js） */
+const namePh = k => (k === 0 && ['cpu', 'gaunt', 'online'].includes(modeNow()) ? myName0() : MODES[modeNow()].names[k]);
 $('#resume').addEventListener('click', e => { if (e.target.id !== 'regame') return; const s = store.get('game', null); if (s) { startGame(s.cfg, s.log); show('game'); } });
 
 /* ========== 試合を動かす ========== */
@@ -91,19 +84,20 @@ $('#dlg').addEventListener('click', e => { const g = e.target.closest('[data-gi]
 /* 2人対面：操作する人が変わる時の「画面切り替え」 */
 function switchH() {
   if (!M.curtain || !M.req || G.over) return '';
-  const p = M.req.r.p, [n, o] = [p, 1 - p].map(k => esc(M.G.names[k]));
-  return `<div class="winov" role="dialog" aria-label="画面切り替え"><div class="wincard"${p === 1 && OPT.face ? ' style="rotate:180deg"' : ''}><span class="wt">画面切り替え</span><b>${n} の番です</b><span class="sw">${o} は画面を見ないでね。<br>${n} が OK を押すと、手札が表示されます。</span><div class="btns"><button class="hot" data-g="swok">OK</button></div></div></div>`;
+  const p = M.req.r.p; return switchCard(M.G.names[p], M.G.names[1 - p], p === 1 && OPT.face);
 }
 function logDlg() { FLIPNEXT = isDuo() && !!OPT.face && viewer() === 1; openDlg('<h3>対戦ログ</h3><div class="hlog hlb hlv" id="hlogv"></div><button value="x" class="pri">閉じる</button>'); logFill(true); }
 function menuDlg() {
   openDlg(`<h3>メニュー</h3>${G.mode === 'hot' ? `<label class="ckl"><input type="checkbox" id="ghide"${M.hide ? ' checked' : ''}>操作していない側の手札を隠す</label>` : G.mode === 'cpu' ? `<label class="ckl"><input type="checkbox" id="gpeek"${M.peek ? ' checked' : ''}>CPUの手札を見る</label>` : isDuo() ? `<label class="ckl"><input type="checkbox" id="gface"${OPT.face ? ' checked' : ''}>向かい合って座る（P2の番は画面を上下逆にする）</label>` : ''}${PL.menu?.() || ''}${menuMid()}
-${Snd.checks()}<div class="row mrow"><button value="x" class="pri">閉じる</button><button type="button" id="gexit">${matchOn() ? '一時中断' : 'ホームへ戻る'}</button>${redoH()}</div><div class="row mrow">${matchOn() ? '<button type="button" id="gquit">対戦終了</button>' : ''}${G.over || G.online?.ended || G.tut ? '' : '<button type="button" class="ng" id="gresign">投了</button>'}</div>`);
-  const l = $('#glog'), on = (id, f) => { if ($(id)) $(id).onclick = f; }; if (l) l.scrollTop = l.scrollHeight;
+${Snd.checks()}${menuBtns(!G.over && !G.online?.ended && !G.tut)}`);
+  const on = (id, f) => { if ($(id)) $(id).onclick = f; };
   on('#ghide', e => { M.hide = e.target.checked; renderGame(); }); on('#gface', e => { OPT.face = e.target.checked ? 1 : 0; store.set('opt', OPT); renderGame(); }); on('#gpeek', e => { M.peek = e.target.checked; renderGame(); });
-  on('#gexit', () => { dlg.close(); show('play'); if (G?.tut) { M.id++; M.G = G = null; } });
-  on('#gredo', () => redoDlg(() => { const { peek, hide, cfg } = M; startGame({ ...cfg, ...(cfg.gid && { gid: newGid() }), seed: newSeed(), ...(typeof firstCfg === 'function' && firstCfg()) }); Object.assign(M, { peek, hide }); playStart(cfg.mode); }));
-  on('#gquit', () => quitDlg(() => { if (G.online) Online.leave(true); else store.set('game', null); M.id++; M.req = null; M.G = G = null; }));
-  on('#gresign', () => confirmDlg('投了しますか？', () => { if (!G || G.over) return; if (G.online?.role === 'child') return Online.send({ t: 'resign' }); resign(G.mode === 'cpu' || G.online ? 0 : M.req ? M.req.r.p : M.G.turn); }));
+  menuOn({
+    left() { if (G?.tut) { M.id++; M.G = G = null; } },
+    redo() { const { peek, hide, cfg } = M; startGame({ ...cfg, ...(cfg.gid && { gid: newGid() }), seed: newSeed(), ...(typeof firstCfg === 'function' && firstCfg()) }); Object.assign(M, { peek, hide }); playStart(cfg.mode); },
+    quit() { if (G.online) Online.leave(true); else store.set('game', null); M.id++; M.req = null; M.G = G = null; },
+    resign: () => confirmDlg('投了しますか？', () => { if (!G || G.over) return; if (G.online?.role === 'child') return Online.send({ t: 'resign' }); resign(G.mode === 'cpu' || G.online ? 0 : M.req ? M.req.r.p : M.G.turn); }),
+  });
 }
 /* 対戦画面のボタン（data-g）。ゲームごとのものは play.js・d-play.js で足す */
 const GACT = {
@@ -118,5 +112,5 @@ const sbH = (up, bot) => {
   const X = M.G, now = p => (X.turn === p && X.round && !G.over ? 'now' : ''), pn = p => `${X.round ? `<i class="fst">${X.first === p ? '先' : '後'}</i>` : ''}${esc(X.names[p])}`;
   return `<div class="sb"><button class="menu" data-g="menu" aria-label="メニュー">≡</button><div class="pn ${now(up)}">${pn(up)}</div><div class="mid"><b>${X.round ? `${PL.turn}${X.round}` : '準備'}</b>${G.over ? '試合終了' : esc(PL.sub(X))}</div><div class="pn r ${now(bot)}">${pn(bot)}</div><button class="lgb" data-g="log">ログ</button></div>`;
 };
-/* 相手が抜けた・時間切れなどで終わった時の表示 */
-const endedH = () => `<div class="winov" role="dialog" aria-label="対戦終了"><div class="wincard"><span class="wt">対戦終了</span><b>${esc(G.online.ended)}</b><div class="btns"><button class="hot" data-g="exit">ホームへ戻る</button><button data-g="seeboard">盤面を見る</button></div></div></div>`;
+/* 決着の札の「対戦記録に残す」（自分 vs 自分・チュートリアルでは出さない） */
+const recBtn = () => (G.mode === 'hot' || G.tut ? '' : `<button data-g="rec"${M.recd ? ' disabled' : ''}>${M.recd ? '記録しました' : '対戦記録に残す'}</button>`);
