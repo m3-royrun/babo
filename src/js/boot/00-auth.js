@@ -154,6 +154,7 @@ function renderWho() {
 function logoutDlg() {
   if (typeof roomStop === 'function' && roomBusy()) return void roomStop();
   confirmDlg('ログアウトしますか？（ちゃむげーむ の全部のゲームからログアウトします。デッキや対戦記録は消えません）', async () => {
+    if (typeof Push === 'object') await Push.bye(); // この端末への通知も止める（16u-push.js）
     await SB.signOut();
     store.set(PROF_KEY, null);
     location.reload();

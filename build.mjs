@@ -71,7 +71,7 @@ const JS = {
     'shared/18-learn-rec.js',
   ],
   adminB: ['shared/16b-localdata.js', 'admin/16-selftest.js', 'admin/18-learn.js', 'admin/20-publish.js', 'admin/22-dist.js', 'admin/23-changelog.js', 'admin/24-playlog.js', 'admin/25-back.js'],
-  user: ['user/90-stubs.js', 'user/91-guide.js', 'shared/03e-guide.js', 'shared/03f-coach.js', 'user/92-tutor.js', 'shared/16n-friend.js', 'shared/16p-own.js', 'shared/16q-sync.js', 'shared/16r-merge.js'],
+  user: ['user/90-stubs.js', 'user/91-guide.js', 'shared/03e-guide.js', 'shared/03f-coach.js', 'user/92-tutor.js', 'shared/16u-push.js', 'shared/16n-friend.js', 'shared/16p-own.js', 'shared/16q-sync.js', 'shared/16r-merge.js'],
   tail: ['boot/00-auth.js', 'shared/17-main.js'],
 };
 const CSS = ['base', 'admin', 'deck', 'records', 'game', 'dialog', 'utils', 'chic', 'guide', 'auth'];
@@ -418,7 +418,7 @@ export function twinJs(base, eng) {
 // card/c- … カードゲーム全部の共通、card/d- … デッキを組むゲームの共通
 const DECK_GAME_JS = {
   head: ['=boot/00-config', '=boot/00-sb', '=shared/01-core', '=shared/01b-rand', 'data', '=card/d-engine', 'engine', 'cpu', '=card/c-base', '=shared/16q-sync', 'base', '=card/d-base', '=shared/16r-merge', '=shared/03-ui-common', '=shared/03c-nav', '=shared/03b-dialog', 'filter', '=card/d-filter'],
-  user: ['=user/90-stubs', '=shared/16n-friend', '=shared/16p-own'],
+  user: ['=user/90-stubs', '=shared/16u-push', '=shared/16n-friend', '=shared/16p-own'],
   mid: ['=shared/05a-sortable', '=shared/05b-deck-common', '=shared/05c-deck-image', '=shared/05d-deck-many', 'deck', '=card/d-deck', '=card/d-cardlist', '=shared/06-records', '=shared/16a-backup', '=shared/16o-avatar', '=shared/16d-dist', '=shared/16e-changelog'],
   userB: ['=shared/16f-playlog', '=shared/16i-clock', '=shared/16l-nofx', '=shared/16m-snd', 'snd', '=shared/16k-fx', 'fx', 'board', 'cutin', '=card/c-play', 'play', '=card/d-play', '=shared/16g-playhist', '=shared/16t-cpulv', '=shared/16j-gaunt', '=shared/16b-deck-lock', '=card/d-online', 'online', '=card/c-online', '=shared/16h-room', '=card/d-learn'],
   adminB: ['=card/c-admin', '=card/d-publish', 'import', '=card/d-import', 'admin', '=card/d-admin', '=admin/22-dist', '=admin/23-changelog', '=admin/24-playlog', '=admin/25-back'],
@@ -433,7 +433,7 @@ const withTree = js => ({ ...js, userB: ['twin', 'net', LOOK_JS, '=card/c-tree',
 const withTutor = js => ({ ...js, user: [...js.user, ...GUIDE_JS], userB: js.userB.flatMap(f => (f === '=card/d-play' ? [f, 'tutor', '=shared/03f-coach', '=card/d-tutor'] : [f])) });
 const AUTO_JS = {
   head: ['=boot/00-config', '=boot/00-sb', '=shared/01-core', '=shared/01b-rand', 'data', 'engine', 'cpu', '=card/c-base', '=shared/16q-sync', 'base', '=shared/03-ui-common', '=shared/03c-nav', '=shared/03b-dialog'],
-  user: ['=user/90-stubs', '=shared/16n-friend', '=shared/16p-own', ...GUIDE_JS],
+  user: ['=user/90-stubs', '=shared/16u-push', '=shared/16n-friend', '=shared/16p-own', ...GUIDE_JS],
   mid: ['cardlist', '=shared/06-records', '=shared/16a-backup', '=shared/16o-avatar', '=shared/16e-changelog'],
   userB: [LOOK_JS, '=shared/16f-playlog', '=shared/16i-clock', '=shared/16l-nofx', '=shared/16m-snd', 'snd', '=card/c-play', 'play', '=shared/03f-coach', 'tutor', '=shared/16g-playhist', '=shared/16t-cpulv', '=shared/16j-gaunt', 'online', '=card/c-online', '=shared/16h-room'],
   adminB: ['=admin/23-changelog', '=admin/24-playlog', '=card/c-admin', 'admin', '=admin/25-back'],
@@ -552,7 +552,7 @@ function buildGame(g, env, isAdmin) {
 }
 
 // ホーム：ユーザー用（src/home/）は環境のいちばん上（/ と /dev/）、管理者用（src/admin-home/）は admin/ に置く。2つはつながない
-const HOME_VERSION = '1.17.0';
+const HOME_VERSION = '1.18.0';
 function buildHome(env, isAdmin) {
   const conf = ENVS[env];
   noSecrets(env, conf);
@@ -563,7 +563,7 @@ function buildHome(env, isAdmin) {
   const ns = `babo:${env}:${main}:`;
   const maker = [...new Set([MAKER, ...GAMES.filter(g => gameOn(g, env)).flatMap(g => g.maker.split('・'))])].join('・');
   const files = [];
-  const list = ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'shared/03b-dialog.js', 'shared/16a-backup.js', 'shared/16o-avatar.js', 'boot/00-auth.js', 'ui.js', ...(isAdmin ? ['users.js', 'admin/24-playlog.js', 'changelog.js', 'hyoten/data.js', 'records.js'] : []), main + '.js'];
+  const list = ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'shared/03b-dialog.js', 'shared/16a-backup.js', 'shared/16o-avatar.js', 'boot/00-auth.js', 'ui.js', ...(isAdmin ? [] : ['shared/16u-push.js']), ...(isAdmin ? ['users.js', 'admin/24-playlog.js', 'changelog.js', 'hyoten/data.js', 'records.js'] : []), main + '.js'];
   const links = site(env, at, main, isAdmin);
   const cfg = configJs({ env, app: isAdmin ? 'admin' : 'home', url: conf.url, key: conf.key, ns, title: isAdmin ? '管理者用' : 'カードゲームのあつまり', sub: 'ちゃむげーむ', maker, ...(isAdmin ? { logAll: true } : {}), ...links });
   const js = f => 'js/' + f.split('/').pop();
@@ -599,6 +599,8 @@ function buildHome(env, isAdmin) {
 rmSync(OUT, { recursive: true, force: true });
 const only = process.argv[2]; // node build.mjs dev ／ prod （なしなら両方）
 for (const env of only ? [only] : ['prod', 'dev']) {
+  // 通知を受け取る service worker（環境ごとに1つ。shared/16u-push.js が登録する）
+  cpSync(join(SRC, 'push/sw.js'), join(OUT, env === 'prod' ? '' : 'dev', 'push/sw.js'));
   for (const app of ['app', 'admin']) build(env, app);
   for (const isAdmin of [false, true]) buildHome(env, isAdmin);
   for (const g of GAMES) if (gameOn(g, env)) for (const isAdmin of [false, true]) buildGame(g, env, isAdmin);
