@@ -5,12 +5,13 @@ const Art = (() => {
   const reset = (u, d, t) => { U = u; D = d; town = t; C.clear(); };
   /* w,h … 絵の大きさ（歩）。up … 足元から上の高さ */
   function spr(key, w, h, up, f) { let s = C.get(key); if (!s) { const c = document.createElement('canvas'); c.width = Math.ceil(w * U * D); c.height = Math.ceil(h * U * D); const x = c.getContext('2d'); x.scale(U * D, U * D); x.translate(w / 2, up); x.lineJoin = x.lineCap = 'round'; f(x); s = { c, w: w * U, h: h * U, ox: (w / 2) * U, oy: up * U }; C.set(key, s); } return s; }
-  const put = (g, s, x, y, k = 1, flip = 1) => { if (flip === 1 && k === 1) return g.drawImage(s.c, x - s.ox, y - s.oy, s.w, s.h); g.save(); g.translate(x, y); g.scale(k * flip, k); g.drawImage(s.c, -s.ox, -s.oy, s.w, s.h); g.restore(); };
+  const out = (g, s, x, y, k) => { const c = g.canvas, m = 1.3 * k; return x + s.w * m < 0 || y + s.h * m < 0 || (x - s.w * m) * D > c.width || (y - s.h * m) * D > c.height; }; /* 画面の外は描かない */
+  const put = (g, s, x, y, k = 1, flip = 1) => { if (out(g, s, x, y, k)) return; if (flip === 1 && k === 1) return g.drawImage(s.c, x - s.ox, y - s.oy, s.w, s.h); g.save(); g.translate(x, y); g.scale(k * flip, k); g.drawImage(s.c, -s.ox, -s.oy, s.w, s.h); g.restore(); };
   const el = (x, a, b, r, q, f, s, w = 0.05, t = 0) => { x.beginPath(); x.ellipse(a, b, r, q, t, 0, 7); if (f) { x.fillStyle = f; x.fill(); } if (s) { x.strokeStyle = s; x.lineWidth = w; x.stroke(); } };
   const rr = (x, a, b, w, h, r, f, s, l = 0.05) => { x.beginPath(); x.roundRect(a, b, w, h, r); if (f) { x.fillStyle = f; x.fill(); } if (s) { x.strokeStyle = s; x.lineWidth = l; x.stroke(); } };
   const path = (x, d, f, s, w = 0.05) => { const p = new Path2D(d); if (f) { x.fillStyle = f; x.fill(p); } if (s) { x.strokeStyle = s; x.lineWidth = w; x.stroke(p); } };
   /* 回す・のばす・ちぢめる（足元を中心に） */
-  const at = (g, s, x, y, rot = 0, kx = 1, ky = kx) => { const c = Math.cos(rot) * D, n = Math.sin(rot) * D; g.setTransform(c * kx, n * kx, -n * ky, c * ky, x * D, y * D); g.drawImage(s.c, -s.ox, -s.oy, s.w, s.h); g.setTransform(D, 0, 0, D, 0, 0); };
+  const at = (g, s, x, y, rot = 0, kx = 1, ky = kx) => { if (out(g, s, x, y, Math.max(1, Math.abs(kx), Math.abs(ky)))) return; const c = Math.cos(rot) * D, n = Math.sin(rot) * D; g.setTransform(c * kx, n * kx, -n * ky, c * ky, x * D, y * D); g.drawImage(s.c, -s.ox, -s.oy, s.w, s.h); g.setTransform(D, 0, 0, D, 0, 0); };
   /* 店の人：たぬき（店主）と、きつね（お手伝い）。部品に分けて、つなぎ目で少しずつ動かす（パラパラしないように） */
   const PAL = { fox: ['#e88a3a', '#fff3df', '#fff3df'], tanuki: ['#8a5a3c', '#f2ddb8', '#4a2f25'] };
   const part = (k, n) => { const fx = k === 'fox', [B, L, P] = PAL[k]; return {
@@ -26,8 +27,8 @@ const Art = (() => {
       el(x, 0, -0.23, 0.075, 0.055, INK); path(x, 'M-.11 -.13Q-.05 -.07 0 -.14 .05 -.07 .11 -.13', null, INK, 0.035); el(x, -0.34, -0.2, 0.065, 0.04, '#f08c86'); el(x, 0.34, -0.2, 0.065, 0.04, '#f08c86'); path(x, 'M-.49 -.53Q0 -.8 .49 -.53L.48 -.42Q0 -.68 -.48 -.42z', '#fff', INK, 0.04); el(x, 0, -0.655, 0.055, 0.055, '#d8363a');
     }) }; };
   /* ph … 歩きの進み（ラジアン）／sp … いまの速さ 0〜1／f … 向き（-1〜1 をなめらかに）／tilt … 体のかたむき／t … 時刻 */
-  function person(g, k, x, y, { ph, sp, f, tilt, t, hold }) {
-    const P = part(k, (t * 0.37 + (k === 'fox' ? 0.4 : 0)) % 1 < 0.035 ? 1 : 0), s = Math.sin(ph), c = Math.cos(ph), kx = Math.sign(f || 1) * Math.max(0.3, Math.abs(f)), br = Math.sin(t * 2.6) * 0.014 * (1 - sp), up = Math.abs(s) * 0.1 * sp, ky = 1 + br + (Math.abs(s) - 0.55) * 0.09 * sp, q = (a, b) => [x + a * kx * U, y - b * U], put2 = (sp2, a, b, rot = 0, sx = 1, sy = 1) => { const [X, Y] = q(a, b); at(g, sp2, X, Y, rot * Math.sign(kx), kx * sx, sy); };
+  function person(g, k, x, y, { ph, sp, f, tilt, t, hold, k: K = 1 }) {
+    const P = part(k, (t * 0.37 + (k === 'fox' ? 0.4 : 0)) % 1 < 0.035 ? 1 : 0), s = Math.sin(ph), c = Math.cos(ph), kx = Math.sign(f || 1) * Math.max(0.3, Math.abs(f)) * K, br = Math.sin(t * 2.6) * 0.014 * (1 - sp), up = Math.abs(s) * 0.1 * sp, ky = 1 + br + (Math.abs(s) - 0.55) * 0.09 * sp, q = (a, b) => [x + a * kx * U, y - b * K * U], put2 = (sp2, a, b, rot = 0, sx = 1, sy = 1) => { const [X, Y] = q(a, b); at(g, sp2, X, Y, rot * Math.sign(kx), kx * sx, K * sy); };
     put2(P.tail(), -0.3, 0.22 + up, Math.sin(t * 3.4 + ph * 0.5) * 0.16 - 0.25 * sp); put2(P.arm(), 0.36, 0.72 + up, hold ? 0.5 - s * 0.25 * sp : -0.35 - s * 0.85 * sp);
     put2(P.foot(), -0.18 + c * 0.2 * sp, Math.max(0, -s) * 0.2 * sp, -Math.max(0, -s) * 0.5 * sp); put2(P.foot(), 0.18 - c * 0.2 * sp, Math.max(0, s) * 0.2 * sp, -Math.max(0, s) * 0.5 * sp);
     put2(P.body(), 0, 0.06 + up, tilt + s * 0.045 * sp, 1 - (ky - 1) * 0.8, ky); put2(P.arm(), -0.37, 0.72 + up, hold ? -2.5 + s * 0.12 * sp : 0.35 + s * 0.85 * sp);
@@ -37,8 +38,8 @@ const Art = (() => {
   const ghost = (v, h) => spr('g' + v + h, 1.1, 1.35, 1.2, x => {
     const c = ['#f4f6ff', '#cfe9ff', '#ffe3ef', '#dcf5dc', '#fff0c8'][v], e = ['#aab2d8', '#8fbbe0', '#e0a7c0', '#9cc79c', '#d9bf79'][v];
     path(x, 'M-.4 -.12C-.5 -.7 -.4 -1.08 0 -1.08S.5 -.7 .4 -.12Q.3 .04 .2 -.08 .1 .06 0 -.06 -.1 .06 -.2 -.08 -.3 .04 -.4 -.12z', c, e, 0.045); path(x, 'M-.42 -.52Q-.6 -.62 -.52 -.36L-.42 -.34zM.42 -.52Q.6 -.62 .52 -.36L.42 -.34z', c, e, 0.045);
-    if (v === 3) { el(x, 0, -0.76, 0.18, 0.18, '#fff', INK, 0.035); el(x, 0, -0.75, 0.08, 0.09, INK); } else if (h) path(x, 'M-.24 -.74Q-.16 -.86 -.08 -.74M.08 -.74Q.16 -.86 .24 -.74', null, INK, 0.05); else { el(x, -0.16, -0.76, 0.06, 0.085, INK); el(x, 0.16, -0.76, 0.06, 0.085, INK); el(x, -0.14, -0.79, 0.02, 0.025, '#fff'); el(x, 0.18, -0.79, 0.02, 0.025, '#fff'); }
-    if (h) path(x, 'M-.12 -.58H.12Q.1 -.42 0 -.42T-.12 -.58z', '#b23a4e', INK, 0.03); else { el(x, 0, -0.54, 0.06, 0.05, '#7d4a63'); path(x, 'M.05 -.52Q.09 -.4 .04 -.38 0 -.42 .05 -.52', '#8fd3ff'); } el(x, -0.27, -0.62, 0.06, 0.035, '#f7a6b0'); el(x, 0.27, -0.62, 0.06, 0.035, '#f7a6b0');
+    if (v === 3) { el(x, 0, -0.76, 0.18, 0.18, '#fff', INK, 0.035); el(x, 0, -0.75, 0.08, 0.09, INK); } else if (h === 2) { path(x, 'M-.26 -.88-.09 -.8M.26 -.88 .09 -.8', null, INK, 0.05); el(x, -0.16, -0.72, 0.06, 0.075, INK); el(x, 0.16, -0.72, 0.06, 0.075, INK); } else if (h) path(x, 'M-.24 -.74Q-.16 -.86 -.08 -.74M.08 -.74Q.16 -.86 .24 -.74', null, INK, 0.05); else { el(x, -0.16, -0.76, 0.06, 0.085, INK); el(x, 0.16, -0.76, 0.06, 0.085, INK); el(x, -0.14, -0.79, 0.02, 0.025, '#fff'); el(x, 0.18, -0.79, 0.02, 0.025, '#fff'); }
+    if (h === 2) path(x, 'M-.14 -.44Q0 -.62 .14 -.44 .1 -.38 0 -.4 -.1 -.38 -.14 -.44z', '#7d2338', INK, 0.03); else if (h) path(x, 'M-.12 -.58H.12Q.1 -.42 0 -.42T-.12 -.58z', '#b23a4e', INK, 0.03); else { el(x, 0, -0.54, 0.06, 0.05, '#7d4a63'); path(x, 'M.05 -.52Q.09 -.4 .04 -.38 0 -.42 .05 -.52', '#8fd3ff'); } el(x, -0.27, -0.62, 0.06, 0.035, '#f7a6b0'); el(x, 0.27, -0.62, 0.06, 0.035, '#f7a6b0');
     if (v === 0) path(x, 'M-.2 -1.02 0 -1.2 .2 -1.02 .24 -.94Q0 -1.02 -.24 -.94z', '#fff', e, 0.035); if (v === 1) path(x, 'M0 -1.06Q-.02 -1.22 .16 -1.2 .1 -1.12 0 -1.06', '#69c26d', INK, 0.03); if (v === 4) { path(x, 'M-.28 -.96-.2 -1.18-.12 -1.02zM.28 -.96 .2 -1.18 .12 -1.02z', '#ff9f5a', INK, 0.03); }
   });
   /* 材料の1枚（厚み h）と、できた料理 */
