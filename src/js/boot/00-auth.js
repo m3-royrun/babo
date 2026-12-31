@@ -27,7 +27,7 @@ ${CFG.env !== 'prod' ? '<p class="envtag">開発用</p>' : ''}
 <p class="bad" id="aerr"></p>
 <button class="hot" id="ago">ログイン</button>
 <p class="mute fs13">IDとパスワードは管理者から受け取ってください。1つのIDで、全部のゲームを遊べます。</p>
-<p class="fanmade">ファンメイドの非公式ツールです。${CFG.maker}および公式とは関係ありません。</p>
+${CFG.maker ? `<p class="fanmade">ファンメイドの非公式ツールです。${CFG.maker}および公式とは関係ありません。</p>` : ''}
 </form>`;
   document.getElementById('aerr').textContent = msg || '';
   document.getElementById('authf').addEventListener('submit', async e => {
