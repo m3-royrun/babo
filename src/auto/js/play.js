@@ -5,7 +5,7 @@ const cleanName = s => String(s || '').replace(/[\u0000-\u001f\u007f<>"`]/g, '')
 function renderSetup() {
   const m = modeNow(), X = MODES[m], last = store.get('lastDecks', ['alberio', 'richelle']), opts = `<option value="${RANDOM}">ランダム</option>` + DECKS.map(d => `<option value="${esc(d.id)}">${esc(d.name)}（難易度${'✦'.repeat(Math.min(5, ENT[d.id].lv || 1))}）</option>`).join('');
   [0, 1].forEach(k => {
-    const e = $('#sd' + k), v = (e.options.length > 1 && e.value) || last[k]; e.innerHTML = opts; e.value = DECKS.some(d => d.id === v) ? v : RANDOM; $(`#sd${k}l`).textContent = X.label[k] + 'の機士';
+    const e = $('#sd' + k), v = (e.options.length > 1 && e.value) || last[k]; e.innerHTML = opts; e.value = DECKS.some(d => d.id === v) ? v : RANDOM; $(`#sd${k}l`).textContent = X.label[k];
     drawName(k);
   });
   SPD.draw();
@@ -25,7 +25,7 @@ function startFrom(sel, mode, nm, gt) { // gt … 勝ち抜きバトルの状態
   startGame({ mode, lv: lvOf(mode, gt), ...(gt ? { gt } : {}), seed: newSeed(), kishi: k, names: [0, 1].map(i => nm[i] || (i === 0 && mode === 'cpu' ? myName0() : MODES[mode].names[i])), cards: ENT, from: { sel, nm } }); playStart(mode); return '';
 }
 $('#sgo').addEventListener('click', () => {
-  if (Online.active()) return; if (gtOn()) return gtGo(); const nm = [0, 1].map(k => cleanName($('#sn' + k).value)), sel = [$('#sd0').value, $('#sd1').value]; store.set('vbsim.pnames', nm); store.set('lastDecks', sel);
+  if (Online.active()) return; if (gtOn()) return gtGo(); const nm = [0, 1].map(k => cleanName($('#sn' + k).value)), sel = [$('#sd0').value, $('#sd1').value]; store.set('vbsim.pnames', nm); store.set('lastDecks', sel); if (modeNow() === 'cpu') nm[1] = ''; /* CPUには名前を付けない（16t-cpulv.js） */
   const e = startFrom(sel, modeNow(), nm); $('#serr').textContent = e; if (!e) show('game');
 });
 /* プレイ履歴（16g-playhist.js）に出す値 */

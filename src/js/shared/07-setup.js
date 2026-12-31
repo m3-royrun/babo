@@ -47,8 +47,8 @@ function renderSetup() {
   $('#sd0').value = has(a) ? a : def;
   $('#sd1').value = has(b) ? b : def;
   const LB = modeOf(document.querySelector('[name=mode]:checked').value).label;
-  $('#sd0l').textContent = LB[0] + 'のデッキ';
-  $('#sd1l').textContent = LB[1] + 'のデッキ';
+  $('#sd0l').textContent = LB[0];
+  $('#sd1l').textContent = LB[1];
   /* プレイヤー名：空欄なら「P1」「CPU」など、対戦モードのいつもの名前 */
   const M = modeOf(document.querySelector('[name=mode]:checked')?.value);
   const nm = store.get('vbsim.pnames', ['', '']);
@@ -95,6 +95,7 @@ $('#sgo').addEventListener('click', () => {
   if (gtOn()) return gtGo();
   const names = [0, 1].map(k => $('#sn' + k).value.trim());
   store.set('vbsim.pnames', names);
+  if (document.querySelector('[name=mode]:checked').value === 'cpu') names[1] = ''; // CPUには名前を付けない（名前の場所は、強さのプルダウン。16t-cpulv.js）
   const err = startFrom(
     [$('#sd0').value, $('#sd1').value],
     document.querySelector('[name=mode]:checked').value,

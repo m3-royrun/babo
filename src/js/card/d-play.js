@@ -4,7 +4,7 @@ function renderSetup() {
   const last = store.get('lastDecks', []), m = modeNow(), X = MODES[m];
   [0, 1].forEach(k => {
     const e = $('#sd' + k), v = e.value || last[k]; e.innerHTML = opts; e.value = L.some(d => d.id === v) || (v === RANDOM && any) ? v : any ? RANDOM : L[0]?.id || '';
-    $(`#sd${k}l`).textContent = X.label[k] + 'のデッキ';
+    $(`#sd${k}l`).textContent = X.label[k];
     drawName(k);
   });
   $('#fsw').hidden = m === 'online'; SPD.draw();
@@ -32,7 +32,7 @@ function startFrom(sel, mode, nm, gt) { // gt … 勝ち抜きバトルの状態
 }
 $('#sgo').addEventListener('click', () => {
   if (Online.active()) Online.leave(); if (gtOn()) return gtGo();
-  const nm = [0, 1].map(k => $('#sn' + k).value.replace(/[<>"`]/g, '').trim()), sel = [$('#sd0').value, $('#sd1').value]; store.set('vbsim.pnames', nm); store.set('lastDecks', sel);
+  const nm = [0, 1].map(k => $('#sn' + k).value.replace(/[<>"`]/g, '').trim()), sel = [$('#sd0').value, $('#sd1').value]; store.set('vbsim.pnames', nm); store.set('lastDecks', sel); if (modeNow() === 'cpu') nm[1] = ''; // CPUには名前を付けない（16t-cpulv.js）
   const e = startFrom(sel, modeNow(), nm); $('#serr').textContent = e; if (!e) show('game');
 });
 const answer = o => { const q = M.req; if (!q) return; const i = q.r.opts.indexOf(o); if (i < 0) return; M.req = null; M.curtain = false; M.holder = q.r.p; q.res(i); };
