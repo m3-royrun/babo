@@ -1,11 +1,10 @@
 /* おばけ横丁 — app.js：画面と操作（店の動きは game.js、絵は art.js、音は snd.js） */
-/* 途中の店は、この端末に、アカウントごとに分けて残す（KEY はログインのあとで決まる） */
-let KEY = 'game'; const cv = $('#cv'), g = cv.getContext('2d', { alpha: false });
+const cv = $('#cv'), g = cv.getContext('2d', { alpha: false });
 let G = null; // 音のしくみ（16m-snd.js）が見る「いま遊んでいるか」
 let S = null, play = false, paused = false, sp = Math.min(2, Math.max(1, +store.get('sp', 1) || 1));
 Object.defineProperty(window, 'view', { get: () => (play ? 'game' : 'play') }); // 00-auth.js も見る（遊んでいる間は「調整中」に切りかえない）
 function backupOffer() {}
-const save = () => { if (S && play) store.set(KEY, { ...S, ev: [], best: 0 }); };
+const save = now => { if (S && play) Save.put(S, now === true); };
 const num = n => (n >= 1e8 ? (n / 1e8).toFixed(1) + '億' : n >= 1e5 ? (n / 1e4).toFixed(1) + '万' : Math.round(n).toLocaleString('ja-JP'));
 
 /* ---------- 大きさ ---------- */
@@ -181,9 +180,18 @@ let seen = -9, shown = ''; function hud() { const s = num(S.cash); if (s !== sho
 /* ---------- まわりの画面 ---------- */
 const T = () => Ob.TOWN[S.town], place = () => `${T().name}　${T().shop}${S.lap > 1 ? `（${S.lap}周目）` : ''}`;
 function load(s) { S = s; if (S.t === 0) for (let i = 0; i < 60; i++) Ob.step(S, 1 / 30, { x: 0, y: 0 }), (S.t = 0); S.ev = []; fx = []; puff = []; txt = []; dist = 0; mx = my = sag = sagV = wob = air = lv2 = 0; turn = S.face; if (S.helper) Object.assign(HP, { x: S.helper.x, y: S.helper.y }); for (const k in since) delete since[k]; heapK.fill(1); for (const u of Ob.pads(S)) since['pad' + u.id] = -9; S.pots.forEach((_, k) => (since['stove' + k] = -9)); fillCrowd(); size(); cam = { x: 0.2 + W / U / 2, y: 3.4, vx: 0, vy: 0 }; $('#town').textContent = place(); }
+let wait = false;
+/* アカウントの店とくらべる（開いた時・画面に戻った時） */
+async function meet(first) {
+  const r = await Save.sync(); wait = false; if (r?.take) { if (!play) title(); else { shut(); load({ ...Ob.fresh(), ...r.take }); begin(); toast('ほかの端末の続きを読みこみました'); } return; } if (r?.ask) return choose(r.ask); if (first && !play) title();
+}
+function choose(c) {
+  if (play) { paused = true; lift(); } else title(); const o = Save.get(), line = q => `<b>${esc(`${Ob.TOWN[q.town].name}　${Ob.TOWN[q.town].shop}${q.lap > 1 ? `（${q.lap}周目）` : ''}`)}</b><small>広げた数 ${q.up.length}・葉っぱ ${num(q.cash)}・${new Date(q.at).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</small>`, d = $('#dlg'); choose.c = c;
+  d.innerHTML = `<h2>どちらの続きで<br>遊びますか？</h2><p>ほかの端末でも、店が進んでいます。えらばなかったほうは消えます。</p><button type="button" class="sub two" data-a="mine"><i>この端末の店</i>${line(o)}</button><button type="button" class="sub two" data-a="theirs"><i>ほかの端末の店</i>${line(c)}</button>`; if (!d.open) d.showModal();
+}
 function title() {
-  play = false; paused = false; G = null; lift(); let o = store.get(KEY, null); const ok = Ob.ok(o); if (ok && o.up.includes('next')) o = Ob.next(o); /* 次の町へ行く画面で閉じた時 */ load(ok ? { ...Ob.fresh(), ...o } : Ob.fresh()); document.body.className = 'ti';
-  $('#ti').innerHTML = `<h1 class="logo" aria-label="おばけ横丁"><i>広告のまま遊べる</i><span>おばけ</span><b>横丁</b></h1><div class="tb"><p>切って、運んで、煮こんで。<br>腹ぺこのおばけに、どんどん出そう！</p>${ok ? `<button type="button" class="hot" data-a="go">つづきから<small>${esc(place())}</small></button><button type="button" class="sub" data-a="fresh">はじめから</button>` : '<button type="button" class="hot" data-a="go">店をひらく</button>'}<a class="home" href="${esc(CFG.home)}">ホームに戻る</a></div>`;
+  play = false; paused = false; G = null; lift(); let o = Save.get(); const ok = !!o; if (ok && o.up.includes('next')) o = Ob.next(o); /* 次の町へ行く画面で閉じた時 */ load(ok ? { ...Ob.fresh(), ...o } : Ob.fresh()); document.body.className = 'ti';
+  $('#ti').innerHTML = `<h1 class="logo" aria-label="おばけ横丁"><i>広告のまま遊べる</i><span>おばけ</span><b>横丁</b></h1><div class="tb"><p>切って、運んで、煮こんで。<br>腹ぺこのおばけに、どんどん出そう！</p>${wait ? '<button type="button" class="hot" disabled>店のようすを見ています…</button>' : ok ? `<button type="button" class="hot" data-a="go">つづきから<small>${esc(place())}</small></button><button type="button" class="sub" data-a="fresh">はじめから</button>` : '<button type="button" class="hot" data-a="go">店をひらく</button>'}<a class="home" href="${esc(CFG.home)}">ホームに戻る</a></div>`;
 }
 function begin() { play = true; paused = false; G = { over: null }; document.body.className = 'on'; acc = 0; if (S.t < 1) intro = 2.6; save(); if (!store.get('seen', false)) { store.set('seen', true); toast('画面をなぞると歩きます。黄色い矢印の所へ行ってみよう'); } }
 function clear() {
@@ -192,20 +200,21 @@ function clear() {
 }
 function menu() {
   paused = true; lift(); save(); const d = $('#dlg');
-  d.innerHTML = `<h2>ひとやすみ</h2><section>${Snd.sliders()}</section><section><h3>進む速さ</h3><label class="spd"><input type="range" min="1" max="2" step="0.1" value="${sp}" data-o="sp" aria-label="進む速さ"><output>${sp.toFixed(1)}倍</output></label></section><button type="button" class="hot" data-a="back">店にもどる</button><button type="button" class="sub" data-a="quit">タイトルへ</button><p class="mute">ここまでの店は、この端末に残ります</p>`; d.showModal();
+  d.innerHTML = `<h2>ひとやすみ</h2><section>${Snd.sliders()}</section><section><h3>進む速さ</h3><label class="spd"><input type="range" min="1" max="2" step="0.1" value="${sp}" data-o="sp" aria-label="進む速さ"><output>${sp.toFixed(1)}倍</output></label></section><button type="button" class="hot" data-a="back">店にもどる</button><button type="button" class="sub" data-a="quit">タイトルへ</button><p class="mute">ここまでの店は、自動で保存しています</p>`; d.showModal();
 }
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 4200); }
 const shut = () => $('#dlg').close(), unpause = () => { paused = false; keys.clear(); };
 const ACT = {
-  go: begin, menu, back() { shut(); unpause(); }, quit() { shut(); title(); },
+  mine() { Save.mine(choose.c); shut(); if (play) unpause(); }, theirs() { Save.use(choose.c); shut(); play = false; title(); },
+  go: begin, menu, back() { shut(); unpause(); }, quit() { save(true); shut(); title(); },
   fresh() { const d = $('#dlg'); d.innerHTML = '<h2>はじめからにしますか？</h2><p>いまの店は消えます。</p><button type="button" class="hot" data-a="wipe">はじめから遊ぶ</button><button type="button" class="sub" data-a="stay">やめておく</button>'; d.showModal(); },
-  stay: shut, wipe() { shut(); load(Ob.fresh()); begin(); }, next() { shut(); load(Ob.next(S)); unpause(); intro = 2.6; save(); toast(`${T().shop}、開店！`); },
+  stay: shut, wipe() { shut(); load(Ob.fresh()); begin(); }, next() { shut(); load(Ob.next(S)); unpause(); intro = 2.6; save(true); toast(`${T().shop}、開店！`); },
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) ACT[b.dataset.a]?.(); });
 document.addEventListener('input', e => { if (e.target.dataset.o === 'sp') { sp = Math.min(2, Math.max(1, +e.target.value || 1)); store.set('sp', sp); e.target.nextElementSibling.textContent = sp.toFixed(1) + '倍'; } });
 $('#dlg').addEventListener('cancel', e => { e.preventDefault(); if ($('#dlg [data-a=back]')) ACT.back(); else if ($('#dlg [data-a=stay]')) shut(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); if (play && !paused) menu(); } });
-addEventListener('pagehide', save); addEventListener('resize', () => S && size());
-let begun = false; function startApp() { if (begun) return; begun = true; const id = SB.session?.uid, old = store.get('game', null); if (id) { KEY = 'game.' + id; if (old) { if (!store.get(KEY, null)) store.set(KEY, old); store.set('game', null); } } title(); requestAnimationFrame(frame); document.fonts?.load(`20px ${FONT}`, [...new Set(Ob.UP.map(u => u.n).join('') + 'まんぱいじゅんび中！+0123456789.,万億')].join('')).catch(() => {}); }
+document.addEventListener('visibilitychange', () => { if (!S) return; if (document.hidden) { if (play && !paused) menu(); save(true); } else if (!wait) meet(false); });
+addEventListener('pagehide', () => save(true)); addEventListener('resize', () => S && size());
+let begun = false; function startApp() { if (begun) return; begun = true; Save.init(); wait = !!SB.session && navigator.onLine; title(); if (wait) { meet(true); setTimeout(() => { if (wait) { wait = false; title(); } }, 5000); } requestAnimationFrame(frame); document.fonts?.load(`20px ${FONT}`, [...new Set(Ob.UP.map(u => u.n).join('') + 'まんぱいじゅんび中！+0123456789.,万億')].join('')).catch(() => {}); }
 keepFresh(() => !play);
 authCheck();

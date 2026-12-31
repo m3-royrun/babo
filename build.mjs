@@ -368,7 +368,7 @@ const PLAIN_GAMES = [
   { id: 'hyoten', ver: '0.5.0', lead: '一人用カードゲーム', short: '氷点', bg: '#07182c', css: ['base', 'dialog', 'utils', 'auth'], js: ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'shared/03b-dialog.js', 'data.js', 'engine.js', 'art.js', 'fx.js', 'save.js', 'boot/00-auth.js', 'shared/16s-sololog.js', 'app.js'] },
   { id: 'rokkoku', ver: '1.8.0', lead: '2人用カードゲーム', short: '六刻', bg: '#0c0911', img: true, css: ['auth'], js: ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'fx.js', 'game.js', 'boot/00-auth.js', 'shared/16s-sololog.js', 'app.js'] },
   { id: 'debate', ver: '0.1.0', lead: 'みんなで話すゲーム', short: 'こじつけ総選挙', bg: '#bfe0ea', css: ['auth'], js: ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'data.js', 'game.js', 'boot/00-auth.js', 'app.js'] },
-  { id: 'obake', ver: '0.2.0', lead: 'ひとりで遊ぶお店ゲーム', short: 'おばけ横丁', bg: '#1a1440', css: ['auth'], js: ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'shared/16m-snd.js', 'game.js', 'art.js', 'snd.js', 'boot/00-auth.js', 'app.js'] },
+  { id: 'obake', ver: '0.3.0', lead: 'ひとりで遊ぶお店ゲーム', short: 'おばけ横丁', bg: '#1a1440', css: ['auth'], js: ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'shared/16m-snd.js', 'game.js', 'art.js', 'snd.js', 'save.js', 'boot/00-auth.js', 'app.js'] },
 ];
 function buildPlain(g, env) {
   const conf = ENVS[env];
