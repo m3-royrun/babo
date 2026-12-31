@@ -864,6 +864,10 @@ body.ingame {
   font-size: 13px;
   white-space: nowrap;
 }
+/* 出せない理由は長いので、はみ出さずに折り返す */
+.actbar .q .bad {
+  white-space: normal;
+}
 .actbar .btns {
   display: flex;
   gap: 6px;
