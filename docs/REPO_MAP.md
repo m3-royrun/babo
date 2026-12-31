@@ -87,7 +87,7 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | オンライン対戦の通信・ルームを作る／入る画面・決着のあとの「もう一度対戦」（`onAgainH`）・ルームにいる間の移動を止める（`roomStop`） | `shared/16h-room.js`（`RT`・`onlineSetup`） | 全部 |
 | 持っている枚数（詳細の−／＋・カードリストの数字・絞り込み・デッキ画面の札 `tag` と切り替え `#down`。デッキ画像に出すのは `shared/05c-deck-image.js` の `ownTag`）。ユーザー用だけ | `shared/16p-own.js` | 全部 |
 | プロフィール画像（切り抜き・保存・丸い表示） | `shared/16o-avatar.js` | `0034_profile_images` |
-| フレンド（一覧・オンライン状態・対戦に誘う・デッキを送る・対戦した回数・並べ替え・お気に入り）。ユーザー用だけ | `shared/16n-friend.js` | `0033_friends`・`0035_friend_favs`・`0036_friend_counts`・`0037_friend_rematch` |
+| フレンド（一覧・オンライン状態・対戦に誘う・デッキを送る・対戦した回数・並べ替え・お気に入り）。ユーザー用だけ | `shared/16n-friend.js` | `0033_friends`・`0035_friend_favs`・`0036_friend_counts`・`0037_friend_rematch`・`…0047_friend_test`（テスト用のアカウントを一覧に出さない） |
 | スマホへの通知（対戦の誘い。ユーザー用だけ） | `shared/16u-push.js`（画面・はじめる・止める）・`src/push/sw.js`（受け取って出す） | `0040_push`・`0041_push_mute`・Edge Function `push`（送る） |
 | オンライン対戦の「あなたの番／相手の番」の帯と「〇〇が1手戻った」の表示（時間制限はない） | `shared/16i-clock.js`（見た目は `game.css` の `.tclk`・`#undocut`） | 全部 |
 | プレイ履歴 | `shared/16g-playhist.js` | 全部 |
