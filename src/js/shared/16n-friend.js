@@ -43,7 +43,8 @@ const Friend = (() => {
 
   /* ---------- 「フレンド」タブ ---------- */
   const stOf = f => (!f.on ? 'オフライン' : (f.playing ? '対戦中' : 'オンライン') + (f.game && f.game !== game ? `（${appOf(f.game).name}）` : ''));
-  const recOf = f => `対戦 ${hereOf(f)}回`;
+  /* 対戦回数：合計・いま開いているアプリ・その他（ゲームごとの内わけは、行を押すと出る） */
+  const cntH = f => `<div class="fc" role="group" aria-label="対戦回数">${[['合計', sumOf(f)], [appOf(game).name, hereOf(f)], ['その他', sumOf(f) - hereOf(f)]].map(([k, n]) => `<span>${esc(k)}<b>${n}回</b></span>`).join('')}</div>`;
   function render() {
     const el = $('#friends'); if (!el || view !== 'friend') return;
     const S = Online.state, wait = S?.phase === 'wait' && S.role === 'host';
@@ -52,7 +53,7 @@ const Friend = (() => {
     const h = `${err ? `<p class="bad m0">${esc(err)}</p>` : ''}${hide ? '<p class="mute m0">オンライン状態を隠しています（「設定」で変えられます）</p>' : ''}
 ${wait ? `<p class="m0">ルーム ${esc(S.code)} で待っています。「誘う」を押すと、相手に届きます</p>` : ''}
 ${decks.length ? `<h3>届いたデッキ</h3><div class="frl">${decks.map(d => `<div class="fr"><div class="fi"><b>${esc(d.name)}</b><small>${esc(d.from)} さんから</small></div><div class="fb"><button type="button" class="pri" data-fr="take" data-id="${d.id}">受け取る</button><button type="button" data-fr="drop" data-id="${d.id}">いらない</button></div></div>`).join('')}</div><h3>フレンド</h3>` : ''}
-${!L ? (err ? '' : '<p class="mute m0">読み込み中…</p>') : rows.length ? `<div class="mute vcnt">フレンド : ${rows.length}人　お気に入り : ${rows.filter(f => f.fav).length}人</div><div class="rtabs frs" role="group" aria-label="並べ替え">${[['on', 'オンライン'], ['cnt', '対戦回数']].map(([k, t]) => `<button type="button" data-frs="${k}" aria-pressed="${sort === k}"${sort === k ? ' class="on"' : ''}>${t}</button>`).join('')}</div><div class="frl">${rows.map(f => `<div class="fr fo${f.on ? ' on' : ''}${f.playing ? ' busy' : ''}" data-fid="${f.id}">${Avatar.html(f.id, f.name)}<div class="fi"><button type="button" class="fn" data-fr="fav" data-id="${f.id}">${f.fav ? '<i aria-label="お気に入り">★</i>' : ''}${esc(f.name)}</button><small>${esc(stOf(f))}</small><small>${esc(recOf(f))}</small></div><div class="fb"><button type="button" class="pri" data-fr="invite" data-id="${f.id}"${invSt(f) === 1 ? ' disabled' : ''}>${['誘う', '誘いました', 'もう一度誘う'][invSt(f)]}</button>${HAS_DECK ? `<button type="button" data-fr="deck" data-id="${f.id}">デッキを送る</button>` : ''}</div></div>`).join('')}</div>` : '<p class="mute m0">まだほかの人がいません</p>'}`;
+${!L ? (err ? '' : '<p class="mute m0">読み込み中…</p>') : rows.length ? `<div class="mute vcnt">フレンド : ${rows.length}人　お気に入り : ${rows.filter(f => f.fav).length}人</div><div class="rtabs frs" role="group" aria-label="並べ替え">${[['on', 'オンライン'], ['cnt', '対戦回数']].map(([k, t]) => `<button type="button" data-frs="${k}" aria-pressed="${sort === k}"${sort === k ? ' class="on"' : ''}>${t}</button>`).join('')}</div><div class="frl">${rows.map(f => `<div class="fr fo${f.on ? ' on' : ''}${f.playing ? ' busy' : ''}" data-fid="${f.id}">${Avatar.html(f.id, f.name)}<div class="fi"><button type="button" class="fn" data-fr="fav" data-id="${f.id}">${f.fav ? '<i aria-label="お気に入り">★</i>' : ''}${esc(f.name)}</button><small>${esc(stOf(f))}</small></div><div class="fb"><button type="button" class="pri" data-fr="invite" data-id="${f.id}"${invSt(f) === 1 ? ' disabled' : ''}>${['誘う', '誘いました', 'もう一度誘う'][invSt(f)]}</button>${HAS_DECK ? `<button type="button" data-fr="deck" data-id="${f.id}">デッキを送る</button>` : ''}</div>${cntH(f)}</div>`).join('')}</div>` : '<p class="mute m0">まだほかの人がいません</p>'}`;
     if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; }
   }
   /* フレンドの行を押した時（「誘う」「デッキを送る」のほかは、どこでも）：対戦回数と、お気に入りに入れる・外す */
