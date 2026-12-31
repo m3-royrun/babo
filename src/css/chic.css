@@ -87,6 +87,9 @@ button.hot {
   transform: none;
   letter-spacing: 0;
 }
+.mrow:empty {
+  display: none;
+}
 .mrow button.pri {
   box-shadow: none;
   font-weight: inherit;
