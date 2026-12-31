@@ -81,6 +81,24 @@ button.pri,
 button.hot {
   letter-spacing: 0.04em;
 }
+/* 対戦のメニューのボタン：「閉じる」も、ほかと同じ形にそろえる。「投了」は赤い地に白い文字 */
+.mrow button {
+  border-radius: 10px;
+  transform: none;
+  letter-spacing: 0;
+}
+.mrow:empty {
+  display: none;
+}
+.mrow button.pri {
+  box-shadow: none;
+  font-weight: inherit;
+}
+.mrow button.ng {
+  background: #cf1f2b;
+  color: #fff;
+  box-shadow: none;
+}
 /* 遊び方をえらぶ札・操作欄：角をななめに互いちがい */
 .mode label {
   border-radius: 3px 16px;
