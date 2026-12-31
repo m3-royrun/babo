@@ -12,12 +12,13 @@ const CONDN = {
   boosted: () => 'ブースト使用中', skilled: () => 'ワザを使っている', under: n => `下にカードが${n}枚以上`, undermax: n => +n ? `下のカードが${n}枚以下` : '下にカードがない',
   undermore: () => '下のカードが正面より多い', front: n => `自分の第1・2ラインの下のカードが合計${n}枚以上`, oppskill: () => '正面がワザを使っている', otherfam: () => 'ほかにファミリーがいる',
   first: () => '自分が先手', dheart: () => '自分のハートがダウンしている', hand: n => `手札が${n}枚以上`, adj: n => `隣に自分のパワー${n}以上がいる`, race: a => `${a.slice(1)}が使う（共鳴）`, overdiff: () => '別の名前のカードが重なる',
-  fam: n => `自分のファミリーが${n}体以上`, kinds: n => `下のカードが${n}種類以上`, lost: () => 'このラウンドに自分のホロビトが破壊された',
+  fam: n => `自分のファミリーが${n}体以上`, kinds: n => `下のカードが${n}種類以上`, lost: () => 'このラウンドに自分のホロビトが破壊された', dblnow: () => 'このラウンドにダブルオーバービートで出た', overcost: n => `重なるのがコスト${n}以上`,
 };
 const STATN = {
   P: n => `パワー+${n}`, DD: () => 'ダブルダメージ', TD: () => 'トリプルダメージ', BAR: n => `${n}バリア`, IND: () => '破壊されない', NOV: () => 'この上にオーバービートできない', NHO: () => '手札からはオーバービートで出せない',
   COSTUP: () => 'ラインではコスト+1', COSTDOWN: () => 'ラインではコスト-1', NOUP: () => 'ワザ・ブーストでパワーが上がらない', NOUPB: () => '自分も正面もワザ・ブーストでパワーが上がらない', NOWAZA: () => 'ワザを使えない',
   NOBOOPP: () => '正面はブーストを使えない', NODMG: () => 'バトルに負けてもこのホロビトは無傷', X: n => `勝ったら相手プレイヤーへのダメージ+${n}`, DBL: () => 'ダブルオーバービートできる', TOENA: () => '破壊されたら墓地ではなくエナへ（未使用）', TOENAU: () => '破壊されたら墓地ではなくエナへ（使用済み）',
+  WIN: () => '必ずバトルに勝つ（お互いにそうなら引き分け）', UPX: () => 'ホロビトの効果で上がるパワーが2倍になる', ODP: n => `コスト1のワザを使っている自分のオーダーのパワー+${n}`,
   KP: n => `下のカード1種類につきパワー+${n}`, STAY: () => '相手の「バトルラインを離れる効果」を受けない', NOBAR: () => '正面のホロビトはバリアを失う', BLP: n => `自分のすべてのブラッドのパワー+${n}`, ADJP: n => `両隣の自分のホロビトのパワー+${n}`, ADJX: n => `両隣の自分のホロビトが勝ったら相手プレイヤーへのダメージ+${n}`, FRX: n => `第1ラインの自分の他のホロビトが勝ったら相手プレイヤーへのダメージ+${n}`,
 };
 const ACTN = {
@@ -34,6 +35,7 @@ const ACTN = {
   disall: () => '手札を全部捨てる', paydown: n => `下のカード${n}枚を墓地に置ける。置かないならこのホロビトに1ダメージ`, kinddraw: () => '下のカード1種類につき1枚引く', undertuck: () => 'このカードをこのホロビトの一番下に置く',
   gravewany: () => '墓地のワザ1枚を手札に戻せる', gravewmust: () => '墓地のワザ1枚を手札に戻す', gravewaza: n => `墓地のコスト${n}の同じ色のワザ1枚を無料で使える`, discwcol: n => `ワザを1枚捨てて、同じ色のエナを${n}枚未使用に戻せる`, endsum: () => '自分の召喚フェイズ中なら、フェイズを終える',
   hurtany: () => '自分のホロビト1体に1ダメージ', hurtgang: () => '自分のギャング1体に1ダメージ', gangdraw: n => `自分のギャング1体に1ダメージを与えて${n}枚引ける`, gangunuse: n => `自分のギャング1体に1ダメージを与えて、同じ色のエナを${n}枚未使用に戻せる`, gangena: n => `自分の他のギャング1体に1ダメージを与えて${n}枚引ける（破壊されたら一番上は使用済みでエナへ）`,
+  breakself: () => 'このホロビトを破壊', hurtback: () => 'このラインより後ろにいる相手のホロビト全部に1ダメージ', payself: n => `墓地にあるなら、エナ${n}で手札に戻せる`, overhand: () => 'このカードを手札に戻せる',
   breaktop: () => '正面の一番上のカードを破壊', bothback: n => `正面がコスト${n}以下なら、このカードと正面の一番上のカードを手札に戻す`, famdd: () => 'このラウンド、自分の他のファミリーはダブルダメージ', deckena: n => `山札の上${n}枚を使用済みでエナに置く`, deckenafresh: n => `山札の上${n}枚を未使用でエナに置く`, enahand: n => `自分のエナ${n}枚を手札に戻す`, enaswap: () => 'エナ1枚を手札に戻し、手札1枚を使用済みでエナに置ける', selfena: () => 'このカードを使用済みでエナに置く',
 };
 const splitTok = s => { const m = /^([A-Za-z]+)(.*)$/.exec(s) || [, s, '']; return [m[1], m[2]]; };
@@ -121,6 +123,8 @@ class Game extends GameBase {
       case 'fam': return P.line.filter((q, i) => q && RACE_OF(this.d(this.top(p, i)).r) === 'ファミリー').length >= N;
       case 'kinds': return this.kinds(p, l) >= N;
       case 'lost': return P.lost === this.round;
+      case 'dblnow': return x.c.dr === this.round;
+      case 'overcost': return !!x.over && this.d(x.over).cost >= N;
       case 'overdiff': return !!x.over && this.d(x.over).n !== this.d(x.c).n;
     }
     return false;
@@ -143,11 +147,17 @@ class Game extends GameBase {
   }
   pw(p, l) {
     const c = this.top(p, l); if (!c) return 0;
-    let v = this.d(c).pow + this.stat(p, l, 'P') + this.stat(p, l, 'KP') * this.kinds(p, l) + this.near(p, l, 'ADJP');
+    let v = this.stat(p, l, 'P') + this.stat(p, l, 'KP') * this.kinds(p, l) + this.near(p, l, 'ADJP');
     if (RACE_OF(this.d(c).r) === 'ブラッド') for (let i = 0; i < 5; i++) v += this.stat(p, i, 'BLP');
+    if (this.one(p, l)) v += this.odp(p, l);
+    v = this.d(c).pow + v * (v > 0 && this.stat(p, l, 'UPX') ? 2 : 1); // ここまでが「ホロビトの効果」で上がる分。ワザとブーストは、この下
     if (!this.noup(p, l)) for (const q of this.P[p].zone[l]) v += this.zpow(p, l, q);
     return Math.max(0, v);
   }
+  one(p, l) { return (this.v >= 4 ? this.used(p, l) : this.P[p].zone[l].filter(q => q.as === 'W').map(q => q.c)).some(c => this.d(c).cost === 1); } // コスト1のワザを使っているか
+  odp(p, l) { let v = 0; if (RACE_OF(this.d(this.top(p, l)).r) === 'オーダー') for (let i = 0; i < 5; i++) v += this.stat(p, i, 'ODP'); return v; }
+  sure(p, l) { return !!this.stat(p, l, 'WIN'); }
+  fp(p, l) { return this.sure(p, l) ? 1e6 : this.pw(p, l); } // 勝ち負けの見こみに使う強さ（CPU用）
   noup(p, l) { return !!(this.stat(p, l, 'NOUP') || this.stat(p, l, 'NOUPB') || this.stat(1 - p, l, 'NOUPB')); }
   cost(p, l) { return this.d(this.top(p, l)).cost + this.stat(p, l, 'COSTUP') - this.stat(p, l, 'COSTDOWN'); }
   pdmg(p, l) { // 勝ったときにプレイヤーへ与える量
@@ -180,9 +190,9 @@ class Game extends GameBase {
     const L = [], stay = ['end', 'sumstart', 'sumend'].includes(t);
     for (const p of this.order()) for (const x of list) if (x && x.p === p && x.c) {
       let was = null, key = ''; // 1つの文を何個かの動きに分けた効果（「回復し、1枚引く」など）は、ひとまとまりで働く（途中で条件が変わっても、最後まで行う）
-      for (const f of x.zone ? parseFx(this.d(x.c).fx) : this.fx(x.c)) if (f.t === t) { const k = f.conds.map(c => c.join('')).join('&'); if (was && k === key) was.F.push(f); else L.push((was = { x, f, F: [f], y: { ...x, ...more } })); key = k; }
+      for (const f of x.zone || x.grave ? parseFx(this.d(x.c).fx) : this.fx(x.c)) if (f.t === t && (f.a === 'payself') === !!x.grave) { const k = f.conds.map(c => c.join('')).join('&'); if (was && k === key) was.F.push(f); else L.push((was = { x, f, F: [f], y: { ...x, ...more } })); key = k; }
     }
-    const ok = ({ x, f, y }) => (x.zone ? !stay || this.P[x.p].zone[x.l].some(z => z.c === x.c) : (!stay || this.top(x.p, x.l) === x.c) && this.fx(x.c).includes(f)) && this.ok(f, y);
+    const ok = ({ x, f, y }) => (x.grave ? this.P[x.p].grave.includes(x.c) : x.zone ? !stay || this.P[x.p].zone[x.l].some(z => z.c === x.c) : (!stay || this.top(x.p, x.l) === x.c) && this.fx(x.c).includes(f)) && this.ok(f, y);
     const note = ({ x, f }, m) => (t === 'enter' || t === 'dbl' ? this.ev('note', { m: `${this.nm(x.c)}の出たとき効果：${m}` }) : undefined); // 出たときの効果は、働いたか・条件が足りないかをいつも知らせる
     for (;;) {
       const p = this.order().find(p => L.some(e => e.x.p === p && ok(e))); if (p === undefined) break;
@@ -314,6 +324,19 @@ class Game extends GameBase {
         const o = await this.may(p, 'hurt', `${me}の効果${f.t === 'sumstart' ? '（召喚フェイズのはじめ）' : ''}：1ダメージを与える自分のギャングを選んでください`, this.gang(p).filter(o => f.a !== 'gangena' || o.l !== l), '与えない'); if (!o) break;
         await this.hurt(p, o.l, f.a === 'gangena');
         if (f.a === 'gangunuse') await this.unuseCol(p, c, n || 1); else this.draw(p, n || 1); break;
+      }
+      case 'breakself': if (here()) { if (this.stat(p, l, 'IND')) this.say(`${me}は破壊されない`, p); else await this.destroy(p, l); } break;
+      case 'hurtback': { // 同時に1ダメージ → そのあと、ダウン・破壊の効果
+        const H = (this.hold = []); for (let i = l + 1; i < 5; i++) if (this.P[q].line[i]) await this.hurt(q, i); this.hold = null;
+        for (const [t, y] of H) await this.fire(t, [y]); break;
+      }
+      case 'payself': { // 墓地のワザが、自分でエナを払って手札に戻る
+        const w = this.d(c).c; if (!P.grave.includes(c) || !this.payable(p, n, w, false)) break;
+        if (await this.may(p, 'payself', `${me}：エナを${n}枚使って、墓地から手札に戻しますか？`, [{ k: 'yes', label: `エナ${n}枚で戻す` }], '戻さない', { show: [c], force: true })) { await this.pay(p, n, c, false); P.hand.push(this.take(P.grave, c)); this.say(`${this.names[p]}：墓地の${me}を手札へ`, p); } break;
+      }
+      case 'overhand': { // 重なる直前に、このカードだけを抜く（下のカードは残る）
+        const s = P.line[l]; if (!here()) break;
+        if (await this.may(p, 'overhand', `${me}を手札に戻しますか？`, [{ k: 'yes', label: '手札に戻す' }], '戻さない', { show: [c], force: true })) { this.take(s.cs, c); P.hand.push(c); if (!s.cs.length) P.line[l] = null; this.say(`${me}が手札に戻った`, p); } break;
       }
       case 'breaktop': if (this.P[q].line[l] && !this.stay(q, l)) await this.destroyTop(q, l); break;
       case 'bothback': if (this.P[q].line[l] && this.cost(q, l) <= n) { if (here()) this.popTop(p, l); if (!this.stay(q, l)) this.popTop(q, l); } break;
@@ -451,7 +474,7 @@ class Game extends GameBase {
     return out;
   }
   async place(p, c, o) {
-    const L = this.P[p].line;
+    const L = this.P[p].line; if (c.dr || o.mode === 'dbl') c.dr = o.mode === 'dbl' ? this.round : 0; // dr … ダブルオーバービートで出たラウンド
     if (o.mode === 'new') { L[o.l] = { cs: [c], down: false }; this.say(`${this.names[p]}：第${o.l + 1}ラインに${this.nm(c)}`, p); }
     else {
       await this.fire('over', [this.at(p, o.l), o.mode === 'dbl' ? this.at(p, o.l2) : null], { over: c });
@@ -473,7 +496,7 @@ class Game extends GameBase {
     const out = [], P = this.P[p]; if (!P.line[l]) return out;
     for (const c of P.hand) {
       const d = this.d(c);
-      if (d.k === 'W' && this.canWaza(p, l, c) && this.payable(p, d.cost, d.c, false)) out.push({ k: 'sk', c, u: c.u, as: 'W', pay: d.cost, add: this.zpow(p, l, { c, as: 'W' }), label: `ワザ ${d.n}` });
+      if (d.k === 'W' && this.canWaza(p, l, c) && this.payable(p, d.cost, d.c, false)) out.push({ k: 'sk', c, u: c.u, as: 'W', pay: d.cost, add: this.zpow(p, l, { c, as: 'W' }) + (d.cost === 1 && !this.one(p, l) ? this.odp(p, l) : 0), label: `ワザ ${d.n}` });
       if (d.k === 'H' && d.b && !this.stat(1 - p, l, 'NOBOOPP') && this.payable(p, 1, d.c, false)) out.push({ k: 'sk', c, u: c.u, as: 'B', pay: 1, add: 2000, label: `ブースト ${d.n}` });
     }
     return out;
@@ -535,7 +558,7 @@ class Game extends GameBase {
       if (o.k === 'no') break;
       await this.pay(p, o.pay, o.c, o.has); await this.place(p, this.take(P.hand, o.c), o);
     }
-    if (this.v >= 4) await this.fire('sumend', this.each(p)); else for (let l = 0; l < 5; l++) if (P.line[l]) await this.fire('sumend', [this.at(p, l)]);
+    if (this.v >= 4) await this.fire('sumend', [...this.each(p), ...P.grave.filter(c => parseFx(this.d(c).fx).some(f => f.t === 'sumend' && f.a === 'payself')).map(c => ({ p, l: -1, c, grave: true }))]); else for (let l = 0; l < 5; l++) if (P.line[l]) await this.fire('sumend', [this.at(p, l)]);
   }
   each(p) { return [0, 1, 2, 3, 4].filter(l => this.P[p].line[l]).map(l => this.at(p, l)); }
   async battle(l, from) {
@@ -553,9 +576,10 @@ class Game extends GameBase {
     }
     const has = [0, 1].map(p => !!this.P[p].line[l]), v = [0, 1].map(p => this.pw(p, l));
     let w = null;
-    if (has[0] !== has[1]) w = has[0] ? 0 : 1; else if (has[0] && v[0] !== v[1]) w = v[0] > v[1] ? 0 : 1;
+    const sure = has[0] && has[1] ? [0, 1].map(p => this.sure(p, l)) : [false, false]; // 効果で必ず勝つホロビト。両方なら引き分け
+    if (has[0] !== has[1]) w = has[0] ? 0 : 1; else if (sure[0] || sure[1]) w = sure[0] && sure[1] ? null : sure[0] ? 0 : 1; else if (has[0] && v[0] !== v[1]) w = v[0] > v[1] ? 0 : 1;
     const b = { crushed: false }, L = w === null ? null : 1 - w;
-    this.say(w === null ? `引き分け（${v[0]}）` : `${this.names[w]}の勝ち（${v[w]} 対 ${has[L] ? v[L] : 'なし'}）`, w === null ? -1 : w);
+    this.say(w === null ? sure[0] ? '引き分け（お互いに、効果で必ず勝つ）' : `引き分け（${v[0]}）` : sure[w] ? `${this.names[w]}の勝ち（${this.nm(this.top(w, l))}は必ずバトルに勝つ）` : `${this.names[w]}の勝ち（${v[w]} 対 ${has[L] ? v[L] : 'なし'}）`, w === null ? -1 : w);
     await this.ev('result', { l, w });
     /* 公式FAQの順番：1 勝ったときの効果 → 2 負けたときの効果（バリアもここ）→ 3 ホロビトへのダメージ → 4 プレイヤーへのダメージ → 5 割れたハートの確認 → 6 バトルが終わったときの効果 → 7 ワザゾーンを墓地へ
      * プレイヤーへのダメージの量は2のあとで決まり、そのあとホロビトが変わっても変わらない（「バリアで減らす分のダメージ」は、量が決まってから与える） */

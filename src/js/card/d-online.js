@@ -1,7 +1,7 @@
 /* デッキを組むカードゲームの共通部分 — d-online.js：オンライン対戦のうち、デッキを使う部分（c-online.js の ONG の一部） */
 /* 届いた盤面・選ぶ場面のカードを、形を確かめてから使う（各ゲームの online.js の onDecode・reqDec） */
 const onCard = a => { if (!Array.isArray(a) || !card(a[1])) throw 0; return { u: onInt(a[0], 1, 9999), id: a[1] }; };
-const onCardS = a => { const o = onCard(a); if (a[2]) o.sil = onInt(+a[2], 0, 999); return o; }; // sil … 効果が消えている
+const onCardS = a => { const o = onCard(a); if (a[2]) o.sil = onInt(+a[2], 0, 999); if (a[3]) o.dr = onInt(+a[3], 0, 999); return o; }; // sil … 効果が消えている ／ dr … ダブルオーバービートで出たラウンド（ホロビート）
 const onDb = () => new Proxy({}, { get: (_, id) => (id === '?' ? HID : card(id) || HID) });
 const reqOk = r => !!r && r.p === 1 && Array.isArray(r.opts) && r.opts.length > 0 && r.opts.length <= 400;
 /* 選ぶ場面のカード。L … 盤面にあるカード（同じものがあればそれを使う） */

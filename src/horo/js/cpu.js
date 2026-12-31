@@ -6,12 +6,12 @@ const Cpu = {
    * bs bd bc bdn bl kill cris＝盤面の見こみ / draw〜we＝登場時などの効果 / kp〜kd＝手札に残す度合い / o1 oc on od＝ラインの結果 / pe pc bt hit＝ワザ・ブースト / en〜enh＝エナに置くか / ec ec7 es mt tt＝出すか */
   W: { bs: 1157, bd: 1.768, bc: 0.56, bdn: -1.956, bl: 0.909, kill: 0.085, cris: -0.258, hl: 0.036, dl: -0.272, draw: 1.229, healany: 0.315, enatrash: -2.177, playcol: 1.187, searchw: 0.437, searchdbl: 0.263, reveal: 1.22, swapopp: 0.792, playany: 1.654, gravewany: -0.962, gangdraw: 2.099, gangunuse: 0.384, hurtany: -1.086, hurtgang: 0.01, etc: -0.208, we: 0.735, kp: 3176, kb: 0.592, kw: 1.001, kwn: -0.008, kc: 7.843, kcv: 3.034, kl: 0.791, kh: 2.258, kd: 0.772, oc: 0.378, on: 0.646, o1: 1.451, od: 1.777, pe: 0.426, pc: 1.747, bt: 0.339, hit: 3.696, en: 15.597, en2: 5.35, enh: 0.215, ec: 0.891, ec7: 1.234, es: 0.117, mt: 0.098, tt: 0.09, rb: 0.242, rq: 0.285, rw: 0.533, pl: 0.527, pk: 0.256, rs: 0.264, eh: 0.161, ov: 0.619, ov2: 0.246, nw: 0.447, hc: 0.117 },
   // 盤面の見こみ：各ラインの勝ちやすさ × ダメージ
-  board(G, p) {
+  board(G, p, from = 0) { // from … このラインから後ろだけを見る（バトルの途中）
     const q = 1 - p, W = Cpu.W, hp = 1 + W.hl * (1 - G.P[p].hearts.filter(h => !h.down).length / 5), hq = 1 + W.dl * (1 - G.P[q].hearts.filter(h => !h.down).length / 5); let v = 0;
-    for (let l = 0; l < 5; l++) {
+    for (let l = from; l < 5; l++) {
       const a = G.P[p].line[l], b = G.P[q].line[l];
       if (!a && !b) continue;
-      const d = a && b ? (G.pw(p, l) - G.pw(q, l)) / W.bs : a ? 9 : -9, w = 1 / (1 + Math.exp(-d));
+      const d = a && b ? (G.fp(p, l) - G.fp(q, l)) / W.bs : a ? 9 : -9, w = 1 / (1 + Math.exp(-d));
       const crisis = G.P[p].hearts.length ? hp : W.cris, kill = G.P[q].hearts.length ? hq : W.kill;
       if (a) v += w * W.bd * G.pdmg(p, l) * kill + W.bc * G.cost(p, l) + (a.down ? W.bdn : 0);
       if (b) v -= (1 - w) * W.bd * Math.max(0, G.pdmg(q, l) - (a ? G.stat(p, l, 'BAR') : 0)) * crisis;
@@ -20,10 +20,10 @@ const Cpu = {
     return v;
   },
   sim(G, p, o, c) {
-    const L = G.P[p].line, keep = L.slice();
+    const L = G.P[p].line, keep = L.slice(), dr = c.dr; c.dr = o.mode === 'dbl' ? G.round : 0;
     if (o.mode === 'new') L[o.l] = { cs: [c], down: false };
     else { L[o.l] = { cs: [...L[o.l].cs, ...(o.l2 != null ? L[o.l2].cs : []), c], down: false }; if (o.l2 != null) L[o.l2] = null; }
-    const v = Cpu.board(G, p); G.P[p].line = keep; return v;
+    const v = Cpu.board(G, p); G.P[p].line = keep; c.dr = dr; return v;
   },
   bonus(G, c) {
     let v = 0;
@@ -56,7 +56,7 @@ const Cpu = {
     const x = Math.min(0.9, Math.max(0.02, Cpu.W.rq)); let c = (1 - x) ** h, less = c; for (let k = 1; k < n; k++) { c *= ((h - k + 1) / k) * (x / (1 - x)); less += c; } return Math.max(0, 1 - less); // 使えるカードが n 枚以上ある確率
   },
   battle(G, r) {
-    const { p, opts } = r, l = G.bl, no = opts.length - 1, my = G.pw(p, l), op = G.pw(1 - p, l), b = G.P[1 - p].line[l];
+    const { p, opts } = r, l = G.bl, no = opts.length - 1, my = G.fp(p, l), op = G.fp(1 - p, l), b = G.P[1 - p].line[l];
     const now = Cpu.outcome(G, p, l, my, op, G.pdmg(p, l)), up = !G.noup(p, l);
     const sk = opts.slice(0, -1).map((o, i) => ({ o, i, add: up ? o.add : 0, x: o.as === 'W' && parseFx(G.d(o.c).fx).some(f => f.a === 'X') ? 1 : 0, hit: parseFx(G.d(o.c).fx).some(f => f.a === 'hit'), lose: parseFx(G.d(o.c).fx).some(f => f.a === 'disall') ? Math.max(0, G.P[p].hand.length - 1) * 0.6 : 0 }));
     let best = null;
@@ -87,12 +87,12 @@ const Cpu = {
       return opts.map(o => {
         if (o.k === 'no') return [...st, 1, W.mt, 0, 0, 0, u / 6, 0, 0, 0, 0, 0, 0, 0, 0, wz.length / 3, 0, 0, 0, 0, 0];
         const d = G.d(o.c), dv = Cpu.sim(G, p, o, o.c) - base, bo = Cpu.bonus(G, o.c), n = Math.min(2, wz.length - (wz.includes(o.c) ? 1 : 0)), sp = W.rs * (Math.max(0, n - (u - o.pay)) - Math.max(0, n - u)), dn = o.mode !== 'new' && P.line[o.l].down;
-        const fm = o.mode === 'new' ? W.nw * Math.max(0, 3 - nl) : -(dn ? 0 : W.ov) - (o.mode === 'dbl' ? W.ov2 : 0), v = dv + bo - o.pay * ec - sp + fm - (P.hand.length < 4 ? W.hc : 0), b = G.P[q].line[o.l], op = b ? G.pw(q, o.l) : 0, L = P.line, was = L[o.l] ? G.pw(p, o.l) : 0;
+        const fm = o.mode === 'new' ? W.nw * Math.max(0, 3 - nl) : -(dn ? 0 : W.ov) - (o.mode === 'dbl' ? W.ov2 : 0), v = dv + bo - o.pay * ec - sp + fm - (P.hand.length < 4 ? W.hc : 0), b = G.P[q].line[o.l], op = b ? G.fp(q, o.l) : 0, L = P.line, was = L[o.l] ? G.pw(p, o.l) : 0;
         return [...st, 0, cl(v, 8) / 2, cl(dv, 8) / 2, cl(bo, 4) / 2, o.pay / 5, (u - o.pay) / 6, o.mode === 'new' ? 1 : 0, o.mode === 'dbl' ? 1 : 0, dn ? 1 : 0, d.pow / 1e4, d.cost / 8, o.l / 4, b ? 1 : 0, b ? cl((d.pow - op) / 5000, 2) : 1, wz.length / 3, sp, cl(Cpu.keep(G, p, o.c), 8) / 5, was / 1e4, b && was > op ? 1 : 0, b && d.pow > op ? 1 : 0];
       });
     }
     if (act === 'battle') {
-      const l = G.bl, my = G.pw(p, l), op = G.pw(q, l), a = P.line[l], b = G.P[q].line[l], now = Cpu.outcome(G, p, l, my, op, G.pdmg(p, l)), up = !G.noup(p, l); let later = 0, lw = 0; for (let k = l + 1; k < 5; k++) if (P.line[k] && G.P[q].line[k]) { later++; if (G.pw(p, k) <= G.pw(q, k)) lw++; }
+      const l = G.bl, my = G.fp(p, l), op = G.fp(q, l), a = P.line[l], b = G.P[q].line[l], now = Cpu.outcome(G, p, l, my, op, G.pdmg(p, l)), up = !G.noup(p, l); let later = 0, lw = 0; for (let k = l + 1; k < 5; k++) if (P.line[k] && G.P[q].line[k]) { later++; if (G.fp(p, k) <= G.fp(q, k)) lw++; }
       const z = [l / 4, later / 4, lw / 4, cl((my - op) / 5000, 2), my > op ? 1 : 0, my === op ? 1 : 0, G.pdmg(p, l) / 2, a && a.down ? 1 : 0, b && b.down ? 1 : 0, a ? G.cost(p, l) / 8 : 0, b ? G.cost(q, l) / 8 : 0, b ? 1 : 0, G.pt && G.pt.pass ? 1 : 0, P.zone[l].length / 2, G.P[q].zone[l].length / 2];
       return opts.map(o => {
         if (o.k === 'no') return [...st, ...z, 1, 0, 0, 0, 0, 0, my > op ? Cpu.reply(G, q, l, my - op) : 0, 0, 0, 0, 0];
@@ -132,7 +132,7 @@ const Cpu = {
         const [i, v] = bestBy(o => { [L[r.from], L[o.l]] = [L[o.l], L[r.from]]; const v = Cpu.board(G, p); [L[r.from], L[o.l]] = [L[o.l], L[r.from]]; return v; });
         return v > base + 0.2 ? i : no;
       }
-      case 'move': { const L = P.line, base = Cpu.board(G, p); const [i, v] = bestBy(o => { L[o.l] = L[r.from]; L[r.from] = null; const v = Cpu.board(G, p); L[r.from] = L[o.l]; L[o.l] = null; return v; }); return v > base + 0.2 ? i : no; }
+      case 'move': { const L = P.line, fr = G.phase === 'バトル' ? G.bl + 1 : 0, base = Cpu.board(G, p, fr); const [i, v] = bestBy(o => { L[o.l] = L[r.from]; L[r.from] = null; const v = Cpu.board(G, p, fr); L[r.from] = L[o.l]; L[o.l] = null; return v; }); return v > base + 0.2 ? i : no; }
       case 'heal': return bestBy(o => (P.line[o.l].down ? 10 + G.cost(p, o.l) : 0))[0];
       case 'discard': case 'tuck': case 'enaput': return bestBy(o => -Cpu.keep(G, p, o.c))[0];
       case 'tuckto': return bestBy(o => G.cost(p, o.l))[0];
@@ -145,6 +145,8 @@ const Cpu = {
       case 'pay': { const e = G.autoPay(p, r.n || 1, r.need, !r.need)[0]; return Math.max(0, opts.findIndex(o => o.i === P.ena.indexOf(e))); }
       case 'enatrash': return bestBy(o => (o.e.used ? 5 : 0) + P.ena.filter(e => G.d(e.c).c === G.d(o.c).c).length)[0];
       case 'discw': return P.ena.some(e => e.used) && P.hand.length > 5 ? 0 : no;
+      case 'payself': return P.ena.filter(e => !e.used).length > (r.n || 1) ? 0 : no; // 戻したあと、使うエナも残る時だけ
+      case 'overhand': return 0;
       case 'gravew': case 'next': case 'enaw': case 'search': return bestBy(o => G.d(o.c).pow)[0];
     }
     return 0;
@@ -162,13 +164,13 @@ const Cpu = {
       const q = 1 - p, P = G.P[p], O = G.P[q], E = P.ena, L = []; let hp = 0, n = 0, pw = 0, co = 0, dn = 0, un = 0, bar = 0, win = 0, out = 0, fx = 0;
       for (const h of P.hearts) hp += h.down ? 1 : 2;
       for (let l = 0; l < 5; l++) {
-        const s = P.line[l], o = O.line[l], w = s ? G.pw(p, l) : 0, x = o ? G.pw(q, l) : 0, d = s ? G.pdmg(p, l) : 0; if (o || s) out += Math.max(-12, Math.min(12, Cpu.outcome(G, p, l, w, x, d))); L.push(s ? 1 : 0, w / 5000, s && s.down ? 1 : 0, s ? d / 2 : 0, s && w > x ? 1 : 0);
-        if (!s) continue; n++; pw += w / 5000; co += G.cost(p, l); if (s.down) dn++; un += s.cs.length - 1; bar += G.stat(p, l, 'BAR'); if (w > x) win++; fx += Cpu.bonus(G, G.top(p, l));
+        const s = P.line[l], o = O.line[l], w = s ? G.pw(p, l) : 0, x = o ? G.pw(q, l) : 0, d = s ? G.pdmg(p, l) : 0, wf = s ? G.fp(p, l) : 0, xf = o ? G.fp(q, l) : 0; if (o || s) out += Math.max(-12, Math.min(12, Cpu.outcome(G, p, l, wf, xf, d))); L.push(s ? 1 : 0, w / 5000, s && s.down ? 1 : 0, s ? d / 2 : 0, s && wf > xf ? 1 : 0);
+        if (!s) continue; n++; pw += w / 5000; co += G.cost(p, l); if (s.down) dn++; un += s.cs.length - 1; bar += G.stat(p, l, 'BAR'); if (wf > xf) win++; fx += Cpu.bonus(G, G.top(p, l));
       }
       let u = 0, hw = 0, hh = 0, hv = 0, hb = 0; for (const e of E) if (!e.used) u++; for (const c of P.hand) { const d = G.d(c), x = Cpu.keep(G, p, c); if (d.k === 'W') hw++; else if (d.cost <= E.length + 1) hh++; hv += x; hb = Math.max(hb, x); }
       return [...stair(hp, 10), P.hearts.length / 5, n / 5, pw / 3, co / 10, dn / 3, un / 4, bar / 3, ...L, win / 5, out / 8, fx / 2, E.length / 6, E.length > 5 ? 1 : 0, u / 6, new Set(E.map(e => G.d(e.c).c)).size / 3, Math.min(P.hand.length, 10) / 5, hw / 3, hh / 4, hv / 8, hb / 4, P.deck.length < 8 ? (8 - P.deck.length) / 8 : 0, G.first === p ? 1 : 0, Cpu.board(G, p) / 10];
     },
-    tree: 1, tdeep: 1, tn: 4000, ms: 1500, low: 80, c: 0.5, fpu: 0.05, hb: 0.3, exp: 2, temp: { pn: 1, w: 0.8 }, tms: { trigger: 0.7, charge: 0.6 }, tacts: ['main', 'battle', 'charge', 'trigger', 'swap', 'swapopp', 'move', 'hurt', 'heal', 'discard', 'playfree', 'enaplay', 'enahand', 'enaswap', 'gravew', 'search', 'enaw', 'peek', 'tuck'], // ターンの手順をまるごと試す先読み（tdeep … 何ラウンド先で止めるか）
+    tree: 1, tdeep: 1, tn: 4000, ms: 1500, low: 80, c: 0.5, fpu: 0.05, hb: 0.3, exp: 2, temp: { pn: 1, w: 0.8 }, tms: { trigger: 0.7, charge: 0.6 }, tacts: ['main', 'battle', 'charge', 'trigger', 'swap', 'swapopp', 'move', 'hurt', 'heal', 'discard', 'playfree', 'enaplay', 'enahand', 'enaswap', 'gravew', 'search', 'enaw', 'peek', 'tuck', 'payself'], // ターンの手順をまるごと試す先読み（tdeep … 何ラウンド先で止めるか）
     /* 同じ手かどうかの印（配り直しても変わらないもの） */
     akey: (X, r, o) => (o.k === 'no' || o.k === 'draw' || o.k === 'last' || o.k === 'yes' ? o.k : o.k === 'play' ? 'p' + noOf(o.c.id) + o.mode + o.l + '/' + (o.l2 ?? '') : o.k === 'sk' ? o.as + noOf(o.c.id) : o.l != null ? 'l' + (o.p ?? '') + '/' + o.l : o.c ? o.k + noOf(o.c.id) + (o.e ? (o.e.used ? 'u' : '') : '') : o.k + (o.v ?? o.label ?? '')),
     /* カードの順番（IX の何番目か）。学習のあとに出たカードは、数値のいちばん近いカードとみなす */
