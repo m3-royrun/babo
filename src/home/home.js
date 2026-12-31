@@ -12,6 +12,7 @@ const TASTE = {
   hyoten: ['#9fd3ec', '#1f5f8a', '<path d="M80-6 104 34H56z" fill="#5ea3cc"/><path d="M80-6 56 34h18l6-14z" fill="#a9d8ee"/><path d="m80-6-9 15 5 4 4-4 5 4 4-4z" fill="#fff"/>'],
   rokkoku: ['#9b5fc0', '#5b2d8e', '<circle cx="80" cy="14" r="21" fill="#2a1838"/><g fill="none" stroke="#d9b45a" stroke-width="2.500"><circle cx="80" cy="14" r="17"/><path d="M80-1 93 22H67zM80 29 67 6h26z"/></g><path d="m80 7 6 5-2 8h-8l-2-8z" fill="#e0405f"/>'],
   debate: ['#f08a4b', '#b8431c', '<path d="m56-10 34-4 4 40-34 4z" fill="#fffdf5" stroke="#26303a" stroke-width="2.5"/><path d="M52 14h56l-4 26H56z" fill="#fffdf5" stroke="#26303a" stroke-width="2.5"/><path d="M47 8h66v9H47z" fill="#fff" stroke="#26303a" stroke-width="2.5"/><circle cx="80" cy="28" r="7" fill="#d8232a"/>'],
+  obake: ['#6d56c4', '#33256b', '<path d="M56 40C52 12 60-14 80-14s28 26 24 54q-6 8-12 0-6 8-12 0-6 8-12 0-6 8-12 0z" fill="#fffdf5" stroke="#26303a" stroke-width="2.5"/><path d="M69 8q4-6 8 0M83 8q4-6 8 0" fill="none" stroke="#26303a" stroke-width="2.5" stroke-linecap="round"/><path d="M75 15h10q-1 7-5 7t-5-7z" fill="#b23a4e"/><path d="M62 28h36q-2 14-18 14T62 28z" fill="#d9363a" stroke="#26303a" stroke-width="2.5"/>'],
 };
 /* ヨーグルトのカップ1つ */
 function cupHTML(a) {
