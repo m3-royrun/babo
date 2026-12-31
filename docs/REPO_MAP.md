@@ -37,6 +37,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 │   ├── nyanko-admin/       ドロボーにゃんこの管理者用
 │   ├── hyoten/             氷点（1人用の冒険カードゲーム）
 │   ├── rokkoku/            六刻の魔宴（オリジナルの2人用カードゲーム）
+│   ├── debate/             こじつけ総選挙（1台を囲んで2〜8人で話すゲーム）
 │   ├── home/               全体のホーム「ちゃむげーむ」（ユーザー用。`ui.js` は管理者用ホームと共用）
 │   ├── admin-home/         管理者用ホーム
 │   ├── horo/               ホロビートカードゲーム（ユーザー用・管理者用）
@@ -63,6 +64,7 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | にゃんこ管理者用 | `/nyanko-admin/`・`/dev/nyanko-admin/` | `src/nyanko-admin/` | Supabase |
 | 氷点 | `/hyoten/`・`/dev/hyoten/` | `src/hyoten/`（`data.js` カード・敵・山・できごと・実績の一覧 ／ `engine.js` ルール ／ `art.js` 絵 ／ `fx.js` エフェクト・効果音・BGM ／ `save.js` 記録と同期 ／ `app.js` 画面と操作） | Supabase（記録） |
 | 六刻の魔宴 | `/rokkoku/`・`/dev/rokkoku/` | `src/rokkoku/`（`game.js` ゲーム全部とBGM ／ `fx.js` カードごとの演出と効果音 ／ `index.html` 画面の土台と見た目 ／ `app.js` ログインとのつなぎ ／ `rokkoku.css` ログイン画面の色 ／ `img/` カードの絵） | ログインだけ（記録は端末の中） |
+| こじつけ総選挙 | `/debate/`・`/dev/debate/` | `src/debate/`（`game.js` 進み方と数え方 ／ `data.js` 単語とテーマ ／ `app.js` 画面・音・顔の絵 ／ `debate.css` 見た目） |
 | ホロビート（ユーザー用） | `/horo/`・`/dev/horo/` | `src/horo/` | Supabase |
 | ホロビート（管理者用） | `/admin/horo/`・`/dev/admin/horo/` | 同上 | Supabase |
 | にじなな（ユーザー用） | `/niji/`・`/dev/niji/` | `src/niji/` | Supabase |

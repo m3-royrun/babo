@@ -11,6 +11,7 @@ const TASTE = {
   nyanko: ['#5cc79a', '#1f7a55', '<path d="M60-2l5 14h12zM100-2l-5 14H83z" fill="#16262b"/><circle cx="80" cy="20" r="19" fill="#2f9c70"/><circle cx="80" cy="22" r="12.500" fill="#10191d"/><circle cx="75" cy="22" r="2.500" fill="#fff"/><circle cx="85" cy="22" r="2.500" fill="#fff"/>'],
   hyoten: ['#9fd3ec', '#1f5f8a', '<path d="M80-6 104 34H56z" fill="#5ea3cc"/><path d="M80-6 56 34h18l6-14z" fill="#a9d8ee"/><path d="m80-6-9 15 5 4 4-4 5 4 4-4z" fill="#fff"/>'],
   rokkoku: ['#9b5fc0', '#5b2d8e', '<circle cx="80" cy="14" r="21" fill="#2a1838"/><g fill="none" stroke="#d9b45a" stroke-width="2.500"><circle cx="80" cy="14" r="17"/><path d="M80-1 93 22H67zM80 29 67 6h26z"/></g><path d="m80 7 6 5-2 8h-8l-2-8z" fill="#e0405f"/>'],
+  debate: ['#f08a4b', '#b8431c', '<path d="m56-10 34-4 4 40-34 4z" fill="#fffdf5" stroke="#26303a" stroke-width="2.5"/><path d="M52 14h56l-4 26H56z" fill="#fffdf5" stroke="#26303a" stroke-width="2.5"/><path d="M47 8h66v9H47z" fill="#fff" stroke="#26303a" stroke-width="2.5"/><circle cx="80" cy="28" r="7" fill="#d8232a"/>'],
 };
 /* ヨーグルトのカップ1つ */
 function cupHTML(a) {
