@@ -1,6 +1,6 @@
 /* おばけ横丁 — app.js：画面と操作（店の動きは game.js、絵は art.js、音は snd.js） */
 /* 途中の店は、この端末に、アカウントごとに分けて残す（KEY はログインのあとで決まる） */
-let KEY = 'game'; const cv = $('#cv'), g = cv.getContext('2d');
+let KEY = 'game'; const cv = $('#cv'), g = cv.getContext('2d', { alpha: false });
 let G = null; // 音のしくみ（16m-snd.js）が見る「いま遊んでいるか」
 let S = null, play = false, paused = false, sp = Math.min(2, Math.max(1, +store.get('sp', 1) || 1));
 Object.defineProperty(window, 'view', { get: () => (play ? 'game' : 'play') }); // 00-auth.js も見る（遊んでいる間は「調整中」に切りかえない）
@@ -10,10 +10,10 @@ const num = n => (n >= 1e8 ? (n / 1e8).toFixed(1) + '億' : n >= 1e5 ? (n / 1e4)
 
 /* ---------- 大きさ ---------- */
 const FY = 0.78, SKY = [['#1a1440', '#33256b', '#4a3a86'], ['#0c2a3a', '#14505a', '#22747a'], ['#1d1238', '#4a2468', '#75408f']]; // 奥行きのつぶし／町ごとの夜の色（暗・中・明）
-const WX = [-0.4, 15.9], WY = [-9, 24]; let W = 0, H = 0, U = 40, D = 1, ground = null, cam = { x: 7, y: 8 };
+const WX = [-0.4, 15.9], WY = [-9, 24]; let fine = 2.5 /* 絵の細かさ。重い端末では自動で下げる（なめらかさを先に） */, W = 0, H = 0, U = 40, D = 1, ground = null, cam = { x: 7, y: 8, vx: 0, vy: 0 };
 const sx = x => (x - cam.x) * U + W / 2, sy = (y, z = 0) => (y - cam.y) * U * FY - z * U + H * 0.54;
 function size() {
-  W = innerWidth; H = innerHeight; D = Math.min(2, devicePixelRatio || 1); cv.width = W * D; cv.height = H * D; U = Math.min(W / 8.3, H / 14.5); Art.reset(U, D, S.town); ground = null;
+  W = innerWidth; H = innerHeight; D = Math.min(fine, devicePixelRatio || 1); cv.width = W * D; cv.height = H * D; U = Math.min(W / 8.3, H / 14.5); Art.reset(U, D, S.town); ground = null;
 }
 const rnd = (s => () => ((s = (s * 16807) % 2147483647) / 2147483647));
 /* 動かない物（地面・家・柵）は、1まいの絵にしておく */
@@ -45,38 +45,46 @@ function drawGround() {
 
 /* ---------- 山・行列 ---------- */
 const HEAP = (() => { const R = rnd(4242), L = []; for (let i = 0; i < Ob.PILE_MAX; i++) { const k = i / Ob.PILE_MAX, lay = Math.floor(i / 44), s = 1 - lay * 0.1, a = R() * 6.283, r = Math.sqrt(R()) * s; L.push({ i, x: 1.62 + Math.cos(a) * r * 1.15, y: 7.4 + Math.sin(a) * r * 2.85, z: lay * 0.19 + R() * 0.08, k }); } return L.sort((a, b) => a.y + a.z * 0.6 - b.y - b.z * 0.6); })();
-const COLS = 13, ROWS = 11; let crowd = [], fx = [], puff = [], txt = [], dist = 0, lean = 0, vx = 0, tsec = 0, stock = 0, lastBowl = 0, spin = 0;
+const COLS = 13, ROWS = 11; let crowd = [], fx = [], puff = [], txt = [], dist = 0, tsec = 0, spin = 0, mx = 0, my = 0, turn = 1, lv2 = 0, wob = 0, air = 0, sag = 0, sagV = 0;
+const heapK = new Float32Array(Ob.PILE_MAX).fill(1), since = {}; /* since … 何かがはずんだ時刻 */
+const smooth = k => k * k * (3 - 2 * k), back = k => { const c = 1.9, q = k - 1; return 1 + (c + 1) * q * q * q + c * q * q; };
+const hit = k => { const t = tsec - (since[k] ?? -9); if (t > 0.13) since[k] = tsec; }, jig = (k, a = 0.16) => { const t = tsec - (since[k] ?? -9); return t > 0.9 ? 1 : 1 + Math.sin(t * 21) * Math.exp(-t * 6) * a; };
+const grow = k => { if (!(k in since)) since[k] = tsec; const t = (tsec - since[k]) / 0.45; return t >= 1 ? 1 : Math.max(0.01, back(t)); };
+/* なめらかに追いかける（近づくほどゆっくり。行きすぎない） */
+const damp = (o, k, v, to, sec, dt) => { if (dt <= 0) return; const w = 2 / sec, x = w * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), c = o[k] - to, q = (o[v] + w * c) * dt; o[v] = (o[v] - w * q) * e; o[k] = to + (c + q) * e; };
 const seat = (c, r) => ({ x: 3.4 + c * 0.86 + (r % 2) * 0.3, y: 14.95 + r * 0.72 });
 function fillCrowd() { crowd = []; for (let c = 0; c < COLS; c++) { crowd.push([]); for (let r = 0; r < ROWS; r++) crowd[c].push({ ...seat(c, r), v: Math.floor(Math.random() * 5), p: Math.random() * 6 }); } }
-const fly = (s, a, b, d = 0.32, up = 1, o = {}) => { if (fx.length < 170) fx.push({ s, a, b, t: 0, d, up, ...o }); };
+const fly = (s, a, b, d = 0.32, up = 1, o = {}) => { if (fx.length < 170) fx.push({ s, a, b, t: 0, d: d * 1.35, up: up * (0.85 + Math.random() * 0.4), r: (Math.random() - 0.5) * 2.4, ...o }); else o.done?.(); };
 const pop = (x, y, z, col, n = 6, v = 2.4) => { for (let i = 0; i < n && puff.length < 160; i++) { const a = Math.random() * 6.283; puff.push({ x, y, z, vx: Math.cos(a) * v * Math.random(), vz: 1.5 + Math.random() * v, t: 0, d: 0.35 + Math.random() * 0.35, col, r: 0.05 + Math.random() * 0.07 }); } };
 const wad = () => Art.spr('wad', 0.62, 0.42, 0.28, x => { Art.path(x, 'M-.26 -.02 .02 -.13 .27 -.03 -.01 .1z', '#2c8a3d', '#174a25', 0.03); Art.path(x, 'M-.26 -.08 .02 -.19 .27 -.09 -.01 .04z', '#74d05a', '#174a25', 0.03); Art.path(x, 'M-.12 -.075 .13 -.085', null, '#2c8a3d', 0.025); });
 const JUICE = ['#ffffff', '#ff8d8a', '#d8f5ff'], kindH = k => (k === 'raw' ? Art.RAWH : Art.DISHH)[S.town], kindS = k => (k === 'raw' ? Art.raw() : Art.dish());
 const colOf = (i, n = 20) => ({ c: Math.floor(i / n), z: i % n });
-const topOf = i => { const { c, z } = colOf(i), h = kindH(S.carry || 'raw'); return { x: S.x - S.face * (0.45 + c * 0.6), y: S.y - 0.05, z: 0.45 + z * h }; };
+const topOf = i => { const { c, z } = colOf(i), h = kindH(S.carry || 'raw'); return { x: S.x - turn * (0.5 + c * 0.6) - bend(z), y: S.y - 0.05, z: 0.45 + z * h }; };
+/* 積んだ山のしなり：上ほど大きく曲がり、止まると行きすぎてゆれる */
+const bend = i => sag * Math.pow(i, 1.75) * 0.0042 + Math.sin(tsec * 11 - i * 0.42) * wob * i * 0.0032;
 const barAt = (w, i) => ({ x: Ob.COUNTER[w].x - 1.05 + (i % 4) * 0.7, y: 13.3 + (Math.floor(i / 4) % 2) * 0.28, z: 0.72 + Math.floor(i / 8) * Art.DISHH[S.town] });
 const cashAt = (w, i) => ({ x: Ob.CASH[w].x - 0.45 + (i % 3) * 0.5, y: Ob.CASH[w].y - 0.4 + (Math.floor(i / 3) % 3) * 0.33, z: Math.floor(i / 9) * 0.1 });
 
 /* 起きたことを、絵と音にする */
 function onEv(e) {
   const p = Ob.price(S);
-  if (e.k === 'cut') { const h = HEAP[Math.floor(Math.random() * HEAP.length)]; fly(Art.raw(), { x: 1.62 + (Math.random() - 0.5), y: 2.3, z: 0.4 }, { x: h.x, y: 5 + Math.random() * 3.5, z: 0.5 }, 0.4, 0.9); if (Math.random() < 0.6) pop(1.62 + (Math.random() - 0.5), 2, 0.5, JUICE[S.town], 2); if (tsec - onEv.c > 0.16) { onEv.c = tsec; Snd.se('cut'); } }
-  if (e.k === 'take') { fly(kindS(e.b), { ...e.a, z: 0.4 }, null, 0.2, 0.7, { to: () => topOf(Math.max(0, S.n - 1)) }); if (tsec - onEv.t > 0.045) { onEv.t = tsec; Snd.se('take', { n: S.n }); } }
-  if (e.k === 'drop') { const w = Ob.COUNTER.indexOf(e.a); fly(kindS(e.b), topOf(S.n), w >= 0 ? barAt(w, Math.min(31, S.bar[w])) : { ...e.a, z: 0.4 }, 0.2, 0.8); if (tsec - onEv.t > 0.045) { onEv.t = tsec; Snd.se('drop', { n: S.n }); } }
-  if (e.k === 'cook') { const o = Ob.potOut(e.a); fly(Art.dish(), { x: Ob.POTX[e.a], y: 4.6, z: 1.2 }, { ...o, z: 0.2 }, 0.35, 0.8); if (tsec - onEv.t > 0.1) { onEv.t = tsec; Snd.se('cook'); } }
+  if (e.k === 'cut') { const h = HEAP[Math.floor(Math.random() * HEAP.length)]; fly(Art.raw(), { x: 1.62 + (Math.random() - 0.5), y: 2.3, z: 0.4 }, { x: h.x, y: 5 + Math.random() * 4, z: 0.55 }, 0.52, 1.1, { r: 5 + Math.random() * 3 }); pop(1.62 + (Math.random() - 0.5) * 1.4, 2.2, 0.5, JUICE[S.town], 4, 3); hit('saw'); if (tsec - onEv.c > 0.16) { onEv.c = tsec; Snd.se('cut'); } }
+  if (e.k === 'take') { const c = Math.min(e.n, 3), at = Ob.near(e.a, Ob.PILE, 0.1) ? { x: 2.7, y: S.y } : e.a, i0 = S.n - 1; for (let i = 0; i < c; i++) { const m = i ? 1 : e.n - c + 1; air += m; fly(kindS(e.b), { x: at.x + (Math.random() - 0.5) * 0.7, y: at.y + (Math.random() - 0.5) * 0.6, z: 0.4 + i * 0.2 }, null, 0.3 + i * 0.03, 0.9, { to: () => topOf(Math.max(0, Math.min(i0 - i, S.n - 1))), done: () => { air = Math.max(0, air - m); hit('top'); } }); } if (tsec - onEv.t > 0.045) { onEv.t = tsec; Snd.se('take', { n: S.n }); } }
+  if (e.k === 'drop') { const w = Ob.COUNTER.indexOf(e.a); fly(kindS(e.b), topOf(S.n), w >= 0 ? barAt(w, Math.min(31, S.bar[w])) : { ...e.a, z: 0.4 }, 0.28, 1, { done: () => hit(w >= 0 ? 'bar' + w : 'in' + Math.round((e.a.x + 0.75 - Ob.POTX[0]) / 3)) }); if (tsec - onEv.t > 0.045) { onEv.t = tsec; Snd.se('drop', { n: S.n }); } }
+  if (e.k === 'cook') { const o = Ob.potOut(e.a); fly(Art.dish(), { x: Ob.POTX[e.a], y: 4.6, z: 1.2 }, { ...o, z: 0.2 + Math.min(14, S.pots[e.a].out / 4) * Art.DISHH[S.town] }, 0.42, 1.1, { done: () => hit('out' + e.a) }); hit('pot' + e.a); if (tsec - onEv.t > 0.1) { onEv.t = tsec; Snd.se('cook'); } }
   if (e.k === 'serve') {
     const w = e.a, c0 = Ob.COUNTER[w], cs = crowd.map((_, i) => i).filter(i => Math.abs(seat(i, 0).x - c0.x) < 2.3), c = cs[Math.floor(Math.random() * cs.length)], L = crowd[c], o = L.shift(); L.push({ x: seat(c, ROWS).x + Math.random() - 0.5, y: seat(c, ROWS + 1).y, v: Math.floor(Math.random() * 5), p: Math.random() * 6 });
-    fly(Art.dish(), barAt(w, Math.min(31, S.bar[w])), { x: o.x, y: o.y, z: 0.7 }, 0.25, 0.7); fx.push({ gone: o, t: -0.2, d: 1.1, dir: Math.random() < 0.5 ? -1 : 1 }); const n = Math.min(89, S.bills[w] / p); fly(Art.leaf(Math.floor(Math.random() * 3)), { x: o.x, y: o.y, z: 0.6 }, cashAt(w, n | 0), 0.5, 1.6, { wait: 0.22 }); if (tsec - onEv.v > 0.12) { onEv.v = tsec; Snd.se('serve'); }
+    fly(Art.dish(), barAt(w, Math.min(31, S.bar[w])), { x: o.x, y: o.y, z: 0.7 }, 0.25, 0.7); fx.push({ gone: o, t: -0.2, d: 1.1, dir: Math.random() < 0.5 ? -1 : 1 }); const n = Math.min(89, S.bills[w] / p); fly(Art.leaf(Math.floor(Math.random() * 3)), { x: o.x, y: o.y, z: 0.6 }, cashAt(w, n | 0), 0.55, 1.9, { wait: 0.22, r: 6, done: () => hit('cash' + w) }); hit('bar' + w); if (tsec - onEv.v > 0.12) { onEv.v = tsec; Snd.se('serve'); }
   }
-  if (e.k === 'cash') { for (let i = 0; i < e.n; i++) fly(Art.leaf(i % 3), { x: e.a.x + Math.random() - 0.5, y: e.a.y + Math.random() - 0.5, z: Math.random() * 0.6 }, null, 0.3 + i * 0.012, 1.4, { to: () => ({ x: S.x, y: S.y, z: 1 }) }); const l = txt.find(t => t.sum && t.t < 1); if (l) { l.sum += e.b; l.s = '+' + num(l.sum); l.t = Math.min(l.t, 0.2); l.x = S.x; l.y = S.y; } else txt.push({ x: S.x, y: S.y, z: 2.2, t: 0, sum: e.b, s: '+' + num(e.b) }); if (tsec - onEv.g > 0.25) { onEv.g = tsec; Snd.se('cash', { n: e.n }); } }
-  if (e.k === 'pay' && tsec - onEv.p > 0.05) { onEv.p = tsec; fly(Art.leaf(Math.floor(Math.random() * 3)), { x: S.x, y: S.y, z: 1 }, { ...e.a, z: 0 }, 0.25, 1); Snd.se('pay'); }
+  if (e.k === 'cash') { for (let i = 0; i < e.n; i++) fly(Art.leaf(i % 3), { x: e.a.x + Math.random() - 0.5, y: e.a.y + Math.random() - 0.5, z: Math.random() * 0.6 }, null, 0.3 + i * 0.018, 1.8, { to: () => ({ x: S.x - turn * 0.5, y: S.y, z: 1 }), r: 5, done: () => hit('wad') }); const l = txt.find(t => t.sum && t.t < 1); if (l) { l.sum += e.b; l.s = '+' + num(l.sum); l.t = Math.min(l.t, 0.2); l.x = S.x; l.y = S.y; } else txt.push({ x: S.x, y: S.y, z: 2.2, t: 0, sum: e.b, s: '+' + num(e.b) }); if (tsec - onEv.g > 0.25) { onEv.g = tsec; Snd.se('cash', { n: e.n }); } }
+  if (e.k === 'pay' && tsec - onEv.p > 0.05) { onEv.p = tsec; fly(Art.leaf(Math.floor(Math.random() * 3)), { x: S.x - turn * 0.5, y: S.y, z: 1 }, { ...e.a, z: 0 }, 0.3, 1.2, { r: 4 }); Snd.se('pay'); }
   if (e.k === 'up') { pop(e.a.x, e.a.y, 0.4, '#ffe27a', 26, 5); pop(e.a.x, e.a.y, 0.4, '#ffffff', 12, 4); txt.push({ x: e.a.x, y: e.a.y, z: 1.4, t: -0.2, s: Ob.UP.find(u => u.id === e.b).n + '！', big: 1 }); Snd.se('up'); navigator.vibrate?.(30); save(); if (e.b === 'next') setTimeout(clear, 1100); }
 }
 Object.assign(onEv, { c: 0, t: 0, v: 0, p: 0, g: 0 });
 
 /* ---------- 描く ---------- */
-const LAY = []; const add = (y, f) => LAY.push({ y, f });
-const stack = (s, x, y, n, h, cols, dx, dy, max = 60) => { n = Math.min(n, max); const per = Math.ceil(n / cols.length); for (const [q, [a, b]] of cols.entries()) for (let i = 0; i * cols.length + q < n; i++) Art.put(g, s, sx(x + a * dx), sy(y + b * dy, i * h)); return per; };
+const HP = { x: 0, y: 0, f: 1, sp: 0 }, LAY = []; const add = (y, f) => LAY.push({ y, f });
+const stack = (s, x, y, n, h, cols, dx, dy, key, max = 60) => { h *= jig(key, 0.22); n = Math.min(n, max); const per = Math.ceil(n / cols.length); for (const [q, [a, b]] of cols.entries()) for (let i = 0; i * cols.length + q < n; i++) Art.put(g, s, sx(x + a * dx), sy(y + b * dy, i * h)); return per; };
 const SQ = [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5], [0.5, 0.5]];
 const shadow = (x, y, r, a = 0.28) => { g.fillStyle = `rgba(20,10,40,${a})`; g.beginPath(); g.ellipse(sx(x), sy(y), r * U, r * U * 0.4, 0, 0, 7); g.fill(); };
 const tray = (x, y, w, h, c) => { g.fillStyle = c; g.strokeStyle = '#5b361f'; g.lineWidth = 0.05 * U; g.beginPath(); g.roundRect(sx(x - w / 2), sy(y - h / 2), w * U, h * U * FY, 0.12 * U); g.fill(); g.stroke(); };
@@ -89,10 +97,10 @@ function belt(L, item, gap = 0.62, v = 1.5, flow = true) {
 const FONT = '"Potta One","Zen Kaku Gothic New",sans-serif';
 function label(t, x, y, px, f = '#fff', s = Art.INK, w = 0.24) { g.font = `${px}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; if (s) { g.strokeStyle = s; g.lineWidth = px * w; g.strokeText(t, x, y); } g.fillStyle = f; g.fillText(t, x, y); }
 function pad(u) {
-  const p = Ob.padAt(u), c = Ob.cost(S, u), left = c - (S.paid[u.id] || 0), on = Ob.near(S, p, 0.95), can = S.cash >= left, w = 2.5 * U, h = 1.75 * U * FY, x = sx(p.x) - w / 2, y = sy(p.y) - h / 2, k = 1 - left / c;
+  const p = Ob.padAt(u), G0 = grow('pad' + u.id) * (Ob.near(S, Ob.padAt(u), 0.95) ? 1.05 + Math.sin(tsec * 9) * 0.02 : 1); g.save(); g.translate(sx(p.x), sy(p.y)); g.scale(G0, G0); g.translate(-sx(p.x), -sy(p.y)); const c = Ob.cost(S, u), left = c - (S.paid[u.id] || 0), on = Ob.near(S, p, 0.95), can = S.cash >= left, w = 2.5 * U, h = 1.75 * U * FY, x = sx(p.x) - w / 2, y = sy(p.y) - h / 2, k = 1 - left / c;
   g.beginPath(); g.roundRect(x, y, w, h, 0.18 * U); g.fillStyle = can ? '#2f7d3bcc' : '#3a2440b8'; g.fill(); if (k > 0) { g.save(); g.clip(); g.fillStyle = '#58c04c'; g.fillRect(x, y, w * k, h); g.restore(); }
   g.setLineDash([0.24 * U, 0.16 * U]); g.lineDashOffset = on || can ? -tsec * U * 0.6 : 0; g.strokeStyle = can ? '#d6ff9a' : '#ffffffcc'; g.lineWidth = (on ? 0.1 : 0.06) * U; g.beginPath(); g.roundRect(x, y, w, h, 0.18 * U); g.stroke(); g.setLineDash([]);
-  const fs = Math.min(0.31 * U, (w * 0.92) / [...u.n].length); label(u.n, sx(p.x), sy(p.y) - h * 0.2, fs); const t = num(left), q = 0.42 * U; g.font = `${q}px ${FONT}`; const tw = g.measureText(t).width; Art.put(g, Art.leaf(1), sx(p.x) - tw / 2 - 0.05 * U, sy(p.y) + h * 0.25, 1); label(t, sx(p.x) + 0.2 * U, sy(p.y) + h * 0.21, q, can ? '#f3ffd9' : '#fff');
+  const fs = Math.min(0.31 * U, (w * 0.92) / [...u.n].length); label(u.n, sx(p.x), sy(p.y) - h * 0.2, fs); const t = num(left), q = 0.42 * U; g.font = `${q}px ${FONT}`; const tw = g.measureText(t).width; Art.put(g, Art.leaf(1), sx(p.x) - tw / 2 - 0.05 * U, sy(p.y) + h * 0.25, 1); label(t, sx(p.x) + 0.2 * U, sy(p.y) + h * 0.21, q, can ? '#f3ffd9' : '#fff'); g.restore();
 }
 function draw(dt) {
   tsec += dt; if (!ground) ground = drawGround(); g.setTransform(D, 0, 0, D, 0, 0); g.fillStyle = SKY[S.town][1]; g.fillRect(0, 0, W, H); g.drawImage(ground, sx(WX[0]), sy(WY[0]), ground.width / D, ground.height / D);
@@ -101,37 +109,41 @@ function draw(dt) {
   const bx = 1.62, cutY = 2.35; if (run) { dist += dt * Ob.cutRate(S) * 0.2; spin += dt * (9 + lv * 4); }
   g.save(); g.beginPath(); g.rect(sx(bx - 1.32), sy(-9.5), 2.64 * U, sy(3.8) - sy(-9.5)); g.clip(); g.fillStyle = '#3f74c9'; g.fillRect(sx(bx - 1.32), sy(-9.5), 2.64 * U, 15 * U); g.fillStyle = '#232940'; g.fillRect(sx(bx - 1.1), sy(-9.5), 2.2 * U, 15 * U); g.fillStyle = '#39415c'; for (let y = -9.5 + ((dist * 1) % 0.5); y < 4; y += 0.5) g.fillRect(sx(bx - 1.05), sy(y), 2.1 * U, 0.12 * U); g.restore();
   g.save(); g.beginPath(); g.rect(sx(-1), 0 - U * 2, 5 * U, sy(cutY) + U * 2); g.clip(); { const LEN = 4.6, GAP = 6.1; for (let k = 2; k >= -1; k--) { const y = cutY + ((dist + 1) % GAP) - k * GAP + LEN * 0.0 + (k < 0 ? 0 : 0); if (y > cutY + LEN + 0.5 || y - LEN < -14) continue; Art.big(g, sx(bx), sy(y), LEN); } } g.restore();
-  for (let i = 0; i <= lv; i++) { const a = [0.75, -0.75, 0][i] + Math.sin(tsec * 1.7 + i * 2) * 0.22, y = cutY - (i === 2 ? 1.3 : 0); g.save(); g.translate(sx(bx + a), sy(y, 0.1)); g.scale(1, 0.62); g.rotate(spin * (i % 2 ? -1 : 1)); const s = Art.saw(); g.drawImage(s.c, -s.ox * 0.78, -s.oy * 0.78, s.w * 0.78, s.h * 0.78); g.restore(); }
+  for (let i = 0; i <= lv; i++) { const a = [0.75, -0.75, 0][i] + Math.sin(tsec * 2.3 + i * 2) * 0.42, y = cutY - (i === 2 ? 1.3 : 0) + Math.sin(tsec * 31 + i) * 0.012; g.save(); g.translate(sx(bx + a), sy(y, 0.1)); g.scale(1, 0.62); g.rotate(spin * (i % 2 ? -1 : 1)); const s = Art.saw(); g.drawImage(s.c, -s.ox * 0.78, -s.oy * 0.78, s.w * 0.78, s.h * 0.78); g.restore(); }
   /* 切った山 */
-  const n = Math.min(S.raw, Ob.PILE_MAX), R = Art.raw(); for (const h of HEAP) if (h.i < n) { const Y = sy(h.y, h.z); if (Y > -U && Y < H + U) Art.put(g, R, sx(h.x), Y); }
+  const n = Math.min(S.raw, Ob.PILE_MAX), R = Art.raw(); for (const h of HEAP) { const on = h.i < n; if (!on) { heapK[h.i] = 0; continue; } const k = heapK[h.i] = Math.min(1, heapK[h.i] + dt * 3.2), e = k < 1 ? back(k) : 1, Y = sy(h.y, h.z + (1 - Math.min(1, e)) * 0.9); if (Y > -U && Y < H + U) k < 1 ? k > 0.02 && Art.at(g, R, sx(h.x), Y, (1 - k) * 2, Math.max(0.05, e)) : Art.put(g, R, sx(h.x), Y); }
   /* 床の上の物 */
   if (Ob.has(S, 'feed')) belt([[2.6, 3.5], [Ob.POTX[nP - 1], 3.5]], R, 0.62, 1.6, S.raw > 0);
   if (Ob.has(S, 'line')) belt([[5.2, 6.75], [13.35, 6.75], [13.35, 11.35], [Ob.has(S, 'win2') ? 11.2 : 6.2, 11.35], [6.2, 11.35], [6.2, 12.9]], Art.dish(), 0.8, 2.2, S.pots.some(p => p.out > 0) || S.bar.some(b => b > 0));
   for (const u of Ob.pads(S)) pad(u);
   S.pots.forEach((p, k) => {
-    const i = Ob.potIn(k), o = Ob.potOut(k); tray(i.x, i.y + 0.05, 1.25, 1.1, '#a5683d'); tray(o.x, o.y + 0.05, 1.25, 1.1, '#5d4a5c'); add(4.6, () => { const w = p.in > 0 && p.out < 60, j = w ? Math.sin(tsec * 22) * 0.012 : 0; Art.put(g, Art.stove(), sx(Ob.POTX[k]), sy(4.6), 1 + j); if (w && Math.random() < dt * 7 && S.town < 2) puff.push({ x: Ob.POTX[k] + Math.random() - 0.5, y: 4.5, z: 1.4, vx: 0.1, vz: 0.9, t: 0, d: 1.1, col: '#ffffff', r: 0.17, st: 1 }); });
+    const i = Ob.potIn(k), o = Ob.potOut(k); tray(i.x, i.y + 0.05, 1.25, 1.1, '#a5683d'); tray(o.x, o.y + 0.05, 1.25, 1.1, '#5d4a5c'); add(4.6, () => { const w = p.in > 0 && p.out < 60, G1 = grow('stove' + k), j = jig('pot' + k, 0.07) * (w ? 1 + Math.sin(tsec * 6 + k) * 0.012 : 1); Art.at(g, Art.stove(), sx(Ob.POTX[k]), sy(4.6), 0, G1 * (2 - j), G1 * j); if (w && Math.random() < dt * 7 && S.town < 2) puff.push({ x: Ob.POTX[k] + Math.random() - 0.5, y: 4.5, z: 1.4, vx: 0.1, vz: 0.9, t: 0, d: 1.1, col: '#ffffff', r: 0.17, st: 1 }); });
     if (!p.in && !p.out) add(5.4, () => { const b = Math.sin(tsec * 5) * 0.06; g.fillStyle = '#fffdf5'; g.strokeStyle = Art.INK; g.lineWidth = 0.05 * U; g.beginPath(); g.arc(sx(Ob.POTX[k]), sy(4.6, 2.15 + b), 0.42 * U, 0, 7); g.fill(); g.stroke(); Art.put(g, R, sx(Ob.POTX[k]), sy(4.6, 2.05 + b)); });
-    if (p.in) add(i.y + 0.3, () => stack(R, i.x, i.y, p.in, Art.RAWH[S.town], SQ, 0.56, 0.5)); if (p.out) add(o.y + 0.32, () => stack(Art.dish(), o.x, o.y, p.out, Art.DISHH[S.town], SQ, 0.56, 0.52));
+    if (p.in) add(i.y + 0.3, () => stack(R, i.x, i.y, p.in, Art.RAWH[S.town], SQ, 0.56, 0.5, 'in' + k)); if (p.out) add(o.y + 0.32, () => stack(Art.dish(), o.x, o.y, p.out, Art.DISHH[S.town], SQ, 0.56, 0.52, 'out' + k));
   });
-  for (let w = 0; w < 2; w++) if (S.bills[w]) { const c = Math.min(90, Math.ceil(S.bills[w] / Ob.price(S))); add(Ob.CASH[w].y, () => { for (let i = 0; i < c; i++) { const p = cashAt(w, i); Art.put(g, wad(), sx(p.x), sy(p.y, p.z)); } }); }
+  for (let w = 0; w < 2; w++) if (S.bills[w]) { const c = Math.min(90, Math.ceil(S.bills[w] / Ob.price(S))); add(Ob.CASH[w].y, () => { const J = jig('cash' + w, 0.3); for (let i = 0; i < c; i++) { const p = cashAt(w, i); Art.put(g, wad(), sx(p.x), sy(p.y, p.z * J)); } }); }
   /* 窓口 */
   for (let w = 0; w < 2; w++) { const open = !w || Ob.has(S, 'win2'), x = Ob.COUNTER[w].x; add(13.5, () => counter(x, open, w)); }
   add(13.45, () => fence());
   /* お手伝い・店主 */
-  const He = S.helper; if (He) add(He.y, () => { shadow(He.x, He.y, 0.42); const f = He.face || 1, m = Math.floor((He.walk || 0) * 3) % 4; for (let i = 0; i < He.n; i++) Art.put(g, Art.dish(), sx(He.x - f * 0.42), sy(He.y, 0.4 + i * Art.DISHH[S.town])); Art.put(g, Art.hero('fox', m), sx(He.x), sy(He.y), 1, f); });
+  const He = S.helper; if (He) add(He.y, () => { HP.f += ((He.face || 1) - HP.f) * Math.min(1, dt * 11); const v = Math.hypot(He.x - HP.x, He.y - HP.y) / Math.max(dt, 0.001); HP.sp += (Math.min(1, dt ? v / 3 : 0) - HP.sp) * Math.min(1, dt * 9); HP.x = He.x; HP.y = He.y; shadow(He.x, He.y, 0.42); for (let i = 0; i < He.n; i++) Art.put(g, Art.dish(), sx(He.x - HP.f * (0.5 + HP.sp * Math.pow(i, 1.6) * 0.008)), sy(He.y, 0.4 + i * Art.DISHH[S.town])); Art.person(g, 'fox', sx(He.x), sy(He.y), { ph: (He.walk || 0) * 5.2, sp: HP.sp, f: HP.f, tilt: 0.07 * HP.sp, t: tsec + 3, hold: He.n > 0 }); });
   add(S.y, () => {
-    shadow(S.x, S.y, 0.48); const st = Math.floor(S.walk * 3) % 4, f = S.face, bob = Math.abs(Math.sin(S.walk * 4.7)) * 0.05, h = kindH(S.carry || 'raw'), wn = Math.min(40, Math.ceil(S.cash / Ob.price(S) / 5)), cols = Math.ceil(S.n / 20); const bend = i => lean * i * i * 0.0011;
-    for (let i = 0; i < wn; i++) Art.put(g, wad(), sx(S.x - f * (0.45 + cols * 0.6) - bend(i)), sy(S.y, 0.4 + i * 0.1)); if (S.n) { const s = kindS(S.carry); for (let i = 0; i < S.n; i++) { const { c, z } = colOf(i); Art.put(g, s, sx(S.x - f * (0.45 + c * 0.6) - bend(z)), sy(S.y - 0.05, 0.45 + z * h + bob)); } }
-    Art.put(g, Art.hero('tanuki', st), sx(S.x), sy(S.y, bob), 1, f); if (S.n >= Ob.cap(S)) label('まんぱい', sx(S.x), sy(S.y, 2.05), 0.3 * U, '#ffe27a');
+    const ph = S.walk * 4.6, bob = Math.abs(Math.sin(ph)) * 0.07 * lv2, h = kindH(S.carry || 'raw'), wn = Math.min(40, Math.ceil(S.cash / Ob.price(S) / 5)), cols = Math.ceil(S.n / 20), see = Math.max(0, S.n - air); shadow(S.x, S.y, 0.5 - bob); if (S.n) shadow(S.x - turn * 0.6, S.y + 0.05, 0.4, 0.2);
+    const wj = jig('wad', 0.35), tj = jig('top', 0.1); for (let i = 0; i < wn; i++) Art.at(g, wad(), sx(S.x - turn * (0.5 + cols * 0.6) - bend(i * 0.8)), sy(S.y, 0.4 + i * 0.1 * wj + bob * 0.6), -sag * i * 0.004);
+    if (see) { const s = kindS(S.carry); for (let i = 0; i < see; i++) { const { c, z } = colOf(i); Art.at(g, s, sx(S.x - turn * (0.5 + c * 0.6) - bend(z)), sy(S.y - 0.05, 0.45 + z * h * (1 + (tj - 1) * z * 0.05) + bob * (1 - z * 0.02)), -sag * z * 0.011, i === see - 1 ? tj : 1); } }
+    Art.person(g, 'tanuki', sx(S.x), sy(S.y), { ph, sp: lv2, f: turn, tilt: 0.09 * lv2 - (S.n > 12 ? 0.04 : 0), t: tsec, hold: S.n > 0 || wn > 0 }); if (S.n >= Ob.cap(S)) label('まんぱい', sx(S.x), sy(S.y, 2.1 + Math.sin(tsec * 6) * 0.05), 0.3 * U, '#ffe27a');
   });
   /* おばけの行列 */
-  for (let c = 0; c < COLS; c++) crowd[c].forEach((o, r) => { const t = seat(c, r), k = Math.min(1, dt * 5); o.x += (t.x - o.x) * k; o.y += (t.y - o.y) * k; const Y = sy(o.y); if (Y > H + U * 1.4) return; add(o.y, () => Art.put(g, Art.ghost(o.v, 0), sx(o.x), Y - (0.1 + Math.sin(tsec * 3 + o.p) * 0.06) * U)); });
+  for (let c = 0; c < COLS; c++) crowd[c].forEach((o, r) => {
+    const t = seat(c, r); o.vx ??= 0; o.vy ??= 0; const x0 = o.x, y0 = o.y; damp(o, 'x', 'vx', t.x, 0.42 + (o.p % 1) * 0.2, dt); damp(o, 'y', 'vy', t.y, 0.42 + (o.p % 1) * 0.2, dt); const Y = sy(o.y); if (Y > H + U * 1.4) return;
+    const go = Math.min(1, Math.hypot(o.x - x0, o.y - y0) / Math.max(dt, 0.001)), w = tsec * (2.6 + (o.p % 1)) + o.p * 3, hop = r < 3 && S.bar[o.x > 8.7 && Ob.has(S, 'win2') ? 1 : 0] > 0 ? 0.13 : 0.05, q = Math.sin(w), ky = 1 + q * 0.055 + go * 0.05; add(o.y, () => Art.at(g, Art.ghost(o.v, 0), sx(o.x), Y - (0.08 + hop + q * hop) * U, Math.sin(w * 0.5) * 0.07 + (o.vx || 0) * 0.06, 2 - ky, ky));
+  });
   LAY.sort((a, b) => a.y - b.y); for (const l of LAY) l.f();
   /* 飛ぶ物・湯気・文字 */
   fx = fx.filter(f => {
-    if (f.wait > 0) { f.wait -= dt; return true; } f.t += dt; const k = Math.max(0, f.t / f.d); if (k >= 1) return false;
-    if (f.gone) { const o = f.gone, z = k * k * 6; g.globalAlpha = Math.min(1, (1 - k) * 2.5); Art.put(g, Art.ghost(o.v, 1), sx(o.x + Math.sin(k * 7) * 0.35 * f.dir), sy(o.y, 0.1 + z), 1 + k * 0.15); if (f.t > 0) Art.put(g, Art.dish(), sx(o.x + Math.sin(k * 7) * 0.35 * f.dir), sy(o.y, 0.45 + z), 0.9); g.globalAlpha = 1; return true; }
-    const b = f.to ? f.to() : f.b, a = f.a; Art.put(g, f.s, sx(a.x + (b.x - a.x) * k), sy(a.y + (b.y - a.y) * k, a.z + (b.z - a.z) * k + Math.sin(k * Math.PI) * f.up)); return true;
+    if (f.wait > 0) { f.wait -= dt; return true; } f.t += dt; const k = Math.max(0, f.t / f.d); if (k >= 1) { f.done?.(); return false; }
+    if (f.gone) { const o = f.gone, z = k * k * 6; g.globalAlpha = Math.min(1, (1 - k) * 2.5); const st = 1 + Math.sin(Math.min(1, k * 3) * Math.PI * 2) * 0.16; Art.at(g, Art.ghost(o.v, 1), sx(o.x + Math.sin(k * 7) * 0.35 * f.dir), sy(o.y, 0.1 + z), Math.cos(k * 7) * 0.16 * f.dir, 2 - st, st); if (f.t > 0) Art.put(g, Art.dish(), sx(o.x + Math.sin(k * 7) * 0.35 * f.dir), sy(o.y, 0.45 + z), 0.9); g.globalAlpha = 1; return true; }
+    const b = f.to ? f.to() : f.b, a = f.a; const e = smooth(k), q = 1 - k; Art.at(g, f.s, sx(a.x + (b.x - a.x) * e), sy(a.y + (b.y - a.y) * e, a.z + (b.z - a.z) * e + Math.sin(k * Math.PI) * f.up), (f.r || 0) * q * q, 1 + Math.sin(k * Math.PI) * 0.18); return true;
   });
   puff = puff.filter(p => { p.t += dt; if (p.t > p.d) return false; const k = p.t / p.d; p.x += p.vx * dt; p.z += p.vz * dt; if (!p.st) p.vz -= 9 * dt; g.globalAlpha = (1 - k) * (p.st ? 0.45 : 1); g.fillStyle = p.col; g.beginPath(); g.arc(sx(p.x), sy(p.y, Math.max(0, p.z)), p.r * U * (p.st ? 1 + k : 1), 0, 7); g.fill(); g.globalAlpha = 1; return true; });
   txt = txt.filter(t => { t.t += dt; const k = t.t / 1.2; if (k > 1) return false; if (k < 0) return true; g.globalAlpha = Math.min(1, (1 - k) * 3); label(t.s, sx(t.x), sy(t.y, t.z + k * 0.9), (t.big ? 0.52 : 0.46) * U, t.big ? '#ffe27a' : '#c9ff9a'); g.globalAlpha = 1; return true; });
@@ -155,17 +167,20 @@ const lift = e => { if (e && e.pointerId !== stick.id) return; stick.id = null; 
 function knob() { const k = $('#knob'); k.hidden = false; k.style.transform = `translate(${stick.x0}px,${stick.y0}px)`; k.firstElementChild.style.transform = `translate(${stick.x * RAD}px,${stick.y * RAD}px)`; }
 addEventListener('keydown', e => { if (play && !paused && /^(Arrow|[wasd]$)/.test(e.key)) { keys.add(e.key); if (e.key[0] === 'A') e.preventDefault(); } }); addEventListener('keyup', e => keys.delete(e.key)); addEventListener('blur', () => { keys.clear(); lift(); });
 let last = 0, acc = 0, saveT = 0, intro = 0; /* intro … 開店の前に、切っている所を見せる秒数（さわると飛ばせる） */
+/* コマが落ちている端末では、絵の細かさを下げて、なめらかさを守る */
+let slow = 0, cnt = 0;
+function pace(real) { if (!play || paused) return; cnt++; if (real > 0.0215 && real < 0.09) slow++; if (cnt < 150) return; if (slow > 60 && fine > 1.25) { fine = fine > 2 ? 2 : fine > 1.5 ? 1.5 : 1.25; size(); } cnt = slow = 0; }
 function frame(t) {
-  requestAnimationFrame(frame); const real = Math.min(0.1, (t - last) / 1000 || 0); last = t; if (!S || document.hidden) return; const dt = paused ? 0 : real * (play ? sp : 1);
-  if (dt) { const m = play ? move() : { x: 0, y: 0 }, l = Math.hypot(m.x, m.y); if (l > 1) { m.x /= l; m.y /= l; } acc += dt; while (acc > 0) { const d = Math.min(acc, 1 / 40); acc -= d; Ob.step(S, d, m); } for (const e of S.ev) onEv(e); S.ev.length = 0; vx += (m.x - vx) * Math.min(1, dt * 6); lean += (vx * 1.6 - lean) * Math.min(1, dt * 7); }
-  const vw = W / U / 2, tx = Math.min(15.3 - vw, Math.max(0.2 + vw, S.x - (S.x < 6 ? 0.8 : 0))), ty = Math.min(15.2, Math.max(5.2, S.y - 0.3)), see = !play || intro > 0, k = Math.min(1, real * (play && !see && tsec - seen < 1.2 ? 3 : 6)); if (see) seen = tsec; if (play && intro > 0) intro -= real; if (W / U > 15) cam.x = 7.75; else cam.x += ((see ? 0.2 + vw : tx) - cam.x) * k; cam.y += ((see ? (play ? 2.6 : 3.4) : ty) - cam.y) * k;
+  requestAnimationFrame(frame); let real = Math.min(0.1, (t - last) / 1000 || 0); last = t; for (const h of [60, 120]) if (Math.abs(real - 1 / h) < 0.0022) real = 1 / h; /* 画面の書きかえの、わずかなばらつきを消す */ pace(real); if (!S || document.hidden) return; const dt = paused ? 0 : real * (play ? sp : 1);
+  if (dt) { const w = play && intro <= 0 ? move() : { x: 0, y: 0 }, l = Math.hypot(w.x, w.y); if (l > 1) { w.x /= l; w.y /= l; } const ea = 1 - Math.exp(-dt * (l > 0.05 ? 13 : 17)); mx += (w.x - mx) * ea; my += (w.y - my) * ea; if (!l && Math.hypot(mx, my) < 0.09) mx = my = 0; const m = { x: mx, y: my }; acc += dt; while (acc > 0) { const d = Math.min(acc, 1 / 40); acc -= d; Ob.step(S, d, m); } for (const e of S.ev) onEv(e); S.ev.length = 0; turn += (S.face - turn) * (1 - Math.exp(-dt * 13)); lv2 += (Math.min(1, Math.hypot(mx, my)) - lv2) * (1 - Math.exp(-dt * 14)); const n = Math.ceil(dt / 0.008); for (let i = 0; i < n; i++) { const d = dt / n; sagV += ((mx * 1.5 - sag) * 95 - sagV * 6.5) * d; sag += sagV * d; } wob += (Math.min(1, Math.abs(sagV) * 0.12 + lv2 * 0.35) - wob) * (1 - Math.exp(-dt * 5)); }
+  const vw = W / U / 2, tx = Math.min(15.3 - vw, Math.max(0.2 + vw, S.x - Math.max(0, 6.8 - S.x) * 0.75 + mx * 0.9)), ty = Math.min(15.2, Math.max(5.2, S.y - 0.3 + my * 0.8)), see = !play || intro > 0, ease = see ? 0.5 : tsec - seen < 1.6 ? 0.55 : 0.24; if (see) seen = tsec; if (play && intro > 0) intro -= real; if (W / U > 15) cam.x = 7.75; else damp(cam, 'x', 'vx', see ? 0.2 + vw : tx, ease, real); damp(cam, 'y', 'vy', see ? (play ? 2.6 : 3.4) : ty, ease, real);
   draw(dt); hud(); if (play && !paused && (saveT += real) > 3) { saveT = 0; save(); }
 }
 let seen = -9, shown = ''; function hud() { const s = num(S.cash); if (s !== shown) { shown = s; $('#cash b').textContent = s; } }
 
 /* ---------- まわりの画面 ---------- */
 const T = () => Ob.TOWN[S.town], place = () => `${T().name}　${T().shop}${S.lap > 1 ? `（${S.lap}周目）` : ''}`;
-function load(s) { S = s; if (S.t === 0) for (let i = 0; i < 60; i++) Ob.step(S, 1 / 30, { x: 0, y: 0 }), (S.t = 0); S.ev = []; fx = []; puff = []; txt = []; dist = 0; lean = vx = 0; fillCrowd(); size(); cam = { x: 0.2 + W / U / 2, y: 3.4 }; $('#town').textContent = place(); }
+function load(s) { S = s; if (S.t === 0) for (let i = 0; i < 60; i++) Ob.step(S, 1 / 30, { x: 0, y: 0 }), (S.t = 0); S.ev = []; fx = []; puff = []; txt = []; dist = 0; mx = my = sag = sagV = wob = air = lv2 = 0; turn = S.face; if (S.helper) Object.assign(HP, { x: S.helper.x, y: S.helper.y }); for (const k in since) delete since[k]; heapK.fill(1); for (const u of Ob.pads(S)) since['pad' + u.id] = -9; S.pots.forEach((_, k) => (since['stove' + k] = -9)); fillCrowd(); size(); cam = { x: 0.2 + W / U / 2, y: 3.4, vx: 0, vy: 0 }; $('#town').textContent = place(); }
 function title() {
   play = false; paused = false; G = null; lift(); let o = store.get(KEY, null); const ok = Ob.ok(o); if (ok && o.up.includes('next')) o = Ob.next(o); /* 次の町へ行く画面で閉じた時 */ load(ok ? { ...Ob.fresh(), ...o } : Ob.fresh()); document.body.className = 'ti';
   $('#ti').innerHTML = `<h1 class="logo" aria-label="おばけ横丁"><i>広告のまま遊べる</i><span>おばけ</span><b>横丁</b></h1><div class="tb"><p>切って、運んで、煮こんで。<br>腹ぺこのおばけに、どんどん出そう！</p>${ok ? `<button type="button" class="hot" data-a="go">つづきから<small>${esc(place())}</small></button><button type="button" class="sub" data-a="fresh">はじめから</button>` : '<button type="button" class="hot" data-a="go">店をひらく</button>'}<a class="home" href="${esc(CFG.home)}">ホームに戻る</a></div>`;
