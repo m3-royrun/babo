@@ -8,7 +8,7 @@ function setEnt(id, e) { // e = null で削除。公開中と同じ内容にな�
   if (e) ENT[id] = e; else delete ENT[id];
 }
 async function putImg(id, blob) { // 名前は中身の sha256。同じ画像は二度入れない
-  const buf = await blob.arrayBuffer(), ext = { 'image/png': 'png', 'image/webp': 'webp' }[blob.type] || 'jpg', key = `${await sha256Hex(buf)}.${ext}`;
+  const buf = await blob.arrayBuffer(), key = `${await sha256Hex(buf)}.${extOf(blob.type)}`;
   if (ENT[id].img === key) return false;
   await idb('readwrite', s => { s.put(blob, key); }); setEnt(id, { ...ENT[id], img: key, up: 1 }); showImg(id, key, blob); return true;
 }

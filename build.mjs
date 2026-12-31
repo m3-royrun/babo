@@ -19,7 +19,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // アプリの版（直したら上げる。画面の左上に「Ver.」で出る）
-const APP_VERSION = '1.31.1';
+const APP_VERSION = '1.31.2';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ROOT, 'src');
@@ -28,8 +28,8 @@ const ENVS = JSON.parse(readFileSync(join(ROOT, 'config/envs.json'), 'utf8'));
 
 // 共通と、管理者だけ・ユーザーだけのスクリプト（読み込む順）
 const JS = {
-  head: ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'shared/01b-rand.js', 'shared/02-data.js', 'shared/03-ui-common.js', 'shared/03c-nav.js', 'shared/03b-dialog.js'],
-  adminA: ['admin/04-admin.js'],
+  head: ['boot/00-config.js', 'boot/00-sb.js', 'shared/01-core.js', 'shared/01b-rand.js', 'shared/02b-master-common.js', 'shared/02-data.js', 'shared/03-ui-common.js', 'shared/03c-nav.js', 'shared/03b-dialog.js'],
+  adminA: ['admin/04a-admin-common.js', 'admin/04-admin.js'],
   mid: [
     'shared/05a-sortable.js',
     'shared/05b-deck-common.js',
@@ -423,11 +423,11 @@ export function twinJs(base, eng) {
 // 読み込む順。'=' … src/js/ の中（バボカと共用の shared・admin・boot と、カードゲーム共通の card）／なし … src/<ゲーム>/js/ の中
 // card/c- … カードゲーム全部の共通、card/d- … デッキを組むゲームの共通
 const DECK_GAME_JS = {
-  head: ['=boot/00-config', '=boot/00-sb', '=shared/01-core', '=shared/01b-rand', 'data', '=card/d-engine', 'engine', 'cpu', '=card/c-base', '=shared/16q-sync', 'base', '=card/d-base', '=shared/16r-merge', '=shared/03-ui-common', '=shared/03c-nav', '=shared/03b-dialog', 'filter', '=card/d-filter'],
+  head: ['=boot/00-config', '=boot/00-sb', '=shared/01-core', '=shared/01b-rand', 'data', '=card/d-engine', 'engine', 'cpu', '=shared/02b-master-common', '=card/c-base', '=shared/16q-sync', 'base', '=card/d-base', '=shared/16r-merge', '=shared/03-ui-common', '=shared/03c-nav', '=shared/03b-dialog', 'filter', '=card/d-filter'],
   user: ['=user/90-stubs', '=shared/16u-push', '=shared/16n-friend', '=shared/16p-own'],
   mid: ['=shared/05a-sortable', '=shared/05b-deck-common', '=shared/05c-deck-image', '=shared/05d-deck-many', 'deck', '=card/d-deck', '=card/d-cardlist', '=shared/19b-cardlist-common', '=shared/06-records', '=shared/16a-backup', '=shared/16o-avatar', '=shared/16d-dist', '=shared/16e-changelog'],
   userB: ['=shared/16f-playlog', '=shared/16i-clock', '=shared/16l-nofx', '=shared/16m-snd', 'snd', '=shared/16k-fx', 'fx', 'board', 'cutin', '=shared/07b-setup-common', '=shared/16w-match-ui', '=card/c-play', 'play', '=card/d-play', '=shared/16g-playhist', '=shared/16t-cpulv', '=shared/16j-gaunt', '=shared/16b-deck-lock', '=card/d-online', 'online', '=shared/16v-online-core', '=card/c-online', '=shared/16h-room', '=card/d-learn', '=shared/18b-learn-send'],
-  adminB: ['=card/c-admin', '=card/d-publish', 'import', '=card/d-import', 'admin', '=card/d-admin', '=admin/22-dist', '=admin/23-changelog', '=admin/24-playlog', '=admin/25-back'],
+  adminB: ['=admin/04a-admin-common', '=card/c-admin', '=card/d-publish', 'import', '=card/d-import', 'admin', '=card/d-admin', '=admin/22-dist', '=admin/23-changelog', '=admin/24-playlog', '=admin/25-back'],
   tail: ['=boot/00-auth', 'ui', '=card/d-ui', '=card/c-main'],
 };
 // ルールの説明（設定の中）：GUIDE_JS を user に足す
@@ -438,11 +438,11 @@ const withLook = js => ({ ...js, userB: ['net', LOOK_JS, ...js.userB] }); // net
 const withTree = js => ({ ...js, userB: ['twin', 'net', LOOK_JS, '=card/c-tree', ...js.userB] }); // ターンの手順をまるごと試す先読み（twin … 待たないエンジン）
 const withTutor = js => ({ ...js, user: [...js.user, ...GUIDE_JS], userB: js.userB.flatMap(f => (f === '=card/d-play' ? [f, 'tutor', '=shared/03f-coach', '=card/d-tutor'] : [f])) });
 const AUTO_JS = {
-  head: ['=boot/00-config', '=boot/00-sb', '=shared/01-core', '=shared/01b-rand', 'data', 'engine', 'cpu', '=card/c-base', '=shared/16q-sync', 'base', '=shared/03-ui-common', '=shared/03c-nav', '=shared/03b-dialog'],
+  head: ['=boot/00-config', '=boot/00-sb', '=shared/01-core', '=shared/01b-rand', 'data', 'engine', 'cpu', '=shared/02b-master-common', '=card/c-base', '=shared/16q-sync', 'base', '=shared/03-ui-common', '=shared/03c-nav', '=shared/03b-dialog'],
   user: ['=user/90-stubs', '=shared/16u-push', '=shared/16n-friend', '=shared/16p-own', ...GUIDE_JS],
   mid: ['cardlist', '=shared/06-records', '=shared/16a-backup', '=shared/16o-avatar', '=shared/16e-changelog'],
   userB: [LOOK_JS, '=shared/16f-playlog', '=shared/16i-clock', '=shared/16l-nofx', '=shared/16m-snd', 'snd', '=shared/07b-setup-common', '=shared/16w-match-ui', '=card/c-play', 'play', '=shared/03f-coach', 'tutor', '=shared/16g-playhist', '=shared/16t-cpulv', '=shared/16j-gaunt', 'online', '=shared/16v-online-core', '=card/c-online', '=shared/16h-room'],
-  adminB: ['=admin/23-changelog', '=admin/24-playlog', '=card/c-admin', 'admin', '=admin/25-back'],
+  adminB: ['=admin/23-changelog', '=admin/24-playlog', '=admin/04a-admin-common', '=card/c-admin', 'admin', '=admin/25-back'],
   tail: ['=boot/00-auth', 'ui', '=card/c-main'],
 };
 // id … 表・関数・CFG.game の名前と、アプリの場所 / prod … 本番にも出すか / font … 書体を Zen Kaku Gothic New にするか
@@ -453,7 +453,7 @@ const DB_NAMES = { '16d-dist': ['dist_decks'], '16e-changelog': ['changelog'], '
 const dbSwap = id => Object.fromEntries(Object.entries(DB_NAMES).map(([f, L]) => [f, L.map(n => [`'${n}'`, `'${id}_${n}'`])]));
 const GAMES = [
   {
-    id: 'horo', dir: 'horo', name: 'ホロビート', maker: MAKER, short: 'ホロビート', ver: '2.36.1', prod: true, font: true, js: withTree(withTutor(DECK_GAME_JS)), page: { FONT: 'Yuji+Boku', EXDECK: '例：赤単七尾', FIRST: '先手', SECOND: '後手' }, theme: '#1a1127', bg: '#251a35',
+    id: 'horo', dir: 'horo', name: 'ホロビート', maker: MAKER, short: 'ホロビート', ver: '2.36.2', prod: true, font: true, js: withTree(withTutor(DECK_GAME_JS)), page: { FONT: 'Yuji+Boku', EXDECK: '例：赤単七尾', FIRST: '先手', SECOND: '後手' }, theme: '#1a1127', bg: '#251a35',
     swap: {
       ...dbSwap('horo'),
       '01-core': [['（オフライン）', '']],
@@ -462,14 +462,14 @@ const GAMES = [
     },
   },
   {
-    id: 'niji', dir: 'niji', back2: 'カラーカード', name: 'にじなな', maker: MAKER + '・ANYCOLOR株式会社', short: 'にじなな', ver: '0.35.1', prod: true, font: true, js: withTree(withTutor(DECK_GAME_JS)), page: { FONT: 'Mochiy+Pop+One', EXDECK: '例：月ノ美兎', FIRST: '先攻', SECOND: '後攻' }, theme: '#0b132c', bg: '#101a3a',
+    id: 'niji', dir: 'niji', back2: 'カラーカード', name: 'にじなな', maker: MAKER + '・ANYCOLOR株式会社', short: 'にじなな', ver: '0.35.2', prod: true, font: true, js: withTree(withTutor(DECK_GAME_JS)), page: { FONT: 'Mochiy+Pop+One', EXDECK: '例：月ノ美兎', FIRST: '先攻', SECOND: '後攻' }, theme: '#0b132c', bg: '#101a3a',
     swap: {
       ...dbSwap('niji'),
       '01-core': [['（オフライン）', '']],
     },
   },
   {
-    id: 'autorica', dir: 'auto', nobk: true, name: 'オートリカ', maker: 'amii games. ', short: 'オートリカ', ver: '0.21.1', prod: true, font: false, js: AUTO_JS, theme: '#3f4751', bg: '#24282e',
+    id: 'autorica', dir: 'auto', nobk: true, name: 'オートリカ', maker: 'amii games. ', short: 'オートリカ', ver: '0.21.2', prod: true, font: false, js: AUTO_JS, theme: '#3f4751', bg: '#24282e',
     swap: {
       '06-records': [['デッキ', '機士']],
       '16g-playhist': [['デッキ', '機士']],

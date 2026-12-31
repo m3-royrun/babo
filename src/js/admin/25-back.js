@@ -73,9 +73,7 @@ async function setBack(blob, f = 'back') {
 async function sendBack(f = 'back') {
   const b = await idb('readonly', s => s.get(DR[f]));
   if (!b) throw new Error('この端末に裏面・舞台の画像がありません。もう一度選んでください');
-  await SB.upload(CFG.game + '/img/' + DR[f], b, false).catch(x => {
-    if (!(x.status === 409 || /duplicate|exists/i.test(x.message))) throw x;
-  });
+  await upOnce(CFG.game + '/img/' + DR[f], b);
 }
 /* 引っ越しファイルの裏面：名前と中身（sha256）が合う時だけ下書きに入れる */
 async function moveBack(D, f = 'back') {
@@ -85,7 +83,7 @@ async function moveBack(D, f = 'back') {
     const buf = Uint8Array.from(atob(String(Object.hasOwn(D.imgs || {}, k) ? D.imgs[k] : '')), c => c.charCodeAt(0));
     if ((await sha256Hex(buf)) !== k.slice(0, 64)) return;
     await idb('readwrite', s => {
-      s.put(new Blob([buf], { type: { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' }[k.split('.')[1]] }), k);
+      s.put(new Blob([buf], { type: imgMime(k) }), k);
     });
     DR[f] = k;
   } catch (e) {}

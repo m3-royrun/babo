@@ -107,10 +107,6 @@ const blobData = b =>
     fr.onerror = () => ng(fr.error);
     fr.readAsDataURL(b);
   });
-async function sha256Hex(buf) {
-  const h = await crypto.subtle.digest('SHA-256', buf);
-  return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join('');
-}
 
 /* ========== マスタ（Supabase）のキャッシュ ========== */
 /* マスタから来たカードは「データ」として扱う：形と長さを確かめ、知らない項目は捨てる */
@@ -138,26 +134,7 @@ function masterCard(o) {
   if (okImgKey(o.imgKey)) c.imgKey = o.imgKey;
   return c;
 }
-let MS = 'local',
-  MSG = '',
-  MASTER = store.get('vbsim.masterMeta', null); /* { version, sha256, at } 端末にあるマスタの版 */
-function setMS(st, msg) {
-  MS = st;
-  MSG = msg || '';
-  const el = $('#mstat');
-  if (el && typeof msHTML === 'function') el.innerHTML = msHTML();
-  const b = $('#mbar');
-  if (b) b.innerHTML = mbarHTML();
-}
-/* 画面上部の小さな表示（マスタの状態） */
-function mbarHTML() {
-  if (MS === 'loading') return '<span class="mute">カード情報を確認中…</span>';
-  if (MS === 'busy') return `<span class="mute">${esc(MSG)}</span>`;
-  if (MS === 'offline') return '<span class="mute">オフライン（端末に保存したカード情報で動いています）</span>';
-  if (MS === 'error') return `<span class="bad">${esc(MSG || 'カード情報を読み込めませんでした')}</span>`;
-  if (MS === 'empty') return '<span class="bad">まだカード情報が公開されていません</span>';
-  return '';
-}
+let MASTER = store.get('vbsim.masterMeta', null); /* { version, sha256, at } 端末にあるマスタの版（状態の表示 setMS は 02b-master-common.js） */
 async function fetchMeta() {
   const rows = await SB.select('master_meta', 'select=version,sha256,card_count,updated_at&id=eq.1');
   return rows && rows[0] ? rows[0] : null;
@@ -239,13 +216,8 @@ async function initMaster(force) {
 }
 /* 画像：マスタの imgKey とちがう（または無い）ものだけ取ってくる。中身は sha256 で確かめる */
 let imgBusy = false;
-/* マスタの画像を1枚取ってきて、中身を確かめて端末に置く */
-async function getImg(id, key) {
-  const buf = await (await SB.download(key)).arrayBuffer();
-  if (key.slice(4, 68) !== (await sha256Hex(buf))) throw new Error('hash');
-  const t = /\.png$/.test(key) ? 'image/png' : /\.webp$/.test(key) ? 'image/webp' : 'image/jpeg';
-  setImg(id, await blobData(new Blob([buf], { type: t })), key);
-}
+/* マスタの画像を1枚取ってきて、端末に置く */
+const getImg = async (id, key) => setImg(id, await blobData(await getImgBlob(key)), key);
 async function syncBack() {
   if (typeof pubBack !== 'undefined' && pubBack) return; // 管理者がまだ公開していない裏面は残す
   if (!CBACK) {
@@ -264,24 +236,21 @@ async function syncImgs() {
     if (!need.length) return;
     let done = 0,
       lastDraw = Date.now();
-    const q = need.slice();
-    const work = async () => {
-      while (q.length) {
-        const c = q.shift();
-        try {
-          await getImg(c.id, c.imgKey);
-        } catch (e) {
-          if (e && e.code === 'offline') q.length = 0;
-        }
-        done++;
-        setMS('busy', `カード画像を準備中 ${done}/${need.length}`);
-        if (Date.now() - lastDraw > 2500) {
-          lastDraw = Date.now();
-          imgRedraw();
-        }
+    await by4(need, async c => {
+      let go = true;
+      try {
+        await getImg(c.id, c.imgKey);
+      } catch (e) {
+        go = e?.code !== 'offline';
       }
-    };
-    await Promise.all([work(), work(), work(), work()]);
+      done++;
+      setMS('busy', `カード画像を準備中 ${done}/${need.length}`);
+      if (Date.now() - lastDraw > 2500) {
+        lastDraw = Date.now();
+        imgRedraw();
+      }
+      return go;
+    });
     setMS('synced');
     imgRedraw();
   } finally {
@@ -306,15 +275,3 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && appStarted && navigator.onLine) initMaster();
 });
 window.addEventListener('online', () => appStarted && initMaster());
-
-function rerender() {
-  if (view === 'recs') renderRecs();
-  if (view === 'cards') adminTab === 'check' ? renderCheck() : adminTab === 'cards' ? renderCards() : 0;
-  if (view === 'decks') renderDecksKeep();
-  if (view === 'play') renderSetup();
-  if (view === 'clist') renderCardList();
-  const el = $('#mstat');
-  if (el && typeof msHTML === 'function') el.innerHTML = msHTML();
-}
-
-/* ファイルを端末に保存する（ダウンロード） */
