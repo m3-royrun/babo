@@ -554,7 +554,7 @@ function planBlockAll(p, off) {
   const all = [];
   const val = new Map(H.map(i => [i, pvE(p, i, 'bl', 'block')]));
   const consider = s => {
-    if (s.length > 1 && (s[0].c.name === s[1].c.name || (s[2] && (s[2].c.name === s[0].c.name || s[2].c.name === s[1].c.name)))) return;
+    if (s.length > 1 && !namesFit(s)) return;
     let sum = 0;
     for (const i of s) sum += val.get(i);
     if (sum + bonus < need) return;

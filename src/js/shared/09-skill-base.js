@@ -257,12 +257,26 @@ function gutsOf(p, areas) {
 const ALLA = ['serve', 'center', 'receive', 'toss', 'attack'];
 const areasIn = s => [...String(s).matchAll(rxg`(${RX_P})エリア`)].map(m => AREAK[m[1]]);
 /* 「このカードのカード名を「A・B」の代わりに「A」か「B」にする」のカード名の候補（ペアカードでなければ null） */
+const ALIAS_CACHE = new WeakMap();
 function aliasNames(c) {
+  let r = ALIAS_CACHE.get(c);
+  if (r === undefined) ALIAS_CACHE.set(c, (r = aliasNames0(c)));
+  return r;
+}
+function aliasNames0(c) {
   const sk = skillsOf(c)[0];
   if (!sk || sk.kind !== 'alias') return null;
   const m = normT(c.text).match(/の代わりに((?:「[^」]+」か?)+)にする/);
   const names = m ? [...m[1].matchAll(/「([^」]+)」/g)].map(x => x[1]) : [];
   return names.length >= 2 ? names : null;
+}
+/* 一緒に出すキャラが、全員ちがうカード名になれるか（ブロック）。ペアカードは、どちらかの名前になる
+   例：「日向・百沢」2枚は、日向 翔陽と百沢 雄大で出せる。そこに日向 翔陽を足すと、名前が足りないので出せない */
+const canNames = i => (!i.c0 && aliasNames(i.c)) || [i.c.name];
+function namesFit(list, used = []) {
+  if (!list.length) return true;
+  const [i, ...rest] = list;
+  return canNames(i).some(n => !used.includes(nameKey(n)) && namesFit(rest, [...used, nameKey(n)]));
 }
 /* そのエリアに、その名前で出せない理由（トスはレシーブと、アタックはトスと同じカード名にできない） */
 function nameClash(p, area, name) {
@@ -272,13 +286,13 @@ function nameClash(p, area, name) {
   return '';
 }
 /* ペアカードは登場の時にカード名だけを選ぶ（所属・学年・ポジションはカードに書かれたまま）。
-   ターンの終わり（またはコートを離れた時）に元に戻す。avoid：一緒に出す他のカードの名前（ブロック） */
-async function chooseAlias(pi, i, area, avoid = []) {
+   ターンの終わり（またはコートを離れた時）に元に戻す。others：一緒に出す他のカード（ブロック）。残りの人も、ちがう名前になれる名前だけを選べる */
+async function chooseAlias(pi, i, area, others = []) {
   if (i.c0) return;
   const names = aliasNames(i.c);
   if (!names) return;
   const p = G.p[pi];
-  const ok = names.filter(n => !nameClash(p, area, n) && !avoid.some(a => sameName(a, n)));
+  const ok = names.filter(n => !nameClash(p, area, n) && namesFit(others, [nameKey(n)]));
   const list = ok.length ? ok : names;
   let k = 0;
   if (list.length > 1) {

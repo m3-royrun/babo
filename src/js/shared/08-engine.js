@@ -201,7 +201,7 @@ function validAppear(area, list) {
     const bm = G.cur.opp && G.cur.opp.blockMax != null ? G.cur.opp.blockMax : 3;
     if (list.length > bm) return `ブロックは${bm}枚まで`;
     if (list.some(i => pv(i, 'bl') == null)) return 'ブロックが「－」のカードは登場できません';
-    if (new Set(list.map(i => i.c.name)).size < list.length) return '同じカード名は一緒に出せません';
+    if (!namesFit(list)) return '同じカード名は一緒に出せません';
     return '';
   }
   if (list.length !== 1) return '1枚だけ選んでください';
@@ -229,7 +229,7 @@ async function doAppear(list) {
       G.turn,
       i,
       area,
-      list.filter(x => x !== i).map(x => x.c.name),
+      list.filter(x => x !== i),
     );
   for (const i of list) p.hand.splice(p.hand.indexOf(i), 1);
   if (area === 'block') {
