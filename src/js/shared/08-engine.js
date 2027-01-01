@@ -118,6 +118,8 @@ function startGame(d0, d1, mode, names = []) {
 const NEXTA = { draw: 'receive', receive: 'toss', toss: 'attack' };
 function hasOpts(p) {
   if (G.phase === 'attack' || G.phase === 'serve') return true;
+  /* ブロックは、使えるカードがなくても自動で進めない：足りていても、置いたあとに「ロスト」を選べるように（CPU・先読みの中はそのまま進む） */
+  if (G.phase === 'block' && !p.cpu && !SIM) return true;
   return p.hand.some(i => evPlayable(p, i)) || handSkills(p).length > 0;
 }
 let cpuT = null,
@@ -144,12 +146,6 @@ function ask(who, kind, x = {}) {
 }
 function freeNext() {
   G.busy = false;
-  /* 「置いてロスト」：登場した時のスキルまで済んだら、足りていてもロストする */
-  if (G.cur.giveUp) {
-    G.cur.giveUp = false;
-    log(`${cp().name}：キャラを置いて、ロストを宣言`);
-    return lost('ロスト宣言');
-  }
   ask(G.turn, 'free');
 }
 
@@ -762,12 +758,11 @@ function act0(a, arg) {
     return nextMull();
   }
   if (a === 'choose') return choose(arg);
-  if (a === 'appear' || a === 'appearlost') {
-    if (!w.area || (a === 'appearlost' && w.area !== 'block')) return; /* 登場を選ぶ場面でない時に届いた操作（オンライン対戦で二重に届いた時など） */
+  if (a === 'appear') {
+    if (!w.area) return; /* 登場を選ぶ場面でない時に届いた操作（オンライン対戦で二重に届いた時など） */
     const list = arg.map(u => p.hand.find(i => i.u === u)).filter(Boolean);
     const err = validAppear(w.area, list);
     if (err) return;
-    G.cur.giveUp = a === 'appearlost'; /* ブロックに置いて、自分からロストする */
     return doAppear(list);
   }
   if (a === 'noappear') {
