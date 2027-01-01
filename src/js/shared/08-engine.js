@@ -248,6 +248,7 @@ async function doAppear(list) {
   } else {
     const i = list[0];
     p.court[area].push(i);
+    if (G.wait) G.wait.in = true; // もう出た（帯のオフェンスに数えてよい：14-render.js の netHTML）
     log(`${p.name}：${PH[area]}キャラ ${cn(i.c)} が登場`);
   }
   if (area === 'block' && G.inc && G.inc.blockout != null) {
