@@ -13,7 +13,7 @@ function curveHTML(d) {
   const v = Array.from({ length: 10 }, (_, i) => sumBy(d, c => !DG.noCurve(c) && Math.min(9, Math.max(0, c.cost - DG.from)) === i)), m = Math.max(1, ...v), at = i => i + DG.from;
   return `<div class="curve" role="img" aria-label="${DG.cost}ごとの枚数：${v.map((n, i) => `${DG.cost}${at(i)}が${n}枚`).join('、')}">${v.map((n, i) => `<div><b>${n || ''}</b><i style="height:${(n / m) * 38}px"></i><span>${at(i)}</span></div>`).join('')}</div>`;
 }
-/* 05b-deck-common.js に渡す値。DG … 各ゲームの deck.js の値（cost・from コストの呼び名と始まり／noCurve グラフに入れないカード／byCol・colName 色の並べ方／keyPt・chips・stat／list 探す画面に出すカード／found 件数の文／side デッキと別に出すカード。なければ書かない） */
+/* 05b-deck-common.js に渡す値。DG … 各ゲームの deck.js の値（cost・from コストの呼び名と始まり／noCurve グラフに入れないカード／byCol・colName 色の並べ方／keyPt・stat・chips（中身の上に出す内わけ。stat と同じなら書かない）／list 探す画面に出すカード／found 件数の文／side デッキと別に出すカード。なければ書かない） */
 const DV = {
   keyPt: DG.keyPt, chips: DG.chips, stat: DG.stat, curve: curveHTML,
   sorts: { cost: [DG.cost + '順', cs => cs.sort(cardOrd)], no: DSORT.no, name: DSORT.name, pow: ['パワーが高い順', cs => sortCards(cs, 'pow')], color: [DG.colName, cs => cs.sort(DG.byCol)], count: DSORT.count },

@@ -197,16 +197,23 @@ window.addEventListener('beforeunload', e => {
 /* 「カードを探す」の画像表示：カード画像を列で並べ、下に −・枚数・＋（画像をタップで詳細） */
 let poolView = store.get('vbsim.poolView', 'grid'),
   poolCols = store.get('vbsim.poolCols', 4);
+/* 「チャンネルを選ぶ・変える」「デッキのカード」 */
+function goSide(b) {
+  poolSide = b.dataset.side === '1';
+  poolMax = 60;
+  deckTab = 'pool';
+  renderDecksKeep();
+}
+/* チャンネルの欄（にじななだけ。デッキ名のすぐ下） */
+$('#dside')?.addEventListener('click', e => {
+  const s = e.target.closest('[data-side]'),
+    t = e.target.closest('[data-tile]');
+  if (s) goSide(s);
+  else if (t) tileDlg(t.dataset.tile); /* 絵：効果などの詳細 */
+});
 $('#dctl').addEventListener('click', e => {
   const s = e.target.closest('[data-side]');
-  if (s) {
-    poolSide = s.dataset.side === '1';
-    poolMax = 60;
-    deckTab = 'pool';
-    return renderDecksKeep();
-  }
-  const tl = e.target.closest('[data-tile]'); /* チャンネルの絵：効果などの詳細 */
-  if (tl) return tileDlg(tl.dataset.tile);
+  if (s) return goSide(s);
   const v = e.target.closest('[data-dv]');
   if (v) {
     deckView = v.dataset.dv;
@@ -403,7 +410,7 @@ const DSORT = {
 function deckTabHTML(d, k) {
   if (!DV.sorts[deckCardSort]) deckCardSort = Object.keys(DV.sorts)[0];
   $('#dctl').innerHTML =
-    `${sideHTML(d)}${DV.side ? `<h4 class="dmain">デッキ</h4>` : ''}<div class="rchips">${DV.chips(k, d)}<span class="rchip out${k.n !== DECK_N ? ' bad' : ''}">デッキ ${k.n}/${DECK_N}</span></div>${DV.curve?.(d) || ''}
+    `${DV.chips ? `<div class="rchips">${DV.chips(k, d)}<span class="rchip out${k.n !== DECK_N ? ' bad' : ''}">デッキ ${k.n}/${DECK_N}</span></div>` : ''}${DV.curve?.(d) || ''}
 <div class="dtool"><span class="seg2"><button data-dv="grid" class="${deckView === 'grid' ? 'on' : ''}">画像</button><button data-dv="list" class="${deckView === 'list' ? 'on' : ''}">リスト</button></span><select id="dcs" aria-label="カードの並び順">${Object.entries(DV.sorts).map(([v, [t]]) => `<option value="${v}">${t}</option>`).join('')}</select></div>`;
   $('#dcs').value = deckCardSort;
   const cs = deckCards(d).filter(c => !DV.side?.is(c)),
@@ -458,6 +465,7 @@ function renderDecks() {
   if (document.activeElement !== $('#dname')) $('#dname').value = d.name;
   saveBtn();
   const k = deckCheck(d);
+  if (DV.side) $('#dside').innerHTML = sideHTML(d);
   $('#dstat').innerHTML =
     `<div class="dbar${k.n === DECK_N ? ' full' : ''}"><i style="width:${Math.min(100, (k.n / DECK_N) * 100)}%"></i></div><div class="dst"><span class="${k.n === DECK_N ? 'ok' : k.n > DECK_N ? 'bad' : ''}">${k.n} / ${DECK_N}枚</span>${DV.stat(k)}</div>${k.errs.length ? `<div class="bad fs13">${esc(k.errs.join('、'))}</div>` : ''}`;
   $('#dtp').classList.toggle('on', deckTab === 'pool');
