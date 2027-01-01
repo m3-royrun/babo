@@ -521,7 +521,7 @@ async function gate(ctx, s) {
   if (!costs.every(c => c.free)) {
     /* 払っても種類が足りない時は、払う前に知らせる */
     const lack = dropKindsLack(ctx, normT((ctx.self && ctx.self.c.text) || '')),
-      no = ctx.p.cpu && lostPay(ctx);
+      no = ctx.p.cpu && (lostPay(ctx) || (!!ctx.self && linkWaste(ctx.p, ctx.self)));
     const ok = await ask2(
       ctx.pi,
       `${ctx.self ? `「${ctx.self.c.name}」：` : ''}${t}ば使えます。使いますか？${lack ? `\n※${lack}` : ''}`,

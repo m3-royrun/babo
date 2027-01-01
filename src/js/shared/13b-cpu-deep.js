@@ -92,8 +92,10 @@ function deepOpts(w) {
     }
     for (const x of c) ad(x);
     /* 計画（レシーブ・トス・アタック）がそろわなくても出せるキャラと、出さない（手札を残して次のセットへ） */
-    if (w.area === 'receive') for (const i of chars(p.hand)) if (pv(i, 'rc') != null && pvE(p, i, 'rc', 'receive') + evBonus(p, 'receive') + 2 >= off) ad(one(i));
-    if (w.area === 'toss') for (const i of chars(p.hand)) if (!validAppear('toss', [i])) ad(one(i));
+    /* つながる組み合わせ（c）がある時は、つながらないキャラを候補に入れない（linkOnly。引く・回収する・自分で決めるスキルを持つキャラは別） */
+    const lk = i => !W.linkOnly || !c.length || /引|手札に加え|ツーアタック/.test(normT(i.c.text));
+    if (w.area === 'receive') for (const i of chars(p.hand)) if (lk(i) && pv(i, 'rc') != null && pvE(p, i, 'rc', 'receive') + evBonus(p, 'receive') + 2 >= off) ad(one(i));
+    if (w.area === 'toss') for (const i of chars(p.hand)) if (lk(i) && !validAppear('toss', [i])) ad(one(i));
     if (w.area === 'receive' || w.area === 'block') add('no', { a: 'noappear', v: null });
     return opts;
   }
@@ -106,9 +108,9 @@ function deepOpts(w) {
     const key = (a, u) => (a === 'pass' ? 'pass' : a + (cid(u) || u));
     add(key(b[0], b[1]), { a: b[0], v: b[1] ?? null });
     add('pass', { a: 'pass', v: null });
-    for (const i of p.hand) if (evPlayable(p, i) && evSkillOk(i)) add(key('event', i.u), { a: 'event', v: i.u });
-    for (const i of handSkills(p)) if (!tr[G.phase + i.u]) add(key('hskill', i.u), { a: 'hskill', v: i.u });
-    for (const i of trigSkills(p)) if (!tr[G.phase + i.u]) add(key('tskill', i.u), { a: 'tskill', v: i.u });
+    for (const i of p.hand) if (evPlayable(p, i) && evSkillOk(i) && !linkWaste(p, i)) add(key('event', i.u), { a: 'event', v: i.u });
+    for (const i of handSkills(p)) if (!tr[G.phase + i.u] && !linkWaste(p, i)) add(key('hskill', i.u), { a: 'hskill', v: i.u });
+    for (const i of trigSkills(p)) if (!tr[G.phase + i.u] && !linkWaste(p, i)) add(key('tskill', i.u), { a: 'tskill', v: i.u });
     return opts;
   }
   return opts;
