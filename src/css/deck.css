@@ -401,6 +401,21 @@
   padding: 4px 0 8px;
   z-index: 2;
 }
+/* カードゲーム（html/deck-game.html）は2つに分ける：名前と保存（dsn）→ 別に出すカード（流れる）→ 枚数とタブ（dsb） */
+.dsn {
+  z-index: 3;
+  padding-bottom: 0;
+}
+.dsb {
+  top: 58px;
+  padding-top: 6px;
+}
+.dsb .dbar {
+  margin-top: 0;
+}
+#dside:not(:empty) {
+  padding-top: 4px;
+}
 .ok {
   color: var(--ok);
 }
@@ -695,32 +710,31 @@ html.sorting * {
 }
 /* デッキと別に出すカード（にじななのチャンネル。05b-deck-common.js の DV.side） */
 .dside {
-  display: grid;
+  display: flex;
+  align-items: center;
   gap: 10px;
-  margin: 4px 0 18px;
-  padding: 12px;
+  margin: 4px 0 14px;
+  padding: 8px;
   border: 2px solid var(--court);
   border-radius: 12px;
 }
-.dside h4,
-.dmain {
-  margin: 0;
-  font-size: 16px;
+.dside > :nth-child(2):not(button),
+.dside > p {
+  flex: 1;
+  min-width: 0;
 }
-.dsc {
-  display: grid;
-  grid-template-columns: minmax(96px, 42%) minmax(0, 1fr);
-  gap: 12px;
-  align-items: start;
+.dside [data-side] {
+  flex: none;
 }
-.dsc img {
+.dside img {
   display: block;
   width: 100%;
 }
-.dsc .tile {
+.dside .tile {
+  flex: none;
   aspect-ratio: 88/63;
-  width: 100%;
-  border-radius: 8px;
+  width: 104px;
+  border-radius: 6px;
   font-size: 13px;
 }
 .dsw {
@@ -731,25 +745,33 @@ html.sorting * {
 /* 色ごとの枚数 */
 .dcl {
   flex: 1 0 100%;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 9px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  max-width: 460px;
 }
 .dcl > span {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
+  font-size: 13px;
 }
 .dcl > .z {
   opacity: 0.5;
 }
 .dcl i {
-  width: 13px;
-  height: 13px;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
   border-radius: 50%;
   border: 1px solid #fff9;
+  color: #fff;
+  font-size: 11px;
+  font-style: normal;
+  line-height: 1;
 }
-.dsc .tile.pic {
+.dside .tile.pic {
   aspect-ratio: auto;
 }
 /* デッキ一覧の「まとめて編集」（shared/05d-deck-many.js） */

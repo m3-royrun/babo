@@ -26,15 +26,14 @@ function canAdd(d, id) {
   if (!fits(c, ch)) { toast(clsHit(c, ch) ? '限定の条件が、チャンネルと合いません' : `チャンネル（${clsN(ch.c)}）とクラスがちがいます`); return false; } return true;
 }
 /* それぞれの色が何枚あるか（2色以上のカードは、それぞれの色で数える。チャンネルは入れない） */
-const colsH = k => `<span class="dcl" role="group" aria-label="色ごとの枚数">${[...COLS7].map(c => `<span class="${k.cl[c] ? '' : 'z'}"><i style="background:${COLH[c]}"></i>${COLN[c]} <b>${k.cl[c]}</b></span>`).join('')}${k.cl['-'] ? `<span><i></i>なし <b>${k.cl['-']}</b></span>` : ''}</span>`;
+const colsH = k => `<div class="dcl" role="group" aria-label="色ごとの枚数">${[...COLS7, '-'].map(c => `<span class="${k.cl[c] ? '' : 'z'}"${c === '-' ? ' title="色なし"' : ''}><i class="c${c === '-' ? 0 : c}" style="background:${COLH[c] || 'none'}">${c === '-' ? '−' : COLN[c]}</i><b>${k.cl[c]}</b></span>`).join('')}</div>`;
 /* デッキ画面（card/d-deck.js）に渡す、このゲームだけの値 */
 const DG = {
   side: { n: 'チャンネル', k: 'C', is: c => c.k === 'C', skip: ['k', 'cost', 'cl', 'lim'] },
   cost: 'レベル', from: 0, colName: '色が多い順', noCurve: c => c.k === 'C',
   byCol: (a, b) => b.cl.length - a.cl.length || a.cost - b.cost || byNo(a, b),
   keyPt: (c, n) => (c.k === 'C' ? 999 : n * 10 + (c.type === 'char' ? c.cost : 0)),
-  chips: k => `${Object.entries(k.kn).map(([t, n]) => `<span class="rchip out">${KINDN[t]} ${n}</span>`).join('')}`,
-  stat: k => `<span>${k.ch ? esc(clsN(k.ch.c)) : 'チャンネル未選択'}</span><span>ライバー ${k.kn.L}</span><span>イベント ${k.kn.E}</span><span>ステージ ${k.kn.S}</span>${colsH(k)}`,
+  stat: k => `<span>ライバー ${k.kn.L}</span><span>イベント ${k.kn.E}</span><span>ステージ ${k.kn.S}</span>${colsH(k)}`,
   list: k => DB.filter(c => fits(c, k.ch)), // チャンネルを選んだら、そのデッキで使えるカードだけを出す
   found: (k, n, side) => (side ? `チャンネル ${n}件` : k.ch ? `このチャンネルで使えるカード ${n}件` : `${n}件（先にチャンネルを選ぶと、使えるカードだけになります）`),
 };

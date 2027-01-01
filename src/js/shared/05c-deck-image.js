@@ -1,7 +1,7 @@
 /* 05c-deck-image.js：デッキ画像（全部のゲームで共通）
  * ゲームごとの色と内訳は、それぞれのデッキのファイルの DIMG に書く
  *   { main 帯の色, rgb 同じ色の「r,g,b」, gold キーカード, bg 地, line 上の線の右はし, font 書体,
- *     tally(k) → [[枚数, 色, 名前]…] 色ごとの枚数（書くと、segs の内訳バーのかわりに出る）, side(c)・sideCol(c) 別に出すカード（DV.side）の説明と色,
+ *     tally(k) → [[枚数, 色, 名前]…] 色ごとの枚数（書くと、segs の内訳バーのかわりに出る）, side(c)・sideCol(c) 左上に別に出すカード（DV.side。チャンネル）の短い説明と色,
  *     stats(k) → [[数, 英語]…], segs(d, k, list) → [[枚数, 色, 名前, 文字色?]…], cols(c, d) → カードの下の帯の色（1〜2色）, sub(c) → 絵がないカードの説明 } */
 /* all=false（まとめて表示）：同じカードは1枚にまとめて「×枚数」を付ける。all=true（通常表示）：全部並べる
  * 見た目：黒っぽい地にスピード線と斜めの帯。上にデッキ名・枚数・内訳バー・キーカード */
@@ -13,7 +13,7 @@ const DIMG_SCALE = 3.4,
 async function deckImage(d, noImg, all = false, own = false) {
   const V = DIMG;
   const isSide = c => !!DV.side?.is(c),
-    sides = deckCards(d).filter(isSide), /* 上に分けて出すカード（にじななのチャンネル） */
+    sides = deckCards(d).filter(isSide).slice(0, 1), /* 左上に分けて出すカード（にじななのチャンネル） */
     list = deckCards(d).filter(c => !isSide(c));
   const uniq = all ? list.flatMap(c => Array(d.cards[c.id]).fill(c)) : list;
   const k = deckCheck(d),
@@ -28,8 +28,10 @@ async function deckImage(d, noImg, all = false, own = false) {
   const rows = Math.max(1, Math.ceil(n / cols)),
     tally = V.tally?.(k) || [], /* 色ごとの枚数 */
     top = 268, /* 見出しの下の端 */
-    sideH = sides.length ? 262 : 0,
-    head = top + sideH,
+    sdH = 224,
+    sdW = sides.length ? Math.round((sdH * 88) / 63) : 0, /* 別に出すカード（チャンネル。横長）は、見出しの左上に置く。帯にすると場所をとるので、文字は付けない */
+    x0 = pad + (sdW ? sdW + 28 : 0), /* 見出しの文字の左はし */
+    head = top,
     foot = 70;
   const H = Math.round(head + rows * chh + (rows - 1) * gap + foot);
   const RED = V.main,
@@ -150,16 +152,32 @@ async function deckImage(d, noImg, all = false, own = false) {
   const tw = x.measureText(tag).width + 34;
   x.fillStyle = RED;
   poly([
-    [pad + 8, 30],
-    [pad + tw + 8, 30],
-    [pad + tw, 58],
-    [pad, 58],
+    [x0 + 8, 30],
+    [x0 + tw + 8, 30],
+    [x0 + tw, 58],
+    [x0, 58],
   ]);
   x.fill();
   x.fillStyle = '#fff';
-  x.fillText(tag, pad + 17, 51);
+  x.fillText(tag, x0 + 17, 51);
+  /* チャンネルのクラス（「DECK LIST」のとなりに、クラスの色で） */
+  sides.forEach(c => {
+    const t = V.side(c),
+      l = x0 + tw + 10,
+      w = x.measureText(t).width + 30;
+    x.fillStyle = V.sideCol(c);
+    poly([
+      [l + 8, 30],
+      [l + w + 8, 30],
+      [l + w, 58],
+      [l, 58],
+    ]);
+    x.fill();
+    x.fillStyle = '#fff';
+    x.fillText(t, l + 17, 51);
+  });
   /* デッキ名：入る大きさまで小さくして、少し斜めに */
-  const nameW = W - pad * 2 - 210;
+  const nameW = W - x0 - pad - 210;
   let fs = 58;
   x.font = `800 ${fs}px ${F}`;
   while (fs > 32 && x.measureText(String(d.name)).width > nameW) {
@@ -167,7 +185,7 @@ async function deckImage(d, noImg, all = false, own = false) {
     x.font = `800 ${fs}px ${F}`;
   }
   x.save();
-  x.translate(pad, 84 + fs * 0.88);
+  x.translate(x0, 84 + fs * 0.88);
   x.transform(1, 0, -0.14, 1, 0, 0);
   shadow(`rgba(${V.rgb},.55)`, 24);
   x.fillStyle = '#fff';
@@ -176,7 +194,7 @@ async function deckImage(d, noImg, all = false, own = false) {
   x.restore();
   /* 数字：CARDS / CHARA / EVENT */
   const stats = [[k.n, 'CARDS'], ...V.stats(k)];
-  let sx = pad;
+  let sx = x0;
   const sy = 196;
   stats.forEach(([v, l], i) => {
     x.font = `800 italic 38px ${F}`;
@@ -202,9 +220,9 @@ async function deckImage(d, noImg, all = false, own = false) {
   /* 内訳バー（役割・色など） */
   const segs = V.segs?.(d, k, list) || [];
   const tot = segs.reduce((a, s) => a + s[0], 0) || 1;
-  const bx = pad,
+  const bx = x0,
     by = 220,
-    bw = W - pad * 2 - 210,
+    bw = W - x0 - pad - 210,
     bh = 26;
   x.save();
   rrect(x, bx, by, bw, bh, 6);
@@ -279,8 +297,10 @@ async function deckImage(d, noImg, all = false, own = false) {
 
   /* ── 色ごとの枚数（内訳バーのかわりに、同じ場所へ） ── */
   tally.forEach(([v, col, nm], i) => {
-    const w = (bw - 8 * (tally.length - 1)) / tally.length,
-      tx = pad + i * (w + 8),
+    const sm = sdW > 0, /* チャンネルがある時は、幅がせまいので小さめに */
+      g1 = sm ? 6 : 8,
+      w = (bw - g1 * (tally.length - 1)) / tally.length,
+      tx = x0 + i * (w + g1),
       ty = by - 6;
     x.save();
     x.globalAlpha = v ? 1 : 0.4;
@@ -289,7 +309,7 @@ async function deckImage(d, noImg, all = false, own = false) {
     x.fill();
     x.fillStyle = col;
     x.beginPath();
-    x.arc(tx + 20, ty + 20, 10, 0, 7);
+    x.arc(tx + (sm ? 14 : 20), ty + 20, sm ? 8 : 10, 0, 7);
     x.fill();
     x.strokeStyle = 'rgba(255,255,255,.7)';
     x.lineWidth = 1.5;
@@ -297,75 +317,45 @@ async function deckImage(d, noImg, all = false, own = false) {
     x.textBaseline = 'middle';
     x.textAlign = 'left';
     x.fillStyle = '#fff';
-    x.font = `700 17px ${F}`;
-    x.fillText(nm, tx + 36, ty + 21);
+    x.font = `700 ${sm ? 15 : 17}px ${F}`;
+    x.fillText(nm, tx + (sm ? 26 : 36), ty + 21);
     x.textAlign = 'right';
-    x.font = `800 23px ${F}`;
-    x.fillText(String(v), tx + w - 14, ty + 21);
+    x.font = `800 ${sm ? 20 : 23}px ${F}`;
+    x.fillText(String(v), tx + w - (sm ? 7 : 14), ty + 21);
     x.restore();
   });
-  /* ── 別に出すカード（チャンネル） ── */
-  sides.slice(0, 1).forEach(c => {
-    const sy0 = head - sideH + 4,
-      sh = sideH - 26,
-      ch1 = sh - 28,
+  /* ── 別に出すカード（チャンネル）：左上 ── */
+  sides.forEach(c => {
+    const cy = 30,
       im = imgs.get(c.id),
-      cw1 = im ? Math.min((ch1 * im.width) / im.height, 420) : (ch1 * 88) / 63, /* 絵のもとの向きのまま（チャンネルは横長） */
-      cx = pad + 16,
-      cy = sy0 + 14,
-      tx = cx + cw1 + 28,
-      tw = W - pad - 24 - tx,
       col = V.sideCol(c);
-    rrect(x, pad, sy0, W - pad * 2, sh, 14);
-    x.fillStyle = 'rgba(255,255,255,.08)';
-    x.fill();
-    x.lineWidth = 2.5;
-    x.strokeStyle = col;
-    x.stroke();
     x.save();
-    shadow('rgba(0,0,0,.6)', 16, 6);
-    rrect(x, cx, cy, cw1, ch1, 9);
+    shadow('rgba(0,0,0,.6)', 18, 6);
+    rrect(x, pad, cy, sdW, sdH, 12);
     x.fillStyle = '#1c1c21';
     x.fill();
     x.restore();
     x.save();
-    rrect(x, cx, cy, cw1, ch1, 9);
+    rrect(x, pad, cy, sdW, sdH, 12);
     x.clip();
     if (im) {
-      const s = Math.max(cw1 / im.width, ch1 / im.height);
-      x.drawImage(im, cx + (cw1 - im.width * s) / 2, cy + (ch1 - im.height * s) / 2, im.width * s, im.height * s);
+      const s = Math.max(sdW / im.width, sdH / im.height);
+      x.drawImage(im, pad + (sdW - im.width * s) / 2, cy + (sdH - im.height * s) / 2, im.width * s, im.height * s);
     } else {
       x.fillStyle = col;
-      x.fillRect(cx, cy, cw1, ch1);
+      x.fillRect(pad, cy, sdW, sdH);
+      x.fillStyle = '#fff';
+      x.textAlign = 'left';
+      x.textBaseline = 'top';
+      x.font = `800 30px ${F}`;
+      wrapText(x, c.name, pad + 18, cy + 18, sdW - 36, 38, 4);
     }
     x.restore();
-    if (own) ownTag(c, cx + cw1 - 6, cy + 6, 30);
-    x.textAlign = 'left';
-    x.textBaseline = 'alphabetic';
-    x.font = `800 17px ${F}`;
-    const t = DV.side.n,
-      w1 = x.measureText(t).width + 26;
-    x.fillStyle = col;
-    poly([
-      [tx + 7, cy],
-      [tx + w1 + 7, cy],
-      [tx + w1, cy + 28],
-      [tx, cy + 28],
-    ]);
-    x.fill();
-    x.fillStyle = '#fff';
-    x.fillText(t, tx + 15, cy + 20);
-    x.fillStyle = '#d4d4dc';
-    x.font = `700 17px ${F}`;
-    x.fillText(V.side(c), tx + w1 + 20, cy + 20);
-    let ns = 36;
-    x.font = `800 ${ns}px ${F}`;
-    while (ns > 22 && x.measureText(c.name).width > tw) x.font = `800 ${(ns -= 2)}px ${F}`;
-    x.fillStyle = '#fff';
-    wrapText(x, c.name, tx, cy + 74, tw, ns, 1);
-    x.fillStyle = '#d4d4dc';
-    x.font = `500 17px ${F}`;
-    wrapText(x, String(c.text || '').replace(/\s*\n\s*/g, ' '), tx, cy + 108, tw, 25, 4);
+    x.lineWidth = 3;
+    x.strokeStyle = col;
+    rrect(x, pad, cy, sdW, sdH, 12);
+    x.stroke();
+    if (own) ownTag(c, pad + sdW - 6, cy + 6, 30);
   });
 
   /* ── カード ── */

@@ -197,14 +197,23 @@ window.addEventListener('beforeunload', e => {
 /* 「カードを探す」の画像表示：カード画像を列で並べ、下に −・枚数・＋（画像をタップで詳細） */
 let poolView = store.get('vbsim.poolView', 'grid'),
   poolCols = store.get('vbsim.poolCols', 4);
+/* 「チャンネルを選ぶ・変える」「デッキのカード」 */
+function goSide(b) {
+  poolSide = b.dataset.side === '1';
+  poolMax = 60;
+  deckTab = 'pool';
+  renderDecksKeep();
+}
+/* チャンネルの欄（にじななだけ。デッキ名のすぐ下） */
+$('#dside')?.addEventListener('click', e => {
+  const s = e.target.closest('[data-side]'),
+    t = e.target.closest('[data-tile]');
+  if (s) goSide(s);
+  else if (t) tileDlg(t.dataset.tile); /* 絵：効果などの詳細 */
+});
 $('#dctl').addEventListener('click', e => {
   const s = e.target.closest('[data-side]');
-  if (s) {
-    poolSide = s.dataset.side === '1';
-    poolMax = 60;
-    deckTab = 'pool';
-    return renderDecksKeep();
-  }
+  if (s) return goSide(s);
   const v = e.target.closest('[data-dv]');
   if (v) {
     deckView = v.dataset.dv;
@@ -386,12 +395,11 @@ function sideHTML(d) {
   if (!DV.side) return '';
   const L = sideOf(d),
     n = esc(DV.side.n);
-  return `<section class="dside" aria-label="${n}"><h4>${n}</h4>${
-    L.map(c => {
-      const [rc] = DV.tile(c, d);
-      return `<div class="dsc"><button class="tile${IMG[c.id] ? ' pic' : ''}" data-tile="${esc(c.id)}" style="${rc}" aria-label="${esc(c.name)}">${IMG[c.id] ? `<img src="${IMG[c.id]}" alt="">` : esc(c.name)}</button><div>${DV.row(c, d)}${ownTagOf(c, d)}</div></div>`; /* 絵は切らずに、もとの向き（チャンネルは横長）で出す */
-    }).join('') || `<p class="bad m0">まだ選んでいません</p>`
-  }<button type="button" data-side="1">${L.length ? n + 'を変える' : n + 'を選ぶ'}</button></section>`;
+  const c = L[0],
+    b = `<button type="button" data-side="1">${c ? '変える' : n + 'を選ぶ'}</button>`;
+  if (!c) return `<section class="dside" aria-label="${n}"><p class="bad m0">${n}：まだ選んでいません</p>${b}</section>`;
+  /* 絵は切らずに、もとの向き（チャンネルは横長）で出す */
+  return `<section class="dside" aria-label="${n}"><button class="tile${IMG[c.id] ? ' pic' : ''}" data-tile="${esc(c.id)}" style="${DV.tile(c, d)[0]}" aria-label="${esc(c.name)}">${IMG[c.id] ? `<img src="${IMG[c.id]}" alt="">` : esc(c.name)}</button><div>${DV.row(c, d, true)}${ownTagOf(c, d)}</div>${b}</section>`;
 }
 /* どのゲームにもある並べ方 */
 const DSORT = {
@@ -402,7 +410,7 @@ const DSORT = {
 function deckTabHTML(d, k) {
   if (!DV.sorts[deckCardSort]) deckCardSort = Object.keys(DV.sorts)[0];
   $('#dctl').innerHTML =
-    `${sideHTML(d)}${DV.side ? `<h4 class="dmain">デッキ</h4>` : ''}<div class="rchips">${DV.chips(k, d)}<span class="rchip out${k.n !== DECK_N ? ' bad' : ''}">デッキ ${k.n}/${DECK_N}</span></div>${DV.curve?.(d) || ''}
+    `${DV.chips ? `<div class="rchips">${DV.chips(k, d)}<span class="rchip out${k.n !== DECK_N ? ' bad' : ''}">デッキ ${k.n}/${DECK_N}</span></div>` : ''}${DV.curve?.(d) || ''}
 <div class="dtool"><span class="seg2"><button data-dv="grid" class="${deckView === 'grid' ? 'on' : ''}">画像</button><button data-dv="list" class="${deckView === 'list' ? 'on' : ''}">リスト</button></span><select id="dcs" aria-label="カードの並び順">${Object.entries(DV.sorts).map(([v, [t]]) => `<option value="${v}">${t}</option>`).join('')}</select></div>`;
   $('#dcs').value = deckCardSort;
   const cs = deckCards(d).filter(c => !DV.side?.is(c)),
@@ -457,6 +465,7 @@ function renderDecks() {
   if (document.activeElement !== $('#dname')) $('#dname').value = d.name;
   saveBtn();
   const k = deckCheck(d);
+  if (DV.side) $('#dside').innerHTML = sideHTML(d);
   $('#dstat').innerHTML =
     `<div class="dbar${k.n === DECK_N ? ' full' : ''}"><i style="width:${Math.min(100, (k.n / DECK_N) * 100)}%"></i></div><div class="dst"><span class="${k.n === DECK_N ? 'ok' : k.n > DECK_N ? 'bad' : ''}">${k.n} / ${DECK_N}枚</span>${DV.stat(k)}</div>${k.errs.length ? `<div class="bad fs13">${esc(k.errs.join('、'))}</div>` : ''}`;
   $('#dtp').classList.toggle('on', deckTab === 'pool');
