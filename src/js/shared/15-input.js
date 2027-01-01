@@ -314,7 +314,10 @@ $('#game').addEventListener('click', e => {
       appearCheck(us, () => act(k, us));
     } else if (k === 'mull') act(k, G.sel.slice());
     else if (k === 'noappear') lostConfirm('キャラを出さないとロストします。', () => act(k, v));
-    else if (k === 'lost') lostConfirm('ロストを宣言します。', () => act(k, v));
+    else if (k === 'appearlost') {
+      const us = G.sel.slice();
+      lostConfirm('選んだキャラをブロックに置いて、ロストします。', () => act(k, us));
+    } else if (k === 'lost') lostConfirm('ロストを宣言します。', () => act(k, v));
     else if (k === 'event' || k === 'hskill' || k === 'tskill') act(k, +v);
     else if (k === 'pass') shortCheck(() => act('pass'));
     else act(k, v);

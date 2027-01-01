@@ -374,7 +374,8 @@ function actHTML() {
   }
   if (w.kind === 'appear') {
     const err = validAppear(w.area, sel),
-      any = canAppear(w.area);
+      any = canAppear(w.area),
+      blk = w.area === 'block';
     const q = {
       serve: 'キャラ1枚を SERVE へ',
       block: '1〜3枚を CENTER→SIDE へ',
@@ -388,7 +389,7 @@ function actHTML() {
       if (w.area === 'receive') pvw = `${pv(sel[0], 'rc')} vs ${G.inc.off}`;
     } else if (sel.length && err) pvw = `<b class="bad">${esc(err)}</b>`;
     else if (G.inc && (w.area === 'receive' || w.area === 'block')) pvw = `相手 ${G.inc.off}`;
-    return `<div class="q">${who}${PH[w.area]}：${q}<span>${pvw}</span></div><div class="btns">${sel.length ? `<button class="hot" data-a="appear"${err ? ' disabled' : ''}>${w.area === 'block' ? 'ブロック確定' : '登場'}</button>` : ''}${info}${any ? '' : '<span class="bad">出せるカードなし</span>'}<button class="ng" data-a="noappear">出さない（ロスト）</button></div>`;
+    return `<div class="q">${who}${PH[w.area]}：${q}<span>${pvw}</span></div><div class="btns${blk ? ' b3' : ''}">${sel.length ? `<button class="hot" data-a="appear"${err ? ' disabled' : ''}>${blk ? 'ブロック確定' : '登場'}</button>` : ''}${blk && sel.length ? `<button class="ng" data-a="appearlost"${err ? ' disabled' : ''}>置いてロスト</button>` : ''}${blk ? '' : info}${any ? '' : '<span class="bad">出せるカードなし</span>'}<button class="ng" data-a="noappear">出さない（ロスト）</button>${blk && info ? '<button data-g="info" aria-label="詳細">ⓘ</button>' : ''}</div>`;
   }
   if (w.kind === 'free') {
     const ph = G.phase,

@@ -144,6 +144,12 @@ function ask(who, kind, x = {}) {
 }
 function freeNext() {
   G.busy = false;
+  /* 「置いてロスト」：登場した時のスキルまで済んだら、足りていてもロストする */
+  if (G.cur.giveUp) {
+    G.cur.giveUp = false;
+    log(`${cp().name}：キャラを置いて、ロストを宣言`);
+    return lost('ロスト宣言');
+  }
   ask(G.turn, 'free');
 }
 
@@ -756,11 +762,12 @@ function act0(a, arg) {
     return nextMull();
   }
   if (a === 'choose') return choose(arg);
-  if (a === 'appear') {
-    if (!w.area) return; /* 登場を選ぶ場面でない時に届いた操作（オンライン対戦で二重に届いた時など） */
+  if (a === 'appear' || a === 'appearlost') {
+    if (!w.area || (a === 'appearlost' && w.area !== 'block')) return; /* 登場を選ぶ場面でない時に届いた操作（オンライン対戦で二重に届いた時など） */
     const list = arg.map(u => p.hand.find(i => i.u === u)).filter(Boolean);
     const err = validAppear(w.area, list);
     if (err) return;
+    G.cur.giveUp = a === 'appearlost'; /* ブロックに置いて、自分からロストする */
     return doAppear(list);
   }
   if (a === 'noappear') {
