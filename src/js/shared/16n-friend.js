@@ -44,7 +44,7 @@ const Friend = (() => {
   /* ---------- 「フレンド」タブ ---------- */
   const stOf = f => (!f.on ? 'オフライン' : (f.playing ? '対戦中' : 'オンライン') + (f.game && f.game !== game ? `（${appOf(f.game).name}）` : ''));
   /* 対戦回数：合計・いま開いているアプリ・その他（ゲームごとの内わけは、行を押すと出る） */
-  const cntH = f => `<div class="fc" role="group" aria-label="対戦回数">${[['合計', sumOf(f)], [appOf(game).name, hereOf(f)], ['その他', sumOf(f) - hereOf(f)]].map(([k, n]) => `<span>${esc(k)}<b>${n}回</b></span>`).join('')}</div>`;
+  const cntH = f => `<div class="fc" role="group" aria-label="対戦回数">${[['合計', sumOf(f)], [appOf(game).name, hereOf(f)], ['その他', sumOf(f) - hereOf(f)]].map(([k, n]) => `<span>${esc(k)} ${n}回</span>`).join('')}</div>`;
   function render() {
     const el = $('#friends'); if (!el || view !== 'friend') return;
     const S = Online.state, wait = S?.phase === 'wait' && S.role === 'host';

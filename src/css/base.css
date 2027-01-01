@@ -568,6 +568,10 @@ ul.fanmade li + li {
 .fr.fo .fb {
   cursor: auto;
 }
+/* ほろ・にじのカードの絞り込みにも .fb があるので、その余白を消す */
+.fr .fb {
+  padding: 0;
+}
 .fi .fn {
   justify-self: start;
   max-width: 100%;
@@ -587,22 +591,18 @@ ul.fanmade li + li {
   color: #ffc531;
   font-style: normal;
 }
-/* 対戦回数（合計・いま開いているアプリ・その他） */
+/* 対戦回数（合計・いま開いているアプリ・その他）：名前の下に1行で。左は名前にそろえる（アイコン44px＋すき間10px） */
+.fr.fo {
+  row-gap: 1px;
+}
 .fc {
-  display: grid;
+  display: flex;
   flex: 1 0 100%;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  flex-wrap: wrap;
+  gap: 0 12px;
+  padding-left: 54px;
   color: var(--mute);
-  font-size: 12px;
-  text-align: center;
-}
-.fc span + span {
-  border-left: 1px solid var(--line);
-}
-.fc b {
-  display: block;
-  color: var(--ink);
-  font-size: 15px;
+  font-size: 13px;
 }
 .rtabs.frs {
   grid-template-columns: repeat(2, minmax(0, 1fr));
