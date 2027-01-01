@@ -205,6 +205,8 @@ $('#dctl').addEventListener('click', e => {
     deckTab = 'pool';
     return renderDecksKeep();
   }
+  const tl = e.target.closest('[data-tile]'); /* チャンネルの絵：効果などの詳細 */
+  if (tl) return tileDlg(tl.dataset.tile);
   const v = e.target.closest('[data-dv]');
   if (v) {
     deckView = v.dataset.dv;
@@ -389,7 +391,7 @@ function sideHTML(d) {
   return `<section class="dside" aria-label="${n}"><h4>${n}</h4>${
     L.map(c => {
       const [rc] = DV.tile(c, d);
-      return `<div class="dsc"><button class="tile${IMG[c.id] ? ' pic' : ''}" data-tile="${esc(c.id)}" style="${rc}" aria-label="${esc(c.name)}">${IMG[c.id] ? `<img src="${IMG[c.id]}" alt="">` : esc(c.name)}</button><div>${DV.row(c, d)}${ownTagOf(c, d)}</div></div>`; /* 絵は切らずに、もとの向き（チャンネルは横長）で出す */
+      return `<div class="dsc"><button class="tile${IMG[c.id] ? ' pic' : ''}" data-tile="${esc(c.id)}" style="${rc}" aria-label="${esc(c.name)}">${IMG[c.id] ? `<img src="${IMG[c.id]}" alt="">` : esc(c.name)}</button><div>${DV.row(c, d, true)}${ownTagOf(c, d)}</div></div>`; /* 絵は切らずに、もとの向き（チャンネルは横長）で出す */
     }).join('') || `<p class="bad m0">まだ選んでいません</p>`
   }<button type="button" data-side="1">${L.length ? n + 'を変える' : n + 'を選ぶ'}</button></section>`;
 }

@@ -17,7 +17,8 @@ function curveHTML(d) {
 const DV = {
   keyPt: DG.keyPt, chips: DG.chips, stat: DG.stat, curve: curveHTML,
   sorts: { cost: [DG.cost + '順', cs => cs.sort(cardOrd)], no: DSORT.no, name: DSORT.name, pow: ['パワーが高い順', cs => sortCards(cs, 'pow')], color: [DG.colName, cs => cs.sort(DG.byCol)], count: DSORT.count },
-  row: c => `<div class="nm">${esc(c.name)}</div><div class="mute fs13">${esc(subLine(c))}</div>${c.text ? `<div class="mute fs13">${esc(c.text.replace(/\n/g, '／'))}</div>` : ''}`,
+  /* short … 効果の文を出さない（デッキの中身の、チャンネルの欄。効果は絵を押すと出る） */
+  row: (c, d, short) => `<div class="nm">${esc(c.name)}</div><div class="mute fs13">${esc(subLine(c))}</div>${c.text && !short ? `<div class="mute fs13">${esc(c.text.replace(/\n/g, '／'))}</div>` : ''}`,
   st: c => stStr(c),
   tile: c => [rcVar(c), ''],
   side: DG.side,

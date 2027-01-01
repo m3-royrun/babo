@@ -315,7 +315,8 @@ async function deckImage(d, noImg, all = false, own = false) {
       cy = sy0 + 14,
       tx = cx + cw1 + 28,
       tw = W - pad - 24 - tx,
-      col = V.sideCol(c);
+      col = V.sideCol(c),
+      ty1 = cy + (ch1 - 92) / 2; /* 右の文字（呼び名・名前。効果の文は、いらないと言われたので出さない）を、上下の真ん中に */
     rrect(x, pad, sy0, W - pad * 2, sh, 14);
     x.fillStyle = 'rgba(255,255,255,.08)';
     x.fill();
@@ -347,25 +348,22 @@ async function deckImage(d, noImg, all = false, own = false) {
       w1 = x.measureText(t).width + 26;
     x.fillStyle = col;
     poly([
-      [tx + 7, cy],
-      [tx + w1 + 7, cy],
-      [tx + w1, cy + 28],
-      [tx, cy + 28],
+      [tx + 7, ty1],
+      [tx + w1 + 7, ty1],
+      [tx + w1, ty1 + 28],
+      [tx, ty1 + 28],
     ]);
     x.fill();
     x.fillStyle = '#fff';
-    x.fillText(t, tx + 15, cy + 20);
+    x.fillText(t, tx + 15, ty1 + 20);
     x.fillStyle = '#d4d4dc';
     x.font = `700 17px ${F}`;
-    x.fillText(V.side(c), tx + w1 + 20, cy + 20);
-    let ns = 36;
+    x.fillText(V.side(c), tx + w1 + 20, ty1 + 20);
+    let ns = 44;
     x.font = `800 ${ns}px ${F}`;
     while (ns > 22 && x.measureText(c.name).width > tw) x.font = `800 ${(ns -= 2)}px ${F}`;
     x.fillStyle = '#fff';
-    wrapText(x, c.name, tx, cy + 74, tw, ns, 1);
-    x.fillStyle = '#d4d4dc';
-    x.font = `500 17px ${F}`;
-    wrapText(x, String(c.text || '').replace(/\s*\n\s*/g, ' '), tx, cy + 108, tw, 25, 4);
+    wrapText(x, c.name, tx, ty1 + 82, tw, ns, 1);
   });
 
   /* ── カード ── */
