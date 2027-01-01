@@ -880,6 +880,16 @@ body.ingame {
   padding: 6px 12px;
   font-size: 15px;
 }
+/* ブロック：確定・置いてロスト・出さない の3つを1行に収める */
+.actbar .btns.b3 {
+  gap: 5px;
+}
+.actbar .btns.b3 button {
+  flex: 0 1 auto;
+  padding-inline: clamp(3px, 1.6vw, 12px);
+  font-size: clamp(10.5px, 3.4vw, 15px);
+  white-space: nowrap;
+}
 .log {
   max-height: 40vh;
   overflow: auto;

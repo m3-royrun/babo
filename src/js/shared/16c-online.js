@@ -121,8 +121,8 @@ function onDecode(s) {
 }
 
 /* ========== オンライン対戦 ========== */
-const ON_VER = 11; /* やりとりの形の版（親と子でちがえばつながない） */
-const ON_ACTS = new Set(['servechoice', 'mull', 'choose', 'appear', 'noappear', 'event', 'hskill', 'tskill', 'pass', 'lost']);
+const ON_VER = 12; /* やりとりの形の版（親と子でちがえばつながない） */
+const ON_ACTS = new Set(['servechoice', 'mull', 'choose', 'appear', 'appearlost', 'noappear', 'event', 'hskill', 'tskill', 'pass', 'lost']);
 const ON_MANUAL = new Set(['off+', 'off-', 'def+', 'def-', 'inc+', 'inc-', 'draw', 'salv']);
 const Online = (() => {
   let sendT = null,
@@ -324,7 +324,7 @@ const Online = (() => {
     const ints = (x, n) => (Array.isArray(x) ? x.filter(Number.isInteger).slice(0, n) : []);
     if (a === 'servechoice') return !!v;
     if (a === 'mull') return ints(v, 10);
-    if (a === 'appear') return ints(v, 3);
+    if (a === 'appear' || a === 'appearlost') return ints(v, 3);
     if (a === 'choose') return v === 'block' ? 'block' : 'receive';
     if (a === 'event' || a === 'hskill' || a === 'tskill') return Number.isInteger(v) ? v : -1;
     return undefined;
