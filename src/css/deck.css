@@ -695,32 +695,35 @@ html.sorting * {
 }
 /* デッキと別に出すカード（にじななのチャンネル。05b-deck-common.js の DV.side） */
 .dside {
-  display: grid;
+  display: flex;
+  align-items: center;
   gap: 10px;
-  margin: 4px 0 18px;
-  padding: 12px;
+  margin: 4px 0 14px;
+  padding: 8px;
   border: 2px solid var(--court);
   border-radius: 12px;
 }
-.dside h4,
+.dside > :nth-child(2):not(button),
+.dside > p {
+  flex: 1;
+  min-width: 0;
+}
+.dside [data-side] {
+  flex: none;
+}
 .dmain {
   margin: 0;
   font-size: 16px;
 }
-.dsc {
-  display: grid;
-  grid-template-columns: minmax(96px, 42%) minmax(0, 1fr);
-  gap: 12px;
-  align-items: start;
-}
-.dsc img {
+.dside img {
   display: block;
   width: 100%;
 }
-.dsc .tile {
+.dside .tile {
+  flex: none;
   aspect-ratio: 88/63;
-  width: 100%;
-  border-radius: 8px;
+  width: 104px;
+  border-radius: 6px;
   font-size: 13px;
 }
 .dsw {
@@ -749,7 +752,7 @@ html.sorting * {
   border-radius: 50%;
   border: 1px solid #fff9;
 }
-.dsc .tile.pic {
+.dside .tile.pic {
   aspect-ratio: auto;
 }
 /* デッキ一覧の「まとめて編集」（shared/05d-deck-many.js） */

@@ -388,12 +388,11 @@ function sideHTML(d) {
   if (!DV.side) return '';
   const L = sideOf(d),
     n = esc(DV.side.n);
-  return `<section class="dside" aria-label="${n}"><h4>${n}</h4>${
-    L.map(c => {
-      const [rc] = DV.tile(c, d);
-      return `<div class="dsc"><button class="tile${IMG[c.id] ? ' pic' : ''}" data-tile="${esc(c.id)}" style="${rc}" aria-label="${esc(c.name)}">${IMG[c.id] ? `<img src="${IMG[c.id]}" alt="">` : esc(c.name)}</button><div>${DV.row(c, d, true)}${ownTagOf(c, d)}</div></div>`; /* 絵は切らずに、もとの向き（チャンネルは横長）で出す */
-    }).join('') || `<p class="bad m0">まだ選んでいません</p>`
-  }<button type="button" data-side="1">${L.length ? n + 'を変える' : n + 'を選ぶ'}</button></section>`;
+  const c = L[0],
+    b = `<button type="button" data-side="1">${c ? '変える' : n + 'を選ぶ'}</button>`;
+  if (!c) return `<section class="dside" aria-label="${n}"><p class="bad m0">${n}：まだ選んでいません</p>${b}</section>`;
+  /* 絵は切らずに、もとの向き（チャンネルは横長）で出す */
+  return `<section class="dside" aria-label="${n}"><button class="tile${IMG[c.id] ? ' pic' : ''}" data-tile="${esc(c.id)}" style="${DV.tile(c, d)[0]}" aria-label="${esc(c.name)}">${IMG[c.id] ? `<img src="${IMG[c.id]}" alt="">` : esc(c.name)}</button><div>${DV.row(c, d, true)}${ownTagOf(c, d)}</div>${b}</section>`;
 }
 /* どのゲームにもある並べ方 */
 const DSORT = {
