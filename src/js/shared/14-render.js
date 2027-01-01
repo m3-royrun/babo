@@ -320,15 +320,18 @@ function netHTML() {
     if (G.inc.noBlock && ph === 'start') L.push('<span class="pill">ブロック不可</span>');
     if (G.inc.blockout != null) L.push(`<span class="pill">Bアウト${G.inc.blockout}</span>`);
   } else if (ph === 'serve' || ph === 'toss' || ph === 'attack') {
-    /* 自分の攻撃を組み立て中：いまのオフェンスと内訳 */
+    /* 自分の攻撃を組み立て中：いまのオフェンスと内訳。
+       これから出すエリアに見えているのは前のターンのキャラなので、出すまでは数えない */
+    const yet = G.wait && G.wait.kind === 'appear' && !G.wait.in;
     const ts = pv(topOf(p.court.toss), 'ts'),
       at = pv(topOf(p.court.attack), 'at'),
       add = G.cur.offAdd || 0;
     let n, note;
     if (G.cur.feint != null) ((n = G.cur.feint), (note = 'フェイント'));
+    else if (yet && ph !== 'attack') n = add;
     else if (ph === 'serve')
       ((n = curOff()), (note = add ? `サーブ${n - add}${add > 0 ? '+' : ''}${add}` : ''));
-    else if (ph === 'toss') ((n = (ts || 0) + add), (note = 'トスのみ'));
+    else if (ph === 'toss' || yet) ((n = (ts || 0) + add), (note = 'トスのみ'));
     else ((n = curOff()), (note = `ト${ts || 0}+ア${at || 0}${add ? (add > 0 ? '+' : '') + add : ''}`));
     L.push(big('hot', `<span class="nm">${esc(p.name)}</span>のオフェンス`, n, note));
   } else L.push(`<span class="pill">第${G.setNo}セット</span>`);
