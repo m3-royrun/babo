@@ -15,6 +15,58 @@ function planFromIds(p, ids) {
     ? { type: 'r', r: f(ids.r), t: f(ids.t), a: f(ids.a) }
     : { type: 'b', list: ids.list.map(f).filter(Boolean) };
 }
+/* スキルまで全部うまくいった時に、守りがいくつになりうるか（opt2）。ワンタッチ・ブロックを終わらせるスキルは、数字が足りなくてもよいので 99 */
+const DEFMAX = new Map();
+function defMax(c, rc) {
+  const key = c.id + (rc ? 'r' : 'b');
+  let r = DEFMAX.get(key);
+  if (r !== undefined) return r;
+  r = { n: 0, lo: 0, hi: 99 };
+  const sk = skillsOf(c)[0];
+  if (sk && sk.kind === 'appear' && (sk.areas.includes(rc ? 'receive' : 'block') || sk.areas.includes('any'))) {
+    const b = normT(sk.body), m = b.match(/相手の(?:アタックの|サーブの)?オフェンスポイントが(\d+)(以上|以下)/);
+    if (m) m[2] === '以上' ? (r.lo = +m[1]) : (r.hi = +m[1]);
+    if (!rc && /ワンタッチ|ブロックフェイズを終了/.test(b)) r.n = 99;
+    else for (const x of b.matchAll(rc ? /(?:レシーブポイント|パラメータ1つ)に\+(\d+)/g : /(?:ブロックポイント|パラメータ1つ)に\+(\d+)/g)) r.n += +x[1];
+  }
+  DEFMAX.set(key, r);
+  return r;
+}
+const defUp = (c, rc, off) => { const r = defMax(c, rc); return off >= r.lo && off <= r.hi ? r.n : 0; };
+/* 手札のカードを全部使った時の、守りの上乗せ（引いたあとに使うものもふくむ） */
+function handUp(p, ph) {
+  let s = 0;
+  for (const i of p.hand) {
+    const g = defGain(i.c, true);
+    if (!g) continue;
+    if (i.c.type === 'event') { if (evPh(i.c).includes(ph)) s += g; }
+    else { const sk = skillsOf(i.c)[0]; if (sk && sk.kind === 'hand' && (sk.phases.includes(ph) || (ph === 'receive' && sk.phases.includes('draw')))) s += g; }
+  }
+  return s;
+}
+/* 数字だけでは足りないが、スキル・イベントで届くかもしれないブロック（1人・2人） */
+function blockMore(p, off) {
+  if (G.inc && G.inc.noBlock) return [];
+  const H = chars(p.hand).filter(i => !validAppear('block', [i]) && !(G.inc && G.inc.blockout != null && i.c.bl <= G.inc.blockout)), up = handUp(p, 'block'), W = cpuW(p), b0 = evBonus(p, 'block'), out = [];
+  const pot = i => (pv(i, 'bl') || 0) + defUp(i.c, false, off), sure = s => s.reduce((a, i) => a + (pvE(p, i, 'bl', 'block') || 0), 0) + b0 >= off;
+  for (const i of H) if (pot(i) + up >= off && !sure([i])) out.push([i]);
+  for (let a = 0; a < H.length; a++) for (let b = 0; b < H.length; b++) {
+    if (a === b) continue;
+    const s = [H[a], H[b]];
+    if (defUp(H[a].c, false, off) + defUp(H[b].c, false, off) < 1 || defUp(H[a].c, false, off) >= 99 || defUp(H[b].c, false, off) >= 99) continue;
+    if (a > b && !defUp(H[a].c, false, off)) continue;
+    if (pot(H[a]) + pot(H[b]) + up >= off && !sure(s) && !validAppear('block', s)) out.push(s);
+  }
+  return out.sort((x, y) => x.length - y.length || y.reduce((a, i) => a + pot(i), 0) - x.reduce((a, i) => a + pot(i), 0)).slice(0, W.opt2);
+}
+/* 同じく、スキル・イベントで届くかもしれないレシーブ（トス・アタックもそろうもの） */
+function recvMore(p, off) {
+  const up = handUp(p, 'receive'), b0 = evBonus(p, 'receive'), ok = i => pv(i, 'rc') != null && pvE(p, i, 'rc', 'receive') + b0 < off && pv(i, 'rc') + defUp(i.c, true, off) + up >= off;
+  if (!p.hand.some(i => isChar(i) && ok(i))) return [];
+  const seen = new Set(), out = [];
+  for (const x of planReceiveAll(p, 0)) if (!seen.has(x.r.c.id) && ok(x.r)) (seen.add(x.r.c.id), out.push(x));
+  return out.slice(0, cpuW(p).opt2);
+}
 function deepOpts(w) {
   const p = G.p[w.who],
     W = cpuW(p),
@@ -24,7 +76,7 @@ function deepOpts(w) {
     seen = new Set(),
     opts = [];
   const add = (key, o) => {
-    if (opts.length >= W.deepOpts || seen.has(key)) return;
+    if (opts.length >= W.deepOpts + W.opt2 || seen.has(key)) return;
     seen.add(key);
     opts.push(o);
   };
@@ -61,6 +113,10 @@ function deepOpts(w) {
       if (n < 2 && nr < W.deepOpts / 2) (per.set(k, n + 1), nr++, addR(x));
     }
     for (const x of B) if (nb++ < W.deepOpts / 2) addB(x);
+    if (W.opt2) {
+      for (const s of blockMore(p, off)) addB({ list: s });
+      for (const x of recvMore(p, off)) addR(x);
+    }
     if (!R.length) add('n', { a: 'choose', v: 'receive' });
     return opts;
   }
@@ -91,6 +147,8 @@ function deepOpts(w) {
       for (const x of c) if (!first.has(cid(x[0]))) (first.add(cid(x[0])), ad(x));
     }
     for (const x of c) ad(x);
+    if (W.opt2 && w.area === 'block') for (const s of blockMore(p, off)) ad(s.map(i => i.u));
+    if (W.opt2 && w.area === 'receive') for (const x of recvMore(p, off)) ad([x.r.u, x.t.u, x.a.u]);
     /* 計画（レシーブ・トス・アタック）がそろわなくても出せるキャラと、出さない（手札を残して次のセットへ） */
     /* つながる組み合わせ（c）がある時は、つながらないキャラを候補に入れない（linkOnly。引く・回収する・自分で決めるスキルを持つキャラは別） */
     const lk = i => !W.linkOnly || !c.length || /引|手札に加え|ツーアタック/.test(normT(i.c.text));
@@ -117,6 +175,7 @@ function deepOpts(w) {
 }
 /* 候補の手を打つ（コピーの中でも、本物の試合でも） */
 function deepGo(who, o) {
+  if (!SIM && !CPU_DRY && cpuW(G.p[who]).pks) { ACT = { G, g: simCopy(G), who, o, a: [] }; ACT_ON = true; } // 途中の選択の先読み（pks）のため
   const q = G.p[who],
     f = u => q.hand.find(i => i.u === u),
     cur = G.cur;
@@ -129,13 +188,17 @@ function deepGo(who, o) {
     cur.cpuN[G.phase] = (cur.cpuN[G.phase] || 0) + 1;
     (cur.tried = { ...(cur.tried || {}) })[G.phase + o.v] = 1;
   }
-  return act(o.a, o.v);
+  try {
+    return act(o.a, o.v);
+  } finally {
+    ACT_ON = false;
+  }
 }
 /* ---------- 先読み（deep） ----------
- * 手の候補を裏で進めて比べる（4ターン先の盤面から、試合に勝てそうかを見きわめる。「普通」は、いまのセットを取れた割合）。
+ * 手の候補を裏で進めて比べる（valT ターン先の盤面から、試合に勝てそうかを見きわめる。「普通」は、いまのセットを取れた割合）。
  *   ・学習した判断の見積もり（手札・山札・ガッツ・イベントエリア・ドロップの残りと、試合の勝ちにつながるか）を、はじめの点として足す
  *   ・はじめは全部の候補を少しずつ試し、悪い候補から外して、残った候補をくわしく試す
- *   ・手の途中の選択（何を捨てるか・どのガッツを払うか・使うかどうか）は、学習した判断で決める（netItems） */
+ *   ・手の途中の選択（何を捨てるか・どのガッツを払うか・使うかどうか）は、学習した判断（netItems）を、下の pks でさらに先読みして決める */
 /* 裏の試合で、次のターンが始まった時に呼ばれる（08-engine.js の beginTurn）。決めたターン数だけ進んだか、セットが終わったら、そこで見きわめる */
 function simTurn() {
   if (SIM.left > 0 && (SIM.set !== G.setNo || --SIM.left <= 0) && SIM.val === null) SIM.val = valGuess(SIM.who);
@@ -175,7 +238,7 @@ async function deepRace(real, w, L, W) {
     /* はじめの点：val の時は、点の平均に、学習した判断の差だけを足す（ものさしがちがうため） */
     const m = L.reduce((s, x) => s + x.w, 0) / Math.max(1, L.reduce((s, x) => s + x.n, 0)),
       pr = x => (V ? m + (x.pr - p0) * W.valK : x.pr),
-      val = x => (x.w + pr(x) * prior) / (x.n + prior);
+      val = x => (x.w + pr(x) * prior) / (x.n + prior) + (V ? W.prW * (x.pr - p0) : 0); // prW … 学習した判断の見積もりを、読んだ回数によらず足す分
     alive.sort((a, b) => val(b) - val(a) || a.i - b.i);
     if (used >= N || performance.now() - t0 > W.deepMs) return alive[0];
     if (alive.length > 2) alive = alive.slice(0, Math.max(2, Math.ceil(alive.length / 2)));
@@ -444,16 +507,15 @@ function netStep(w) {
     j = netPick(S, L.map((o, k) => netAct(w, o, p, k === 0)));
   return deepGo(w.who, L[j]);
 }
-/* 手の途中の選択（捨てるカード・払うガッツ・使うかどうか） */
-function netItems(who, items, base, mode) {
-  if (base.length < 1) return base;
+/* 手の途中の選択（捨てるカード・払うガッツ・使うかどうか）の入力。学習した判断で選ばないものは null */
+function netPickX(who, items, base, mode) {
   const isCard = items.every(x => x.val && x.val.c),
     isBool = !isCard && items.length === 2 && items.every(x => typeof x.val === 'boolean'),
     isArea = !isCard && !isBool && items.every(x => ALLA.includes(x.val));
-  if (!isCard && !isBool && !isArea) return base;
-  if (typeof mode === 'object' && (mode.order || (mode.cpuVal !== undefined && !isBool))) return base;
-  if (typeof mode === 'object' ? mode.uniq : mode === 'uniq') return base;
-  if (isCard && new Set(items.map(x => x.val.c.id)).size < 2) return base;
+  if (!isCard && !isBool && !isArea) return null;
+  if (typeof mode === 'object' && (mode.order || (mode.cpuVal !== undefined && !isBool))) return null;
+  if (typeof mode === 'object' ? mode.uniq : mode === 'uniq') return null;
+  if (isCard && new Set(items.map(x => x.val.c.id)).size < 2) return null;
   const p = G.p[who],
     S = netState(who, isBool ? 'ask' : 'pick'),
     worst = (typeof mode === 'object' ? mode.mode : mode) === 'worst',
@@ -470,19 +532,110 @@ function netItems(who, items, base, mode) {
       }
       return { A, f };
     });
-  if (base.length === 1 || isBool || isArea) return [items[netPick(S, Xs)].val];
+  return { S, Xs, one: isBool || isArea };
+}
+function netItems(who, items, base, mode) {
+  if (base.length < 1) return base;
+  const q = netPickX(who, items, base, mode);
+  if (!q) return base;
+  const { S, Xs } = q;
+  if (base.length === 1 || q.one) return [items[netPick(S, Xs)].val];
   /* 2枚以上：点の高い順に同じ枚数 */
-  const n = base.length;
-  const h = netBase(S),
-    v = Xs.map(X => netVal(h, X)),
-    ord = items.map((x, k) => k).sort((a, b) => v[b] - v[a]),
-    mv = v[ord[0]];
-  let ex = false;
-  if (NET_EPS && Math.random() < NET_EPS) {
-    const k = Math.floor(Math.random() * ord.length);
-    ord.unshift(ord.splice(k, 1)[0]);
-    ex = true;
-  }
-  if (NET_REC) NET_REC(S, ord.slice(0, n).map(k => Xs[k]), mv, !ex);
+  const n = base.length, h = netBase(S), v = Xs.map(X => netVal(h, X)), ord = items.map((x, k) => k).sort((a, b) => v[b] - v[a]);
+  if (NET_EPS && Math.random() < NET_EPS) ord.unshift(ord.splice(Math.floor(Math.random() * ord.length), 1)[0]);
+  if (NET_REC) NET_REC(S, ord.slice(0, n).map(k => Xs[k]), Math.max(...v), v[ord[0]] === Math.max(...v));
   return ord.slice(0, n).map(k => items[k].val);
+}
+/* ---------- 途中の選択の先読み（pks） ----------
+ * 手を打つ直前の盤面（ACT.g）を控えておき、同じ手を、そこまでの選択（ACT.a）も同じにして裏で打ち直す。選ぶ場面に来たら、見えないカードを配り直して、選び方ごとに先を読む */
+let ACT = null, SCR = null, ACT_ON = false;
+/* 先読みの写しで、who から見えないカード（相手の手札・お互いのデッキとセットカード）を配り直す。keep … いま見えているカードは動かさない */
+function simHide(g, who, rnd, keep) {
+  const mix = zs => {
+    const pos = [];
+    for (const z of zs) for (let k = 0; k < z.length; k++) if (!keep.has(z[k])) pos.push([z, k]);
+    for (let k = pos.length - 1; k > 0; k--) {
+      const j = Math.floor(rnd() * (k + 1)), [a, x] = pos[k], [b, y] = pos[j], t = a[x];
+      a[x] = b[y];
+      b[y] = t;
+    }
+  };
+  const me = g.p[who], op = g.p[who ^ 1];
+  mix([op.hand, op.deck, op.set]);
+  mix([me.deck, me.set]);
+}
+/* 選び方の候補（items の番号の組） */
+function pkOpts(items, r, base, min, max, mode, W) {
+  const ix = L => L.map(v => items.findIndex(x => x.val === v)), out = [], seen = new Set();
+  const key = L => L.map(k => { const v = items[k].val; return v && v.c ? v.c.id + '|' + whereIs(v) : String(v); }).sort().join();
+  const add = L => { if (L.some(k => k < 0) || L.length < min || L.length > max || out.length >= W.pkTop) return; const k = key(L); if (!seen.has(k)) (seen.add(k), out.push(L)); };
+  add(ix(r));
+  add(ix(base));
+  if (typeof mode === 'object' && mode.order) return out;
+  const uq = mode === 'uniq' || (typeof mode === 'object' && mode.uniq);
+  if (max === 1 || r.length <= 1) {
+    if (min === 0) add([]);
+    for (let k = 0; k < items.length; k++) add([k]);
+  } else if (!uq) {
+    const R = ix(r);
+    for (let k = 0; k < items.length; k++) if (!R.includes(k)) for (let j = R.length - 1; j >= 0; j--) add(R.map((x, q) => (q === j ? k : x)));
+  }
+  return out;
+}
+const pkSig = items => items.length + ':' + items.map(x => (x.val && x.val.c ? x.val.u : String(x.val && x.val.label || x.val))).join();
+/* 先読みの中：控えた選択をなぞり、いま考えている場面に来たら、候補を入れる */
+function pkReplay(items) {
+  const s = SCR;
+  if (s.i < s.a.length) {
+    const L = s.a[s.i++];
+    if (L.some(k => k >= items.length)) { s.bad = true; SCR = null; return []; }
+    return L.map(k => items[k].val);
+  }
+  SCR = null;
+  s.hit = true;
+  if (pkSig(items) !== s.sig) { s.bad = true; return []; }
+  simHide(G, s.who, s.rnd, new Set(items.map(x => x.val)));
+  return s.o.map(k => items[k].val);
+}
+async function pkSearch(who, items, opts, W) {
+  const real = G, act = ACT, sig = pkSig(items), d0 = SK_DEPTH, src0 = SK_SRC.slice(), L = opts.map((o, i) => ({ o, i, n: 0, w: 0 })), base = Math.floor(Math.random() * 1e9);
+  const t0 = performance.now();
+  let al = L, bad = false;
+  out: for (const [from, to] of W.pkR) {
+    for (let k = from; k < to && (k < 4 || performance.now() - t0 < W.pkMs); k++) for (const x of al) {
+      const g = simCopy(act.g), s = { a: act.a, i: 0, o: x.o, sig, who, rnd: rng(base + k) };
+      for (const p of g.p) p.cpu = true;
+      Object.assign(g, { mode: 'cvc', fast: true, pause: false, picking: false, showLog: false, switchTo: null });
+      g.p[who ^ 1].cpuW = g.p[who].cpuW = W;
+      SK_DEPTH = 0; SK_SRC.length = 0;
+      const r = await simRun(g, { rnd: rng(base + k + 7777), first: () => { SCR = s; deepGo(act.who, act.o); }, who, turns: W.valT, stop: y => !!y.over });
+      SCR = null;
+      if (G !== real) return null;
+      if (s.bad || !s.hit) { bad = true; break out; }
+      x.n++;
+      x.w += r.val ?? (r.g.over ? (r.g.over.winner === who ? 1 : 0) : 0.5);
+    }
+    if (performance.now() - t0 > W.pkMs) break;
+    al = al.slice().sort((a, b) => b.w / b.n - a.w / a.n).slice(0, 2);
+  }
+  SK_DEPTH = d0; SK_SRC.length = 0; SK_SRC.push(...src0);
+  return bad ? null : L;
+}
+/* 本物の試合で、CPUが途中の選択をする時（09-skill-base.js の cpuPickN から） */
+function pkReal(who, items, base, r, min, max, mode) {
+  const W = cpuW(G.p[who]), act = ACT, rec = L => { act.a.push(L); return L.map(k => items[k].val); }, ix = L => L.map(v => items.findIndex(x => x.val === v));
+  if (!act || act.G !== G) return r;
+  const opts = W.pks && !act.bad ? pkOpts(items, r, base, min, max, mode, W) : [];
+  if (opts.length < 2) return rec(ix(r));
+  /* 学習した判断の見積もりも足して比べる（pkW）。学習した判断で選ばないものは、いまの選び方を少しだけ優先 */
+  const q = netPickX(who, items, base, mode), pr = opts.map((_, i) => (i ? 0 : W.pkW * 0.05));
+  if (q && opts.every(o => o.length === 1)) {
+    const h = netBase(q.S);
+    opts.forEach((o, i) => (pr[i] = W.pkW / (1 + Math.exp(-netVal(h, q.Xs[o[0]]) - (i ? 0 : NET.bias)))));
+  }
+  return pkSearch(who, items, opts, W).then(L => {
+    if (G !== act.G) return r;
+    if (!L) { act.bad = true; return rec(ix(r)); }
+    return rec(L.slice().sort((a, b) => b.w / b.n + pr[b.i] - a.w / a.n - pr[a.i] || a.i - b.i)[0].o);
+  });
 }

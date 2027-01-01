@@ -534,13 +534,22 @@ function cpuPickVals(items, min, max, mode) {
 }
 /* 学習した判断（13b-cpu-deep.js）を使うCPUは、ふだんの選び方を材料に、勝ちにつながるものを選ぶ */
 function cpuPickN(who, items, min, max, mode) {
+  if (SIM && SCR) return pkReplay(items); // 先読みの中で、本物と同じ所まで打ち直している時
   const base = cpuPickVals(items, min, max, mode);
-  return cpuW(G.p[who]).net && !CPU_DRY ? netItems(who, items, base, mode) : base;
+  if (!cpuW(G.p[who]).net || CPU_DRY) return base;
+  const r = netItems(who, items, base, mode);
+  return SIM || !ACT ? r : pkReal(who, items, base, r, min, max, mode); // 本物の試合では、さらに先読みして選ぶ（答えは Promise）
 }
 /* ダイアログを開いて、最初の選択肢に枠が付かないよう、ダイアログ自体にフォーカスを置く */
 /* 選択ダイアログ（CPUは自動で選ぶ）。min が0なら「選択しない」も出す */
 const BACK = Symbol('back');
 function pick(who, title, items, min, max, mode) {
+  const r = pick0(who, title, items, min, max, mode), a = !SIM && ACT;
+  /* CPUの手の途中で人が選んだものも控える（CPUの「途中の選択の先読み」で、同じ所まで打ち直すため） */
+  if (a && a.G === G && !G.p[who].cpu) r.then(v => Array.isArray(v) && a.a.push(v.map(x => items.findIndex(i => i.val === x))));
+  return r;
+}
+function pick0(who, title, items, min, max, mode) {
   max = Math.min(max, items.length);
   min = Math.min(min, max);
   if (!items.length || max <= 0) return Promise.resolve([]);
@@ -672,7 +681,7 @@ function pick(who, title, items, min, max, mode) {
 }
 function ask2(who, q, yes = 'はい', no = 'いいえ', cpuDef = true, fix = false) {
   if (G.p[who].cpu && fix) return Promise.resolve(cpuDef); // fix … CPUは、考えずに cpuDef を選ぶ
-  if (G.p[who].cpu) return Promise.resolve(cpuPickN(who, [{ val: true, label: yes }, { val: false, label: no }], 1, 1, { cpuVal: cpuDef })[0]);
+  if (G.p[who].cpu) return Promise.resolve(cpuPickN(who, [{ val: true, label: yes }, { val: false, label: no }], 1, 1, { cpuVal: cpuDef })).then(r => r[0]);
   return pick(
     who,
     q,

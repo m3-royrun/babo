@@ -728,6 +728,7 @@ function act(a, arg) {
     snap();
     learnCount(); /* 試合のまとめに出す手数（18-learn-rec.js） */
   }
+  if (!SIM && !ACT_ON) ACT = null; // CPUの途中の選択の先読み（13b-cpu-deep.js）は、CPUが自分で打った手の間だけ
   actDepth++;
   try {
     return act0(a, arg);
