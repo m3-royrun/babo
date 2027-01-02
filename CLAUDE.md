@@ -80,7 +80,7 @@
   - 本番のデータベースの変更（SQL）は、アプリより先に当てる
 - `supabase/migrations/` データベースの変更（SQL）。**変更はここにファイルを足してから** 開発用 → 本番用の順に当てる
 - `supabase/functions/admin-users/` アカウント発行の Edge Function
-- `supabase/functions/card-import/` 新しいカードを足す入口（バボカ・ホロビート・にじなな）
+- `supabase/functions/card-import/` 新しいカードを足す入口（バボカ・ホロビート・にじなな・ナルトカード＝`0049_naruto_import`）
 - `config/envs.json` 本番用・開発用の Supabase の URL と公開キー（publishable）
 
 | 環境 | Supabase プロジェクト | ブランチ | アプリの場所 |
