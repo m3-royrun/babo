@@ -317,6 +317,7 @@ async function treeSearch(w, W) {
 async function cpuDeep(w) {
   if (w.deep) return; // この場面は、もう考えている
   w.deep = true;
+  eyeTurn(w.who); // このターン、相手の手札が見えるか
   const real = G;
   try {
     await cpuDeep0(w);
@@ -341,7 +342,7 @@ async function cpuDeep0(w) {
   }
   if (L.length < 2) return deepGo(who, L.length ? L[0].o : { a: 'pass', v: null });
   if (w.kind === 'choose' && !p.cpuW && view === 'game') toast('CPUが考え中…');
-  const best = W.tree ? await treeSearch(w, W) : await deepRace(real, w, L, W);
+  const best = W.tree && (W.blindTree || p.eye !== 0) ? await treeSearch(w, W) : await deepRace(real, w, L, W);
   if (best && G === real && G.wait === w) deepGo(who, best.o);
 }
 
@@ -621,7 +622,8 @@ function netItems(who, items, base, mode) {
 let ACT = null, SCR = null, ACT_ON = false;
 /* 先読みの写しで、who から見えないカード（相手の手札・お互いのデッキとセットカード）を配り直す。keep … いま見えているカードは動かさない */
 function simHide(g, who, rnd, keep) {
-  if (cpuW(g.p[who]).see) return;
+  const see = cpuW(g.p[who]).see, blind = see && g.p[who].eye === 0;
+  if (see && !blind) return;
   const mix = zs => {
     const pos = [];
     for (const z of zs) for (let k = 0; k < z.length; k++) if (!keep.has(z[k])) pos.push([z, k]);
@@ -633,7 +635,7 @@ function simHide(g, who, rnd, keep) {
   };
   const me = g.p[who], op = g.p[who ^ 1];
   mix([op.hand, op.deck, op.set]);
-  mix([me.deck, me.set]);
+  if (!see) mix([me.deck, me.set]);
 }
 /* 選び方の候補（items の番号の組） */
 function pkOpts(items, r, base, min, max, mode, W) {

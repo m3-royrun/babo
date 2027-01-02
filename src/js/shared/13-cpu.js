@@ -167,6 +167,21 @@ function doomed(p, ph, off) {
 /* ---------- つながらないなら使わない（linkOnly） ----------
    レシーブで止めてもトス・アタックが出せない、トスを上げてもアタックが出せない時は、どうせロストするので、イベント・スキルを使わずに残す。
    相手のスキルで出せないキャラも見る。勝ち負けの数字より「ムダ打ちをしない」を優先する（管理者の希望。西谷の「前のめりで行くぜ」の例） */
+/* このターン、相手の手札が見えるか（p.eye … 1 見える・0 見えない）。eyes をまぜて順番に使い、なくなったらまたまぜる */
+function eyeTurn(who) {
+  const p = G.p[who], W = cpuW(p),
+    t = G.turnNo || 0;
+  if (SIM || !W.see || (p.eyeT !== undefined && (G.turn !== who || p.eyeT === t))) return;
+  if (!p.eyeL?.length) {
+    p.eyeL = W.eyes.slice();
+    for (let k = p.eyeL.length - 1; k > 0; k--) {
+      const j = Math.floor(Math.random() * (k + 1));
+      [p.eyeL[k], p.eyeL[j]] = [p.eyeL[j], p.eyeL[k]];
+    }
+  }
+  p.eye = p.eyeL.pop();
+  p.eyeT = t;
+}
 /* 手札だけで、このラリーを最後（アタック）までつなげられるか。without：これから使うカード */
 function canLink(p, without) {
   const H = p.hand.filter(i => i !== without && isChar(i)),
@@ -317,6 +332,8 @@ const CPU_W = {
   prW: 0.4, pkW: 0.4, // 学習した判断の見積もりを、先読みの点にいつも足す重み（手・途中の選択）。先読みの見まちがいをおさえる
   pks: 1, pkTop: 5, pkR: [[0, 10], [10, 30]], pkMs: 450, // 途中の選択（払うか・何を捨てるか・対象）の先読み：候補の数／読む回数（全部の候補→上の2つ）／時間の上限（ミリ秒）
   see: 1, // 1なら、相手の手札・お互いの山札とセットカードがわかったうえで読む（「強い」だけ。2027-01-02 に管理者の希望で）
+  eyes: [1, 1, 0], // 相手の手札が見えるターンの割合：自分の3ターンごとに、ランダムな1ターンは見えない（自分の山札は見える）。管理者の希望
+  blindTree: 0, // 見えないターンも、手順をまるごと試す先読み（tree）を使うか
   tree: 1, treeN: 400, trT: 3, tc: 0.15, tT: 0.35, tF: 0.01, // 手順をまるごと試す先読み：回数の上限／何ターン先まで／枝を広げる強さ／学習した判断の割合のゆるさ／まだ試していない枝の点の引き
   linkOnly: 0.15, // 0以外なら、止めても（上げても）アタックまでつながらない時は、イベント・スキルを使わない。引く効果は、つながる見込みがこの割合以上なら使う
   lostPay: 1, // 1なら、守りで、払っても止められない時はガッツ・手札を払わない（10-skill-run.js の lostPay。国見の例）
@@ -956,7 +973,15 @@ function simClone(src, me, rnd) {
   /* 相手の手札・デッキ・セットカードは見えないので、まとめて混ぜて配り直す */
   const op = g.p[me ^ 1],
     my = g.p[me];
-  if (cpuW(my).see) return g; // 「強い」CPUは、相手の手札と山札がわかっている
+  if (cpuW(my).see) {
+    /* 「強い」CPUは、山札と相手の手札がわかっている。相手の手札が見えないターン（eyeTurn）は、相手の手札・山札・セットカードを配り直す */
+    if (src.p[me].eye !== 0) return g;
+    const x = sh([...op.hand, ...op.deck, ...op.set]);
+    op.hand = x.slice(0, op.hand.length);
+    op.deck = x.slice(op.hand.length, op.hand.length + op.deck.length);
+    op.set = x.slice(op.hand.length + op.deck.length);
+    return g;
+  }
   const pool = sh([...op.hand, ...op.deck, ...op.set]),
     nh = op.hand.length,
     ns = op.set.length;
