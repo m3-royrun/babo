@@ -1,7 +1,7 @@
 /* 対戦のBGMと効果音の、共通のしくみ（バボカ・ホロビート・にじなな・オートリカ共用）— 16m-snd.js
  * 音のファイルは使わず、全部その場で計算して鳴らす（曲もオリジナル）。どんな音・曲かは、ゲームごとの snd.js（バボカは 14d-snd.js）が Snd.set で渡す
  *   Snd.set({ song, se })  … song = { bpm, beats 1小節の拍, bars 小節の数, draw(K, at) }／se = { 名前: (K, d, w) => … }
- *     曲が何曲かある時は songs: [曲, 曲…]。設定の「音」で選べる（0 … かわりばんこ＝対戦ごとに次の曲）
+ *     曲が何曲かある時は songs: [曲, 曲…]。設定の「音」で選べる（0 … ランダム＝対戦ごとに、どれかが流れる）
  *   Snd.se(名前, d)         … 効果音。d … 演出の中身（大きさなど）。w(秒) は、演出に合わせて待つ時間（「演出を表示しない」の時は 0）
  * 楽器の部品（K）：tone 音の高さがある音／noise ざらざらした音／kick・snare・hat・clap・pluck・bell など
  * BGMは、はじめに1回だけ裏で1周分を作り、あとはそれをくり返す（スマホで重くならないように）
@@ -14,7 +14,7 @@ const Snd = (() => {
   const num = (k, d) => Math.max(0, Math.min(100, Math.round(+store.get('snd.' + k, d)) || 0));
   const vol = { bgm: num('bgm', 40), se: num('se', 70) };
   let songs = [],
-    pickN = Math.max(0, Math.round(+store.get('snd.song', 0)) || 0), /* 0 … かわりばんこ／1〜 … その曲だけ */
+    pickN = Math.max(0, Math.round(+store.get('snd.song', 0)) || 0), /* 0 … ランダム／1〜 … その曲だけ */
     now = 0, /* いまの曲（songs の番号） */
     song = null,
     SE = {},
@@ -271,9 +271,7 @@ const Snd = (() => {
     if (on && !over && !want) {
       want = true;
       if (songs.length > 1) {
-        const k = pickN ? Math.min(pickN, songs.length) - 1 : Math.round(+store.get('snd.turn', 0)) % songs.length || 0;
-        if (!pickN) store.set('snd.turn', (k + 1) % songs.length);
-        useSong(k);
+        useSong(pickN ? Math.min(pickN, songs.length) - 1 : Math.floor(Math.random() * songs.length));
       }
     }
     if ((!on || over) && want) {
@@ -308,7 +306,7 @@ const Snd = (() => {
   /* 入れる・切るだけのチェック（対戦の準備・対戦中のメニュー）。切る前の大きさを覚えておく */
   const checks = () => (off ? '' : `<div class="nofx snd">${['bgm', 'se'].map(k => `<label><input type="checkbox" data-snd="${k}"${vol[k] ? ' checked' : ''}>${NAME[k]}</label>`).join('')}</div>`);
   /* 大きさのつまみ（設定） */
-  const sliders = () => (off ? '' : `<h3>音</h3><div class="setg sndg">${['bgm', 'se'].map(k => `<label><span>${NAME[k]}</span><input type="range" min="0" max="100" step="5" data-snd="${k}" value="${vol[k]}"><b data-sndv="${k}">${vol[k] || 'なし'}</b></label>`).join('')}${songs.length > 1 ? `<label><span>曲</span><select data-sndsong aria-label="BGMの曲">${['かわりばんこ', ...songs.map((_, i) => 'BGM' + (i + 1))].map((t, i) => `<option value="${i}"${i === pickN ? ' selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}</div>`);
+  const sliders = () => (off ? '' : `<h3>音</h3><div class="setg sndg">${['bgm', 'se'].map(k => `<label><span>${NAME[k]}</span><input type="range" min="0" max="100" step="5" data-snd="${k}" value="${vol[k]}"><b data-sndv="${k}">${vol[k] || 'なし'}</b></label>`).join('')}${songs.length > 1 ? `<label><span>曲</span><select data-sndsong aria-label="BGMの曲">${['ランダム', ...songs.map((_, i) => 'BGM' + (i + 1))].map((t, i) => `<option value="${i}"${i === pickN ? ' selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}</div>`);
   const back = { bgm: vol.bgm || 40, se: vol.se || 70 };
   const onSet = e => {
     if (e.target.matches?.('[data-sndsong]')) {
