@@ -164,6 +164,80 @@ function doomed(p, ph, off) {
   const bf = ph === 'block' && G.cur.opp && G.cur.opp.blockFail != null ? G.cur.opp.blockFail + 1 : 0;
   return curDef() + gain < Math.max(off, bf);
 }
+/* ---------- つながらないなら使わない（linkOnly） ----------
+   レシーブで止めてもトス・アタックが出せない、トスを上げてもアタックが出せない時は、どうせロストするので、イベント・スキルを使わずに残す。
+   相手のスキルで出せないキャラも見る。勝ち負けの数字より「ムダ打ちをしない」を優先する（管理者の希望。西谷の「前のめりで行くぜ」の例） */
+/* このターン、相手の手札が見えるか（p.eye … 1 見える・0 見えない）。eyes をまぜて順番に使い、なくなったらまたまぜる */
+function eyeTurn(who) {
+  const p = G.p[who], W = cpuW(p),
+    t = G.turnNo || 0;
+  if (SIM || !W.see || (p.eyeT !== undefined && (G.turn !== who || p.eyeT === t))) return;
+  if (!p.eyeL?.length) {
+    p.eyeL = W.eyes.slice();
+    for (let k = p.eyeL.length - 1; k > 0; k--) {
+      const j = Math.floor(Math.random() * (k + 1));
+      [p.eyeL[k], p.eyeL[j]] = [p.eyeL[j], p.eyeL[k]];
+    }
+  }
+  p.eye = p.eyeL.pop();
+  p.eyeT = t;
+}
+/* 手札だけで、このラリーを最後（アタック）までつなげられるか。without：これから使うカード */
+function canLink(p, without) {
+  const H = p.hand.filter(i => i !== without && isChar(i)),
+    ban = [...((G.cur.opp && G.cur.opp.ban) || []), ...(G.cur.selfBan || [])].filter(b => b.role === 'attack'),
+    atk = H.filter(a => pv(a, 'at') != null && !ban.some(b => fMatch(a.c, b.f)));
+  if (G.phase === 'toss') return atk.some(a => !validAppear('attack', [a]));
+  const ns = i => aliasNames(i.c) || [i.c.name];
+  return H.some(t => !validAppear('toss', [t]) && atk.some(a => a !== t && ns(t).some(x => ns(a).some(y => !sameName(x, y)))));
+}
+/* 引いたカードでつながる見込み（0〜1）。自分のデッキの中身はわかるが、順番とセットカードは見えないので、割合で見る */
+function linkChance(p, b, without) {
+  const m = b.match(/手札が(\d+)枚になるように/),
+    k = b.match(/(\d+)枚(?:まで)?を?引/),
+    n = m ? +m[1] - p.hand.length + 1 : k ? +k[1] : 1,
+    pool = [...p.deck, ...p.set];
+  if (n < 1 || !p.deck.length) return 0;
+  /* 山札が見えている時は、本当に引くカードで決める（山札は後ろから引く） */
+  if (cpuW(p).see) {
+    const top = p.deck.slice(-n);
+    p.hand.push(...top);
+    try {
+      return canLink(p, without) ? 1 : 0;
+    } finally {
+      p.hand.length -= top.length;
+    }
+  }
+  const memo = new Map();
+  let hit = 0;
+  for (const x of pool) {
+    let r = memo.get(x.c.id);
+    if (r === undefined) {
+      p.hand.push(x);
+      try {
+        r = canLink(p, without);
+      } finally {
+        p.hand.pop();
+      }
+      memo.set(x.c.id, r);
+    }
+    if (r) hit++;
+  }
+  /* 2枚以上引く時は、2枚そろってつながることもあるので、少し高めにみる */
+  return n > 1 ? Math.max(0.3, 1 - (1 - hit / pool.length) ** n) : hit / pool.length;
+}
+/* いま c（イベント・手札のスキル・出ているキャラのスキル）を使っても、ラリーがつながらずムダになるか */
+function linkWaste(p, i) {
+  const W = cpuW(p);
+  if (!W.linkOnly || !G.cur || G.p[G.turn] !== p || (G.phase !== 'receive' && G.phase !== 'toss') || canLink(p, i)) return false;
+  const b = normT(i.c.text).replace(/\[=[^\]]*\]/g, ''),
+    more = /手札に加え|登場|バックアタック|ツーアタック/;
+  /* 回収・スキルでの登場・ガッツを増やす効果は、つながるか、次のセットに残るので使ってよい */
+  if (more.test(b.replace(/登場(?:させられ|した|している|する(?:時|際))/g, '')) || /ガッツに(?:する|し、|置)/.test(b)) return false;
+  /* このあと出せるトスキャラが、引く・回収する・自分で決めるスキルを持っていれば、まだわからない */
+  if (G.phase === 'receive' && p.hand.some(t => t !== i && isChar(t) && !validAppear('toss', [t]) && /引|手札に加え|ツーアタック/.test(normT(t.c.text)))) return false;
+  return !(freeDraw(p, b) && linkChance(p, b, i) >= W.linkOnly);
+}
 /* ========== CPU ==========
  * 判断の重み（CPU_W）。CPU同士の対戦（数千試合）と、管理者のプレイの記録から決めた値。プレイヤーごとに p.cpuW で上書きできる（調整用）。
  * それぞれの効果（前の設定との勝率・試合数）は各行のコメントに書いています。主な経緯：
@@ -251,13 +325,22 @@ const CPU_W = {
   deepN: 65, // 1つの手を決めるまでの先読みの回数（候補ぜんぶの合計）
   deepMs: 900, // 先読みにかける時間の上限（ミリ秒）
   val: 1, // 1なら、先読みを valT ターン先で止めて、「試合に勝てそうか」（13d-cpu-val.js の valGuess）で比べる。0なら、いまのセットを取れた割合で比べる（前のCPUとの対戦 約64%・111試合）
-  valT: 4, valN: 400, // 何ターン先で止めるか／先読みの回数の上限
-  valTop: 5, valGap: 0.2, valPrior: 10, valK: 0.4, // 読む候補の数／外す差／はじめの点を何回分として足すか／学習した判断の差をどれだけ信じるか
+  valT: 4, valN: 400, // 何ターン先で止めるか（3・8・16で強さは同じだった。3ターン先なら、長く読んだ答えとの相関 0.95）／先読みの回数の上限
+  valTop: 5, valGap: 0.2, valPrior: 10, valK: 0.4, // 読む候補の数（レシーブ・トスで広げると弱くなる：44〜46%）／外す差／はじめの点を何回分として足すか／学習した判断の差をどれだけ信じるか
+  /* 2027-01-02：opt2・pks・prW・pkW を合わせて、前のCPUに 53.9%（±2.9・1002試合。みんなのデッキ40個・同じデッキどうし・軽い読み） */
+  opt2: 4, // 数字だけでは足りないが、スキル・イベントで届くかもしれない守り（ワンタッチの灰羽 リエーフなど）を、候補にいくつまで足すか
+  prW: 0.4, pkW: 0.4, // 学習した判断の見積もりを、先読みの点にいつも足す重み（手・途中の選択）。先読みの見まちがいをおさえる
+  pks: 1, pkTop: 5, pkR: [[0, 10], [10, 30]], pkMs: 450, // 途中の選択（払うか・何を捨てるか・対象）の先読み：候補の数／読む回数（全部の候補→上の2つ）／時間の上限（ミリ秒）
+  see: 1, // 1なら、相手の手札・お互いの山札とセットカードがわかったうえで読む（「強い」だけ。2027-01-02 に管理者の希望で）
+  eyes: [1, 1, 0], // 相手の手札が見えるターンの割合：自分の3ターンごとに、ランダムな1ターンは見えない（自分の山札は見える）。管理者の希望
+  blindTree: 0, // 見えないターンも、手順をまるごと試す先読み（tree）を使うか
+  tree: 1, treeN: 400, trT: 3, tc: 0.15, tT: 0.35, tF: 0.01, // 手順をまるごと試す先読み：回数の上限／何ターン先まで／枝を広げる強さ／学習した判断の割合のゆるさ／まだ試していない枝の点の引き
+  linkOnly: 0.15, // 0以外なら、止めても（上げても）アタックまでつながらない時は、イベント・スキルを使わない。引く効果は、つながる見込みがこの割合以上なら使う
   lostPay: 1, // 1なら、守りで、払っても止められない時はガッツ・手札を払わない（10-skill-run.js の lostPay。国見の例）
   evCond: 1, // 1なら、「自分の手札が4枚以下の場合、…」のような、効果ぜんぶにかかる条件を満たさないイベントは使わない（みんなのプレイ199試合から。同じ手 約75.5%→約76.2%、強さ 約53%）
 };
-/* 「CPUの強さ」が普通の時（16t-cpulv.js）：ひとつ前のCPU。先読みは、いまのセットを取れたかだけを見る */
-const CPU_W_N = { ...CPU_W, val: 0 };
+/* 「CPUの強さ」が普通の時（16t-cpulv.js）：ひとつ前のCPU */
+const CPU_W_N = { ...CPU_W, valT: 4, opt2: 0, prW: 0, pks: 0, see: 0, tree: 0 };
 const cpuW = p => p.cpuW || (G && G.lv === 'n' ? CPU_W_N : CPU_W);
 /* 登場時スキルでそのポイントがどれだけ上がりそうかの見込み（コストを払えそうにない時は0）。
    area：出すエリア（serve / block / receive / toss / attack）、k：見たいポイント */
@@ -765,7 +848,7 @@ function cpuStep() {
     /* 足りていても「引く」イベントは使う（drawEv） */
     const drawE =
       def && !need && W.drawEv && n < evMax && !(W.drawEvHand && p.hand.length > W.drawEvHand)
-        ? p.hand.find(i => evPlayable(p, i) && evSkillOk(i) && cpuEvOk(p, i, W) && (W.noAir ? freeDraw(p, normT(i.c.text)) : /引/.test(normT(i.c.text))))
+        ? p.hand.find(i => evPlayable(p, i) && evSkillOk(i) && cpuEvOk(p, i, W) && !linkWaste(p, i) && (W.noAir ? freeDraw(p, normT(i.c.text)) : /引/.test(normT(i.c.text))))
         : null;
     const use = (a, i) => {
       G.cur.cpuN[ph] = n + 1;
@@ -778,13 +861,15 @@ function cpuStep() {
           evPlayable(p, i) &&
           evSkillOk(i) &&
           cpuEvOk(p, i, W) &&
-          cpuLikes(i.c, ph),
+          cpuLikes(i.c, ph) &&
+          !linkWaste(p, i),
       );
       if (e) return use('event', e);
       /* hskDraw：引く・手札に加える手札スキルは、手札が少なくても使う（使っても手札が減らない。みんなのプレイ） */
       const h = handSkills(p).find(
         i =>
           cpuLikes(i.c, ph) &&
+          !linkWaste(p, i) &&
           (ph !== 'attack' || p.hand.length > W.hskHand || (W.hskDraw && /引|手札に加え/.test(normT(i.c.text)))),
       );
       if (h) return use('hskill', h);
@@ -888,6 +973,15 @@ function simClone(src, me, rnd) {
   /* 相手の手札・デッキ・セットカードは見えないので、まとめて混ぜて配り直す */
   const op = g.p[me ^ 1],
     my = g.p[me];
+  if (cpuW(my).see) {
+    /* 「強い」CPUは、山札と相手の手札がわかっている。相手の手札が見えないターン（eyeTurn）は、相手の手札・山札・セットカードを配り直す */
+    if (src.p[me].eye !== 0) return g;
+    const x = sh([...op.hand, ...op.deck, ...op.set]);
+    op.hand = x.slice(0, op.hand.length);
+    op.deck = x.slice(op.hand.length, op.hand.length + op.deck.length);
+    op.set = x.slice(op.hand.length + op.deck.length);
+    return g;
+  }
   const pool = sh([...op.hand, ...op.deck, ...op.set]),
     nh = op.hand.length,
     ns = op.set.length;
