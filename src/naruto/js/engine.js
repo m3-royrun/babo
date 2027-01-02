@@ -3,7 +3,7 @@
  *   タイミングなし＝いつも働く（または登場条件）。「!」＝ターン1回。動きは「,」（その後）か「/」（前ができた時だけ）でつなぐ。末尾の「?」＝してもよい
  *   [対象] は「.」区切りの印（FTOK の表）。「/」で区切ると、どれかに合えばよい。 例 a:ko[c.r.n2]
  * 場所：line[0〜4]＝キャラ、5＝リーダー（at(p, 5)）。選択はすべて ask() を通り、答えを順に記録する（1手戻す・再開に使う） */
-const TIMING = { enter: '登場時', atk: 'アタック時', main: '起動メイン', m: 'サポート・自分のメイン', a: 'サポート・相手のアタック時', q: 'サポート・クイック', s: 'サポート・サポート発動時' };
+const TIMING = { enter: '登場時', atk: 'アタック時', main: '起動メイン', m: 'サポート・自分のメイン', a: 'サポート・相手のアタック中', q: 'サポート・クイック', s: 'サポート・サポート発動時' };
 const SUPT = ['m', 'a', 'q', 's']; // サポートのタイミング
 const LD = 5; // リーダーの場所の番号
 const CONDN = {
@@ -14,7 +14,7 @@ const STATN = { RUSH: () => '疾走（登場したターンにアタックでき
 const ACTN = {
   pay: n => `自分のチャクラ${n || 1}枚を裏向きにする`, pow: (n, f) => `このターン中、${descF(f)}のパワー+${n}`, dmg: (n, f) => `このターン中、${descF(f)}のDMG+${n}`, dbl: (n, f) => `このターン中、${descF(f)}のパワーを2倍にする`,
   rush: (n, f) => `このターン中、${descF(f)}は疾走を得る`, immune: (n, f) => `このターン中、${descF(f)}は相手のサポートの効果を受けない`, ko: (n, f) => `${descF(f)}をKOする`, hand: (n, f) => `${descF(f)}を持ち主の手札に戻す`,
-  selfsum: () => 'このカードを登場させる', stop: () => 'そのアタックを中断する', heal: n => `自分のライフを${n}得る`, lose: n => `自分のライフを${n}失う`, draw: n => `${n || 1}枚引く`, top: n => `自分の手札${n || 1}枚をデッキの上に置く`,
+  selfsum: () => 'このカードを登場させる', stop: () => 'そのアタックを中止させる', heal: n => `自分のライフを${n}得る`, lose: n => `自分のライフを${n}失う`, draw: n => `${n || 1}枚引く`, top: n => `自分の手札${n || 1}枚をデッキの上に置く`,
   sumlog: (n, f) => `自分のトラッシュの${descF(f)}を登場させる`, sumany: (n, f) => `自分のデッキかトラッシュの${descF(f)}を、効果を無効にして登場させる`, pick: (n, f) => `${descF(f)}を選ぶ`, reveal: () => '自分のデッキの上1枚を公開する', sumtop: () => 'そのカードを登場させる',
   noatk: (n, f) => `${descF(f)}は、相手の次のターン中アタックできない`, negate: () => 'そのサポートを無効にする', seal: () => '次の自分のターンの終わりまで、自分のチャクラを表向きにできない',
 };
@@ -150,7 +150,7 @@ class Game extends GameBase {
       case 'ko': { const L = await this.pick(k, x, 'KOするキャラを選んでください', 'kill'); for (const o of L) { const at = this.find(o.c); if (at) await this.ko(at.p, at.l); } return L.length > 0; }
       case 'hand': { const L = await this.pick(k, x, '手札に戻すキャラを選んでください', 'kill'); for (const o of L) { this.leave(o.p, o.l, 'hand'); this.say(`${this.nm(o.c)}を手札に戻した`, o.p); } return L.length > 0; }
       case 'selfsum': { if (this.free(p) < 0) { this.say('場がいっぱいなので登場できない', p); return false; } this.take(P.grave, c); return this.enter(p, c); }
-      case 'stop': if (this.at0) this.at0.stop = true; this.say('アタックは中断された', p); return true;
+      case 'stop': if (this.at0) this.at0.stop = true; this.say('アタックは中止された', p); return true;
       case 'heal': P.life += n; this.say(`${this.names[p]}のライフ+${n}（→${P.life}）`, p); return true;
       case 'lose': this.say(`${this.names[p]}はライフを${n}失った`, p); this.hurt(p, n); return true;
       case 'draw': this.draw(p, n || 1); return true;
@@ -230,7 +230,7 @@ class Game extends GameBase {
     if (o.k === 'ex') {
       const R = this.reqs(c), sel = [];
       for (const [i, k] of R.entries()) {
-        const L = this.field(k.f, { p, c }, [p]).filter(y => !sel.includes(y.c) && this.canReq(p, c, R.slice(i + 1), [...sel, y.c])), y = await this.ask(p, 'tgt', `${this.nm(c)}の登場条件：トラッシュに置くキャラを選んでください（あと${R.length - i}枚）`, [...L, { k: 'no', label: 'やめる' }], { bad: 'req', force: true }); if (y.k === 'no') return; sel.push(y.c);
+        const L = this.field(k.f, { p, c }, [p]).filter(y => !sel.includes(y.c) && this.canReq(p, c, R.slice(i + 1), [...sel, y.c])), y = await this.ask(p, 'tgt', `${this.nm(c)}の登場条件：トラッシュに置くキャラ（あと${R.length - i}枚）`, [...L, { k: 'no', label: 'やめる' }], { bad: 'req', force: true }); if (y.k === 'no') return; sel.push(y.c);
       }
       for (const y of sel) { const at = this.find(y); this.leave(at.p, at.l, 'grave'); this.say(`${this.nm(y)}をトラッシュに置いた`, p); } this.take(P.hand, c); return this.enter(p, c);
     }

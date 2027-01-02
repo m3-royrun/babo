@@ -5,7 +5,7 @@
 const RULE = { deck: 30, hand: 5, sup: 5, chakra: 5, second: 2, draw: 2 }; // deck … デッキの枚数（体験会は30枚。製品版は50枚の予定なので、発売されたら 50 にする）／second … 後攻がはじめに足すライフ
 const KINDN = { L: 'リーダー', C: 'キャラ', X: 'EXキャラ' };
 const COLN = { R: '赤', B: '青', G: '緑', Y: '黄', P: '紫', K: '黒' };
-const COLH = { R: '#e0442e', B: '#2f74d8', G: '#2f9a55', Y: '#d9a514', P: '#8a4cc4', K: '#55596a' };
+const COLH = { R: '#d62f5f', B: '#3f9cc4', G: '#1f9a80', Y: '#d9a514', P: '#8a4cc4', K: '#55596a' };
 const CARD_KEYS = ['id', 'n', 'k', 'c', 'cost', 'dmg', 'pow', 'hp', 'tg', 'sn', 'fx'], NUMK = ['cost', 'dmg', 'pow', 'hp'];
 function parseCardLine(line) {
   const a = line.split('|'), o = {};

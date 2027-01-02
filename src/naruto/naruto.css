@@ -3,7 +3,7 @@
 :root:root:root:root[data-app=admin][data-env=dev]{--head-bg:#f5c400;--head-ink:#2a2200;--head-chip:rgba(0,0,0,.09);--head-mute:rgba(42,34,0,.7);--head-line:#c99a00;--logo:#2a2200;--logo2:#2a2200;--nav-on-bg:#191a1f;--nav-on-ink:#ffc23d;--envtag-bg:#191a1f;--envtag-ink:#f5c400}
 :root:root:root:root[data-env=dev]{--court:#f5c400;--sel:#f5c400;--accent-rgb:245,196,0;--on-accent:#2a2200}
 :root:root:root:root[data-env=dev]:not([data-app=admin]){--head-line:#f5c400;--logo:#f5c400;--nav-on-bg:#f5c400;--nav-on-ink:#1d1206}
-:root{--cR:#c9341f;--cB:#2561bd;--cG:#23804a;--cY:#a87a05;--cP:#7638b3;--cK:#4a4d57}
+:root{--cR:#c42655;--cB:#2a7ea6;--cG:#187a66;--cY:#a87a05;--cP:#7638b3;--cK:#4a4d57}
 input,select,textarea{background:#15161b}
 .logo .l2,.vtitle{font-family:"Reggae One",serif;font-weight:400;text-shadow:none!important;letter-spacing:.02em}
 .sb,.wincard{background:#15161b}.wincard b{text-shadow:none;transform:none;font-family:"Reggae One",serif;font-weight:400}.wincard .btns button:not(.hot){background:#3a3d47}
@@ -13,7 +13,7 @@ input,select,textarea{background:#15161b}
 /* 色の目印 */
 .hc-R{--hc:var(--cR)}.hc-B{--hc:var(--cB)}.hc-G{--hc:var(--cG)}.hc-Y{--hc:var(--cY)}.hc-P{--hc:var(--cP)}.hc-K{--hc:var(--cK)}
 .tag[class*=hc-],.fchip[class*=hc-].on,.cti[class*=hc-]:not(.pic),.rchip[class*=hc-]{background:var(--hc);color:#fff}.fchip[class*=hc-]:not(.on){box-shadow:inset 0 0 0 2px var(--hc)}
-.cd.cR{--c:var(--cR);--k:#8a1f10}.cd.cB{--c:var(--cB);--k:#163f80}.cd.cG{--c:var(--cG);--k:#14552f}.cd.cY{--c:var(--cY);--k:#6e5003}.cd.cP{--c:var(--cP);--k:#4d2178}.cd.cK{--c:var(--cK);--k:#2c2e35}
+.cd.cR{--c:var(--cR);--k:#86163a}.cd.cB{--c:var(--cB);--k:#185671}.cd.cG{--c:var(--cG);--k:#0e5446}.cd.cY{--c:var(--cY);--k:#6e5003}.cd.cP{--c:var(--cP);--k:#4d2178}.cd.cK{--c:var(--cK);--k:#2c2e35}
 /* ---- カード（絵がない時） ---- */
 .cd .m{position:absolute;inset:16cqw 0 auto;height:92cqw;display:grid;place-items:center;font:400 54cqw/1 "Reggae One",serif;color:#ffffffe0;padding-bottom:12cqw}
 .cd.L{box-shadow:inset 0 0 0 2px #ffd9a0,0 2px 0 #0006}.cd .ex{position:absolute;left:3cqw;top:3cqw;z-index:1;padding:0 6cqw;border-radius:4cqw;background:#ffd34d;color:#2a1c00;font:900 17cqw/26cqw "Zen Kaku Gothic New",sans-serif}.cd .nm{background:#15161bd9}.cd .pw{background:#15161b;font-size:17cqw}.cd .pw i{font-style:normal;opacity:.55;margin:0 1cqw}.cd.im .ex{display:none}
@@ -25,19 +25,27 @@ input,select,textarea{background:#15161b}
 .sl .pv{inset:auto 0 0;display:grid;grid-template-columns:1fr 1fr;background:#15161b;font-size:max(13px,calc(var(--cw)*.24));border-radius:0 0 4px 4px}.sl .pv b{font-weight:900}.sl .pv .hp{background:#1f6b45;border-radius:0 0 4px 0}.sl .pv .up{color:#9df0bb}.sl .pv .low{color:#ffb0a2}.sl .pv .hp.low{background:#9a2a1c;color:#fff}
 .sl .cs{left:0;top:0;background:#ffd34d;color:#2a1c00;border-radius:4px;box-shadow:0 0 0 1px #15161b}.sl .cs.up{background:#9df0bb}.sl .dw{background:#15161bb8;text-shadow:none}.sl .un{background:#ff5f4a;color:#fff}
 .can{outline:2px solid #ffe08a;outline-offset:1px}.sl.can{outline-offset:-2px;touch-action:none}.sl.sel{outline:4px solid var(--court);outline-offset:-3px}.tb,#ghost{user-select:none;-webkit-user-select:none}
-/* リーダーとライフ */
-.lz{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:3px;padding:4px 2px}.lz .sl{width:calc(var(--so) - 9px);height:calc((var(--so) - 9px)/.716)}.lz .sl .cd{width:100%}.lz .sl .cd .nm,.lz .sl .cs{font-size:11px}.lz .sl .pv{grid-template-columns:1fr;font-size:12px}.lz .sl .dn{transform:rotate(90deg) scale(.7)}
-.lf{display:grid;text-align:center;line-height:1.05}.lf small{font-size:10px;font-weight:900;color:var(--mute)}.lf strong{font:400 max(21px,calc(var(--sw)*.56))/1.1 "Reggae One",serif;color:#fff}.lz.hot{box-shadow:0 0 0 2px #ff5f4a!important}.lz.hot strong{color:#ff9a8c}
-/* サポート・チャクラ */
-.sz{display:grid;grid-template-columns:repeat(5,1fr);justify-items:center;align-items:center;gap:4px;padding:5px 4px 3px;height:calc(var(--ew) + 6px);box-sizing:border-box}.sz>i{width:60%;height:calc(100% - 6px);border-radius:4px;box-shadow:inset 0 0 0 1px #ffffff26}.sz .stb{position:relative;min-height:0;padding:0;height:calc(100% - 2px);aspect-ratio:.716;cursor:pointer}.sz .stb::after{content:"";position:absolute;inset:-8px -14px}.sz .stb.sel{outline:3px solid var(--court)}.sz.go{box-shadow:0 0 0 2px var(--court)!important;background:rgba(var(--accent-rgb),.25);cursor:pointer}
-.kz{display:flex;align-items:center;justify-content:center;gap:7px;height:calc(var(--cw)*.24 + 16px);padding:0 6px;font-size:12px;font-weight:900;color:var(--mute)}.kz i{width:calc(var(--cw)*.24 + 4px);aspect-ratio:1;border-radius:50%;box-shadow:inset 0 0 0 2px #5a6170}.kz i.on{background:radial-gradient(circle at 35% 30%,#d9f3ff,#3fa9f5 55%,#1668b8);box-shadow:0 0 6px #3fa9f5}.kz em{font-style:normal;margin-left:6px;padding:1px 9px;border-radius:99px;box-shadow:inset 0 0 0 1.5px #5a6170;opacity:.65}.kz em.on{background:#ffd34d;color:#2a1c00;box-shadow:none;opacity:1}
+/* 場所の並び（公式のプレイシートと同じ）。--r2 … サポート・リーダー・デッキの段の高さ、--r3 … チャクラ・登場カード・トラッシュの段の高さ */
+.bd{--r2:calc(var(--cw)*.98 + 6px);--r3:calc(var(--cw)*.46 + 10px);--sd:calc(var(--r2)*.74);width:calc(var(--lw)*5 + 31px + var(--sd));margin-inline:auto;grid-template:"ln ln lf" auto "sz lz dz" var(--r2) "kz sm tr" var(--r3)/minmax(0,1fr) var(--sd) var(--sd);gap:5px 4px}.bd.op{grid-template:"tr sm kz" var(--r3) "dz lz sz" var(--r2) "lf ln ln" auto/var(--sd) var(--sd) minmax(0,1fr)}
+.bd .lines{grid-area:ln}.bd .sz{grid-area:sz}.bd .kz{grid-area:kz}.bd .sm{grid-area:sm}.bd .lz{grid-area:lz}.bd .dz{grid-area:dz}.bd .tr{grid-area:tr}.bd .zn{box-sizing:border-box;min-width:0}
+.lf{grid-area:lf;display:grid;place-content:center;text-align:center;line-height:1.05}.lf small{font-size:10px;font-weight:900;color:var(--mute)}.lf strong{font:400 clamp(20px,calc(var(--sd)*.56),44px)/1.1 "Reggae One",serif;color:#fff}.lf.hot{box-shadow:0 0 0 2px #ff5f4a!important}.lf.hot strong{color:#ff9a8c}
+.lz{display:grid;place-items:center}.lz .sl{width:calc((var(--r2) - 5px)*.716);height:calc(var(--r2) - 5px)}.lz .sl .cd{width:100%}.lz .sl .cs{font-size:11px;min-width:1.35em}.lz .sl .pv{grid-template-columns:1fr;font-size:12px}.lz .sl .cd .nm{font-size:10px;bottom:15px;line-height:1.1;padding:1px}.lz .sl .dn{transform:rotate(90deg) scale(.7)}
+/* サポート・チャクラ・登場カード・デッキ・トラッシュ */
+.sz,.kz{display:grid;grid-template-columns:repeat(5,1fr);justify-items:center;align-items:center;gap:3px;padding:0 4px}.sz{padding-top:7px}.sz>i{height:calc(100% - 7px);aspect-ratio:.716;border-radius:4px;box-shadow:inset 0 0 0 1px #ffffff26}.sz .stb{position:relative;min-height:0;padding:0;height:calc(100% - 5px);aspect-ratio:.716;cursor:pointer}.sz .stb::after{content:"";position:absolute;inset:-6px -8px}.sz .stb.sel{outline:3px solid var(--court)}.sz.go{box-shadow:0 0 0 2px var(--court)!important;background:rgba(var(--accent-rgb),.25);cursor:pointer}
+.kz{padding-top:3px}.kz .lb{z-index:1}.kz i{position:relative;height:calc(100% - 7px);aspect-ratio:.716;border-radius:3px;background:#2c2e36;box-shadow:inset 0 0 0 1px #5a5d68}.kz i.on{background:#f3f1ee;box-shadow:0 0 0 1.5px #ff7a1a}.kz i.on::after{content:"";position:absolute;inset:0;margin:auto;width:68%;aspect-ratio:1;border-radius:50%;background:conic-gradient(from 200deg,#ff7a1a 0 78%,#0000 0);-webkit-mask:radial-gradient(circle,#000 18%,#0000 20% 42%,#000 45%);mask:radial-gradient(circle,#000 18%,#0000 20% 42%,#000 45%)}
+.sm{display:grid;place-items:center}.sm i{height:calc(var(--r3) - 7px);aspect-ratio:.716;display:grid;place-items:center;writing-mode:vertical-rl;border-radius:3px;background:#2c2e36;color:#9a9ca6;font:900 min(11px,calc(var(--r3)*.3))/1 "Zen Kaku Gothic New",sans-serif;transform:rotate(90deg) scale(.86);text-indent:-9em;overflow:hidden}.sm.on i{transform:none;text-indent:0;background:#000;color:#fff;box-shadow:0 0 0 1.5px #ffd34d}
+.dz,.tr{display:grid;place-items:center;overflow:visible}.dz .dkb{width:auto;height:calc(var(--r2) - 14px);margin-top:5px;font-size:15px}.tr{cursor:pointer}.tr .cd{width:auto;height:calc(var(--r3) - 6px)}.tr .cd .co,.tr .cd .pw,.tr .cd .nm,.tr .cd .ex{display:none!important}.tr small{font-size:9px;font-weight:900;color:var(--mute);white-space:nowrap}.dz strong,.tr strong{position:absolute;right:1px;bottom:1px;z-index:2;padding:0 4px;border-radius:4px;background:#15161bdd;font-size:13px;line-height:1.35}.bd .lb{font-size:10px;padding:0 7px}
 .mid5{grid-template-columns:repeat(4,calc(var(--lw)*1.25))}
 .actbar .tip{font-size:13px;line-height:1.4;margin:0;color:var(--mute);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.actbar .sdt{max-height:2.8em}
-/* 画面の大きさごとの割り付け（にじななと同じ考え方。--fx … 盤面のほかに使う高さ） */
-@container (max-aspect-ratio:1.35) and (max-width:999px){.tb{--ew:max(30px,calc(var(--cw)*.66));--cw:clamp(25px,min((100cqw - 154px)/5,(100cqh - var(--fx) - var(--ck,0px))/4.8),150px);--lw:var(--cw);--so:clamp(var(--sw),calc((100cqw - var(--cw)*5 - 52px)/2),90px)}}
-@container (max-height:690px) and (max-aspect-ratio:1.35){.tb{--fx:436px}.tb .actbar:has(.tclk) .recent{display:none}}
-@container (max-height:610px) and (max-aspect-ratio:1.35){.tb{--fx:408px}}
-@container (max-height:545px) and (max-aspect-ratio:1.35){.tb{--fx:380px}}
+/* カードの大きさ：横幅（キャラ5枚＋ライフ）と高さの、きついほうに合わせる。--fx … 盤面のほかに使う高さ。盤面2つの高さは、カードの幅の約5.7倍 */
+.tb{--fx:470px;--cw:clamp(26px,min((100cqw - var(--side) - 46px)/5.86,(100cqh - var(--fx) - var(--ck,0px))/5.7),130px)}
+@container (min-height:800px){.tb{--fx:488px}}
+@container (max-height:740px){.tb{--fx:430px}}
+@container (max-aspect-ratio:1.35) and (max-width:999px){.tb{--lw:clamp(var(--cw),(100cqw - 46px)/5.86,calc(var(--cw)*1.35))}}
+@container (max-height:690px) and (max-aspect-ratio:1.35){.tb .sdt{max-height:1.4em!important}.tb .actbar .tip{display:none}.tb{--fx:436px;--cw:clamp(26px,min((100cqw - 46px)/5.86,(100cqh - var(--fx) - var(--ck,0px))/5.7),130px)}.tb .actbar:has(.tclk) .recent{display:none}}
+@container (max-height:610px) and (max-aspect-ratio:1.35){.tb{--fx:404px;--cw:clamp(26px,min((100cqw - 46px)/5.86,(100cqh - var(--fx) - var(--ck,0px))/5.7),130px)}}
+@container (max-height:545px) and (max-aspect-ratio:1.35){.tb{--fx:366px}}
+@container (min-aspect-ratio:1.35) and (max-height:520px){.tb{--cw:clamp(26px,min((62cqw - 46px)/5.86,(100cqh - 84px)/5.9),90px)}}
 /* ---- 番が変わる時の帯 ---- */
 .cband{width:100vw;min-height:clamp(104px,28vw,160px);display:grid;place-items:center;padding:14px;background:#15161bf2;border-block:5px solid var(--court);transform:skewY(-3deg);animation:cutin calc(var(--ms)*.25) cubic-bezier(.2,.8,.3,1) both}.ctxt{display:grid;gap:4px;color:#fff;text-align:center;font-family:"Reggae One",serif;transform:skewY(3deg)}.ctxt b{font-weight:400;font-size:clamp(28px,8.6vw,54px);line-height:1.2;overflow-wrap:anywhere}.ct2{font-size:clamp(16px,4.8vw,28px)}
 @media(prefers-reduced-motion:reduce){.cutin *{animation:none!important}}
@@ -49,4 +57,3 @@ input,select,textarea{background:#15161b}
 .fxwipe i{left:-40vw;width:180vw;height:34%;background:#15161b;transform:translateX(-104%) skewX(-16deg);animation:nwipe calc(var(--ms)*.8) cubic-bezier(.6,0,.4,1) both}.fxwipe i:nth-child(2){top:33%;background:var(--court);animation-delay:calc(var(--ms)*.08)}.fxwipe i:nth-child(3){top:66%;animation-delay:calc(var(--ms)*.16)}@keyframes nwipe{from{transform:translateX(-104%) skewX(-16deg)}to{transform:translateX(104%) skewX(-16deg)}}
 @keyframes fxscr{0%{clip-path:inset(50% 0)}16%,84%{clip-path:inset(-40px);opacity:1}100%{clip-path:inset(50% 0);opacity:.4}}
 .fxslab{background:linear-gradient(90deg,#ff7a1a,#ffd34d) bottom/100% 6px no-repeat,#15161b}.fxend.lose .fxslab{background:#25262b;animation-duration:var(--ms)}
-.bdr .lb{font-size:10px;padding:0 6px}.bdr .cd,.bdr .dkb{width:min(calc(var(--so) - 12px),calc(var(--cw)*.72))}.lz .sl .cd .nm{font-size:10px;bottom:16px;line-height:1.1;padding:1px}.lz .sl .cd .m{font-size:44cqw}

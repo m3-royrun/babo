@@ -471,7 +471,7 @@ const GAMES = [
   },
   {
     // 公式の総合ルールとカードリストはまだ（2027-06-26 発売予定）。体験会の説明をもとにした仮ルールで、先読みは c-look だけ（学習した値はまだない）
-    id: 'naruto', dir: 'naruto', name: 'ナルトカード', maker: '株式会社バンダイ・集英社', short: 'ナルト', ver: '0.1.0', prod: true, font: true, js: withCards(withTutor(DECK_GAME_JS)), page: { FONT: 'Reggae+One', EXDECK: '例：赤ナルト', FIRST: '先攻', SECOND: '後攻' }, theme: '#15161b', bg: '#191a1f',
+    id: 'naruto', dir: 'naruto', name: 'ナルトカード', maker: '株式会社バンダイ・集英社', short: 'ナルト', ver: '0.2.0', prod: true, font: true, js: withCards(withTutor(DECK_GAME_JS)), page: { FONT: 'Reggae+One', EXDECK: '例：赤ナルト', FIRST: '先攻', SECOND: '後攻' }, theme: '#15161b', bg: '#191a1f',
     swap: {
       ...dbSwap('naruto'),
       '01-core': [['（オフライン）', '']],

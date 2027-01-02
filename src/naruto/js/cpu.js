@@ -4,6 +4,13 @@ const Cpu = {
   /* 場のキャラ1枚の値打ち（リーダーは、アタック1回分） */
   val(G, p, l) { const s = G.at(p, l); if (!s) return 0; if (l === LD) return 2.5; const d = G.d(s.c); return G.dm(p, l) * 1.5 + d.pow * 0.22 + d.hp * 0.14 + (d.k === 'X' ? 1 : 0); },
   cval(d) { return d.dmg * 1.5 + d.pow * 0.22 + d.hp * 0.14 + (d.k === 'X' ? 1.5 : 0); },
+  /* パワー+3する意味があるか（3：疾走を得てアタックできる・2：レストの相手をKOできるようになる・1：EXキャラの登場条件の「パワー10以上」になる） */
+  boost(G, p, l) {
+    const s = G.P[p].line[l], q = 1 - p; if (!s) return 0; const w = G.pw(p, l), ten = w < 10 && w + 3 >= 10, go = G.canAtk(p, l);
+    if (ten && !go && !s.rest && G.round > 2 && /pw10>RUSH/.test(G.d(s.c).fx)) return 3;
+    if (go && [0, 1, 2, 3, 4].some(m => { const t = G.at(q, m), h = t?.rest && G.hpLeft(q, m); return h && w < h && w + 3 >= h; })) return 2;
+    return ten && G.P[p].line.filter(Boolean).length > 1 && ![0, 1, 2, 3, 4].some(m => G.at(p, m) && G.pw(p, m) >= 10) && G.P[p].hand.some(c => /REQ\[c\.q10\]/.test(G.d(c).fx)) ? 1 : 0;
+  },
   first(d) { return supOf(d)?.steps.map(k => k.a) || []; },
   /* サポートを使う値打ち。A … いまのアタック */
   sup(G, p, o) {
@@ -39,14 +46,14 @@ const Cpu = {
           if (o.k === 'use') return Cpu.sup(G, p, o);
           if (o.k === 'skill') {
             if (/draw/.test(d.fx)) return P.deck.length > 3 ? 0.5 : -1; if (/own\[/.test(d.fx)) return 9;
-            const a = [0, 1, 2, 3, 4].some(l => { const s = P.line[l]; if (!s) return false; const w = G.pw(p, l); return (G.canAtk(p, l) && [0, 1, 2, 3, 4].some(m => rested(m) && w < G.hpLeft(q, m) && w + 3 >= G.hpLeft(q, m))) || (w < 10 && w + 3 >= 10 && (!s.rest && !G.canAtk(p, l) && /pw10/.test(G.d(s.c).fx) || P.hand.some(c => /REQ\[c\.q10\]/.test(G.d(c).fx)))); }); return a ? 3.2 : -1;
+            const a = [0, 1, 2, 3, 4].some(l => Cpu.boost(G, p, l)); return a ? 3.2 : -1;
           }
           return -1;
         }, 0);
       }
       case 'res': return best(o => Cpu.sup(G, p, o), 0.6);
       case 'tgt': return best(o => {
-        const v = Cpu.val(G, o.p, o.l), foe = o.p === q, s = G.at(o.p, o.l); if (r.bad === 'req') return -v + (s.rest ? 1 : 0); if (r.bad === 'up') return foe ? -9 - v : (G.at0?.p === p && G.at0.l === o.l ? 9 : 0) + v + (G.canAtk(p, o.l) ? 3 : 0) + (G.pw(p, o.l) < 10 && G.pw(p, o.l) + 3 >= 10 ? 1 : 0);
+        const v = Cpu.val(G, o.p, o.l), foe = o.p === q, s = G.at(o.p, o.l); if (r.bad === 'req') return -v + (s.rest ? 1 : 0); if (r.bad === 'up') return foe ? -9 - v : (G.at0?.p === p && G.at0.l === o.l ? 9 : 0) + v + (G.canAtk(p, o.l) ? 3 : 0) + (o.l < LD ? Cpu.boost(G, p, o.l) * 12 : 0);
         return foe ? v + (G.at0?.p === q && G.at0.l === o.l ? 3 : 0) : -v;
       }, r.bad === 'req' ? -1e8 : 0);
       case 'card': return best(o => { const d = G.d(o.c), v = Cpu.cval(d); return r.bad === 'top' ? -v - (supOf(d) ? 0.5 : 0) : v; }, 0);
