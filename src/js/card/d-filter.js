@@ -19,7 +19,7 @@ function makeFilter(key, onChange, skip = () => false) {
   const shown = k => store.get('flt.open', {})?.[k] === true;
   const chg = () => { store.set('flt.' + key, F); onChange(); };
   function draw(el) {
-    const pows = uniqOf(c => [c.pow]).sort((a, b) => a - b).filter(n => n % 1000 === 0), rows = FROWS.map(([k, l, , o]) => [k, l, o().filter(([v]) => !skip(k, v))]).filter(r => r[2].length > 1 || r[0] === 'set' && r[2].length);
+    const pows = uniqOf(c => [c.pow]).sort((a, b) => a - b).filter(n => n % (typeof FSTEP === 'number' ? FSTEP : 1000) === 0), rows = FROWS.map(([k, l, , o]) => [k, l, o().filter(([v]) => !skip(k, v))]).filter(r => r[2].length > 1 || r[0] === 'set' && r[2].length);
     const sig = JSON.stringify([key, rows, pows]);
     if (el.dataset.sig !== sig) { // 選べる項目が変わったときだけ作り直す（入力中のキーボードが閉じないように）
       el.dataset.sig = sig;

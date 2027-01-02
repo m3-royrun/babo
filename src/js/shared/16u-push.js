@@ -8,7 +8,7 @@
 const Push = (() => {
   const base = new URL('push/', new URL(CFG.home, location.href)).href,
     KEY = `babo:${CFG.env}:push`; /* 受け取っているアカウント（全部のゲームで共通） */
-  const GAMES = ['app', 'horo', 'niji', 'autorica']; /* 対戦の誘いがあるゲーム */
+  const GAMES = ['app', 'horo', 'niji', 'autorica', 'naruto']; /* 対戦の誘いがあるゲーム */
   const can = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && isSecureContext;
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const kept = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };

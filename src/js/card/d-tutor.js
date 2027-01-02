@@ -11,7 +11,7 @@ const Tutor = (() => {
   function target() {
     const r = M.req?.r, o = r?.opts[0], q = s => document.querySelector('#game ' + s); if (!o) return null; if (r.act === 'pay') return q('[data-g="mok"]'); const btn = () => q(`[data-o="${r.opts.indexOf(o)}"]`), k = okey(o);
     if (o.k === 'color') return q(`[data-col="${o.p},${o.i}"]`) || btn(); if (o.k === 'line') return q(`[data-l="${o.p},${o.l}"]`); if (!k || r.act === 'mulligan' || r.act === 'trigger') return btn();
-    const src = k[0] === 'h' ? q(`[data-h="${k.slice(1)}"]`) || q(`[data-zi="${r.p},set"]`) : k[0] === 'a' ? q(`[data-l="${r.p},${k.slice(1)}"]`) : q(`[data-pk="${k}"]`); if (r.act === 'cost' || M.sel !== k) return src; return q('.go:not(.zn),.go') || btn() || src;
+    const src = k[0] === 'h' ? q(`[data-h="${k.slice(1)}"]`) || q(`[data-hu="${k.slice(1)}"]`) || q(`[data-zi="${r.p},set"]`) : k[0] === 'a' ? q(`[data-l="${r.p},${k.slice(1)}"]`) : q(`[data-pk="${k}"]`); if (r.act === 'cost' || M.sel !== k) return src; return q('.go:not(.zn),.go') || btn() || src;
   }
   const { tell, draw } = Coach;
   async function talk(s) { for (const [t, at] of (s.say || []).map(x => (Array.isArray(x) ? x : [x, s.at]))) await tell(t, at); }

@@ -434,6 +434,7 @@ const DECK_GAME_JS = {
 const GUIDE_JS = ['guide', '=shared/03e-guide'];
 // デッキを組むゲームのチュートリアル（設定の中）：台本 tutor.js と、動かすしくみ d-tutor を d-play の後ろに足す
 const LOOK_JS = '=card/c-look'; // CPUの先読み（ほろ・にじ・おと）
+const withCards = js => ({ ...js, userB: [LOOK_JS, ...js.userB] }); // 先読みはするが、覚えた値（net）はまだないゲーム（ナルトカード）
 const withLook = js => ({ ...js, userB: ['net', LOOK_JS, ...js.userB] }); // net … 自己対戦で覚えた値
 const withTree = js => ({ ...js, userB: ['twin', 'net', LOOK_JS, '=card/c-tree', ...js.userB] }); // ターンの手順をまるごと試す先読み（twin … 待たないエンジン）
 const withTutor = js => ({ ...js, user: [...js.user, ...GUIDE_JS], userB: js.userB.flatMap(f => (f === '=card/d-play' ? [f, 'tutor', '=shared/03f-coach', '=card/d-tutor'] : [f])) });
@@ -465,6 +466,14 @@ const GAMES = [
     id: 'niji', dir: 'niji', back2: 'カラーカード', name: 'にじなな', maker: MAKER + '・ANYCOLOR株式会社', short: 'にじなな', ver: '0.36.3', prod: true, font: true, js: withTree(withTutor(DECK_GAME_JS)), page: { FONT: 'Mochiy+Pop+One', EXDECK: '例：月ノ美兎', FIRST: '先攻', SECOND: '後攻' }, theme: '#0b132c', bg: '#101a3a',
     swap: {
       ...dbSwap('niji'),
+      '01-core': [['（オフライン）', '']],
+    },
+  },
+  {
+    // 公式の総合ルールとカードリストはまだ（2027-06-26 発売予定）。体験会の説明をもとにした仮ルールで、先読みは c-look だけ（学習した値はまだない）
+    id: 'naruto', dir: 'naruto', name: 'ナルトカード', maker: '株式会社バンダイ・集英社', short: 'ナルト', ver: '0.1.0', prod: true, font: true, js: withCards(withTutor(DECK_GAME_JS)), page: { FONT: 'Reggae+One', EXDECK: '例：赤ナルト', FIRST: '先攻', SECOND: '後攻' }, theme: '#15161b', bg: '#191a1f',
+    swap: {
+      ...dbSwap('naruto'),
       '01-core': [['（オフライン）', '']],
     },
   },

@@ -11,7 +11,7 @@ function makeCfg(mode, d0, d1, names, gt) {
 }
 function startFrom(sel, mode, nm, gt) { // gt … 勝ち抜きバトルの状態（16j-gaunt.js）。 うまくいかない理由（文）を返す
   const d = sel.map(pickDeck);
-  if (!d[0] || !d[1]) return sel.includes(RANDOM) ? 'ランダムで選べる、50枚そろったデッキがありません' : 'デッキを選んでください';
+  if (!d[0] || !d[1]) return sel.includes(RANDOM) ? `ランダムで選べる、${DECK_N}枚そろったデッキがありません` : 'デッキを選んでください';
   for (const x of d) { const k = deckCheck(x); if (k.errs.length) return `「${x.name}」は構築条件を満たしていません：${k.errs.join('、')}`; }
   startGame({ ...makeCfg(mode, d[0], d[1], [0, 1].map(k => nm[k] || (k === 0 && mode === 'cpu' ? myName0() : MODES[mode].names[k])), gt), ...(gt ? { gt } : {}), from: { sel, nm } }); playStart(mode);
   if (sel[0] === RANDOM && mode === 'cpu') toast(`あなたのデッキ：${d[0].name}`);

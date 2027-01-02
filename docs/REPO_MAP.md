@@ -41,6 +41,7 @@ React や Next.js は使わず、素の HTML・CSS・JavaScript を `build.mjs` 
 │   ├── admin-home/         管理者用ホーム
 │   ├── horo/               ホロビートカードゲーム（ユーザー用・管理者用）
 │   ├── niji/               にじなな（ユーザー用・管理者用）
+│   ├── naruto/             ナルトカード（ユーザー用・管理者用）
 │   └── auto/               オートリカ（ユーザー用・管理者用）
 └── supabase/
     ├── migrations/         データベースの変更（SQL。番号順に当てる）
@@ -67,6 +68,8 @@ main（本番）の中身は、develop をそのまま写したものです。�
 | ホロビート（管理者用） | `/admin/horo/`・`/dev/admin/horo/` | 同上 | Supabase |
 | にじなな（ユーザー用） | `/niji/`・`/dev/niji/` | `src/niji/` | Supabase |
 | にじなな（管理者用） | `/admin/niji/`・`/dev/admin/niji/` | 同上 | Supabase |
+| ナルトカード（ユーザー用） | `/naruto/`・`/dev/naruto/` | `src/naruto/`（ファイルの分け方は、にじななと同じ。効果コードは `js/engine.js`、仮ルールの数は `js/data.js` の `RULE`、CPUは `js/cpu.js`） | Supabase |
+| ナルトカード（管理者用） | `/admin/naruto/`・`/dev/admin/naruto/` | 同上 | Supabase |
 | オートリカ（ユーザー用） | `/autorica/`・`/dev/autorica/` | `src/auto/` | Supabase |
 | オートリカ（管理者用） | `/admin/autorica/`・`/dev/admin/autorica/` | 同上 | Supabase |
 

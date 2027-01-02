@@ -1,6 +1,6 @@
 /* デッキを組むカードゲームの共通部分 — d-deck.js：デッキ画面のうち、ホロビート・にじななで同じ決まり
  * 画面の本体は shared/05b-deck-common.js（バボカと共用）。ゲームごとの決まり（deckCheck・canAdd）と言葉（DG）・画像の色（DIMG）は、各ゲームの deck.js */
-const DECK_N = 50, SAME_N = 4;
+const DECK_N = DG.n || 50, SAME_N = 4; // DG.n … デッキの枚数が50枚でないゲームだけ
 let deckCardSort = store.get('vbsim.deckCardSort', 'cost');
 /* デッキの枚数とは別に数えるカード（にじななのチャンネル。DG.side = { n 呼び名, is(カード), skip 絞り込みで出さない項目 }）は、絞り込みも別にする */
 const reDeck = () => { poolMax = 60; renderDecksKeep(); };

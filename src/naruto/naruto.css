@@ -1,0 +1,52 @@
+/* ナルトカード — naruto.css：共通の見た目（src/css/）に、このゲームの色と部品を足す。色は墨とオレンジ（開発は墨と黄色） */
+:root:root:root:root{color-scheme:dark;--bg:#191a1f;--panel:#26282f;--ink:#ffffff;--mute:#c3c1ba;--line:#4a4c55;--court:#ff8a2b;--sel:#ff8a2b;--accent-rgb:255,138,43;--on-accent:#1d1206;--ok:#8fe0b0;--ng:#ff9a8c;--head-bg:#15161b;--head-ink:#ffffff;--head-chip:#2c2e36;--head-mute:#c3c1ba;--head-line:#ff8a2b;--logo:#ff8a2b;--logo2:#ffffff;--nav-on-bg:#ff8a2b;--nav-on-ink:#1d1206;--envtag-bg:#f5c400;--envtag-ink:#2a2200}
+:root:root:root:root[data-app=admin][data-env=dev]{--head-bg:#f5c400;--head-ink:#2a2200;--head-chip:rgba(0,0,0,.09);--head-mute:rgba(42,34,0,.7);--head-line:#c99a00;--logo:#2a2200;--logo2:#2a2200;--nav-on-bg:#191a1f;--nav-on-ink:#ffc23d;--envtag-bg:#191a1f;--envtag-ink:#f5c400}
+:root:root:root:root[data-env=dev]{--court:#f5c400;--sel:#f5c400;--accent-rgb:245,196,0;--on-accent:#2a2200}
+:root:root:root:root[data-env=dev]:not([data-app=admin]){--head-line:#f5c400;--logo:#f5c400;--nav-on-bg:#f5c400;--nav-on-ink:#1d1206}
+:root{--cR:#c9341f;--cB:#2561bd;--cG:#23804a;--cY:#a87a05;--cP:#7638b3;--cK:#4a4d57}
+input,select,textarea{background:#15161b}
+.logo .l2,.vtitle{font-family:"Reggae One",serif;font-weight:400;text-shadow:none!important;letter-spacing:.02em}
+.sb,.wincard{background:#15161b}.wincard b{text-shadow:none;transform:none;font-family:"Reggae One",serif;font-weight:400}.wincard .btns button:not(.hot){background:#3a3d47}
+.dk{background:linear-gradient(100deg,#26282f 0%,#3a2f28 60%,#8a4a18 100%)}
+.hlog .p1{border-color:#8fb4f0}.tag{background:#3a3d47}
+.sb .lgb{min-height:36px;margin:0;padding:0 12px;font-size:14px;font-weight:900;background:#33353e;color:#fff;box-shadow:inset 0 0 0 1.5px var(--court)}
+/* 色の目印 */
+.hc-R{--hc:var(--cR)}.hc-B{--hc:var(--cB)}.hc-G{--hc:var(--cG)}.hc-Y{--hc:var(--cY)}.hc-P{--hc:var(--cP)}.hc-K{--hc:var(--cK)}
+.tag[class*=hc-],.fchip[class*=hc-].on,.cti[class*=hc-]:not(.pic),.rchip[class*=hc-]{background:var(--hc);color:#fff}.fchip[class*=hc-]:not(.on){box-shadow:inset 0 0 0 2px var(--hc)}
+.cd.cR{--c:var(--cR);--k:#8a1f10}.cd.cB{--c:var(--cB);--k:#163f80}.cd.cG{--c:var(--cG);--k:#14552f}.cd.cY{--c:var(--cY);--k:#6e5003}.cd.cP{--c:var(--cP);--k:#4d2178}.cd.cK{--c:var(--cK);--k:#2c2e35}
+/* ---- カード（絵がない時） ---- */
+.cd .m{position:absolute;inset:16cqw 0 auto;height:92cqw;display:grid;place-items:center;font:400 54cqw/1 "Reggae One",serif;color:#ffffffe0;padding-bottom:12cqw}
+.cd.L{box-shadow:inset 0 0 0 2px #ffd9a0,0 2px 0 #0006}.cd .ex{position:absolute;left:3cqw;top:3cqw;z-index:1;padding:0 6cqw;border-radius:4cqw;background:#ffd34d;color:#2a1c00;font:900 17cqw/26cqw "Zen Kaku Gothic New",sans-serif}.cd .nm{background:#15161bd9}.cd .pw{background:#15161b;font-size:17cqw}.cd .pw i{font-style:normal;opacity:.55;margin:0 1cqw}.cd.im .ex{display:none}
+.dkb{display:grid;place-items:center;width:calc(var(--sw) - 12px);aspect-ratio:.716;border-radius:4px;background:#b9501a;box-shadow:0 0 0 1px #fff,2px 2px 0 #6e2c0a,3px 3px 0 #fff8;font:400 calc(var(--sw)*.38)/1 "Reggae One",serif;color:#ffe9d2}
+.ophand i,.hbk,.stb{border-radius:3px;background:repeating-linear-gradient(45deg,#b9501a 0 5px,#cf6226 5px 10px);box-shadow:0 0 0 1px #fff,0 0 0 2px #0006}
+/* ---- 盤面 ---- */
+.zn{position:relative;border:1.5px solid var(--zl);border-radius:9px;background:#15161b}.bd{--zl:#7f9fd0}
+.sl{position:relative;display:grid;place-items:center;width:var(--lw);height:calc(var(--cw)/.716);padding:0;border-radius:calc(var(--cw)*.06);box-shadow:inset 0 0 0 1px #ffffff38;font-size:12px;line-height:1.3;color:#c3c1ba;text-align:center;cursor:pointer}
+.sl .pv{inset:auto 0 0;display:grid;grid-template-columns:1fr 1fr;background:#15161b;font-size:max(13px,calc(var(--cw)*.24));border-radius:0 0 4px 4px}.sl .pv b{font-weight:900}.sl .pv .hp{background:#1f6b45;border-radius:0 0 4px 0}.sl .pv .up{color:#9df0bb}.sl .pv .low{color:#ffb0a2}.sl .pv .hp.low{background:#9a2a1c;color:#fff}
+.sl .cs{left:0;top:0;background:#ffd34d;color:#2a1c00;border-radius:4px;box-shadow:0 0 0 1px #15161b}.sl .cs.up{background:#9df0bb}.sl .dw{background:#15161bb8;text-shadow:none}.sl .un{background:#ff5f4a;color:#fff}
+.can{outline:2px solid #ffe08a;outline-offset:1px}.sl.can{outline-offset:-2px;touch-action:none}.sl.sel{outline:4px solid var(--court);outline-offset:-3px}.tb,#ghost{user-select:none;-webkit-user-select:none}
+/* リーダーとライフ */
+.lz{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:3px;padding:4px 2px}.lz .sl{width:calc(var(--so) - 9px);height:calc((var(--so) - 9px)/.716)}.lz .sl .cd{width:100%}.lz .sl .cd .nm,.lz .sl .cs{font-size:11px}.lz .sl .pv{grid-template-columns:1fr;font-size:12px}.lz .sl .dn{transform:rotate(90deg) scale(.7)}
+.lf{display:grid;text-align:center;line-height:1.05}.lf small{font-size:10px;font-weight:900;color:var(--mute)}.lf strong{font:400 max(21px,calc(var(--sw)*.56))/1.1 "Reggae One",serif;color:#fff}.lz.hot{box-shadow:0 0 0 2px #ff5f4a!important}.lz.hot strong{color:#ff9a8c}
+/* サポート・チャクラ */
+.sz{display:grid;grid-template-columns:repeat(5,1fr);justify-items:center;align-items:center;gap:4px;padding:5px 4px 3px;height:calc(var(--ew) + 6px);box-sizing:border-box}.sz>i{width:60%;height:calc(100% - 6px);border-radius:4px;box-shadow:inset 0 0 0 1px #ffffff26}.sz .stb{position:relative;min-height:0;padding:0;height:calc(100% - 2px);aspect-ratio:.716;cursor:pointer}.sz .stb::after{content:"";position:absolute;inset:-8px -14px}.sz .stb.sel{outline:3px solid var(--court)}.sz.go{box-shadow:0 0 0 2px var(--court)!important;background:rgba(var(--accent-rgb),.25);cursor:pointer}
+.kz{display:flex;align-items:center;justify-content:center;gap:7px;height:calc(var(--cw)*.24 + 16px);padding:0 6px;font-size:12px;font-weight:900;color:var(--mute)}.kz i{width:calc(var(--cw)*.24 + 4px);aspect-ratio:1;border-radius:50%;box-shadow:inset 0 0 0 2px #5a6170}.kz i.on{background:radial-gradient(circle at 35% 30%,#d9f3ff,#3fa9f5 55%,#1668b8);box-shadow:0 0 6px #3fa9f5}.kz em{font-style:normal;margin-left:6px;padding:1px 9px;border-radius:99px;box-shadow:inset 0 0 0 1.5px #5a6170;opacity:.65}.kz em.on{background:#ffd34d;color:#2a1c00;box-shadow:none;opacity:1}
+.mid5{grid-template-columns:repeat(4,calc(var(--lw)*1.25))}
+.actbar .tip{font-size:13px;line-height:1.4;margin:0;color:var(--mute);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.actbar .sdt{max-height:2.8em}
+/* 画面の大きさごとの割り付け（にじななと同じ考え方。--fx … 盤面のほかに使う高さ） */
+@container (max-aspect-ratio:1.35) and (max-width:999px){.tb{--ew:max(30px,calc(var(--cw)*.66));--cw:clamp(25px,min((100cqw - 154px)/5,(100cqh - var(--fx) - var(--ck,0px))/4.8),150px);--lw:var(--cw);--so:clamp(var(--sw),calc((100cqw - var(--cw)*5 - 52px)/2),90px)}}
+@container (max-height:690px) and (max-aspect-ratio:1.35){.tb{--fx:436px}.tb .actbar:has(.tclk) .recent{display:none}}
+@container (max-height:610px) and (max-aspect-ratio:1.35){.tb{--fx:408px}}
+@container (max-height:545px) and (max-aspect-ratio:1.35){.tb{--fx:380px}}
+/* ---- 番が変わる時の帯 ---- */
+.cband{width:100vw;min-height:clamp(104px,28vw,160px);display:grid;place-items:center;padding:14px;background:#15161bf2;border-block:5px solid var(--court);transform:skewY(-3deg);animation:cutin calc(var(--ms)*.25) cubic-bezier(.2,.8,.3,1) both}.ctxt{display:grid;gap:4px;color:#fff;text-align:center;font-family:"Reggae One",serif;transform:skewY(3deg)}.ctxt b{font-weight:400;font-size:clamp(28px,8.6vw,54px);line-height:1.2;overflow-wrap:anywhere}.ct2{font-size:clamp(16px,4.8vw,28px)}
+@media(prefers-reduced-motion:reduce){.cutin *{animation:none!important}}
+/* ---- 演出（js/fx.js）：うずまく光・輪・切りあと ---- */
+.swl{position:absolute;left:var(--x,50%);top:var(--y,42%);width:calc(var(--w,46vmin)*2.2);translate:-50% -50%;fill:none;stroke:var(--c);stroke-width:5;stroke-linecap:round;filter:drop-shadow(0 0 6px var(--c));animation:nswl var(--ms) ease-out both}@keyframes nswl{0%{transform:rotate(-220deg) scale(.2);opacity:0}45%{opacity:1}100%{transform:rotate(160deg) scale(1.25);opacity:0}}
+.fxland .ring{left:var(--x);top:var(--y);width:var(--w);aspect-ratio:1;translate:-50% -50%;border:4px solid var(--c);border-radius:50%;box-shadow:0 0 16px var(--c);animation:nring var(--ms) ease-out both}.fxland .r2{border-color:#fff;animation-delay:.09s}@keyframes nring{from{transform:scale(.3);opacity:1}to{transform:scale(2.2);opacity:0}}
+.fxclash .cut{width:150vmax;height:9px;margin:-4.5px 0 0 -75vmax;rotate:var(--a);background:linear-gradient(90deg,#0000,#fff 30% 70%,#0000);box-shadow:0 0 14px 4px var(--c);animation:ncut var(--ms) both}.fxclash .k2{animation-delay:calc(var(--ms)*.12)}@keyframes ncut{0%,22%{transform:scaleX(0);opacity:1}42%{transform:none;opacity:1}100%{transform:scaleY(0);opacity:0}}
+.fxclash .dmgn{position:absolute;translate:-50% -50%;font:400 clamp(44px,15vw,92px)/1 "Reggae One",serif;color:#fff;-webkit-text-stroke:8px #c9341f;paint-order:stroke fill;animation:ndmg var(--ms) both}@keyframes ndmg{0%,30%{transform:scale(3);opacity:0}45%,80%{transform:none;opacity:1}100%{transform:translateY(-24px);opacity:0}}
+.fxwipe i{left:-40vw;width:180vw;height:34%;background:#15161b;transform:translateX(-104%) skewX(-16deg);animation:nwipe calc(var(--ms)*.8) cubic-bezier(.6,0,.4,1) both}.fxwipe i:nth-child(2){top:33%;background:var(--court);animation-delay:calc(var(--ms)*.08)}.fxwipe i:nth-child(3){top:66%;animation-delay:calc(var(--ms)*.16)}@keyframes nwipe{from{transform:translateX(-104%) skewX(-16deg)}to{transform:translateX(104%) skewX(-16deg)}}
+@keyframes fxscr{0%{clip-path:inset(50% 0)}16%,84%{clip-path:inset(-40px);opacity:1}100%{clip-path:inset(50% 0);opacity:.4}}
+.fxslab{background:linear-gradient(90deg,#ff7a1a,#ffd34d) bottom/100% 6px no-repeat,#15161b}.fxend.lose .fxslab{background:#25262b;animation-duration:var(--ms)}
+.bdr .lb{font-size:10px;padding:0 6px}.bdr .cd,.bdr .dkb{width:min(calc(var(--so) - 12px),calc(var(--cw)*.72))}.lz .sl .cd .nm{font-size:10px;bottom:16px;line-height:1.1;padding:1px}.lz .sl .cd .m{font-size:44cqw}

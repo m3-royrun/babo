@@ -91,7 +91,7 @@ async function applyImport(P, fix, say) {
   saveDR(); buildDB(); return { pics, ng };
 }
 /* 取り込みの画面（取り込み / 書き出し の中） */
-const officialH = () => `<div class="box"><h3 class="mb6">${IMP.title}から取り込む</h3><ol class="ol"><li>「ブックマークレットをコピー」を押し、ブラウザのブックマーク（お気に入り）のURL欄に貼り付けて保存します。${IMP.bm ? '前に登録したものも、入れかえてください（12/25に新しくしました）。' : '最初の1回だけです。'}</li><li><a href="${IMP.url}" target="_blank" rel="noopener">${IMP.link}</a>${IMP.open}</li><li>${IMP.save}</li></ol>
+const officialH = () => !IMP.url ? '' : `<div class="box"><h3 class="mb6">${IMP.title}から取り込む</h3><ol class="ol"><li>「ブックマークレットをコピー」を押し、ブラウザのブックマーク（お気に入り）のURL欄に貼り付けて保存します。${IMP.bm ? '前に登録したものも、入れかえてください（12/25に新しくしました）。' : '最初の1回だけです。'}</li><li><a href="${IMP.url}" target="_blank" rel="noopener">${IMP.link}</a>${IMP.open}</li><li>${IMP.save}</li></ol>
 <div class="row"><button type="button" id="iobm">ブックマークレットをコピー</button></div><label>コピーした内容を貼り付け<textarea id="o-t" rows="3" spellcheck="false"></textarea></label><label>または、保存したファイル<input type="file" id="o-f" accept=".json,application/json"></label><button type="button" class="hot" id="ioread">中身を確認する</button><p id="o-m" class="m0" role="status"></p></div>`;
 const wait1 = () => new Promise(r => setTimeout(r, 30)); // 「読んでいます」を先に描かせる
 async function readOfficial(b) {

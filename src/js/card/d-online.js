@@ -8,7 +8,7 @@ const reqOk = r => !!r && r.p === 1 && Array.isArray(r.opts) && r.opts.length > 
 const reqCard = L => { const all = new Map(L.map(c => [c.u, c])); return a => { if (!Array.isArray(a) || !card(a[1]) || !Number.isInteger(a[0])) return undefined; if (!all.has(a[0])) all.set(a[0], { u: a[0], id: a[1] }); return all.get(a[0]); }; };
 const ONG_DECK = {
   mine(err) {
-    const d = pickDeck($('#sd0').value); if (!d) return void err('50枚そろったデッキを選んでください');
+    const d = pickDeck($('#sd0').value); if (!d) return void err(DECK_N + '枚そろったデッキを選んでください');
     const k = deckCheck(d); if (k.errs.length) return void err('構築条件を満たしていません：' + k.errs.join('、')); return { deck: structuredClone(d) }; // 押した時のデッキの写し（待っている間に編集・同期されても変わらない）
   },
   hello: S => ({ dn: S.deck.name.slice(0, 40), cards: S.deck.cards }),

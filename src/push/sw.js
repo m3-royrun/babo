@@ -11,7 +11,7 @@ self.addEventListener('push', e => {
   try {
     d = e.data.json() || {};
   } catch (x) {}
-  const u = /^(app|horo|niji|autorica)\/#room=[A-HJ-NP-Z2-9]{6}$/.test(d.u) ? d.u : '';
+  const u = /^(app|horo|niji|autorica|naruto)\/#room=[A-HJ-NP-Z2-9]{6}$/.test(d.u) ? d.u : '';
   e.waitUntil(
     self.registration.showNotification(str(d.t, 60) || 'ちゃむげーむ', {
       body: str(d.b, 160),

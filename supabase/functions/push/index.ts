@@ -8,7 +8,7 @@ const URL_ = Deno.env.get('SUPABASE_URL')!;
 const SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const ANON = Deno.env.get('SUPABASE_ANON_KEY')!;
 const ORIGINS = (Deno.env.get('ALLOWED_ORIGINS') || 'https://m3-royrun.github.io').split(',').map(s => s.trim()).filter(Boolean);
-const GAMES: Record<string, string> = { app: 'バボカ', horo: 'ホロビート', niji: 'にじなな', autorica: 'オートリカ' };
+const GAMES: Record<string, string> = { app: 'バボカ', horo: 'ホロビート', niji: 'にじなな', autorica: 'オートリカ', naruto: 'ナルトカード' };
 const UUID_RE = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 function cors(origin: string | null) {
