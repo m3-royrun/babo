@@ -506,6 +506,9 @@ ul.fanmade li + li {
 .sndg b {
   text-align: right;
 }
+.sndg select {
+  grid-column: 2 / -1;
+}
 /* フレンド（16n-friend.js） */
 #nav button {
   padding-inline: 3px;

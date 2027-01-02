@@ -1,6 +1,7 @@
 /* 対戦のBGMと効果音の、共通のしくみ（バボカ・ホロビート・にじなな・オートリカ共用）— 16m-snd.js
  * 音のファイルは使わず、全部その場で計算して鳴らす（曲もオリジナル）。どんな音・曲かは、ゲームごとの snd.js（バボカは 14d-snd.js）が Snd.set で渡す
  *   Snd.set({ song, se })  … song = { bpm, beats 1小節の拍, bars 小節の数, draw(K, at) }／se = { 名前: (K, d, w) => … }
+ *     曲が何曲かある時は songs: [曲, 曲…]。設定の「音」で選べる（0 … かわりばんこ＝対戦ごとに次の曲）
  *   Snd.se(名前, d)         … 効果音。d … 演出の中身（大きさなど）。w(秒) は、演出に合わせて待つ時間（「演出を表示しない」の時は 0）
  * 楽器の部品（K）：tone 音の高さがある音／noise ざらざらした音／kick・snare・hat・clap・pluck・bell など
  * BGMは、はじめに1回だけ裏で1周分を作り、あとはそれをくり返す（スマホで重くならないように）
@@ -12,7 +13,10 @@ const Snd = (() => {
     TAIL = 2.5; /* 曲の終わりの余韻（秒）。くり返しのつなぎ目で、頭に重ねる */
   const num = (k, d) => Math.max(0, Math.min(100, Math.round(+store.get('snd.' + k, d)) || 0));
   const vol = { bgm: num('bgm', 40), se: num('se', 70) };
-  let song = null,
+  let songs = [],
+    pickN = Math.max(0, Math.round(+store.get('snd.song', 0)) || 0), /* 0 … かわりばんこ／1〜 … その曲だけ */
+    now = 0, /* いまの曲（songs の番号） */
+    song = null,
     SE = {},
     cx = null,
     main = null,
@@ -20,7 +24,7 @@ const Snd = (() => {
     bgOut = null,
     noiseB = null,
     loop = null, /* 鳴っているBGM */
-    made = null, /* 作ったBGM（Promise） */
+    made = [], /* 作ったBGM（曲ごとの Promise） */
     want = false;
 
   /* ---------- 楽器 ---------- */
@@ -176,7 +180,7 @@ const Snd = (() => {
 
   /* ---------- BGM ---------- */
   /* 1周分を裏で作る。1小節ずつ作って重ね、曲の終わりの余韻は頭に重ねる（つなぎ目がわからないように） */
-  async function make() {
+  async function make(song = songs[now]) {
     const one = (60 / song.bpm) * song.beats,
       n = Math.round(one * song.bars * RATE),
       x = new Float32Array(n),
@@ -206,11 +210,17 @@ const Snd = (() => {
     b.getChannelData(0).set(x);
     return b;
   }
+  /* 作った曲は、いま鳴らす1曲だけを持っておく（1曲で8MBほど使うため） */
+  const keep = k => {
+    made.forEach((_, i) => i !== k && delete made[i]);
+    return (made[k] ||= make(songs[k]));
+  };
+  const useSong = k => ((now = k), (song = songs[k]));
   async function start() {
     if (loop || !cx || !song || !vol.bgm) return;
     const me = (loop = {});
     try {
-      const b = await (made ||= make());
+      const b = await keep(now);
       if (loop !== me) return;
       const s = cx.createBufferSource(),
         g = cx.createGain();
@@ -258,7 +268,14 @@ const Snd = (() => {
     if ((typeof SIM !== 'undefined' && SIM) || window.selfTestBusy) return; /* CPUの先読み・自己テストの間は、試合が入れかわっている */
     const on = view === 'game' && !!G && !G.online?.ended,
       over = !!(G && G.over);
-    if (on && !over && !want) want = true;
+    if (on && !over && !want) {
+      want = true;
+      if (songs.length > 1) {
+        const k = pickN ? Math.min(pickN, songs.length) - 1 : Math.round(+store.get('snd.turn', 0)) % songs.length || 0;
+        if (!pickN) store.set('snd.turn', (k + 1) % songs.length);
+        useSong(k);
+      }
+    }
     if ((!on || over) && want) {
       want = false;
       stop(over ? 0.4 : 0.8);
@@ -291,9 +308,16 @@ const Snd = (() => {
   /* 入れる・切るだけのチェック（対戦の準備・対戦中のメニュー）。切る前の大きさを覚えておく */
   const checks = () => (off ? '' : `<div class="nofx snd">${['bgm', 'se'].map(k => `<label><input type="checkbox" data-snd="${k}"${vol[k] ? ' checked' : ''}>${NAME[k]}</label>`).join('')}</div>`);
   /* 大きさのつまみ（設定） */
-  const sliders = () => (off ? '' : `<h3>音</h3><div class="setg sndg">${['bgm', 'se'].map(k => `<label><span>${NAME[k]}</span><input type="range" min="0" max="100" step="5" data-snd="${k}" value="${vol[k]}"><b data-sndv="${k}">${vol[k] || 'なし'}</b></label>`).join('')}</div>`);
+  const sliders = () => (off ? '' : `<h3>音</h3><div class="setg sndg">${['bgm', 'se'].map(k => `<label><span>${NAME[k]}</span><input type="range" min="0" max="100" step="5" data-snd="${k}" value="${vol[k]}"><b data-sndv="${k}">${vol[k] || 'なし'}</b></label>`).join('')}${songs.length > 1 ? `<label><span>曲</span><select data-sndsong aria-label="BGMの曲">${['かわりばんこ', ...songs.map((_, i) => 'BGM' + (i + 1))].map((t, i) => `<option value="${i}"${i === pickN ? ' selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}</div>`);
   const back = { bgm: vol.bgm || 40, se: vol.se || 70 };
   const onSet = e => {
+    if (e.target.matches?.('[data-sndsong]')) {
+      if (e.type !== 'change') return;
+      pickN = Math.max(0, Math.min(songs.length, Math.round(+e.target.value) || 0));
+      store.set('snd.song', pickN);
+      if (pickN && pickN - 1 !== now) (stop(0.3), useSong(pickN - 1)); /* 対戦中なら、すぐ次の曲に変わる */
+      return;
+    }
     const k = e.target.dataset?.snd;
     if (!Object.hasOwn(NAME, k || '')) return;
     if (e.target.type === 'checkbox') {
@@ -312,5 +336,5 @@ const Snd = (() => {
   if (!off) $('#nofx')?.closest('.nofx').insertAdjacentHTML('afterend', checks());
   /* どのゲームでも同じ音 */
   const COMMON = { tap: K => (K.tone(0, 1250, 0.05, 0.05, 'triangle', { to: 900 }), K.noise(0, 0.02, 0.03, 4000)) };
-  return { set: o => ((song = o.song), (SE = { ...COMMON, ...o.se })), se, duck, checks, sliders, _: { kit, make, whiteOf, get SE() { return SE; }, get cx() { return cx; }, get loop() { return loop; }, vol } };
+  return { set: o => ((songs = o.songs || [o.song]), useSong(0), (SE = { ...COMMON, ...o.se })), se, duck, checks, sliders, _: { kit, make, get songs() { return songs; }, get now() { return now; }, whiteOf, get SE() { return SE; }, get cx() { return cx; }, get loop() { return loop; }, vol } };
 })();
