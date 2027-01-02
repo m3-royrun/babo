@@ -538,7 +538,8 @@ function cpuPickN(who, items, min, max, mode) {
   const base = cpuPickVals(items, min, max, mode);
   if (!cpuW(G.p[who]).net || CPU_DRY) return base;
   const r = netItems(who, items, base, mode);
-  return SIM || !ACT ? r : pkReal(who, items, base, r, min, max, mode); // 本物の試合では、さらに先読みして選ぶ（答えは Promise）
+  if (SIM) return TREE && cpuW(G.p[who]).pks ? treePk(who, items, base, r, min, max, mode) : r;
+  return !ACT ? r : pkReal(who, items, base, r, min, max, mode); // 本物の試合では、さらに先読みして選ぶ（答えは Promise）
 }
 /* ダイアログを開いて、最初の選択肢に枠が付かないよう、ダイアログ自体にフォーカスを置く */
 /* 選択ダイアログ（CPUは自動で選ぶ）。min が0なら「選択しない」も出す */

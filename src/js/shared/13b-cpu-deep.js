@@ -201,6 +201,7 @@ function deepGo(who, o) {
  *   ・手の途中の選択（何を捨てるか・どのガッツを払うか・使うかどうか）は、学習した判断（netItems）を、下の pks でさらに先読みして決める */
 /* 裏の試合で、次のターンが始まった時に呼ばれる（08-engine.js の beginTurn）。決めたターン数だけ進んだか、セットが終わったら、そこで見きわめる */
 function simTurn() {
+  if (TREE && --TREE.left <= 0) TREE = null; // 手順の先読みは trT ターン先まで
   if (SIM.left > 0 && (SIM.set !== G.setNo || --SIM.left <= 0) && SIM.val === null) SIM.val = valGuess(SIM.who);
 }
 /* 候補ごとに裏で進めて、点の平均で比べる。悪い候補から半分ずつ外す（どの候補にも同じ乱数の並びを使う）
@@ -245,6 +246,74 @@ async function deepRace(real, w, L, W) {
     n = Math.ceil(n * 1.6);
   }
 }
+/* ---------- 手順をまるごと試す先読み（tree） ----------
+ * 先読みの1回ごとに、trT ターン先までの自分と相手の手（と途中の選択）を、それまでの結果が良かった枝を多めに選びながら打ち、そのあとは学習した判断で進めて、valT ターン先で見きわめる。
+ * 相手の手札と山札が見えている（see）ので、同じ手順なら同じカードを引き、枝の点が意味を持つ
+ *   節 … ここまでに打った手の並び（カードの番号で見分ける）。引いたカードで手が変わるので、その時に打てる手の中から選ぶ
+ *   枝の点 … これまでの平均＋ tc × 学習した判断の割合 × √（節の回数）／（1＋枝の回数） */
+let TREE = null;
+const optKey = (p, o) => {
+  const id = u => (u == null ? '' : p.hand.find(i => i.u === u)?.c.id || u), pl = o.plan;
+  return o.a + ':' + (pl ? (pl.type === 'r' ? 'r' + id(pl.r) : 'b' + pl.list.map(id).join('+')) : Array.isArray(o.v) ? o.v.map(id).join('+') : typeof o.v === 'number' ? id(o.v) : String(o.v)) + (o.noSk ? 'x' : '');
+};
+function treePick(kind, keys, prior, W) {
+  const T = TREE, k = T.path + '#' + kind;
+  let N = T.m.get(k);
+  if (!N) T.m.set(k, (N = { n: 0, w: 0, o: new Map() }));
+  let miss = false;
+  for (const q of keys) if (!N.o.has(q)) miss = true;
+  if (miss) {
+    const y = prior(), mx = Math.max(...y), e = y.map(v => Math.exp((v - mx) / W.tT)), z = e.reduce((a, b) => a + b, 0);
+    keys.forEach((q, i) => { if (!N.o.has(q)) N.o.set(q, { n: 0, w: 0, p: e[i] / z }); });
+  }
+  const mean = N.n ? N.w / N.n : 0.5, sq = Math.sqrt(N.n + 1);
+  let b = 0, bv = -1e9;
+  keys.forEach((q, i) => {
+    const e = N.o.get(q), v = (e.n ? e.w / e.n : mean - W.tF) + (W.tc * e.p * sq) / (1 + e.n);
+    if (v > bv) (bv = v), (b = i);
+  });
+  T.log.push([N, N.o.get(keys[b]), T.who]);
+  T.path = k + '>' + keys[b];
+  return b;
+}
+function treeStep(w) {
+  const p = G.p[w.who], W = cpuW(p), all = deepOpts(w), L = [], ks = [];
+  for (const o of all) { const k = optKey(p, o); if (!ks.includes(k)) ks.push(k), L.push(o); }
+  if (!L.length) return act('pass');
+  if (L.length === 1) return deepGo(w.who, L[0]);
+  TREE.who = w.who;
+  const i = treePick(netKind(w), ks, () => { const h = netBase(netState(w.who, netKind(w))); return L.map((o, k) => netVal(h, netAct(w, o, p, k === 0)) + (k ? 0 : NET.bias)); }, W);
+  return deepGo(w.who, L[i]);
+}
+/* 途中の選択の枝 */
+function treePk(who, items, base, r, min, max, mode) {
+  const W = cpuW(G.p[who]), O = pkOpts(items, r, base, min, max, mode, W);
+  if (O.length < 2) return r;
+  const ks = O.map(L => L.map(k => { const v = items[k].val; return v && v.c ? v.c.id + '|' + whereIs(v) : v && v.label ? v.label : String(v); }).sort().join());
+  TREE.who = who;
+  const i = treePick('pk', ks, () => { const q = O.every(o => o.length === 1) && netPickX(who, items, base, mode); if (!q) return O.map((_, k) => (k ? -0.3 : 0)); const h = netBase(q.S); return O.map((o, k) => netVal(h, q.Xs[o[0]]) + (k ? 0 : NET.bias)); }, W);
+  return O[i].map(k => items[k].val);
+}
+async function treeSearch(w, W) {
+  const real = G, who = w.who, p = G.p[who], T = { m: new Map(), path: '', log: [] }, base = Math.floor(Math.random() * 1e9), t0 = performance.now(), L = [], ks = [], kind = netKind(w);
+  for (const o of deepOpts(w)) { const k = optKey(p, o); if (!ks.includes(k)) ks.push(k), L.push(o); }
+  if (L.length < 2) return { o: L[0] || { a: 'pass', v: null } };
+  const h = netBase(netState(who, kind)), y = L.map((o, k) => netVal(h, netAct(w, o, p, k === 0)) + (k ? 0 : NET.bias));
+  let n = 0;
+  for (; n < W.treeN && (n < 8 || performance.now() - t0 < W.deepMs); n++) {
+    T.path = ''; T.log = []; T.left = W.trT; T.who = who; TREE = T;
+    const i = treePick(kind, ks, () => y, W), a = T.log[0][1], sd = base + a.n; // どの手にも、同じ配り方を同じ順番で使う
+    TREE = null;
+    const r = await simRun(simClone(real, who, rng(sd)), { rnd: rng(sd + 7777), first: () => { TREE = T; deepGo(who, L[i]); }, who, turns: W.valT, stop: y => !!y.over });
+    TREE = null;
+    if (G !== real || G.wait !== w) return null;
+    const v = r.val ?? (r.g.over ? (r.g.over.winner === who ? 1 : 0) : 0.5);
+    for (const [N, e, q] of T.log) { const u = q === who ? v : 1 - v; N.n++; N.w += u; e.n++; e.w += u; }
+  }
+  const N = T.m.get('#' + kind), R = ks.map((k, i) => ({ o: L[i], e: N.o.get(k) })).sort((a, b) => b.e.n - a.e.n || b.e.w / b.e.n - a.e.w / a.e.n);
+  /* いちばん多く試した手。回数が近ければ、平均の良いほう */
+  return R.filter(x => x.e.n >= R[0].e.n * 0.7).sort((a, b) => b.e.w / b.e.n - a.e.w / a.e.n)[0];
+}
 async function cpuDeep(w) {
   if (w.deep) return; // この場面は、もう考えている
   w.deep = true;
@@ -272,7 +341,7 @@ async function cpuDeep0(w) {
   }
   if (L.length < 2) return deepGo(who, L.length ? L[0].o : { a: 'pass', v: null });
   if (w.kind === 'choose' && !p.cpuW && view === 'game') toast('CPUが考え中…');
-  const best = await deepRace(real, w, L, W);
+  const best = W.tree ? await treeSearch(w, W) : await deepRace(real, w, L, W);
   if (best && G === real && G.wait === w) deepGo(who, best.o);
 }
 
@@ -499,6 +568,7 @@ function netPick(S, Xs) {
 }
 /* 学習した判断だけで手を決める（先読みの中・自己テストなど） */
 function netStep(w) {
+  if (TREE && SIM) return treeStep(w);
   const p = G.p[w.who],
     L = deepOpts(w);
   if (!L.length) return act('pass');
@@ -551,6 +621,7 @@ function netItems(who, items, base, mode) {
 let ACT = null, SCR = null, ACT_ON = false;
 /* 先読みの写しで、who から見えないカード（相手の手札・お互いのデッキとセットカード）を配り直す。keep … いま見えているカードは動かさない */
 function simHide(g, who, rnd, keep) {
+  if (cpuW(g.p[who]).see) return;
   const mix = zs => {
     const pos = [];
     for (const z of zs) for (let k = 0; k < z.length; k++) if (!keep.has(z[k])) pos.push([z, k]);
